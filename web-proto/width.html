@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Parallux - Phase 1 ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#14161c; color:#e8e6e1; font:14px/1.5 system-ui,sans-serif; margin:0; padding:28px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  .sub { color:#8d93a3; margin:0 0 22px; }
+  .panel { max-width:760px; }
+  .row { display:grid; grid-template-columns:150px 1fr 76px; gap:14px; align-items:center; margin:11px 0; }
+  .row label { color:#b9bdc9; }
+  input[type=range] { width:100%; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; color:#8d93a3; }
+  button { background:#232736; color:#e8e6e1; border:1px solid #39405a; border-radius:6px;
+           padding:9px 15px; font:inherit; cursor:pointer; }
+  button:hover { background:#2b3043; }
+  button.hold { background:#4a3a5e; border-color:#6e5a8a; }
+  .bar { height:9px; background:#232736; border-radius:5px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#6ea0c8; width:50%; }
+  .meters { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:22px 0 6px; }
+  .m h3 { font-size:12px; letter-spacing:.09em; color:#8d93a3; text-transform:uppercase; margin:0 0 7px; }
+  .m .num { font-size:22px; font-variant-numeric:tabular-nums; margin-bottom:6px; }
+  .warn { color:#e0a35c; }
+  .bad { color:#e06c6c; }
+  .note { color:#8d93a3; border-top:1px solid #272b38; margin-top:26px; padding-top:14px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:18px 0 6px; }
+  code { color:#b9bdc9; }
+</style>
+
+<div class="panel">
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 1 ear prototype: decorrelator, expander, and what they cost in mono.</p>
+
+  <div class="controls">
+    <input type="file" id="file" accept="audio/*">
+    <button id="play">Play</button>
+    <button id="mono">Hold: mono sum</button>
+    <button id="bypass">Hold: bypass</button>
+    <label><input type="checkbox" id="loop" checked> loop</label>
+  </div>
+
+  <div class="row">
+    <label for="width">Width</label>
+    <input type="range" id="width" min="0" max="200" value="100" step="1">
+    <span class="val" id="widthV">100%</span>
+  </div>
+  <div class="row">
+    <label for="decorr">Decorrelation</label>
+    <input type="range" id="decorr" min="0" max="100" value="0" step="1">
+    <span class="val" id="decorrV">0%</span>
+  </div>
+  <div class="row">
+    <label for="haas">Haas offset</label>
+    <input type="range" id="haas" min="0" max="25" value="0" step="0.5">
+    <span class="val" id="haasV">0 ms</span>
+  </div>
+  <div class="row">
+    <label for="bass">Bass mono below</label>
+    <input type="range" id="bass" min="0" max="300" value="120" step="5">
+    <span class="val" id="bassV">120 Hz</span>
+  </div>
+  <div class="row">
+    <label for="trim">Output trim</label>
+    <input type="range" id="trim" min="-18" max="6" value="0" step="0.5">
+    <span class="val" id="trimV">0.0 dB</span>
+  </div>
+
+  <div class="meters">
+    <div class="m">
+      <h3>Correlation</h3>
+      <div class="num" id="corr">+1.000</div>
+      <div class="bar"><i id="corrBar"></i></div>
+    </div>
+    <div class="m">
+      <h3>Mono-sum delta</h3>
+      <div class="num" id="delta">0.0 dB</div>
+      <div class="bar"><i id="deltaBar"></i></div>
+    </div>
+  </div>
+
+  <p class="note">
+    What to settle here, before any C++ is written: how far
+    <code>width</code> can go before the centre of the mix suffers, how much
+    <code>decorrelation</code> a mono source needs to sound wide, and where the
+    mono-sum delta stops being acceptable. The playbook's gate is about 1 dB.
+    Haas is off by default on purpose - it widens cheaply and combs in mono, so
+    use it to hear why, not as a setting to keep.
+    Decorrelation is an all-pass cascade, which leaves magnitude alone and only
+    moves phase; that is the whole reason it beats a delay.
+  </p>
+</div>
+
+<script>
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+let buffer = null, src = null, playing = false;
+
+// ---- graph -----------------------------------------------------------------
+// in -> [bass split] -> M/S expander (+ decorrelated side) -> haas -> trim -> out
+const inGain   = ctx.createGain();
+const splitter = ctx.createChannelSplitter(2);
+const merger   = ctx.createChannelMerger(2);
+
+// Mid/side encode. M = 0.5(L+R), S = 0.5(L-R).
+const mid = ctx.createGain(), side = ctx.createGain();
+mid.gain.value = 0.5; side.gain.value = 0.5;
+const invR = ctx.createGain(); invR.gain.value = -1;
+
+// Side path: dry side and a decorrelated copy, crossfaded by the Decorrelation
+// control. Six all-pass sections, staggered, so the phase shift varies with
+// frequency rather than being one flat offset.
+const sideDry = ctx.createGain(), sideWet = ctx.createGain();
+sideDry.gain.value = 1; sideWet.gain.value = 0;
+let ap = side;
+for (const f of [180, 420, 900, 1900, 4200, 8600]) {
+  const b = ctx.createBiquadFilter();
+  b.type = 'allpass'; b.frequency.value = f; b.Q.value = 0.7;
+  ap.connect(b); ap = b;
+}
+ap.connect(sideWet);
+side.connect(sideDry);
+
+const sideWidth = ctx.createGain();   // the Width control, on the side only
+sideWidth.gain.value = 1;
+sideDry.connect(sideWidth); sideWet.connect(sideWidth);
+
+// Decode back to L/R: L = M + S', R = M - S'
+const sideNeg = ctx.createGain(); sideNeg.gain.value = -1;
+sideWidth.connect(sideNeg);
+
+const outL = ctx.createGain(), outR = ctx.createGain();
+mid.connect(outL); sideWidth.connect(outL);
+mid.connect(outR); sideNeg.connect(outR);
+
+// Haas: a small delay on the right only.
+const haas = ctx.createDelay(0.05);
+haas.delayTime.value = 0;
+outR.connect(haas);
+
+// Bass mono: below the cutoff, both channels get the mid only.
+const lpL = ctx.createBiquadFilter(), lpR = ctx.createBiquadFilter();
+const hpL = ctx.createBiquadFilter(), hpR = ctx.createBiquadFilter();
+for (const f of [lpL, lpR]) { f.type = 'lowpass';  f.frequency.value = 120; }
+for (const f of [hpL, hpR]) { f.type = 'highpass'; f.frequency.value = 120; }
+const lowMono = ctx.createBiquadFilter();
+lowMono.type = 'lowpass'; lowMono.frequency.value = 120;
+
+const preL = ctx.createGain(), preR = ctx.createGain();
+outL.connect(hpL); haas.connect(hpR);
+hpL.connect(preL); hpR.connect(preR);
+mid.connect(lowMono);           // the low end, already mono by definition
+lowMono.connect(preL); lowMono.connect(preR);
+
+// Mono-sum fold and bypass, both momentary.
+const foldL = ctx.createGain(), foldR = ctx.createGain();
+const wetL = ctx.createGain(), wetR = ctx.createGain();
+preL.connect(wetL); preR.connect(wetR);
+preL.connect(foldL); preR.connect(foldL);
+preL.connect(foldR); preR.connect(foldR);
+foldL.gain.value = 0; foldR.gain.value = 0;
+
+const dryL = ctx.createGain(), dryR = ctx.createGain();
+dryL.gain.value = 0; dryR.gain.value = 0;
+splitter.connect(dryL, 0); splitter.connect(dryR, 1);
+
+const trim = ctx.createGain();
+const anaL = ctx.createAnalyser(), anaR = ctx.createAnalyser();
+anaL.fftSize = 2048; anaR.fftSize = 2048;
+
+for (const [n, ch] of [[wetL,0],[foldL,0],[dryL,0],[wetR,1],[foldR,1],[dryR,1]])
+  n.connect(merger, 0, ch);
+
+merger.connect(trim);
+trim.connect(ctx.destination);
+
+const post = ctx.createChannelSplitter(2);
+trim.connect(post);
+post.connect(anaL, 0); post.connect(anaR, 1);
+
+// input wiring
+inGain.connect(splitter);
+splitter.connect(mid, 0); splitter.connect(mid, 1);
+splitter.connect(side, 0);
+splitter.connect(invR, 1); invR.connect(side);
+
+// ---- controls --------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const smooth = (p, v) => p.setTargetAtTime(v, ctx.currentTime, 0.02);
+
+function setWidth(pct) { smooth(sideWidth.gain, pct / 100); $('widthV').textContent = pct + '%'; }
+function setDecorr(pct) {
+  const m = pct / 100;
+  smooth(sideWet.gain, m); smooth(sideDry.gain, 1 - m);
+  $('decorrV').textContent = pct + '%';
+}
+function setHaas(ms) { smooth(haas.delayTime, ms / 1000); $('haasV').textContent = ms.toFixed(1) + ' ms'; }
+function setBass(hz) {
+  const on = hz > 0;
+  for (const f of [hpL, hpR]) f.frequency.value = on ? hz : 10;
+  lowMono.frequency.value = on ? hz : 10;
+  lowMono.gain && 0;
+  $('bassV').textContent = on ? hz + ' Hz' : 'off';
+}
+function setTrim(db) { smooth(trim.gain, Math.pow(10, db / 20)); $('trimV').textContent = db.toFixed(1) + ' dB'; }
+
+$('width').oninput  = e => setWidth(+e.target.value);
+$('decorr').oninput = e => setDecorr(+e.target.value);
+$('haas').oninput   = e => setHaas(+e.target.value);
+$('bass').oninput   = e => setBass(+e.target.value);
+$('trim').oninput   = e => setTrim(+e.target.value);
+
+function hold(btn, down, up) {
+  const on = () => { btn.classList.add('hold'); down(); };
+  const off = () => { btn.classList.remove('hold'); up(); };
+  btn.addEventListener('mousedown', on);
+  btn.addEventListener('touchstart', e => { e.preventDefault(); on(); });
+  for (const ev of ['mouseup','mouseleave','touchend','touchcancel']) btn.addEventListener(ev, off);
+}
+
+hold($('mono'),
+  () => { smooth(foldL.gain, 0.5); smooth(foldR.gain, 0.5); smooth(wetL.gain, 0); smooth(wetR.gain, 0); },
+  () => { smooth(foldL.gain, 0);   smooth(foldR.gain, 0);   smooth(wetL.gain, 1); smooth(wetR.gain, 1); });
+
+hold($('bypass'),
+  () => { smooth(dryL.gain, 1); smooth(dryR.gain, 1); smooth(wetL.gain, 0); smooth(wetR.gain, 0); },
+  () => { smooth(dryL.gain, 0); smooth(dryR.gain, 0); smooth(wetL.gain, 1); smooth(wetR.gain, 1); });
+
+// ---- source ----------------------------------------------------------------
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  buffer = await ctx.decodeAudioData(await f.arrayBuffer());
+  if (playing) { stop(); start(); }
+};
+
+function start() {
+  if (!buffer) { alert('Choose an audio file first. A mono vocal or synth is the useful one.'); return; }
+  ctx.resume();
+  src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = $('loop').checked;
+  src.connect(inGain);
+  src.start();
+  playing = true;
+  $('play').textContent = 'Stop';
+}
+function stop() {
+  if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; }
+  playing = false;
+  $('play').textContent = 'Play';
+}
+$('play').onclick = () => playing ? stop() : start();
+
+// ---- meters ----------------------------------------------------------------
+const bufL = new Float32Array(2048), bufR = new Float32Array(2048);
+
+function meters() {
+  anaL.getFloatTimeDomainData(bufL);
+  anaR.getFloatTimeDomainData(bufR);
+
+  let sl = 0, sr = 0, slr = 0, fold = 0, absSum = 0;
+  for (let i = 0; i < bufL.length; i++) {
+    const l = bufL[i], r = bufR[i];
+    sl += l * l; sr += r * r; slr += l * r;
+    const m = 0.5 * (l + r); fold += m * m;
+    const a = 0.5 * (Math.abs(l) + Math.abs(r)); absSum += a * a;
+  }
+
+  const denom = Math.sqrt(sl * sr);
+  const c = denom > 1e-12 ? slr / denom : 1;
+  $('corr').textContent = (c >= 0 ? '+' : '') + c.toFixed(3);
+  $('corrBar').style.width = ((c + 1) / 2 * 100).toFixed(1) + '%';
+  $('corr').className = 'num' + (c < 0 ? ' bad' : c < 0.2 ? ' warn' : '');
+
+  let d = 0;
+  if (absSum > 1e-12 && fold > 1e-12) d = 20 * Math.log10(Math.sqrt(fold) / Math.sqrt(absSum));
+  $('delta').textContent = (d >= 0 ? '+' : '') + d.toFixed(1) + ' dB';
+  $('deltaBar').style.width = Math.max(0, Math.min(100, (d + 12) / 12 * 100)).toFixed(1) + '%';
+  $('delta').className = 'num' + (d < -3 ? ' bad' : d < -1 ? ' warn' : '');
+
+  requestAnimationFrame(meters);
+}
+requestAnimationFrame(meters);
+</script>

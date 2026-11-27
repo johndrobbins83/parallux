@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Parallux - Subterranean ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#14161c; color:#e8e6e1; font:14px/1.5 system-ui,sans-serif; margin:0; padding:26px; }
+  h1 { font-size:19px; margin:0 0 2px; letter-spacing:.08em; }
+  .sub { color:#8d93a3; margin:0 0 20px; }
+  .panel { max-width:820px; }
+  .row { display:grid; grid-template-columns:168px 1fr 84px; gap:13px; align-items:center; margin:9px 0; }
+  .row label { color:#b9bdc9; }
+  .row.off label, .row.off .val { color:#555b6b; }
+  input[type=range] { width:100%; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; color:#8d93a3; }
+  button { background:#232736; color:#e8e6e1; border:1px solid #39405a; border-radius:6px;
+           padding:9px 14px; font:inherit; cursor:pointer; }
+  button:hover { background:#2b3043; }
+  button.on { background:#4a3a5e; border-color:#6e5a8a; }
+  button.mode { padding:7px 13px; }
+  button.mode.sel { background:#35506b; border-color:#5a84b0; }
+  .controls { display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  .files { display:grid; grid-template-columns:auto 1fr; gap:9px 12px; align-items:center;
+           margin:14px 0; color:#b9bdc9; }
+  .meters { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin:20px 0 4px; }
+  .m h3 { font-size:11px; letter-spacing:.09em; color:#8d93a3; text-transform:uppercase; margin:0 0 6px; }
+  .m .num { font-size:20px; font-variant-numeric:tabular-nums; }
+  .warn { color:#e0a35c; } .bad { color:#e06c6c; } .good { color:#7fba7a; }
+  .note { color:#8d93a3; border-top:1px solid #272b38; margin-top:22px; padding-top:13px; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#8d93a3; text-transform:uppercase;
+       margin:22px 0 6px; border-top:1px solid #272b38; padding-top:14px; }
+  code { color:#b9bdc9; }
+</style>
+
+<div class="panel">
+  <h1>PARALLUX &mdash; SUBTERRANEAN</h1>
+  <p class="sub">Axis-down ear prototype, built to the numbers measured off your reference renders.</p>
+
+  <div class="files">
+    <span>Source</span><input type="file" id="srcFile" accept="audio/*">
+    <span>Reference (optional)</span><input type="file" id="refFile" accept="audio/*">
+  </div>
+
+  <div class="controls">
+    <button id="play">Play</button>
+    <button id="ab">Hold: reference</button>
+    <button id="bypass">Hold: bypass</button>
+    <button id="mono">Hold: mono sum</button>
+    <label><input type="checkbox" id="loop" checked> loop</label>
+    <label><input type="checkbox" id="match" checked> level-match A/B</label>
+  </div>
+
+  <div class="controls">
+    <button class="mode sel" data-mode="underground">Underground</button>
+    <button class="mode" data-mode="underwater">Underwater</button>
+    <button class="mode" data-mode="wall">Through the wall</button>
+  </div>
+
+  <div class="row">
+    <label for="axis"><b>Axis down</b></label>
+    <input type="range" id="axis" min="0" max="100" value="100" step="1">
+    <span class="val" id="axisV">100%</span>
+  </div>
+
+  <h2>Low-pass and earth EQ</h2>
+  <div class="row"><label for="cutoff">Cutoff</label>
+    <input type="range" id="cutoff" min="120" max="20000" value="250" step="10">
+    <span class="val" id="cutoffV">250 Hz</span></div>
+  <div class="row"><label for="slope">Slope</label>
+    <input type="range" id="slope" min="1" max="3" value="2" step="1">
+    <span class="val" id="slopeV">24 dB/oct</span></div>
+  <div class="row"><label for="reso">Resonance</label>
+    <input type="range" id="reso" min="0" max="100" value="15" step="1">
+    <span class="val" id="resoV">15%</span></div>
+  <div class="row"><label for="weight">Weight (low shelf)</label>
+    <input type="range" id="weight" min="0" max="9" value="3" step="0.5">
+    <span class="val" id="weightV">+3.0 dB</span></div>
+  <div class="row"><label for="occlude">Presence scoop</label>
+    <input type="range" id="occlude" min="0" max="12" value="8" step="0.5">
+    <span class="val" id="occludeV">-8.0 dB</span></div>
+
+  <h2>Body, movement, space</h2>
+  <div class="row"><label for="comb">Comb body</label>
+    <input type="range" id="comb" min="0" max="100" value="20" step="1">
+    <span class="val" id="combV">20%</span></div>
+  <div class="row"><label for="combTune">Comb frequency</label>
+    <input type="range" id="combTune" min="40" max="1200" value="120" step="5">
+    <span class="val" id="combTuneV">120 Hz</span></div>
+  <div class="row"><label for="warble">Warble depth</label>
+    <input type="range" id="warble" min="0" max="100" value="0" step="1">
+    <span class="val" id="warbleV">0%</span></div>
+  <div class="row"><label for="warbleRate">Warble rate</label>
+    <input type="range" id="warbleRate" min="0.05" max="4" value="0.5" step="0.05">
+    <span class="val" id="warbleRateV">0.50 Hz</span></div>
+  <div class="row"><label for="diffuse">Diffusion</label>
+    <input type="range" id="diffuse" min="0" max="100" value="10" step="1">
+    <span class="val" id="diffuseV">10%</span></div>
+  <div class="row"><label for="room">Sealed space</label>
+    <input type="range" id="room" min="0" max="100" value="35" step="1">
+    <span class="val" id="roomV">35%</span></div>
+  <div class="row"><label for="narrow">Width collapse</label>
+    <input type="range" id="narrow" min="0" max="100" value="100" step="1">
+    <span class="val" id="narrowV">100%</span></div>
+  <div class="row"><label for="drive">Saturation</label>
+    <input type="range" id="drive" min="0" max="100" value="35" step="1">
+    <span class="val" id="driveV">35%</span></div>
+
+  <div class="meters">
+    <div class="m"><h3>Correlation</h3><div class="num" id="corr">+1.000</div></div>
+    <div class="m"><h3>Mono-sum delta</h3><div class="num" id="delta">0.0 dB</div></div>
+    <div class="m"><h3>Output vs bypass</h3><div class="num" id="lvl">0.0 dB</div></div>
+  </div>
+
+  <p class="note">
+    Mode buttons load the measured targets from <code>reference/MEASUREMENTS.md</code>.
+    Hold <b>reference</b> to A/B against the file you loaded on the right, level-matched
+    so the comparison is about character and not loudness.
+    Two honest limits of this prototype: slope is quantised to 12/24/36 dB per octave
+    because Web Audio gives whole biquads, so the measured 18 dB/oct for Underground
+    shows here as 24; and saturation is a fixed tanh rather than the tube curve the
+    reference used. Judge <i>ranges and relationships</i> here, numbers in the render tool.
+  </p>
+</div>
+
+<script>
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const $ = id => document.getElementById(id);
+const smooth = (p,v) => p.setTargetAtTime(v, ctx.currentTime, 0.03);
+
+// measured targets, from the three reference renders
+const MODES = {
+  underground: { cutoff:250, slope:2, reso:15, weight:3, occlude:8, comb:20, combTune:120,
+                 warble:0, warbleRate:0.5, diffuse:10, room:35, narrow:100, drive:35 },
+  underwater:  { cutoff:280, slope:3, reso:35, weight:2, occlude:6, comb:55, combTune:300,
+                 warble:25, warbleRate:0.5, diffuse:70, room:60, narrow:92, drive:0 },
+  wall:        { cutoff:450, slope:2, reso:25, weight:4, occlude:10, comb:35, combTune:220,
+                 warble:0, warbleRate:0.5, diffuse:25, room:45, narrow:70, drive:10 }
+};
+
+// ---- impulse responses, generated so nothing has to be shipped --------------
+function noiseIR(seconds, decay, lowpassHz, dense) {
+  const n = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, n, ctx.sampleRate);
+  let a = 0, b = 0;
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    let z = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      let v = (Math.random() * 2 - 1) * Math.pow(1 - t, decay);
+      if (!dense && i < n * 0.02) v *= i / (n * 0.02);   // soften the very front
+      const k = Math.exp(-2 * Math.PI * lowpassHz / ctx.sampleRate);
+      z = v * (1 - k) + z * k;                            // one-pole lowpass
+      d[i] = z;
+    }
+    a += 0; b += 0;
+  }
+  return buf;
+}
+const roomIR    = noiseIR(0.22, 5.0, 1200, false);  // sealed, dead, ~0.18 s to -30 dB
+const diffuseIR = noiseIR(0.06, 2.0, 2500, true);   // short dense smear
+
+// ---- graph -----------------------------------------------------------------
+const inGain = ctx.createGain();
+const dryTap = ctx.createGain();            // for the level comparison meter
+inGain.connect(dryTap);
+
+// saturation (mono, gain-compensated)
+const satIn = ctx.createGain(), shaper = ctx.createWaveShaper(), satOut = ctx.createGain();
+const satDry = ctx.createGain(), satWet = ctx.createGain();
+function makeCurve(amount) {
+  const k = 0.5 + amount * 14, n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+  return c;
+}
+shaper.curve = makeCurve(0.35); shaper.oversample = '4x';
+inGain.connect(satIn);
+satIn.connect(shaper); shaper.connect(satWet);
+satIn.connect(satDry);
+satWet.connect(satOut); satDry.connect(satOut);
+
+// earth EQ: low shelf + presence scoop
+const shelf = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 120;
+const scoop = ctx.createBiquadFilter(); scoop.type = 'peaking'; scoop.frequency.value = 3000; scoop.Q.value = 0.7;
+satOut.connect(shelf); shelf.connect(scoop);
+
+// low-pass cascade, three stages, the last one resonant
+const lp = [0,1,2].map(() => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; return f; });
+scoop.connect(lp[0]); lp[0].connect(lp[1]); lp[1].connect(lp[2]);
+const lpOut = ctx.createGain(); lp[2].connect(lpOut);
+
+// comb body: short feedback comb, tuned by frequency
+const combDelay = ctx.createDelay(0.05), combFb = ctx.createGain(), combMix = ctx.createGain();
+const combDamp = ctx.createBiquadFilter(); combDamp.type = 'lowpass'; combDamp.frequency.value = 1200;
+lpOut.connect(combDelay); combDelay.connect(combDamp); combDamp.connect(combFb);
+combFb.connect(combDelay); combDelay.connect(combMix);
+const bodySum = ctx.createGain(); lpOut.connect(bodySum); combMix.connect(bodySum);
+
+// warble: slow modulation of a short delay
+const warbleDelay = ctx.createDelay(0.05), warbleLfo = ctx.createOscillator(), warbleAmt = ctx.createGain();
+warbleDelay.delayTime.value = 0.012;
+warbleLfo.frequency.value = 0.5; warbleAmt.gain.value = 0;
+warbleLfo.connect(warbleAmt); warbleAmt.connect(warbleDelay.delayTime); warbleLfo.start();
+bodySum.connect(warbleDelay);
+const warbleWet = ctx.createGain(), warbleDry = ctx.createGain();
+warbleDelay.connect(warbleWet); bodySum.connect(warbleDry);
+const warbleSum = ctx.createGain(); warbleWet.connect(warbleSum); warbleDry.connect(warbleSum);
+
+// diffusion and sealed space, both parallel sends
+const diffConv = ctx.createConvolver(), diffSend = ctx.createGain();
+diffConv.buffer = diffuseIR; warbleSum.connect(diffSend); diffSend.connect(diffConv);
+const roomConv = ctx.createConvolver(), roomSend = ctx.createGain();
+roomConv.buffer = roomIR; warbleSum.connect(roomSend); roomSend.connect(roomConv);
+const spaceSum = ctx.createGain();
+warbleSum.connect(spaceSum); diffConv.connect(spaceSum); roomConv.connect(spaceSum);
+
+// width collapse: M/S with the side gain pulled down
+const split = ctx.createChannelSplitter(2), mergeOut = ctx.createChannelMerger(2);
+spaceSum.connect(split);
+const mid = ctx.createGain(), side = ctx.createGain(), invR = ctx.createGain();
+mid.gain.value = 0.5; side.gain.value = 0.5; invR.gain.value = -1;
+split.connect(mid, 0); split.connect(mid, 1);
+split.connect(side, 0); split.connect(invR, 1); invR.connect(side);
+const sideW = ctx.createGain(), sideNeg = ctx.createGain(); sideNeg.gain.value = -1;
+side.connect(sideW); sideW.connect(sideNeg);
+const wetL = ctx.createGain(), wetR = ctx.createGain();
+mid.connect(wetL); sideW.connect(wetL);
+mid.connect(wetR); sideNeg.connect(wetR);
+
+// momentary paths: bypass, mono fold, reference
+const dryL = ctx.createGain(), dryR = ctx.createGain();
+dryL.gain.value = 0; dryR.gain.value = 0;
+const inSplit = ctx.createChannelSplitter(2);
+inGain.connect(inSplit); inSplit.connect(dryL, 0); inSplit.connect(dryR, 1);
+
+const foldL = ctx.createGain(), foldR = ctx.createGain();
+foldL.gain.value = 0; foldR.gain.value = 0;
+wetL.connect(foldL); wetR.connect(foldL); wetL.connect(foldR); wetR.connect(foldR);
+const wetOnL = ctx.createGain(), wetOnR = ctx.createGain();
+wetL.connect(wetOnL); wetR.connect(wetOnR);
+
+const refGain = ctx.createGain(); refGain.gain.value = 0;
+const refSplit = ctx.createChannelSplitter(2);
+const refL = ctx.createGain(), refR = ctx.createGain();
+refGain.connect(refSplit); refSplit.connect(refL, 0); refSplit.connect(refR, 1);
+
+for (const [n, ch] of [[wetOnL,0],[foldL,0],[dryL,0],[refL,0],
+                       [wetOnR,1],[foldR,1],[dryR,1],[refR,1]]) n.connect(mergeOut, 0, ch);
+
+const out = ctx.createGain();
+mergeOut.connect(out); out.connect(ctx.destination);
+
+const anaL = ctx.createAnalyser(), anaR = ctx.createAnalyser(), anaDry = ctx.createAnalyser();
+anaL.fftSize = 2048; anaR.fftSize = 2048; anaDry.fftSize = 2048;
+const post = ctx.createChannelSplitter(2); out.connect(post);
+post.connect(anaL, 0); post.connect(anaR, 1);
+dryTap.connect(anaDry);
+
+// ---- parameter application -------------------------------------------------
+function apply() {
+  const axis = +$('axis').value / 100;
+  const g = id => +$(id).value;
+
+  const stages = g('slope');
+  $('slopeV').textContent = (stages * 12) + ' dB/oct';
+  const cutoff = g('cutoff');
+  // the axis sweeps the cutoff from fully open down to the set value
+  const fc = Math.exp(Math.log(20000) + (Math.log(cutoff) - Math.log(20000)) * axis);
+  lp.forEach((f, i) => {
+    smooth(f.frequency, i < stages ? fc : 20000);
+    f.Q.value = (i === stages - 1) ? 0.707 + (g('reso') / 100) * 6 : 0.707;
+  });
+
+  smooth(shelf.gain, g('weight') * axis);
+  smooth(scoop.gain, -g('occlude') * axis);
+
+  const combAmt = g('comb') / 100 * axis;
+  smooth(combDelay.delayTime, 1 / g('combTune'));
+  smooth(combFb.gain, 0.82 * combAmt);
+  smooth(combMix.gain, 0.7 * combAmt);
+  smooth(combDamp.frequency, Math.max(400, fc * 2));
+
+  const w = g('warble') / 100 * axis;
+  smooth(warbleAmt.gain, w * 0.004);          // a few cents, not a chorus
+  warbleLfo.frequency.value = g('warbleRate');
+  smooth(warbleWet.gain, w); smooth(warbleDry.gain, 1 - w * 0.5);
+
+  smooth(diffSend.gain, g('diffuse') / 100 * axis * 0.9);
+  smooth(roomSend.gain, g('room') / 100 * axis * 0.8);
+
+  smooth(sideW.gain, 1 - g('narrow') / 100 * axis);
+
+  const d = g('drive') / 100 * axis;
+  shaper.curve = makeCurve(Math.max(0.001, d));
+  smooth(satWet.gain, d);
+  smooth(satDry.gain, 1 - d);
+  smooth(satOut.gain, 1 / (1 + d * 1.6));      // gain compensation, so drive is not volume
+
+  for (const id of ['cutoff','reso','weight','occlude','comb','combTune','warble','warbleRate','diffuse','room','narrow','drive'])
+    $(id).parentElement.classList.toggle('off', axis === 0);
+
+  $('axisV').textContent = $('axis').value + '%';
+  $('cutoffV').textContent = cutoff >= 1000 ? (cutoff/1000).toFixed(2) + ' kHz' : cutoff + ' Hz';
+  $('resoV').textContent = g('reso') + '%';
+  $('weightV').textContent = '+' + g('weight').toFixed(1) + ' dB';
+  $('occludeV').textContent = '-' + g('occlude').toFixed(1) + ' dB';
+  $('combV').textContent = g('comb') + '%';
+  $('combTuneV').textContent = g('combTune') + ' Hz';
+  $('warbleV').textContent = g('warble') + '%';
+  $('warbleRateV').textContent = g('warbleRate').toFixed(2) + ' Hz';
+  $('diffuseV').textContent = g('diffuse') + '%';
+  $('roomV').textContent = g('room') + '%';
+  $('narrowV').textContent = g('narrow') + '%';
+  $('driveV').textContent = g('drive') + '%';
+}
+for (const id of ['axis','cutoff','slope','reso','weight','occlude','comb','combTune',
+                  'warble','warbleRate','diffuse','room','narrow','drive'])
+  $(id).oninput = apply;
+
+document.querySelectorAll('button.mode').forEach(b => b.onclick = () => {
+  document.querySelectorAll('button.mode').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel');
+  const m = MODES[b.dataset.mode];
+  for (const k in m) $(k).value = m[k];
+  apply();
+});
+
+function hold(btn, down, up) {
+  const on = () => { btn.classList.add('on'); down(); };
+  const off = () => { btn.classList.remove('on'); up(); };
+  btn.addEventListener('mousedown', on);
+  btn.addEventListener('touchstart', e => { e.preventDefault(); on(); });
+  for (const ev of ['mouseup','mouseleave','touchend','touchcancel']) btn.addEventListener(ev, off);
+}
+const wetOn = v => { smooth(wetOnL.gain, v); smooth(wetOnR.gain, v); };
+hold($('mono'),   () => { smooth(foldL.gain,0.5); smooth(foldR.gain,0.5); wetOn(0); },
+                  () => { smooth(foldL.gain,0);   smooth(foldR.gain,0);   wetOn(1); });
+hold($('bypass'), () => { smooth(dryL.gain,1); smooth(dryR.gain,1); wetOn(0); },
+                  () => { smooth(dryL.gain,0); smooth(dryR.gain,0); wetOn(1); });
+hold($('ab'), () => {
+  if (!refBuf) { alert('Load a reference file on the right first.'); return; }
+  smooth(refGain.gain, $('match').checked ? refMatch : 1); wetOn(0);
+}, () => { smooth(refGain.gain, 0); wetOn(1); });
+
+// ---- sources ---------------------------------------------------------------
+let srcBuf = null, refBuf = null, srcNode = null, refNode = null, playing = false;
+let refMatch = 1;
+
+function rmsOf(buf) {
+  let s = 0, n = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < d.length; i += 7) { s += d[i]*d[i]; n++; }
+  }
+  return Math.sqrt(s / Math.max(n,1));
+}
+function updateMatch() {
+  if (srcBuf && refBuf) {
+    const a = rmsOf(srcBuf), b = rmsOf(refBuf);
+    refMatch = b > 0 ? a / b : 1;
+  }
+}
+$('srcFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  srcBuf = await ctx.decodeAudioData(await f.arrayBuffer());
+  updateMatch(); if (playing) { stop(); start(); }
+};
+$('refFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  refBuf = await ctx.decodeAudioData(await f.arrayBuffer());
+  updateMatch(); if (playing) { stop(); start(); }
+};
+
+function start() {
+  if (!srcBuf) { alert('Load a source file first. A mono synth, vocal or drum loop is the useful one.'); return; }
+  ctx.resume();
+  srcNode = ctx.createBufferSource(); srcNode.buffer = srcBuf;
+  srcNode.loop = $('loop').checked; srcNode.connect(inGain); srcNode.start();
+  if (refBuf) {
+    refNode = ctx.createBufferSource(); refNode.buffer = refBuf;
+    refNode.loop = $('loop').checked; refNode.connect(refGain); refNode.start();
+  }
+  playing = true; $('play').textContent = 'Stop';
+}
+function stop() {
+  for (const n of [srcNode, refNode]) if (n) { try { n.stop(); } catch(e) {} n.disconnect(); }
+  srcNode = refNode = null; playing = false; $('play').textContent = 'Play';
+}
+$('play').onclick = () => playing ? stop() : start();
+
+// ---- meters ----------------------------------------------------------------
+const bL = new Float32Array(2048), bR = new Float32Array(2048), bD = new Float32Array(2048);
+function meters() {
+  anaL.getFloatTimeDomainData(bL); anaR.getFloatTimeDomainData(bR); anaDry.getFloatTimeDomainData(bD);
+  let sl=0, sr=0, slr=0, fold=0, abs=0, dry=0, wet=0;
+  for (let i=0;i<bL.length;i++) {
+    const l=bL[i], r=bR[i];
+    sl+=l*l; sr+=r*r; slr+=l*r;
+    const m=0.5*(l+r); fold+=m*m;
+    const a=0.5*(Math.abs(l)+Math.abs(r)); abs+=a*a;
+    dry+=bD[i]*bD[i]; wet+=0.5*(l*l+r*r);
+  }
+  const den=Math.sqrt(sl*sr), c=den>1e-12?slr/den:1;
+  $('corr').textContent=(c>=0?'+':'')+c.toFixed(3);
+  $('corr').className='num'+(c<0?' bad':c<0.2?' warn':' good');
+
+  let d=0; if (abs>1e-12&&fold>1e-12) d=20*Math.log10(Math.sqrt(fold)/Math.sqrt(abs));
+  $('delta').textContent=(d>=0?'+':'')+d.toFixed(1)+' dB';
+  $('delta').className='num'+(d<-3?' bad':d<-1?' warn':' good');
+
+  let lv=0; if (dry>1e-12&&wet>1e-12) lv=10*Math.log10(wet/dry);
+  $('lvl').textContent=(lv>=0?'+':'')+lv.toFixed(1)+' dB';
+  $('lvl').className='num'+(lv>1.5?' bad':Math.abs(lv)>0.8?' warn':' good');
+
+  requestAnimationFrame(meters);
+}
+apply(); requestAnimationFrame(meters);
+</script>

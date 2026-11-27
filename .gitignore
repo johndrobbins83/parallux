@@ -1,0 +1,28 @@
+# Private material - never leaves this machine
+test-audio/
+reference/
+
+# Build output
+build/
+cmake-build*/
+out/
+render/*.wav
+render/*.flac
+render/auditions/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+desktop.ini
+
+# Plugin binaries
+*.vst3
+*.clap
+*.dll
+*.exe
+*.lib
+*.obj
+*.pdb

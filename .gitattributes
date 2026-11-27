@@ -1,0 +1,15 @@
+# Line endings: normalize text to LF in the repo; Windows scripts keep CRLF.
+* text=auto
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+
+# Binary, never diffed
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.wav binary
+*.sofa binary
