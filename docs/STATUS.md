@@ -1,17 +1,15 @@
 # Status
 
-Stage: B - workshop and repo setup
-Step: 6 of 6 (blank plugin) done; step 4 (CI) written, waiting on its first
-  green run
+Stage: B - workshop and repo setup: DONE 2026-11-28
+  Blank plugin loads in FL (John); CI green on every job, run 46153312924.
+Now: Phase 1 - Above, core
 Last session: 2026-11-28 - first local plugin build (clean, JUCE 9.0.6, D-24);
   John confirmed it loads in FL, passes audio and survives save/reopen.
   CI added in .github/workflows/ci.yml. Fixed a fast-math hole in the NaN
   guard on GCC/Clang (D-25).
   Stage A answered by John (DECISIONS.md table): Through the wall cut from
   1.0, `below.` prefix frozen, AGPLv3 (LICENSE added), Mac/AAX deferred.
-Next step: CI green on Windows and Linux at
-  github.com/johndrobbins83/parallux/actions. That closes Stage B. Then
-  Phase 1: expose the width/decorr/guard parameters to the host.
+Next step: Phase 1 - expose the width/decorr/guard parameters to the host.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
