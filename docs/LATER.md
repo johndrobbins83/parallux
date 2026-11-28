@@ -15,3 +15,5 @@ instead of into the build (session rule 15). Reviewed once per stage.
 - A fourth Subterranean mode, if one earns its place by ear.
 - Through the wall, the third Subterranean mode. Cut from 1.0 in Stage A
   (2026-11-28, question 3). Its ear prototype stays in web-proto/subterranean.html.
+- Sales: one-time membership covering all Buff Terrier plugins, or a proper
+  store. Decides licence keys / activation. Release work, after 1.0 sounds right.

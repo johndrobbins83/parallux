@@ -18,8 +18,8 @@ Also ready now, no toolchain needed:
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
                                A/B against reference\underground.wav etc.
-Waiting on John: Stage A question 14 (selling model: just for you / free /
-  paid), not blocking; test audio into test-audio\
+Waiting on John: test audio into test-audio. Stage A is fully answered;
+  Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the plugin declares only macro.axis, out.mix, in.trim, out.trim.
   The Phase 1 chain parameters (width, decorr, haas, bass mono, ceiling) are
   not exposed to the host yet; that is a Phase 1 step, not this one.

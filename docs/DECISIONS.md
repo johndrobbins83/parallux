@@ -46,11 +46,19 @@ Decided by: Claude, from the playbook
 | 11 | CLAP alongside VST3 | **Yes.** |
 | 12 | Mac and Logic | **Deferred.** No Apple Developer account, no AU. The macOS CI build stays on version tags only, as a portability check. |
 | 13 | Pro Tools (AAX) | **Deferred**, post-1.0 at most. |
-| 14 | Selling model | **OPEN.** John's "yes" doesn't pick between just for you / free / paid. Nothing is blocked: 15 works with all three. |
-| 15 | Code licence | **AGPLv3, copyright held by Buff Terrier Audio**, which keeps a commercial licence possible later. Not legal advice. |
+| 14 | Selling model | **Paid** (John, 2026-11-28). Undecided between a one-time membership fee covering all Buff Terrier plugins and a proper e-commerce store; that choice sits with the release work, not the DSP. See the release gate below. |
+| 15 | Code licence | **AGPLv3 for now, copyright held by Buff Terrier Audio**, which keeps a commercial licence possible. Revisit before the first paid build (release gate below). Not legal advice. |
 | 16 | Plugin and manufacturer codes | **Prlx and Btra.** Permanent from the first shared build. |
 | 17 | Sample rates | **44.1 to 192 kHz**, everything recalculated from the host rate. |
 | 18 | Subterranean parameter prefix | **`below.`**, frozen from now. John asked what the difference was: only the internal ID string saved in projects and automation; hosts show the display names, so no user ever sees it. |
+
+**Release gate for a paid build** (from 14 and 15; nothing to do until then):
+- Choose the licence the sold plugin ships under. Staying AGPL is legal but lets
+  any buyer share source and builds freely; the usual route for a paid plugin is
+  Buff Terrier Audio selling it under its own closed licence.
+- If closed: the repo goes private first, and a JUCE commercial licence replaces
+  JUCE's AGPL option (check the current tiers on juce.com).
+- Membership vs store, and the licence-key / activation that follows from it.
 
 ---
 
