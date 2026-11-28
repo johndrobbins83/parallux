@@ -21,6 +21,7 @@ endif()
 
 juce_add_plugin(Parallux
     COMPANY_NAME            "Buff Terrier Audio"
+    BUNDLE_ID               com.buffterrieraudio.parallux
     PLUGIN_MANUFACTURER_CODE Btra
     PLUGIN_CODE             Prlx
     FORMATS                 ${PX_FORMATS}

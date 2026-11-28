@@ -93,3 +93,9 @@ prototypes: `VOID 120c0a` → `DEEP 22150f` → `UMBER 3a2114` → `RUST 683618`
 `EMBER ba561a` → `ORANGE e87c26` → `AMBER f8aa48` → `CREAM fce2ba`. Signal
 colours (green ok, red clip) stay as they are — they have a job and must not be
 orange. The zone art keeps its own palette: those are places, not chrome.
+
+**D-24 · Bundle ID is `com.buffterrieraudio.parallux`.**
+JUCE builds the bundle ID from the company name, and "Buff Terrier Audio" has
+spaces in it, which is not a valid ID (CMake warned). It is set explicitly in
+`plugin/CMakeLists.txt`. Changed before any build was shared; after that it is
+as permanent as a parameter ID, because hosts use it to find saved instances.

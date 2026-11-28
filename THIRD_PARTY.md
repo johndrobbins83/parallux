@@ -7,7 +7,7 @@ the same commit as its entry in this file (session rule 13).
 
 | What | License | Why |
 | --- | --- | --- |
-| JUCE 9 (9.0.5 is what Pickle Dick pins) | AGPLv3 or the JUCE licence (dual) | Plugin wrapper, VST3/CLAP/Standalone, GUI. Settled in Stage A along with this project's own license. |
+| JUCE 9 (submodule pinned at 9.0.6) | AGPLv3 or the JUCE licence (dual) | Plugin wrapper, VST3/CLAP/Standalone, GUI. Settled in Stage A along with this project's own license. |
 | clap-juce-extensions | MIT | Builds the CLAP format from the same JUCE target. Optional: its absence never stops the VST3. |
 
 ## Expected later

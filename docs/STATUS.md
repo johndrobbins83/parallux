@@ -1,12 +1,14 @@
 # Status
 
 Stage: B - workshop and repo setup
-Step: 6 of 6 (blank plugin), waiting on the first local build
-Last session: 2026-11-27 - re-exported the plan after the architecture changes,
-  built the Subterranean ear prototype to the measured reference targets
-Next step (John, on the PC): run the one-time plugin setup, then load it in FL.
-  cd C:\dev\parallux ; .\scripts\setup-plugin.ps1
-  Expect a few compile fixes on the JUCE wrapper: it has never been built.
+Step: 6 of 6 (blank plugin), built, waiting on the FL load
+Last session: 2026-11-28 - first local build of the JUCE wrapper. Compiled
+  clean first time (VST3 + CLAP, JUCE 9.0.6, zero warnings once the bundle ID
+  was fixed, D-24). Core tests still pass. Repo pushed to
+  github.com/johndrobbins83/parallux.
+Next step (John): load build\plugin\Parallux_artefacts\Release\VST3\Parallux.vst3
+  in FL, play audio through it, save the project, reopen, check it comes back.
+  Then CI (GitHub Actions: build + test-core on every push) closes Stage B.
 Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
   web-proto\subterranean.html  Phase 3: the three Subterranean modes, with the
@@ -15,8 +17,9 @@ Also ready now, no toolchain needed:
 Waiting on John: the Stage A answers in DECISIONS.md (now 20 questions, including
   the Ultra mono allowance and the cut-line call on Phase 4); test audio into
   test-audio\
-Known issues: the JUCE wrapper (plugin\) was written in a cloud session with no
-  JUCE present, so it has never been compiled.
+Known issues: the plugin declares only macro.axis, out.mix, in.trim, out.trim.
+  The Phase 1 chain parameters (width, decorr, haas, bass mono, ceiling) are
+  not exposed to the host yet; that is a Phase 1 step, not this one.
 Null test: passing (-1000 dBFS, chain is a pass-through)
 Mono-sum deltas: no module exists yet. Reference targets are in
   reference\MEASUREMENTS.md: heaven -2.2 dB, underwater and underground 0.0 dB
@@ -26,7 +29,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater, Through the wall), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 3 of about 49
+Sessions used: 4 of about 49
 
 ## Phase 1 — Above, core (in progress)
 
