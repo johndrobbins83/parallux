@@ -7,20 +7,21 @@ Last session: 2026-11-28 - first local plugin build (clean, JUCE 9.0.6, D-24);
   John confirmed it loads in FL, passes audio and survives save/reopen.
   CI added in .github/workflows/ci.yml. Fixed a fast-math hole in the NaN
   guard on GCC/Clang (D-25).
+  Stage A answered by John (DECISIONS.md table): Through the wall cut from
+  1.0, `below.` prefix frozen, AGPLv3 (LICENSE added), Mac/AAX deferred.
 Next step: CI green on Windows and Linux at
   github.com/johndrobbins83/parallux/actions. That closes Stage B. Then
-  Stage A's decision list, then Phase 1: expose the width/decorr/guard
-  parameters to the host.
+  Phase 1: expose the width/decorr/guard parameters to the host.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
-  web-proto\subterranean.html  Phase 3: the three Subterranean modes, with the
-                               measured targets preloaded and an A/B against
-                               reference\underground.wav etc.
-Waiting on John: the Stage A answers in DECISIONS.md (now 20 questions, including
-  the Ultra mono allowance and the cut-line call on Phase 4); test audio into
-  test-audio\
+  web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
+                               modes; Through the wall is still in the page
+                               but cut from 1.0), measured targets preloaded,
+                               A/B against reference\underground.wav etc.
+Waiting on John: Stage A question 14 (selling model: just for you / free /
+  paid), not blocking; test audio into test-audio\
 Known issues: the plugin declares only macro.axis, out.mix, in.trim, out.trim.
   The Phase 1 chain parameters (width, decorr, haas, bass mono, ceiling) are
   not exposed to the host yet; that is a Phase 1 step, not this one.
@@ -30,7 +31,7 @@ Mono-sum deltas: no module exists yet. Reference targets are in
 Correlation targets: heaven -0.01, underwater +0.99, underground +1.00
 Plan export read: 2026-11-27 (docs\plan\01-build-playbook.md, 153 KB)
 Architecture added since the first export: Subterranean modes (Underground,
-  Underwater, Through the wall), two-sided space engine with Link and Morph,
+  Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
 Sessions used: 4 of about 49

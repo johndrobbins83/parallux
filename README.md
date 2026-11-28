@@ -54,7 +54,12 @@ Framework-free C++17 DSP core.
 
 ## Status
 
-Stage B. Repo skeleton, chain interface, render tool with the null, mono-sum and
-correlation measurements, and the null test, all passing. The JUCE wrapper is
-written but has not been compiled yet. Next: build it with
-`.\scripts\setup-plugin.ps1`, load it in FL, then Stage A's decision list.
+Stage B: the blank plugin builds and loads in FL; CI (with pluginval and the
+sanitizers) runs on every push. Stage A answered (docs/DECISIONS.md). Next: Phase 1.
+
+## Licence
+
+Copyright (C) 2026 Buff Terrier Audio.
+
+Parallux is free software under the GNU Affero General Public License v3, in
+`LICENSE`. Third-party code and its licences are listed in `THIRD_PARTY.md`.

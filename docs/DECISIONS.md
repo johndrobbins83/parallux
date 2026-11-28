@@ -29,39 +29,28 @@ Decided by: Claude, from the playbook
 
 ---
 
-# OPEN - Stage A decision list
+# Stage A decision list - answered by John 2026-11-28
 
-Recommendations are in the playbook's Stage A table. Answer each with a line, or
-write "accept" to take the recommendation.
-
-1. How the name is used - plugin registers as "Parallux", subtitle on the UI,
-   splash and release page. Repo and folders `parallux`.
-   -> recommendation: accept. Answer:
-2. Is the binaural (360) mode in 1.0? -> yes, Phase 4, behind the cut line. Answer:
-3. Which Subterranean modes ship in 1.0? -> all three, Through the wall first to
-   cut if Phase 3 runs long. Answer:
-4. How much of the Subterranean stage is exposed? -> both: Axis drives all ten
-   below.* controls, advanced drawer exposes them. Answer:
-5. Which HRTF set ships? -> MIT KEMAR first, Steam Audio as fallback. Verify the
-   licence terms on the source page before shipping. Answer:
-6. Band count -> three, fixed. Answer:
-7. Parallel L/R outputs in 1.0? -> yes if Stage D proves FL routes them, else the
-   Field Select fallback. Answer:
-8. Is the Ultra width mode in 1.0? -> yes. Answer:
-9. Envelope trigger default -> transient detection. Answer:
-10. Bass mono default -> on, below 120 Hz. Answer:
-11. CLAP alongside VST3 -> yes. Answer:
-12. Mac and Logic -> needs a Mac or a tester plus $99/yr Apple Developer. Answer:
-13. Pro Tools (AAX) -> post-1.0 at most. Answer:
-14. Selling model -> just for you / free / paid. Sets the licence. Answer:
-15. Code licence -> AGPLv3 with copyright held by Buff Terrier Audio keeps a
-    commercial licence possible later. Not legal advice. Answer:
-16. Plugin and manufacturer codes -> Prlx and Btra (Btra matches Pickle Dick).
-    Already in plugin/CMakeLists.txt; permanent once a build is shared. Answer:
-17. Minimum sample rate support -> 44.1 to 192 kHz, everything recalculated from
-    the host rate. Answer:
-18. Parameter prefix for the Subterranean stage -> `below.` as written, or `subt.`
-    Free to change now, frozen after Stage A. Answer:
+| # | Question | Decision |
+|---|---|---|
+| 1 | How the name is used | **Accepted.** Registers as "Parallux"; subtitle on UI, splash and release page; repo and folders `parallux`. |
+| 2 | Binaural (360) mode in 1.0? | **Yes**, Phase 4, behind the cut line. |
+| 3 | Which Subterranean modes ship in 1.0? | **Underground and Underwater.** Through the wall is out of 1.0 and parked in `LATER.md`. Its parameter IDs are not reserved and nothing is built for it in Phase 3. |
+| 4 | How much of Subterranean is exposed? | **Recommendation taken** (John: "go with your recommendation"). The Axis drives all the `below.*` controls; the advanced drawer exposes them individually. |
+| 5 | Which HRTF set ships? | **Claude's call** (John: no preference). MIT KEMAR first, Steam Audio as fallback. The KEMAR licence and attribution terms get read on the source page before any data enters the repo (session rule 13). |
+| 6 | Band count | **Three, fixed.** |
+| 7 | Parallel L/R outputs in 1.0? | **Yes** if Stage D proves FL routes them, else the Field Select fallback. |
+| 8 | Ultra width mode in 1.0? | **Yes.** |
+| 9 | Envelope trigger default | **Transient detection.** |
+| 10 | Bass mono default | **On, below 120 Hz.** |
+| 11 | CLAP alongside VST3 | **Yes.** |
+| 12 | Mac and Logic | **Deferred.** No Apple Developer account, no AU. The macOS CI build stays on version tags only, as a portability check. |
+| 13 | Pro Tools (AAX) | **Deferred**, post-1.0 at most. |
+| 14 | Selling model | **OPEN.** John's "yes" doesn't pick between just for you / free / paid. Nothing is blocked: 15 works with all three. |
+| 15 | Code licence | **AGPLv3, copyright held by Buff Terrier Audio**, which keeps a commercial licence possible later. Not legal advice. |
+| 16 | Plugin and manufacturer codes | **Prlx and Btra.** Permanent from the first shared build. |
+| 17 | Sample rates | **44.1 to 192 kHz**, everything recalculated from the host rate. |
+| 18 | Subterranean parameter prefix | **`below.`**, frozen from now. John asked what the difference was: only the internal ID string saved in projects and automation; hosts show the display names, so no user ever sees it. |
 
 ---
 
