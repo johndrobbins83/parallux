@@ -157,3 +157,19 @@ dB on a mono input. In Ultra it is recorded, not gated, because a gate would
 change a sound John signed off; a lean added to Ultra alone is only weakly
 caught (3 checks of the set). Render options now use the plugin's own units.
 The reported latency is `Chain::latencySamples()`, which the plugin passes on.
+
+**D-31 follow-up.** John was asked whether the Ultra lean bothers them, with the
+per-band figures, and answered "sounds good signed off" (2026-11-28). The
+decorrelator stays as it is.
+
+**D-32 · The band sum is an all-pass, and what Phase 2 must do about it.**
+LR4 bands add up flat in level but not in phase. So, when the splitter goes into
+the chain: (1) at the defaults it must be truly bypassed, because split-and-add
+is not a null, and leaving or entering that bypass needs a crossfade; (2)
+`out.mix` must blend against an all-passed dry, or it combs; (3) the mono fold
+equals the all-passed mid, so fold checks compare level per band, not samples;
+(4) a Phase 1 setting will change phase, so bit-identity with the phase-1 tag
+holds only while the splitter is bypassed. The splitter itself is per channel,
+allocates nothing, adds no latency, and clamps to the playbook's ranges so the
+two crossovers cannot swap. Crossfading into bypass mixes two phases for a
+moment; whether that is audible goes in Phase 2's tests.
