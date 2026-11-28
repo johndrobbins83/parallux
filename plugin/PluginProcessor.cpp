@@ -69,6 +69,7 @@ ParalluxProcessor::ParalluxProcessor()
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
     chain.prepare (sampleRate, maxBlockSize);
+    setLatencySamples (px::Chain::latencySamples());
 }
 
 bool ParalluxProcessor::isBusesLayoutSupported (const BusesLayout& l) const

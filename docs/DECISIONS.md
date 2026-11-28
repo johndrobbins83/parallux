@@ -146,3 +146,14 @@ sliding delay would bend the pitch. A move during a fade waits for it. At rest
 the output is bit-identical to before. The decorrelator also runs while the
 chain passes through, so its memory never holds stale audio to replay. Mechanism
 chosen by Claude.
+
+**D-31 · The standard set, and why it measures balance.**
+`render --standard` gates every setting in `cases()`; a new module adds its rows.
+In Ultra at 100% the side is as loud as the mid, so correlation reads 0 for
+nearly any side signal, including one that leans: the decorrelator's all-pass
+phase puts each frequency left or right, and correlation cannot see it. The
+report therefore prints balance per band. Outside Ultra, balance is gated at 0.01
+dB on a mono input. In Ultra it is recorded, not gated, because a gate would
+change a sound John signed off; a lean added to Ultra alone is only weakly
+caught (3 checks of the set). Render options now use the plugin's own units.
+The reported latency is `Chain::latencySamples()`, which the plugin passes on.

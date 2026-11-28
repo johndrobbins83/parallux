@@ -151,6 +151,10 @@ public:
         }
     }
 
+    // What the host is told. Everything so far is zero-latency; the binaural
+    // renderer (Phase 4) will change this, and the standard set checks it.
+    static constexpr int latencySamples() noexcept { return 0; }
+
     const Guard& guard() const noexcept { return guard_; }
     double sampleRate() const { return sampleRate_; }
 

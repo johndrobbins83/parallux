@@ -6,6 +6,7 @@ set_target_properties(render PROPERTIES FOLDER "Tools")
 # The null test is the harness gate, so ctest runs it on every build.
 if(PX_BUILD_TESTS)
     add_test(NAME null_render COMMAND render --null)
+    add_test(NAME standard COMMAND render --standard)
 endif()
 
 # MSVC deprecates fopen in favour of fopen_s, which is not portable. The render

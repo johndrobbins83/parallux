@@ -6,8 +6,12 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: before Phase 2 (band splitter, panner), see the Stage D check below.
-Last session: 2026-11-28 (session 6) - width modes fixed (D-28), found by running
+Now: Stage D. D-4 (render tool and standard set) done, session 7.
+Last session: 2026-11-28 (session 7) - D-4. The render tool reaches every
+  control; the standard set runs in ctest at 44.1/48/96/192 kHz, 13 settings,
+  5 bands; --report, --bench, --fold, --match; scripts\report.ps1 (D-31).
+  13 planted bugs were each caught, with the unmutated control passing.
+Session before: 2026-11-28 (session 6) - width modes fixed (D-28), found by running
   John's test audio. Classic and Ultra were identical, 180 panned mono left and
   did nothing at width 100%, and switching mode clicked. test_modes covers all
   of it. Chain input is now checked for bad numbers before any filter sees it.
@@ -21,9 +25,10 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: check which Stage D items (playbook: render tool and standard set,
-  host behaviour, FL answers) are still open, then Phase 2. John: a quick ear
-  check that Haas moves cleanly; rule 8 in CLAUDE.md vs the playbook.
+Next step: D-1, the Linkwitz-Riley crossover Phase 2 is built on. Still open in
+  Stage D: the rest of D-1, true peak and metering core (D-2), FL answers (D-5).
+  D-3 and Stage C have not been audited. John: a quick ear check that Haas moves
+  cleanly.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
@@ -51,7 +56,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 6 of about 49
+Sessions used: 7 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -83,4 +88,12 @@ Measured here, `test_decorr` and `test_guard`:
 Reference target was heaven at correlation −0.01 and −2.2 dB fold. The plugin
 matches the correlation and costs nothing at the fold — see D-22.
 
-Six test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`.
+Seven test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`,
+`standard`, plus the render null test.
+
+Left/right balance, Ultra d100, John's vocal folded to mono (dB, + is left):
+20-120 -15.3, 120-500 +8.7, 500-2k -1.1, 2k-8k -0.3, 8k-20k +3.1, all +1.8.
+Correlation is 0.000 in every band. Not gated yet: John to judge by ear (D-31).
+
+CPU at 48 kHz, 64 samples, John's PC: chain 0.06-0.08% of a core, 0.23% with the
+correlation guard working.

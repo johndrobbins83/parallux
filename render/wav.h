@@ -57,6 +57,10 @@ inline std::string load (const char* path, Audio& out)
     double sampleRate = 0.0;
     std::vector<unsigned char> data;
 
+    std::fseek (f, 0, SEEK_END);
+    const long fileEnd = std::ftell (f);
+    std::fseek (f, 12, SEEK_SET);
+
     while (true)
     {
         unsigned char ch[8];
@@ -64,8 +68,18 @@ inline std::string load (const char* path, Audio& out)
 
         const uint32_t size = detail::u32 (ch + 4);
 
+        // A chunk that runs past the end is a damaged file. Refusing it beats
+        // rendering silence, or allocating whatever the header claims.
+        const bool wanted = std::memcmp (ch, "fmt ", 4) == 0 || std::memcmp (ch, "data", 4) == 0;
+        if (wanted && (long long) size > (long long) fileEnd - std::ftell (f))
+        {
+            std::fclose (f);
+            return std::string (path) + " is cut short";
+        }
+
         if (std::memcmp (ch, "fmt ", 4) == 0)
         {
+            if (size < 16) break;
             std::vector<unsigned char> fmt (size);
             if (! detail::readExact (f, fmt.data(), size)) break;
             format     = detail::u16 (fmt.data());
@@ -98,6 +112,9 @@ inline std::string load (const char* path, Audio& out)
         return std::string (path) + ": only mono and stereo are supported";
     if (data.empty())
         return std::string (path) + ": no audio data";
+
+    if (bits != 16 && bits != 24 && bits != 32)
+        return std::string (path) + ": unsupported bit depth " + std::to_string (bits);
 
     const int bytes = bits / 8;
     const std::size_t frames = data.size() / std::size_t (bytes * channels);
