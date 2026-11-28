@@ -21,9 +21,12 @@ Read `docs/STATUS.md`, `docs/DECISIONS.md` and the relevant sections of
    may rely on the guard to stay bounded. Each has to be safe on its own.
 7. The plugin nulls at `macro.axis` 0 with every trim at its default. Any change
    that breaks the null test is a bug, however good it sounds.
-8. The Subterranean stage is subtractive. It may remove and shape; it may not add
-   makeup gain, saturation or excitement to flatter the result. Level matching for
-   an A/B belongs in the render tool, not in the audio path.
+8. The Subterranean stage is subtractive, with one exception: `below.drive`, the
+   mono saturation behind Underground's slightly broken quality. It is
+   gain-compensated, so turning it up must not read as louder. Nothing else in
+   the below chain adds makeup gain, saturation or excitement to flatter the
+   result. Level matching for an A/B belongs in the render tool, not in the
+   audio path.
 9. The Axis is one continuous control, not two effects with a switch. Any change
    to one direction's curve is checked by sweeping the whole range, end to end,
    and the null at the centre is tested automatically.

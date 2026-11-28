@@ -26,5 +26,4 @@ instead of into the build (session rule 15). Reviewed once per stage.
   `below.drive` is our own design and stays gain-compensated. To ask John before
   voicing it: which preset (A-D), what amount, where in the chain, and whether a
   dry and wet pair of the same sound can go in `reference/`. Level-match any
-  comparison. CLAUDE.md rule 8 still forbids saturation outright, while the
-  playbook's newer rule 8 excepts `below.drive`; settle that first.
+  comparison. CLAUDE.md rule 8 now excepts `below.drive` (John, 2026-11-28).
