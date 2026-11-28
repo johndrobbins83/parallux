@@ -87,7 +87,7 @@ The guard stage is always last and always on. The space engine and the texture f
 | 1 | Input stage | all | D | Trim, polarity invert, a mono-fold control for narrowing before widening, and a 5 Hz one-pole high-pass as a DC block. |
 | 2 | Band splitter | above | 2 | Two Linkwitz-Riley 4th-order crossovers give three bands that sum flat when every field is neutral. Minimum-phase, so no added latency. Drawn para-EQ style: bands are nodes on a curve, crossovers are the handles between them. Shared with the Subterranean stage. |
 | 3 | Decorrelator | above | 1 | Makes a usable side signal out of mono. A cascade of 6–8 first-order all-pass sections per channel with different coefficients each side, plus an optional Haas delay of 0–25 ms. Checked against the dry mono sum on every render. |
-| 4 | Expander | above | 1 | The width control. M = (L+R)/2, S = (L−R)/2, side gain per band, then back to L/R. Classic is 0–200%; 180 sets full left-to-right separation; Ultra adds the decorrelated side and carries its own mono allowance. |
+| 4 | Expander | above | 1 | The width control. M = (L+R)/2, S = (L−R)/2, side gain per band, then back to L/R. Classic is 0–200%; 180 lifts the existing side to the level of the mid (full left-to-right separation, so mono stays centred); Ultra is the only mode that adds the decorrelated side, and carries its own mono allowance. |
 | 5 | Panner | above | 2 | Places each band left to right with a constant-power sin/cos law, plus an auto-pan LFO with host sync, three shapes and per-band depth. |
 | 6 | Transient shaper | above | 3 | Sits on the **dry** path only: attack up, sustain down, so the source keeps its edge while the wet buses carry the space. |
 | 7 | Distance | above | 3 | Pushes a band away: direct level down, pre-delay 0–120 ms, air-absorption low-pass, and more send to the wet buses, all on one control. |
@@ -120,7 +120,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `split.solo` | Solo a band | off / low / mid / high | off |
 | `width.mode` | Width algorithm | Classic / 180 / Ultra | Classic |
 | `width.<band>` | Band width | 0–200% | 100% |
-| `decorr.<band>` | Decorrelation amount | 0–100% | 0% |
+| `decorr.<band>` | Decorrelation amount (Ultra mode) | 0–100% | 0% |
 | `decorr.haas` | Haas offset | 0–25 ms | 0 ms |
 | `pan.<band>` | Band position | −100 (L) to +100 (R) | 0 |
 | `pan.lfoDepth` | Auto-pan depth | 0–100% | 0% |

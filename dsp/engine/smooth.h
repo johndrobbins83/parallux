@@ -23,6 +23,8 @@ public:
         return current_;
     }
 
+    bool settled() const noexcept { return std::fabs (target_ - current_) < 1.0e-5f; }
+
     float current() const noexcept { return current_; }
 
 private:

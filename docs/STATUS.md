@@ -4,7 +4,11 @@ Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Now: Phase 1 - Above, core. Step 5 (plugin integration) done; step 6 is
   John's listening test in FL.
-Last session: 2026-11-28 (session 5) - Phase 1 parameters on the host:
+Last session: 2026-11-28 (session 6) - width modes fixed (D-28), found by running
+  John's test audio. Classic and Ultra were identical, 180 panned mono left and
+  did nothing at width 100%, and switching mode clicked. test_modes covers all
+  of it. Chain input is now checked for bad numbers before any filter sees it.
+Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   width.mode, width.mid, decorr.mid, decorr.haas, out.bassMono, out.corrGuard,
   out.limit (D-27), with a plain listening editor in the house colours, every
   control titled and described for screen readers. Parameter pointers cached,
@@ -22,14 +26,19 @@ Also ready now, no toolchain needed:
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
                                A/B against reference\underground.wav etc.
-Waiting on John: test audio into test-audio. Stage A is fully answered;
+Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise,
+  one MP3 to re-export as WAV; missing: mono synth/guitar, wide pad, stereo drum
+  bus, too-wide track). Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
-  decorr.haas moves in whole samples with no smoothing and width.mode switches
-  instantly, so moving either while audio plays may click - listen for it.
+  decorr.haas moves in whole samples with no smoothing, so moving it while audio
+  plays may click - listen for it. Ultra adds level (+2 to +4 dB per channel on
+  John's vocal, folded to mono) and can tilt the image; level-match before
+  judging. The limiter costs more than D-22's 0.5 dB fold on hot files
+  (bassline, Ultra, width 180%: -0.64 dB as is), open.
   The ceiling is a sample-peak clip, not a true-peak limiter yet (D-2).
-Null test: passing (-1000 dBFS, chain is a pass-through)
-Mono-sum deltas: no module exists yet. Reference targets are in
+Null test: passing (-1000 dBFS, bit-exact at the defaults)
+Mono-sum deltas: see the Phase 1 table. Reference targets are in
   reference\MEASUREMENTS.md: heaven -2.2 dB, underwater and underground 0.0 dB
 Correlation targets: heaven -0.01, underwater +0.99, underground +1.00
 Plan export read: 2026-11-27 (docs\plan\01-build-playbook.md, 153 KB)
@@ -37,7 +46,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 5 of about 49
+Sessions used: 6 of about 49
 
 ## Phase 1 — Above, core (in progress)
 
@@ -50,7 +59,7 @@ Written and tested in the container, committed here:
 | All-pass | `dsp/engine/allpass.h` | done |
 | One-pole | `dsp/engine/onepole.h` | done |
 | Decorrelator | `dsp/above/decorrelator.h` | done, tested — 8 non-harmonic stages, optional Haas |
-| Expander | `dsp/above/expander.h` | done, tested — Classic / Wide180 / Ultra |
+| Expander | `dsp/above/expander.h` | done, tested — Classic / Wide180 / Ultra, crossfaded (D-28) |
 | Guard stage | `dsp/output/guard.h` | done, tested — bass mono, correlation guard, ceiling, NaN trap |
 | Chain | `dsp/chain.h` | rewritten around the above |
 
@@ -62,10 +71,11 @@ Measured here, `test_decorr` and `test_guard`:
 | Ultra 100% | −0.0006 | +0.000 dB |
 | Ultra 180% | −0.5288 | +0.000 dB |
 | width 200% | −0.2974 | +0.000 dB |
+| 180, width 100%, narrow source (dry +0.5994) | −0.0027 | −0.000 dB |
 | Ultra + 18 ms Haas | −0.0005 | −0.000 dB |
 | Ultra 180%, limiter working | −0.5322 | −0.354 dB |
 
 Reference target was heaven at correlation −0.01 and −2.2 dB fold. The plugin
 matches the correlation and costs nothing at the fold — see D-22.
 
-Four test suites pass: `null`, `ms`, `decorr`, `guard`.
+Five test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`.

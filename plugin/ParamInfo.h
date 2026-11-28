@@ -22,13 +22,13 @@ inline constexpr Info mix       { "out.mix",       "Dry/Wet",
 // the mid band's IDs drive all of it; width.low/high and decorr.low/high are
 // added then (D-27).
 inline constexpr Info widthMode { "width.mode",    "Width Mode",
-    "Classic scales the width already there; 180 pushes to full left-right separation; Ultra adds new width to mono sources." };
+    "Classic scales the width already there; 180 lifts it to full left-right separation; Ultra adds new width to mono sources." };
 inline constexpr Info width     { "width.mid",     "Width",
     "Stereo width. 100% leaves it as it is, 0% is mono, 200% is twice as wide. The mono fold never changes." };
 inline constexpr Info decorr    { "decorr.mid",    "Decorrelation",
-    "Makes width out of a mono source with a phase-shifted copy that only reaches the sides, so mono is untouched." };
+    "Ultra mode only. Makes width out of a mono source with a phase-shifted copy that only reaches the sides, so mono is untouched." };
 inline constexpr Info haas      { "decorr.haas",   "Haas Offset",
-    "Delays the added side signal by up to 25 ms, for a wider, roomier image." };
+    "Ultra mode only. Delays the added side signal by up to 25 ms, for a wider, roomier image." };
 inline constexpr Info bassMono  { "out.bassMono",  "Bass Mono",
     "Sums everything below this frequency to the centre. Off below 20 Hz." };
 inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",

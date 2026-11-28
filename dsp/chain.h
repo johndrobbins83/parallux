@@ -46,6 +46,7 @@ struct Params
     bool isNeutral() const
     {
         return axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+            && widthMode != WidthMode::Wide180
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
     }
 };
@@ -57,8 +58,9 @@ public:
     {
         sampleRate_ = sampleRate;
         decorr_.prepare (sampleRate, maxBlockSize);
+        exp_.prepare (sampleRate);
         guard_.prepare (sampleRate);
-        for (auto* s : { &sWidth_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
+        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
             s->prepare (sampleRate, 20.0f);
         snapSmoothers();
         reset();
@@ -67,6 +69,7 @@ public:
     void reset()
     {
         decorr_.reset();
+        exp_.reset();
         guard_.reset();
     }
 
@@ -74,11 +77,11 @@ public:
     {
         params_ = p;
         sWidth_.setTarget (p.width);
-        sDecorr_.setTarget (p.decorr);
+        sSep_.setTarget (separation());
+        sDecorr_.setTarget (decorrAmount());
         sTrimIn_.setTarget (p.trimIn);
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
-        exp_.setMode (p.widthMode);
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);
@@ -87,7 +90,8 @@ public:
 
     void snapSmoothers()
     {
-        sWidth_.snap (params_.width);   sDecorr_.snap (params_.decorr);
+        sWidth_.snap (params_.width);   sDecorr_.snap (decorrAmount());
+        sSep_.snap (separation());
         sTrimIn_.snap (params_.trimIn); sTrimOut_.snap (params_.trimOut);
         sMix_.snap (params_.mix);
     }
@@ -96,10 +100,13 @@ public:
     {
         const bool inert = params_.isNeutral()
                         && params_.guard == GuardMode::Off
-                        && params_.bassMonoHz <= 0.0f;
+                        && params_.bassMonoHz <= 0.0f
+                        && settled();
 
         if (inert)
         {
+            snapSmoothers();
+
             // Bit-exact pass-through, except that a bad number never reaches
             // the host even on the path that does nothing else.
             for (std::size_t i = 0; i < numSamples; ++i)
@@ -112,13 +119,15 @@ public:
 
         for (std::size_t i = 0; i < numSamples; ++i)
         {
-            const float dryL = left[i], dryR = right[i];
+            // Checked on the way in: a NaN that reached a filter would stay there.
+            const float dryL = px::isFinite (left[i])  ? left[i]  : 0.0f;
+            const float dryR = px::isFinite (right[i]) ? right[i] : 0.0f;
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
 
             MS ms = encode (l, r);
             const float d = decorr_.process (ms.mid);
-            ms.side = exp_.side (ms.mid, ms.side, d, sWidth_.next(), sDecorr_.next());
+            ms.side = exp_.side (ms.mid, ms.side, d, sWidth_.next(), sSep_.next(), sDecorr_.next());
             decode (ms, l, r);
 
             guard_.process (l, r);
@@ -135,12 +144,24 @@ public:
     double sampleRate() const { return sampleRate_; }
 
 private:
+    // The mode, as smoothable amounts: only 180 separates, only Ultra adds.
+    float separation() const noexcept   { return params_.widthMode == WidthMode::Wide180 ? 1.0f : 0.0f; }
+    float decorrAmount() const noexcept { return params_.widthMode == WidthMode::Ultra ? params_.decorr : 0.0f; }
+
+    // Bypassing mid-ramp would be a click, so pass-through waits for the ramps.
+    bool settled() const noexcept
+    {
+        for (const auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
+            if (! s->settled()) return false;
+        return true;
+    }
+
     double sampleRate_ = 48000.0;
     Params params_;
     Decorrelator decorr_;
     Expander exp_;
     Guard guard_;
-    Smooth sWidth_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
+    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
 };
 
 } // namespace px

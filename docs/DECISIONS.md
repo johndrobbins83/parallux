@@ -123,3 +123,13 @@ display names, which are free to change. Everything else in Phase 1 uses its
 playbook ID and range as listed: `width.mode`, `decorr.haas`,
 `out.bassMono`, `out.corrGuard`, `out.limit`. The ceiling is sample peak
 for now; true peak arrives with the D-2 metering work.
+
+**D-28 · Three modes that differ; only Ultra decorrelates.**
+Decided by John, 2026-11-28: Decorrelation (and so Haas) acts in Ultra only. As
+first written, Classic and Ultra were bit-identical, and 180 added mid to the
+side, which is a pan: a mono source went left. 180 is now only a gain on the
+side, lifting it to the level of the mid (correlation 0 when the two are
+unrelated), never below 1, capped at +12 dB, measured over 200 ms. A mono source
+has no side, so 180 leaves it centred. Mechanism chosen by Claude. 180 counts as
+non-neutral, so it works at width 100%; the defaults are Classic and still null.
+Mode changes crossfade over the 20 ms smoothers, and pass-through waits for them.
