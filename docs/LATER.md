@@ -17,3 +17,14 @@ instead of into the build (session rule 15). Reviewed once per stage.
   (2026-11-28, question 3). Its ear prototype stays in web-proto/subterranean.html.
 - Sales: one-time membership covering all Buff Terrier plugins, or a proper
   store. Decides licence keys / activation. Release work, after 1.0 sounds right.
+
+## Listening references
+
+- Saturation, for `below.drive` (Phase 3). John, 2026-11-28: "I accomplished a
+  lot of the saturation, especially in the under elements, with FL Soundgoodizer.
+  Really good saturation." It is a reference for the character by ear;
+  `below.drive` is our own design and stays gain-compensated. To ask John before
+  voicing it: which preset (A-D), what amount, where in the chain, and whether a
+  dry and wet pair of the same sound can go in `reference/`. Level-match any
+  comparison. CLAUDE.md rule 8 still forbids saturation outright, while the
+  playbook's newer rule 8 excepts `below.drive`; settle that first.
