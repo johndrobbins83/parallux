@@ -2,16 +2,18 @@
 
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
-Now: Phase 1 - Above, core. Step 5 (plugin integration) done; step 6 is
-  John's listening test in FL.
+Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
+  Tags starting with v publish a public release from CI, so phase tags do not.
+  Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
+  bit-identical for a Haas setting that is not moving.
+Now: before Phase 2 (band splitter, panner), see the Stage D check below.
 Last session: 2026-11-28 (session 6) - width modes fixed (D-28), found by running
   John's test audio. Classic and Ultra were identical, 180 panned mono left and
   did nothing at width 100%, and switching mode clicked. test_modes covers all
   of it. Chain input is now checked for bad numbers before any filter sees it.
 Also session 6: install-dev.cmd; Haas crossfades when moved and no longer replays
   old audio after a bypass (D-30, test_haas). John listened in FL: "it sounds
-  good". Monitors, headphones and mono not reported separately, so Phase 1 is
-  NOT signed off yet.
+  good", then signed Phase 1 off.
 Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   width.mode, width.mid, decorr.mid, decorr.haas, out.bassMono, out.corrGuard,
   out.limit (D-27), with a plain listening editor in the house colours, every
@@ -19,9 +21,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step (John): check Haas moves cleanly by ear, then the Phase 1 sign-off.
-  Then fixes from that, and the Phase 1 sign-off (playbook: a mono vocal made
-  genuinely wide, surviving the mono fold within about 1 dB).
+Next step: check which Stage D items (playbook: render tool and standard set,
+  host behaviour, FL answers) are still open, then Phase 2. John: a quick ear
+  check that Haas moves cleanly; rule 8 in CLAUDE.md vs the playbook.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
@@ -51,7 +53,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   19 modules, 106 parameter IDs, about 49 sessions.
 Sessions used: 6 of about 49
 
-## Phase 1 — Above, core (in progress)
+## Phase 1 — Above, core (signed off 2026-11-28)
 
 Written and tested in the container, committed here:
 
