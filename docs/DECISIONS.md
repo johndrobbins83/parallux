@@ -173,3 +173,15 @@ holds only while the splitter is bypassed. The splitter itself is per channel,
 allocates nothing, adds no latency, and clamps to the playbook's ranges so the
 two crossovers cannot swap. Crossfading into bypass mixes two phases for a
 moment; whether that is audible goes in Phase 2's tests.
+
+**D-33 · Pan law and LFO.**
+The pan law is constant-power sin/cos normalised to 1 at the centre, because a
+-3 dB centre would break the null. Consequences for the Phase 2 panner: a
+hard-panned band is +3 dB on one side and its mono fold drops 3 dB, which is the
+law and not cancellation, so the mono-sum gate needs a pan-aware reference
+rather than a looser threshold; and gains alone throw away whatever the far
+channel held, so a stereo band panned hard loses that side.
+The LFO is a function of song position (random included), so exports repeat, and
+every discontinuity becomes a 20 ms glide. It starts at 0 going up.
+Open for Phase 2: the playbook describes auto-pan depth per band, but lists one
+`pan.lfoDepth`. IDs are permanent once shared, so John settles it first.

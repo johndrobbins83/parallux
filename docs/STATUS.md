@@ -6,8 +6,12 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: Stage D. D-4 done (session 7); D-1 crossover done (session 8).
-Last session: 2026-11-28 (session 8) - D-1 crossover: LR4 three-band splitter,
+Now: Stage D. D-4 done (session 7); D-1 crossover (session 8),
+  pan law and LFO (session 9) done.
+Last session: 2026-11-28 (session 9) - D-1 pan law and LFO, neither wired in yet
+  (D-33). Planted bugs found three gaps in the LFO tests; all closed, and every
+  planted bug is now caught.
+Session before: 2026-11-28 (session 8) - D-1 crossover: LR4 three-band splitter,
   sums flat within 0.00001 dB at 44.1/48/96/192 kHz, no latency, glides when moved.
   Ten planted bugs each caught. Not wired into the chain: that is Phase 2 (D-32).
   John, asked about the Ultra lean (D-31): "sounds good signed off".
@@ -29,9 +33,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: wire the splitter in (Phase 2) - read D-32 first. Still open in
-  Stage D: the rest of D-1 (pan law, LFO, transient detector, ADSR, FDN, noise),
-  of which Phase 2 needs the pan law and LFO; true peak and metering core (D-2);
+Next step: wire the splitter in (Phase 2) - read D-32 and D-33 first. Still open in
+  Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
+  needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
@@ -60,7 +64,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 8 of about 49
+Sessions used: 9 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -92,7 +96,8 @@ Measured here, `test_decorr` and `test_guard`:
 Reference target was heaven at correlation −0.01 and −2.2 dB fold. The plugin
 matches the correlation and costs nothing at the fold — see D-22.
 
-Eight test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`, `crossover`,
+Ten test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`, `crossover`,
+`pan`, `lfo`,
 `standard`, plus the render null test.
 
 Left/right balance, Ultra d100, John's vocal folded to mono (dB, + is left):
