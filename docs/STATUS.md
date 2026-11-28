@@ -8,6 +8,10 @@ Last session: 2026-11-28 (session 6) - width modes fixed (D-28), found by runnin
   John's test audio. Classic and Ultra were identical, 180 panned mono left and
   did nothing at width 100%, and switching mode clicked. test_modes covers all
   of it. Chain input is now checked for bad numbers before any filter sees it.
+Also session 6: install-dev.cmd; Haas crossfades when moved and no longer replays
+  old audio after a bypass (D-30, test_haas). John listened in FL: "it sounds
+  good". Monitors, headphones and mono not reported separately, so Phase 1 is
+  NOT signed off yet.
 Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   width.mode, width.mid, decorr.mid, decorr.haas, out.bassMono, out.corrGuard,
   out.limit (D-27), with a plain listening editor in the house colours, every
@@ -15,7 +19,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step (John): new build is installed (`scripts/install-dev.cmd`); do the Phase 1 listening test.
+Next step (John): check Haas moves cleanly by ear, then the Phase 1 sign-off.
   Then fixes from that, and the Phase 1 sign-off (playbook: a mono vocal made
   genuinely wide, surviving the mono fold within about 1 dB).
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
@@ -31,8 +35,7 @@ Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise
   bus, too-wide track). Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
-  decorr.haas moves in whole samples with no smoothing, so moving it while audio
-  plays may click - listen for it. Ultra adds level (+2 to +4 dB per channel on
+  Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
   (bassline, Ultra, width 180%: -0.64 dB as is), open.
@@ -78,4 +81,4 @@ Measured here, `test_decorr` and `test_guard`:
 Reference target was heaven at correlation −0.01 and −2.2 dB fold. The plugin
 matches the correlation and costs nothing at the fold — see D-22.
 
-Five test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`.
+Six test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`.

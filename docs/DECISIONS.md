@@ -139,3 +139,10 @@ The clang sanitizer jobs failed test_modes on D-28's first push. Under fast-math
 clang marks by-value float arguments and returns as never NaN or infinite, so
 a check behind such a call may be folded away. `px::isFinite` now takes a
 reference, and `px::finiteOrZero` picks on the bits. Extends D-25.
+
+**D-30 · Haas crossfades between taps instead of sliding.**
+Moving `decorr.haas` fades from the old delay to the new one over 20 ms; a
+sliding delay would bend the pitch. A move during a fade waits for it. At rest
+the output is bit-identical to before. The decorrelator also runs while the
+chain passes through, so its memory never holds stale audio to replay. Mechanism
+chosen by Claude.

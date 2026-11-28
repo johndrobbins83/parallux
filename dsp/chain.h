@@ -88,7 +88,14 @@ public:
         guard_.setCeiling (p.ceiling);
     }
 
+    // Jump every ramp to its target. For start-up and tests, not mid-playback.
     void snapSmoothers()
+    {
+        decorr_.snapHaas();
+        snapGains();
+    }
+
+    void snapGains()
     {
         sWidth_.snap (params_.width);   sDecorr_.snap (decorrAmount());
         sSep_.snap (separation());
@@ -105,7 +112,7 @@ public:
 
         if (inert)
         {
-            snapSmoothers();
+            snapGains();
 
             // Bit-exact pass-through, except that a bad number never reaches
             // the host even on the path that does nothing else.
@@ -113,6 +120,10 @@ public:
             {
                 if (!px::isFinite (left[i]))  left[i]  = 0.0f;
                 if (!px::isFinite (right[i])) right[i] = 0.0f;
+
+                // Kept fed, so switching on never replays what was in its
+                // memory when it was switched off. The result is not used.
+                (void) decorr_.process (encode (px::finiteOrZero (left[i]), px::finiteOrZero (right[i])).mid);
             }
             return;
         }
