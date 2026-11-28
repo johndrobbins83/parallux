@@ -1,65 +1,144 @@
 // The chain: the one thing the plugin and the render tool both talk to.
 //
-// Everything audible in Parallux lives behind this interface, so a bug that can
-// be heard is reproducible in the render tool with no JUCE present. Stage B
-// ships it as a pass-through on purpose: the null test below proves the harness
-// measures nothing when nothing is being done, and every module added later is
-// judged by what it changes relative to that null.
+// Phase 1 of the Above half: decorrelator, expander, guard stage. Everything
+// else in the playbook arrives behind this same interface.
 //
-// Rules this file exists to enforce (Build playbook, session rules 3 and 7):
+// Rules this file exists to enforce (session rules 3 and 7):
 //   - no allocation, no locks, no file I/O inside process()
 //   - at the defaults the output is bit-for-bit the input
 #pragma once
 
+#include "engine/ms.h"
+#include "engine/smooth.h"
+#include "above/decorrelator.h"
+#include "above/expander.h"
+#include "output/guard.h"
+
 #include <cstddef>
+#include <cmath>
 
 namespace px {
 
-// The Axis runs -1 (fully below) through 0 (a true null) to +1 (fully above).
-// Nothing reads it yet; it is here so the null is explicit rather than implied.
 struct Params
 {
-    float axis = 0.0f;      // macro.axis
-    float mix  = 1.0f;      // out.mix
-    float trimIn  = 1.0f;   // in.trim, linear
-    float trimOut = 1.0f;   // out.trim, linear
+    float axis    = 0.0f;       // macro.axis, -1 to +1
+    float mix     = 1.0f;       // out.mix
+    float trimIn  = 1.0f;       // in.trim, linear
+    float trimOut = 1.0f;       // out.trim, linear
 
-    // True when every parameter is at the value Init restores. The null test
-    // asserts that this state is an exact pass-through.
+    float width   = 1.0f;       // width.<band>, 1.0 = 100%
+    float decorr  = 0.0f;       // decorr.<band>, 0-1
+    float haasMs  = 0.0f;       // decorr.haas
+    WidthMode widthMode = WidthMode::Classic;
+
+    // Both of these default to off, and the Axis curve turns them on as soon
+    // as it leaves zero. The playbook asked for bass mono on by default AND for
+    // the plugin to null at its defaults, and those two cannot both be true:
+    // summing the lows to the centre is a change. The null is the stronger
+    // promise - loading the plugin must not alter the track - so protection
+    // arrives with the width that needs it. Recorded in DECISIONS.md.
+    float bassMonoHz = 0.0f;    // out.bassMono, 0 = off
+    GuardMode guard  = GuardMode::Off;
+    float ceiling    = 0.9661f; // out.limit, linear
+
     bool isNeutral() const
     {
-        return axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f;
+        return axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+            && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
     }
 };
 
 class Chain
 {
 public:
-    void prepare (double sampleRate, int /*maxBlockSize*/)
+    void prepare (double sampleRate, int maxBlockSize)
     {
         sampleRate_ = sampleRate;
+        decorr_.prepare (sampleRate, maxBlockSize);
+        guard_.prepare (sampleRate);
+        for (auto* s : { &sWidth_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
+            s->prepare (sampleRate, 20.0f);
+        snapSmoothers();
         reset();
     }
 
-    void reset() {}
-
-    void setParams (const Params& p) { params_ = p; }
-
-    // Interleaved-free, stereo in place. Mono callers pass the same pointer
-    // twice; the renderer and the plugin both do that rather than branching.
-    void process (float* left, float* right, std::size_t numSamples)
+    void reset()
     {
-        if (params_.isNeutral())
-            return;                 // Stage B: the only path that exists yet.
-
-        (void) left; (void) right; (void) numSamples;
+        decorr_.reset();
+        guard_.reset();
     }
 
+    void setParams (const Params& p)
+    {
+        params_ = p;
+        sWidth_.setTarget (p.width);
+        sDecorr_.setTarget (p.decorr);
+        sTrimIn_.setTarget (p.trimIn);
+        sTrimOut_.setTarget (p.trimOut);
+        sMix_.setTarget (p.mix);
+        exp_.setMode (p.widthMode);
+        decorr_.setHaasMs (p.haasMs);
+        guard_.setBassMono (p.bassMonoHz);
+        guard_.setGuardMode (p.guard);
+        guard_.setCeiling (p.ceiling);
+    }
+
+    void snapSmoothers()
+    {
+        sWidth_.snap (params_.width);   sDecorr_.snap (params_.decorr);
+        sTrimIn_.snap (params_.trimIn); sTrimOut_.snap (params_.trimOut);
+        sMix_.snap (params_.mix);
+    }
+
+    void process (float* left, float* right, std::size_t numSamples)
+    {
+        const bool inert = params_.isNeutral()
+                        && params_.guard == GuardMode::Off
+                        && params_.bassMonoHz <= 0.0f;
+
+        if (inert)
+        {
+            // Bit-exact pass-through, except that a bad number never reaches
+            // the host even on the path that does nothing else.
+            for (std::size_t i = 0; i < numSamples; ++i)
+            {
+                if (!std::isfinite (left[i]))  left[i]  = 0.0f;
+                if (!std::isfinite (right[i])) right[i] = 0.0f;
+            }
+            return;
+        }
+
+        for (std::size_t i = 0; i < numSamples; ++i)
+        {
+            const float dryL = left[i], dryR = right[i];
+            const float tin = sTrimIn_.next();
+            float l = dryL * tin, r = dryR * tin;
+
+            MS ms = encode (l, r);
+            const float d = decorr_.process (ms.mid);
+            ms.side = exp_.side (ms.mid, ms.side, d, sWidth_.next(), sDecorr_.next());
+            decode (ms, l, r);
+
+            guard_.process (l, r);
+
+            const float tout = sTrimOut_.next(), mix = sMix_.next();
+            l = dryL + (l * tout - dryL) * mix;
+            r = dryR + (r * tout - dryR) * mix;
+
+            left[i] = l; right[i] = r;
+        }
+    }
+
+    const Guard& guard() const noexcept { return guard_; }
     double sampleRate() const { return sampleRate_; }
 
 private:
     double sampleRate_ = 48000.0;
     Params params_;
+    Decorrelator decorr_;
+    Expander exp_;
+    Guard guard_;
+    Smooth sWidth_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
 };
 
 } // namespace px

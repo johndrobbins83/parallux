@@ -62,3 +62,34 @@ write "accept" to take the recommendation.
     the host rate. Answer:
 18. Parameter prefix for the Subterranean stage -> `below.` as written, or `subt.`
     Free to change now, frozen after Stage A. Answer:
+
+---
+
+## Settled in Phase 1
+
+**D-21 · Bass mono and the correlation guard default to off.**
+The playbook asked for two things that cannot both be true: bass mono on by
+default at 120 Hz, and a plugin that nulls at its defaults. Summing the lows to
+the centre is a change to the audio, so with it on by default the plugin alters
+every stereo track the moment it is loaded. The null is the stronger promise, so
+both protections start off and the Axis curve turns them on as soon as it leaves
+zero — they arrive with the width that needs them. `test_null` holds the null;
+`test_guard` holds the protection.
+
+**D-22 · The Ultra mono allowance is not needed.**
+Stage A asked how much mono loss Ultra may cost, and the reference measurement
+(heaven, −2.2 dB) set the expectation. The M/S architecture makes the question
+moot: `decode()` is defined so the mono fold equals the mid exactly, and the
+expander only ever scales the side, so the fold does not move at any width, in
+any mode, with or without Haas. Measured: **0.000 dB at Ultra 100%, 180% and
+width 200%**, with correlation −0.0006 at Ultra 100% against the −0.01 of the
+reference. The only thing that costs the fold is the output limiter, because
+limiting is not phase-linear: −0.354 dB when it is actually working on a hot
+Ultra signal. Gate stays at 0.5 dB and is on the limiter, not the widener.
+
+**D-23 · House colour is orange.**
+One ramp, in `design/logo/pal.py`, used by the logo, the plugin chrome and the
+prototypes: `VOID 120c0a` → `DEEP 22150f` → `UMBER 3a2114` → `RUST 683618` →
+`EMBER ba561a` → `ORANGE e87c26` → `AMBER f8aa48` → `CREAM fce2ba`. Signal
+colours (green ok, red clip) stay as they are — they have a job and must not be
+orange. The zone art keeps its own palette: those are places, not chrome.

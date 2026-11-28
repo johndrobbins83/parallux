@@ -4,6 +4,7 @@ reference/
 
 # Build output
 build/
+build-core/
 cmake-build*/
 out/
 render/*.wav
