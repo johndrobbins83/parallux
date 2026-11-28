@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Parallux - zone art and motion</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#14161c; color:#e8e6e1; font:14px/1.5 system-ui,sans-serif; margin:0; padding:22px; }
+  h1 { font-size:18px; letter-spacing:.08em; margin:0 0 2px; }
+  .sub { color:#8d93a3; margin:0 0 16px; }
+  .wrap { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+  canvas { image-rendering:pixelated; border:2px solid #39405a; border-radius:4px; display:block; }
+  .side { width:300px; }
+  .row { display:grid; grid-template-columns:76px 1fr 54px; gap:10px; align-items:center; margin:10px 0; }
+  label { color:#b9bdc9; }
+  input[type=range] { width:100%; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; color:#8d93a3; }
+  button { background:#232736; color:#e8e6e1; border:1px solid #39405a; border-radius:6px;
+           padding:8px 13px; font:inherit; cursor:pointer; }
+  button.sel { background:#35506b; border-color:#5a84b0; }
+  .note { color:#8d93a3; font-size:13px; border-top:1px solid #272b38; margin-top:16px; padding-top:12px; }
+  .hud { font:12px/1.6 ui-monospace,monospace; color:#8d93a3; letter-spacing:.08em;
+         text-transform:uppercase; margin-top:8px; }
+  .hud b { color:#e8e6e1; font-weight:600; }
+</style>
+
+<h1>PARALLUX &mdash; ZONE ART AND MOTION</h1>
+<p class="sub">One world, scrolled by the Axis. Everything moving here is drawn per frame, as the plugin would.</p>
+
+<div class="wrap">
+  <div>
+    <canvas id="c" width="640" height="416"></canvas>
+    <div class="hud">Zone <b id="zoneName">LAND</b> &nbsp; Axis <b id="axisName">0</b> &nbsp; Aura <b id="auraV">0%</b></div>
+  </div>
+
+  <div class="side">
+    <div class="row">
+      <label for="axis">Axis</label>
+      <input type="range" id="axis" min="-100" max="100" value="0" step="1">
+      <span class="val" id="axisV">0</span>
+    </div>
+    <div style="display:flex; gap:8px; margin:12px 0">
+      <button id="bEarth" class="sel">Underground</button>
+      <button id="bWater">Underwater</button>
+    </div>
+    <div class="row">
+      <label for="speed">Auto</label>
+      <input type="range" id="speed" min="0" max="100" value="0" step="1">
+      <span class="val" id="speedV">off</span>
+    </div>
+    <p class="note">
+      <b>Take-off.</b> Above the ground line his arms go wide and the celestial
+      fire grows with the Axis.<br><br>
+      <b>Underground.</b> He is pushed into the soil and the hole follows him
+      down, with crumbs at the lip.<br><br>
+      <b>Underwater.</b> Crossing the surface sets off a splash, and the land
+      zone becomes an island instead of a field.<br><br>
+      <b>NPCs.</b> Birds in the sky, UFOs and satellites in space, angels in
+      heaven, fish underwater with a shark now and then.
+    </p>
+  </div>
+</div>
+
+<script>
+const IMG = IMAGES;                       // name -> dataURL
+const px = {};                            // decoded
+let ready = 0, total = Object.keys(IMG).length;
+for (const k in IMG) {
+  const im = new Image();
+  im.onload = () => { if (++ready === total) start(); };
+  im.src = 'data:image/png;base64,' + IMG[k];
+  px[k] = im;
+}
+
+const $ = id => document.getElementById(id);
+const c = $('c'), g = c.getContext('2d');
+g.imageSmoothingEnabled = false;
+
+const S = 4, TW = 160, TH = 104, ZONES = 6;
+const COLH = TH * ZONES;                  // 520 in source pixels
+const VIEW = 104;                         // one tile tall
+let mode = 'earth', t = 0, splashAt = -99, lastAxis = 0;
+
+const rnd = (seed) => { let s = seed; return () => (s = s * 1664525 + 1013904223 >>> 0) / 4294967296; };
+
+// --- NPC flocks, seeded so they do not jitter between frames -----------------
+function flock(n, seed, yMin, yMax, speed, scale) {
+  const r = rnd(seed), out = [];
+  for (let i = 0; i < n; i++)
+    out.push({ x: r() * TW, y: yMin + r() * (yMax - yMin),
+               v: speed * (0.6 + r() * 0.8) * (r() < 0.5 ? -1 : 1),
+               p: r() * 10, s: scale || 1 });
+  return out;
+}
+const BIRDS  = flock(5, 7,  14, 70, 0.22);
+const FISH   = flock(7, 13, 20, 80, 0.16);
+const UFOS   = flock(2, 29, 18, 60, 0.10);
+const SATS   = flock(2, 41, 10, 70, 0.05);
+const ANGELS = flock(3, 53, 20, 70, 0.07);
+const FISH2  = flock(5, 67, 10, 80, 0.12);
+const SHARK  = { x: -40, y: 44, v: 0.26, next: 420 };
+
+function sprite(name, sx, sy) {
+  const im = px[name]; if (!im) return;
+  g.drawImage(im, Math.round(sx) * S, Math.round(sy) * S, im.width * S, im.height * S);
+}
+
+function moveFlock(list, frames) {
+  for (const o of list) {
+    o.x += o.v;
+    if (o.x < -20) o.x = TW + 12;
+    if (o.x > TW + 20) o.x = -12;
+  }
+}
+
+function drawFlock(list, base, scrollY, zoneTop, frames) {
+  for (const o of list) {
+    const y = zoneTop + o.y - scrollY;
+    if (y < -20 || y > VIEW + 20) continue;
+    const f = frames > 1 ? (Math.floor(t / 6 + o.p) % frames) : 0;
+    sprite(base + '_' + f, o.x, y);
+  }
+}
+
+// --- the celestial fire ------------------------------------------------------
+function aura(cx, cy, amount) {
+  if (amount <= 0.01) return;
+  const r = rnd(1 + Math.floor(t / 4));
+  const n = Math.floor(30 + amount * 170);
+  const rad = 13 + amount * 34;
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const d = rad * (0.55 + r() * 0.6);
+    const x = Math.round(cx + Math.cos(a) * d * 0.8);
+    const y = Math.round(cy + Math.sin(a) * d - amount * 4);
+    const k = r();
+    g.fillStyle = k < 0.3 ? '#fff4be' : (k < 0.7 ? '#ffce60' : '#f89640');
+    g.fillRect(x * S, y * S, S, S);
+    if (k > 0.85) g.fillRect((x + 1) * S, y * S, S, S);
+  }
+}
+
+// --- the hole that follows him down -----------------------------------------
+function hole(groundY, figTopY, figBottomY, scrollY) {
+  const top = groundY - scrollY, bot = figBottomY - scrollY;
+  if (bot < top) return;
+  const r = rnd(99);
+  const halfW = 11;
+  g.fillStyle = '#281c14';
+  for (let y = Math.max(top, -2); y < Math.min(bot, VIEW + 2); y++) {
+    const wob = Math.round((rnd(y * 7 + 3)() - 0.5) * 3);
+    const w = halfW + wob;
+    g.fillRect((80 - w) * S, y * S, w * 2 * S, S);
+  }
+  g.fillStyle = '#4a3420';                       // crumbling lip
+  for (let i = 0; i < 14; i++) {
+    const x = 80 - halfW - 3 + Math.floor(r() * (halfW * 2 + 6));
+    const y = top + Math.floor(r() * 4) - 1;
+    if (y > -2) g.fillRect(x * S, y * S, S, S);
+  }
+}
+
+function start() {
+  function frame() {
+    t++;
+    const a = +$('axis').value;
+    // Piecewise, so Axis 0 stands him on the ground line and each half of the
+    // travel gets the zones it should. Linear across six tiles would mean he
+    // was still in the field at -70, which is wrong.
+    const GROUND = TH * 3 + 70;                      // the ground line, in column px
+    const SCROLL0 = GROUND - 74;                     // scroll that puts it under his feet
+    const scrollY = a >= 0 ? SCROLL0 * (1 - a / 100)
+                           : SCROLL0 + (COLH - VIEW - SCROLL0) * (-a / 100);
+
+    const col = px[mode === 'earth' ? 'col_earth' : 'col_water'];
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(col, 0, -Math.round(scrollY) * S, TW * S, COLH * S);
+
+    // which zone is in the middle of the window
+    const centre = scrollY + VIEW / 2;
+    const zi = Math.min(5, Math.floor(centre / TH));
+    const names = ['HEAVEN','SPACE','SKY','LAND',
+                   mode === 'earth' ? 'UNDERGROUND' : 'UNDERWATER',
+                   mode === 'earth' ? 'DEEP ROCK'   : 'THE DEEP'];
+    $('zoneName').textContent = names[zi];
+    $('axisName').textContent = (a > 0 ? '+' : '') + a;
+    $('axisV').textContent = a;
+
+    // NPCs, drawn in their own zone's band
+    moveFlock(ANGELS); moveFlock(UFOS); moveFlock(SATS); moveFlock(BIRDS); moveFlock(FISH);
+    drawFlock(ANGELS, 'angel', scrollY, 0,     2);
+    drawFlock(UFOS,   'ufo',   scrollY, TH,    2);
+    drawFlock(SATS,   'sat',   scrollY, TH,    2);
+    drawFlock(BIRDS,  'bird',  scrollY, TH*2,  2);
+    if (mode === 'water') {
+      drawFlock(FISH, 'fish',  scrollY, TH*4,  2);
+      drawFlock(FISH2,'fish',  scrollY, TH*5,  2);
+      SHARK.next--;
+      if (SHARK.next < 0) { SHARK.x = -30; SHARK.next = 900 + Math.random() * 600; }
+      SHARK.x += SHARK.v;
+      const sy = TH * 4 + SHARK.y - scrollY;
+      if (SHARK.x < TW + 20 && sy > -20 && sy < VIEW + 20)
+        sprite('shark_' + (Math.floor(t / 10) % 2), SHARK.x, sy);
+    }
+
+    // the figure
+    const belowAmt = Math.max(0, -a) / 100;
+    const aboveAmt = Math.max(0, a) / 100;
+    // He changes at the ground line, not at a zone boundary: the moment he is
+    // under the soil he is bones, the moment he is under the water he is fish.
+    const below = mode === 'earth' ? 'underground' : 'underwater';
+    let key = a < -2 ? below : ['heaven','space','sky','land', below, below][zi];
+    if (key === 'sky') key = (Math.floor(t / 10) % 2) ? 'sky2' : 'sky';
+    const im = px[key];
+    const figX = 80 - im.width / 2;
+    // above ground he floats in the middle of the window; below it he is pushed
+    // down the shaft, so his depth tracks the Axis rather than the zone
+    const figY = a >= 0 ? (VIEW / 2 - im.height / 2)
+                        : (GROUND + 6 + (-a / 100) * (COLH - VIEW - SCROLL0) - scrollY);
+
+    if (mode === 'earth' && a < -2) hole(GROUND, 0, figY + scrollY + im.height - 4, scrollY);
+    if (aboveAmt > 0.02) aura(80, figY + im.height / 2, aboveAmt);
+    sprite(key, figX, figY);
+
+    // splash when he crosses the surface, water mode only
+    if (mode === 'water' && lastAxis > -2 && a <= -2) splashAt = t;
+    lastAxis = a;
+    if (mode === 'water' && t - splashAt < 24) {
+      const f = Math.min(2, Math.floor((t - splashAt) / 8));
+      const sy = TH * 4 + 2 - scrollY;
+      sprite('splash_' + f, 75, sy);
+      sprite('splash_' + f, 63, sy + 1);
+      sprite('splash_' + f, 87, sy + 1);
+    }
+
+    $('auraV').textContent = Math.round(aboveAmt * 100) + '%';
+
+    const sp = +$('speed').value;
+    $('speedV').textContent = sp ? sp : 'off';
+    if (sp) {
+      let v = +$('axis').value + dir * sp / 50;
+      if (v >= 100) { v = 100; dir = -1; }
+      if (v <= -100) { v = -100; dir = 1; }
+      $('axis').value = v;
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+let dir = 1;
+function setMode(m) {
+  mode = m;
+  $('bEarth').classList.toggle('sel', m === 'earth');
+  $('bWater').classList.toggle('sel', m === 'water');
+}
+$('bEarth').onclick = () => setMode('earth');
+$('bWater').onclick = () => setMode('water');
+</script>
