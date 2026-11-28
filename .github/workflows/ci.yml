@@ -2,7 +2,7 @@
 #
 # Every push:  core tests on Windows and Linux, the plugin built and run
 #              through pluginval at strictness 10 on Windows and Linux, and
-#              three clang sanitizer jobs (ASan, TSan, RTSan) on the core.
+#              three clang (20+) sanitizer jobs (ASan, TSan, RTSan) on the core.
 # Version tags (v*): also macOS, and a release with the Windows build zipped.
 #
 # The sanitizer jobs build the DSP core and the render tool only, never JUCE,
@@ -33,7 +33,7 @@ jobs:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -B build-core -DPX_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -60,20 +60,35 @@ jobs:
       TSAN_OPTIONS: halt_on_error=1
       RTSAN_OPTIONS: halt_on_error=1
     steps:
-      - uses: actions/checkout@v4
-      - name: Install Clang 20
+      - uses: actions/checkout@v5
+      - name: Install Clang 20 or newer
+        # The newest clang-N the runner's own Ubuntu offers. RTSan needs 20+.
+        # CMake picks the compiler up from CC/CXX.
         run: |
-          wget -qO llvm.sh https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
+          . /etc/os-release; echo "Runner: $PRETTY_NAME"
+          sudo apt-get update -q
+          v=$(apt-cache pkgnames clang- | grep -E '^clang-[0-9]+$' | sed 's/clang-//' | sort -n | tail -1)
+          echo "Newest packaged clang: $v"
+          if [ -z "$v" ] || [ "$v" -lt 20 ]; then
+            echo "::error::no clang 20 or newer in this runner's apt sources"; exit 1
+          fi
+          sudo apt-get install -y --no-install-recommends "clang-$v" "libclang-rt-$v-dev"
+          echo "CC=clang-$v"    >> "$GITHUB_ENV"
+          echo "CXX=clang++-$v" >> "$GITHUB_ENV"
+          "clang++-$v" --version | head -1
       - name: Configure
         run: >
           cmake -B build-san -DPX_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DCMAKE_C_COMPILER=clang-20 -DCMAKE_CXX_COMPILER=clang++-20
           "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
           "-DCMAKE_EXE_LINKER_FLAGS=${{ matrix.flags }}"
       - name: Build
-        run: cmake --build build-san --parallel
+        shell: bash
+        run: |
+          # Compiler errors become annotations, readable without signing in.
+          if ! cmake --build build-san --parallel 2>&1 | tee build.log; then
+            grep -E "error:|Error [0-9]|undefined reference" build.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
       - name: Test
         run: ctest --test-dir build-san --output-on-failure
 
@@ -81,7 +96,7 @@ jobs:
     name: Plugin (Windows) + pluginval
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - name: Configure
@@ -99,7 +114,7 @@ jobs:
             '--validate', 'build\plugin\Parallux_artefacts\Release\VST3\Parallux.vst3')
           if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
       - name: Upload VST3, CLAP and Standalone
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Parallux-windows
           path: |
@@ -108,7 +123,7 @@ jobs:
             build/plugin/Parallux_artefacts/Release/Standalone/
       - name: Upload pluginval logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: pluginval-windows
           path: pluginval-logs/
@@ -118,7 +133,7 @@ jobs:
     name: Plugin (Linux) + pluginval
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - name: Install JUCE dependencies
@@ -131,7 +146,13 @@ jobs:
       - name: Configure
         run: cmake -B build -DPX_BUILD_PLUGIN=ON -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --parallel
+        shell: bash
+        run: |
+          # Compiler errors become annotations, readable without signing in.
+          if ! cmake --build build --parallel 2>&1 | tee build.log; then
+            grep -E "error:|Error [0-9]|undefined reference" build.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
       - name: pluginval, strictness 10
         run: |
           wget -q https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip
@@ -141,7 +162,7 @@ jobs:
             --validate build/plugin/Parallux_artefacts/Release/VST3/Parallux.vst3
       - name: Upload pluginval logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: pluginval-linux
           path: pluginval-logs/
@@ -152,7 +173,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - name: Configure
@@ -160,7 +181,7 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Parallux-macos
           path: build/plugin/Parallux_artefacts/Release/
@@ -173,7 +194,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: Parallux-windows
           path: Parallux-windows

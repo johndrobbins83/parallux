@@ -15,7 +15,7 @@ the same commit as its entry in this file (session rule 13).
 | What | License | Why |
 | --- | --- | --- |
 | pluginval (Tracktion), latest release | GPL-3.0 | Validates the built VST3 at strictness 10 on every push. Runs as a separate program against the plugin, so its license does not reach Parallux. |
-| LLVM / Clang 20 via apt.llvm.org | Apache-2.0 with LLVM exception | Compiler for the ASan, TSan and RealtimeSanitizer jobs. |
+| LLVM / Clang 20 or newer, from the runner's Ubuntu packages | Apache-2.0 with LLVM exception | Compiler for the ASan, TSan and RealtimeSanitizer jobs. |
 
 ## Expected later
 
