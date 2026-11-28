@@ -10,6 +10,8 @@
 
 #include "engine/ms.h"
 #include "engine/smooth.h"
+#include "engine/finite.h"
+#include "engine/realtime.h"
 #include "above/decorrelator.h"
 #include "above/expander.h"
 #include "output/guard.h"
@@ -90,7 +92,7 @@ public:
         sMix_.snap (params_.mix);
     }
 
-    void process (float* left, float* right, std::size_t numSamples)
+    void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
     {
         const bool inert = params_.isNeutral()
                         && params_.guard == GuardMode::Off
@@ -102,8 +104,8 @@ public:
             // the host even on the path that does nothing else.
             for (std::size_t i = 0; i < numSamples; ++i)
             {
-                if (!std::isfinite (left[i]))  left[i]  = 0.0f;
-                if (!std::isfinite (right[i])) right[i] = 0.0f;
+                if (!px::isFinite (left[i]))  left[i]  = 0.0f;
+                if (!px::isFinite (right[i])) right[i] = 0.0f;
             }
             return;
         }

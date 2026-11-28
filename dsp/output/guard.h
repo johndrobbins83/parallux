@@ -8,6 +8,7 @@
 //                    being handed to the host
 #pragma once
 #include "engine/onepole.h"
+#include "engine/finite.h"
 #include <initializer_list>
 #include <cmath>
 
@@ -88,7 +89,7 @@ public:
         limiting_ = false;
         for (float* s : { &l, &r })
         {
-            if (!std::isfinite (*s)) { *s = 0.0f; continue; }   // bad-number guard
+            if (!px::isFinite (*s)) { *s = 0.0f; continue; }   // bad-number guard
             if (*s >  ceiling_) { *s =  ceiling_; limiting_ = true; }
             if (*s < -ceiling_) { *s = -ceiling_; limiting_ = true; }
         }

@@ -10,6 +10,13 @@ the same commit as its entry in this file (session rule 13).
 | JUCE 9 (submodule pinned at 9.0.6) | AGPLv3 or the JUCE licence (dual) | Plugin wrapper, VST3/CLAP/Standalone, GUI. Settled in Stage A along with this project's own license. |
 | clap-juce-extensions | MIT | Builds the CLAP format from the same JUCE target. Optional: its absence never stops the VST3. |
 
+## CI tools (downloaded by GitHub Actions, never linked or shipped)
+
+| What | License | Why |
+| --- | --- | --- |
+| pluginval (Tracktion), latest release | GPL-3.0 | Validates the built VST3 at strictness 10 on every push. Runs as a separate program against the plugin, so its license does not reach Parallux. |
+| LLVM / Clang 20 via apt.llvm.org | Apache-2.0 with LLVM exception | Compiler for the ASan, TSan and RealtimeSanitizer jobs. |
+
 ## Expected later
 
 | What | License | Why |

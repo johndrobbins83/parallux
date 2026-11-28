@@ -1,14 +1,18 @@
 # Status
 
 Stage: B - workshop and repo setup
-Step: 6 of 6 (blank plugin), built, waiting on the FL load
-Last session: 2026-11-28 - first local build of the JUCE wrapper. Compiled
-  clean first time (VST3 + CLAP, JUCE 9.0.6, zero warnings once the bundle ID
-  was fixed, D-24). Core tests still pass. Repo pushed to
-  github.com/johndrobbins83/parallux.
-Next step (John): load build\plugin\Parallux_artefacts\Release\VST3\Parallux.vst3
-  in FL, play audio through it, save the project, reopen, check it comes back.
-  Then CI (GitHub Actions: build + test-core on every push) closes Stage B.
+Step: 6 of 6 (blank plugin) done; step 4 (CI) written, waiting on its first
+  green run
+Last session: 2026-11-28 - first local plugin build (clean, JUCE 9.0.6, D-24);
+  John confirmed it loads in FL, passes audio and survives save/reopen.
+  CI added in .github/workflows/ci.yml. Fixed a fast-math hole in the NaN
+  guard on GCC/Clang (D-25).
+Next step: CI green on Windows and Linux at
+  github.com/johndrobbins83/parallux/actions. That closes Stage B. Then
+  Stage A's decision list, then Phase 1: expose the width/decorr/guard
+  parameters to the host.
+Not in CI yet (playbook step 3): CMake presets. The workflow passes its
+  options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
   web-proto\subterranean.html  Phase 3: the three Subterranean modes, with the

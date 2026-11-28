@@ -79,7 +79,7 @@ int main()
         c.process (L.data(), R.data(), L.size());
         bool clean = true;
         for (std::size_t i = 0; i < L.size(); ++i)
-            if (!std::isfinite (L[i]) || !std::isfinite (R[i])) clean = false;
+            if (!px::isFinite (L[i]) || !px::isFinite (R[i])) clean = false;
         check (clean, "NaN and infinity are replaced with silence");
     }
 

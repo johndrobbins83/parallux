@@ -99,3 +99,19 @@ JUCE builds the bundle ID from the company name, and "Buff Terrier Audio" has
 spaces in it, which is not a valid ID (CMake warned). It is set explicitly in
 `plugin/CMakeLists.txt`. Changed before any build was shared; after that it is
 as permanent as a parameter ID, because hosts use it to find saved instances.
+
+**D-25 · The NaN guard checks bits, not `std::isfinite`.**
+The core builds with `-ffast-math` on GCC and Clang, which implies
+`-ffinite-math-only` and lets the compiler fold `std::isfinite(x)` to true. The
+guard's bad-number trap, and the test that checks it, could then disappear from
+Linux and macOS builds while still passing on MSVC. `px::isFinite`
+(`dsp/engine/finite.h`) tests the IEEE-754 exponent bits instead, which no float
+mode can optimise away. Use it, never `std::isfinite` or `std::isnan`, anywhere
+in the core. Fast-math stays on: it is worth having, and this was the only place
+it mattered.
+
+**D-26 · RealtimeSanitizer watches `Chain::process`.**
+`PX_NONBLOCKING` (`dsp/engine/realtime.h`) marks it `[[clang::nonblocking]]` in
+the RTSan CI job only, so every test that calls the chain also proves session
+rule 3: no allocation, lock or blocking call inside `process()`. Any new
+top-level audio entry point gets the same marker.
