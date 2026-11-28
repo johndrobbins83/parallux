@@ -2,14 +2,18 @@
 
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
-Now: Phase 1 - Above, core
-Last session: 2026-11-28 - first local plugin build (clean, JUCE 9.0.6, D-24);
-  John confirmed it loads in FL, passes audio and survives save/reopen.
-  CI added in .github/workflows/ci.yml. Fixed a fast-math hole in the NaN
-  guard on GCC/Clang (D-25).
-  Stage A answered by John (DECISIONS.md table): Through the wall cut from
-  1.0, `below.` prefix frozen, AGPLv3 (LICENSE added), Mac/AAX deferred.
-Next step: Phase 1 - expose the width/decorr/guard parameters to the host.
+Now: Phase 1 - Above, core. Step 5 (plugin integration) done; step 6 is
+  John's listening test in FL.
+Last session: 2026-11-28 (session 5) - Phase 1 parameters on the host:
+  width.mode, width.mid, decorr.mid, decorr.haas, out.bassMono, out.corrGuard,
+  out.limit (D-27), with a plain listening editor in the house colours, every
+  control titled and described for screen readers. Parameter pointers cached,
+  so processBlock no longer builds Strings. Question 10 vs the null settled
+  (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
+  answered, CI green.
+Next step (John): reinstall the VST3, then the Phase 1 listening test.
+  Then fixes from that, and the Phase 1 sign-off (playbook: a mono vocal made
+  genuinely wide, surviving the mono fold within about 1 dB).
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
@@ -20,9 +24,10 @@ Also ready now, no toolchain needed:
                                A/B against reference\underground.wav etc.
 Waiting on John: test audio into test-audio. Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
-Known issues: the plugin declares only macro.axis, out.mix, in.trim, out.trim.
-  The Phase 1 chain parameters (width, decorr, haas, bass mono, ceiling) are
-  not exposed to the host yet; that is a Phase 1 step, not this one.
+Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
+  decorr.haas moves in whole samples with no smoothing and width.mode switches
+  instantly, so moving either while audio plays may click - listen for it.
+  The ceiling is a sample-peak clip, not a true-peak limiter yet (D-2).
 Null test: passing (-1000 dBFS, chain is a pass-through)
 Mono-sum deltas: no module exists yet. Reference targets are in
   reference\MEASUREMENTS.md: heaven -2.2 dB, underwater and underground 0.0 dB
@@ -32,7 +37,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 4 of about 49
+Sessions used: 5 of about 49
 
 ## Phase 1 — Above, core (in progress)
 

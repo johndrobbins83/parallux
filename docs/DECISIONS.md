@@ -42,7 +42,7 @@ Decided by: Claude, from the playbook
 | 7 | Parallel L/R outputs in 1.0? | **Yes** if Stage D proves FL routes them, else the Field Select fallback. |
 | 8 | Ultra width mode in 1.0? | **Yes.** |
 | 9 | Envelope trigger default | **Transient detection.** |
-| 10 | Bass mono default | **On, below 120 Hz.** |
+| 10 | Bass mono default | **120 Hz, engaged by the Axis, not at load.** John accepted "on, below 120 Hz", but on at load would break the null at the defaults (session rule 7), as D-21 already found. So the `out.bassMono` control defaults to Off, and 120 Hz is what the Axis curve switches in as soon as it leaves 0 (Phase 3). Same for the correlation guard (Soft). |
 | 11 | CLAP alongside VST3 | **Yes.** |
 | 12 | Mac and Logic | **Deferred.** No Apple Developer account, no AU. The macOS CI build stays on version tags only, as a portability check. |
 | 13 | Pro Tools (AAX) | **Deferred**, post-1.0 at most. |
@@ -112,3 +112,14 @@ it mattered.
 the RTSan CI job only, so every test that calls the chain also proves session
 rule 3: no allocation, lock or blocking call inside `process()`. Any new
 top-level audio entry point gets the same marker.
+
+**D-27 · Phase 1 is one band, driven by the mid band's IDs.**
+The band splitter is Phase 2, so for now the chain widens the whole signal as
+one band. Rather than invent full-band IDs that would be dead after Phase 2, the
+host sees the playbook's permanent `width.mid` and `decorr.mid`, shown as
+plain "Width" and "Decorrelation". Phase 2 adds `width.low/high` and
+`decorr.low/high` (adding IDs is allowed; renaming is not) and renames the
+display names, which are free to change. Everything else in Phase 1 uses its
+playbook ID and range as listed: `width.mode`, `decorr.haas`,
+`out.bassMono`, `out.corrGuard`, `out.limit`. The ceiling is sample peak
+for now; true peak arrives with the D-2 metering work.
