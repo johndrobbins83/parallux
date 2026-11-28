@@ -15,7 +15,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step (John): new build is installed (scriptsinstall-dev.cmd); do the Phase 1 listening test.
+Next step (John): new build is installed (`scripts/install-dev.cmd`); do the Phase 1 listening test.
   Then fixes from that, and the Phase 1 sign-off (playbook: a mono vocal made
   genuinely wide, surviving the mono fold within about 1 dB).
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
