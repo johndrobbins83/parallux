@@ -120,8 +120,8 @@ public:
         for (std::size_t i = 0; i < numSamples; ++i)
         {
             // Checked on the way in: a NaN that reached a filter would stay there.
-            const float dryL = px::isFinite (left[i])  ? left[i]  : 0.0f;
-            const float dryR = px::isFinite (right[i]) ? right[i] : 0.0f;
+            const float dryL = px::finiteOrZero (left[i]);
+            const float dryR = px::finiteOrZero (right[i]);
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
 

@@ -17,9 +17,6 @@ constexpr std::size_t N = 48000 * 2, SETTLE = 48000;
 struct Audio { std::vector<float> l, r; };
 struct Stats { double lDb, rDb, corr, foldDb; };
 
-// NaN and infinity from bits: fast-math may fold the literals away (D-25).
-static float fromBits (std::uint32_t u) { float f; std::memcpy (&f, &u, 4); return f; }
-
 static double db (double x) { return x > 0 ? 10.0 * std::log10 (x) : -1000.0; }
 
 // Independent mid and side noise; sideAmt 0 is a mono source.
@@ -122,11 +119,12 @@ int main()
 
     // One bad sample must not poison a mode: everything here with memory has
     // to come back by itself.
-    for (float bad : { fromBits (0x7fc00000u), fromBits (0x7f800000u), 1.0e30f })
+    // NaN, infinity, 1e30, as bits: fast-math may not hold the first two (D-25).
+    for (std::uint32_t bad : { 0x7fc00000u, 0x7f800000u, 0x7149f2cau })
         for (int m = 0; m < 3; ++m)
         {
             px::Params q; q.widthMode = px::WidthMode (m); q.decorr = 1.0f; q.width = 1.2f;
-            Audio hit = narrow; hit.l[100] = bad;
+            Audio hit = narrow; std::memcpy (&hit.l[100], &bad, sizeof bad);
             const Audio out = run (hit, q), clean = run (narrow, q);
             double d = 0;
             for (std::size_t i = N - 4800; i < N; ++i)
@@ -134,7 +132,7 @@ int main()
                 const double e = std::fabs (double (out.l[i]) - clean.l[i]);
                 if (! px::isFinite (out.l[i]) || e > d) d = px::isFinite (out.l[i]) ? e : 1.0;
             }
-            std::printf ("bad sample %g, mode %d: residual %.4f\n", double (bad), m, d);
+            std::printf ("bad sample %08x, mode %d: residual %.4f\n", unsigned (bad), m, d);
             check (d < 0.01, "the mode recovers from a bad sample");
         }
 

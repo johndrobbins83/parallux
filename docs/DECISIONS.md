@@ -133,3 +133,9 @@ unrelated), never below 1, capped at +12 dB, measured over 200 ms. A mono source
 has no side, so 180 leaves it centred. Mechanism chosen by Claude. 180 counts as
 non-neutral, so it works at width 100%; the defaults are Classic and still null.
 Mode changes crossfade over the 20 ms smoothers, and pass-through waits for them.
+
+**D-29 · Bad-number checks never take a float by value.**
+The clang sanitizer jobs failed test_modes on D-28's first push. Under fast-math
+clang marks by-value float arguments and returns as never NaN or infinite, so
+a check behind such a call may be folded away. `px::isFinite` now takes a
+reference, and `px::finiteOrZero` picks on the bits. Extends D-25.

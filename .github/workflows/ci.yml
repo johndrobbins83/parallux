@@ -90,7 +90,13 @@ jobs:
             exit 1
           fi
       - name: Test
-        run: ctest --test-dir build-san --output-on-failure
+        shell: bash
+        run: |
+          # Failing checks become annotations too.
+          if ! ctest --test-dir build-san --output-on-failure 2>&1 | tee test.log; then
+            grep -E -B1 "FAIL|ERROR:|runtime error" test.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
 
   plugin-windows:
     name: Plugin (Windows) + pluginval
