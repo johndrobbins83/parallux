@@ -157,6 +157,15 @@ void parameters()
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
            "the new parameters have the playbook's defaults");
+    const Values defaults { { "width.mid", 100.0f }, { "width.low", 100.0f }, { "width.high", 100.0f }, { "out.mix", 100.0f },
+                            { "in.trim", 0.0f }, { "out.trim", 0.0f }, { "macro.axis", 0.0f }, { "split.lowMid", 160.0f },
+                            { "split.midHigh", 3200.0f } };
+    for (auto& [id, want] : defaults)
+    {
+        char text[96];
+        std::snprintf (text, sizeof text, "%s starts at exactly %.9g (it is %.9g)", id, double (want), double (get (p, id)));
+        check (get (p, id) == want, text);
+    }
 }
 
 void savedProjects()
@@ -194,7 +203,12 @@ void savedProjects()
         ParalluxProcessor q;
         load (q, again);
         bool same = true;
-        for (const char* id : kIds) same = same && get (p, id) == get (q, id);
+        for (const char* id : kIds)
+            if (get (p, id) != get (q, id))
+            {
+                same = false;
+                std::printf ("FAIL  %s was %.9g, reopened as %.9g\n", id, double (get (p, id)), double (get (q, id)));
+            }
         check (same, at + "it survives being saved again");
     }
 
