@@ -39,7 +39,13 @@ jobs:
       - name: Build
         run: cmake --build build-core --config Release --parallel
       - name: Test (unit tests and the render null test)
-        run: ctest --test-dir build-core -C Release --output-on-failure
+        shell: bash
+        run: |
+          # Failing checks become annotations, readable without signing in.
+          if ! ctest --test-dir build-core -C Release --output-on-failure 2>&1 | tee test.log; then
+            grep -E -B1 "FAIL|\(Failed\)|ERROR:" test.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
 
   sanitizers:
     name: Core under ${{ matrix.san }}
