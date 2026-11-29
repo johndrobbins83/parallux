@@ -46,7 +46,7 @@ private:
 
     Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;
-    Menu widthMode, corrGuard, lfoRate, lfoShape, lfoSync;
+    Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;
     juce::TooltipWindow tooltips { this, 400 };
 

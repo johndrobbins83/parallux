@@ -39,7 +39,7 @@ public:
     juce::AudioProcessorValueTreeState& state() { return params; }
 
     // Whether the settings make the chain split the signal, for the display.
-    bool bandsDiffer() const noexcept { return readParams().bandsDiffer(); }
+    bool splits() const noexcept { return readParams().splits(); }
     px::Params settings() const noexcept { return readParams(); }
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
@@ -59,7 +59,7 @@ private:
                        *pWidthLow {}, *pWidthHigh {}, *pDecorrLow {}, *pDecorrHigh {},
                        *pLowMid {}, *pMidHigh {},
                        *pPanLow {}, *pPan {}, *pPanHigh {}, *pDepthLow {}, *pDepth {}, *pDepthHigh {},
-                       *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {};
+                       *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {}, *pSolo {};
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 };

@@ -44,7 +44,9 @@ void FieldDisplay::refresh()
     const auto p = proc.settings();
     const auto next = blobs (p, proc.sweep());
     const bool lift = p.widthMode == px::WidthMode::Wide180;
-    if (next == now && lift == lifted) return;
+    const int alone = int (p.solo);
+    if (next == now && lift == lifted && alone == solo) return;
+    solo = alone;
     now = next;
     lifted = lift;
     repaint();
@@ -53,6 +55,7 @@ void FieldDisplay::refresh()
 juce::String FieldDisplay::summary() const
 {
     juce::String s;
+    if (solo != 0) s << "Solo: " << kNames[solo - 1] << ". ";
     for (int i = 0; i < 3; ++i)
     {
         const auto& b = now[std::size_t (i)];
@@ -100,9 +103,10 @@ void FieldDisplay::paint (juce::Graphics& g)
     for (int band = 0; band < 3; ++band)
     {
         const auto body = shape (band, false), all = shape (band, true);
-        g.setColour (BandEditor::bandColour (band).withAlpha (0.55f));
+        const float strength = solo == 0 || solo == band + 1 ? 1.0f : 0.2f;
+        g.setColour (BandEditor::bandColour (band).withAlpha (0.55f * strength));
         g.fillEllipse (body);
-        g.setColour (BandEditor::bandColour (band));
+        g.setColour (BandEditor::bandColour (band).withAlpha (strength));
         g.drawEllipse (all, 1.5f);
         g.setColour (kCream);
         g.setFont (juce::FontOptions (12.0f, juce::Font::bold));

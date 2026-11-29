@@ -21,6 +21,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     addAndMakeVisible (field);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
+    setUp (solo, P::solo);
     setUp (haas, P::haas, rotary);
     setUp (lowMid, P::lowMid, rotary);
     setUp (midHigh, P::midHigh, rotary);
@@ -53,7 +54,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: bands and field",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: solo",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -164,7 +165,7 @@ void ParalluxEditor::resized()
             c->setBounds (cell);
         }
     };
-    place (r.removeFromTop (rowH), { &widthMode.box, &haas.slider, &lowMid.slider, &midHigh.slider });
+    place (r.removeFromTop (rowH), { &widthMode.box, &solo.box, &haas.slider, &lowMid.slider, &midHigh.slider });
     place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });
     place (r.removeFromTop (rowH), { &panLow.slider, &pan.slider, &panHigh.slider,

@@ -12,10 +12,11 @@ namespace {
 //   1  Phase 1: width.mid and decorr.mid drive the whole signal
 //   2  Phase 2: three bands
 //   3  Phase 2: the panner, which older projects get centred and still
-constexpr int kStateVersion = 3;
+//   4  Phase 2: solo, which older projects get off
+constexpr int kStateVersion = 4;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4;
 
 // pan.lfoRate's choices, in bars. Never reordered: projects save the position.
 constexpr double kRateBars[] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1.0, 2.0, 4.0, 8.0 };
@@ -74,6 +75,7 @@ void migrate (juce::ValueTree& tree)
     // Before the panner: centred and still.
     for (const auto* i : { &P::panLow, &P::pan, &P::panHigh, &P::depthLow, &P::depth, &P::depthHigh })
         add (*i, 0.0f);
+    add (P::solo, 0.0f);
 }
 }
 
@@ -151,6 +153,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::lfoHz, steps (0.01f, 20.0f, 100, std::log (0.5f) / std::log ((1.0f - 0.01f) / (20.0f - 0.01f))), 1.0f, perSecond, kPanner);
     choice (P::lfoShape, { "Sine", "Triangle", "Random" }, 0, kPanner);
     choice (P::lfoSync, { "Off", "On" }, 1, kPanner);
+    choice (P::solo, { "Off", "Low", "Mid", "High" }, 0, kSolo);
 
     return l;
 }
@@ -177,6 +180,7 @@ ParalluxProcessor::ParalluxProcessor()
     pDepthLow = raw (P::depthLow);   pDepth = raw (P::depth); pDepthHigh = raw (P::depthHigh);
     pLfoRate = raw (P::lfoRate);     pLfoHz = raw (P::lfoHz);
     pLfoShape = raw (P::lfoShape);   pLfoSync = raw (P::lfoSync);
+    pSolo = raw (P::solo);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -240,6 +244,8 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.decorrHigh = pDecorrHigh->load() / 100.0f;
     p.lowMidHz   = pLowMid->load();
     p.midHighHz  = pMidHigh->load();
+
+    p.solo      = px::Solo (juce::jlimit (0, 3, juce::roundToInt (pSolo->load())));
 
     p.panLow    = pPanLow->load() / 100.0f;
     p.pan       = pPan->load() / 100.0f;

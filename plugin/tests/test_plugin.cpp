@@ -35,7 +35,8 @@ const std::vector<const char*> kIds {
     "out.bassMono", "out.corrGuard", "out.limit",
     "width.low", "width.high", "decorr.low", "decorr.high", "split.lowMid", "split.midHigh",
     "pan.low", "pan.mid", "pan.high", "pan.lfoDepth.low", "pan.lfoDepth.mid", "pan.lfoDepth.high",
-    "pan.lfoRate", "pan.lfoHz", "pan.lfoShape", "pan.lfoSync" };
+    "pan.lfoRate", "pan.lfoHz", "pan.lfoShape", "pan.lfoSync",
+    "split.solo" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -164,7 +165,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : 3), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : 4), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -173,7 +174,7 @@ void parameters()
                             { "in.trim", 0.0f }, { "out.trim", 0.0f }, { "macro.axis", 0.0f }, { "split.lowMid", 160.0f },
                             { "split.midHigh", 3200.0f }, { "pan.low", 0.0f }, { "pan.mid", 0.0f }, { "pan.high", 0.0f },
                             { "pan.lfoDepth.low", 0.0f }, { "pan.lfoDepth.mid", 0.0f }, { "pan.lfoDepth.high", 0.0f },
-                            { "pan.lfoRate", 4.0f }, { "pan.lfoHz", 1.0f }, { "pan.lfoShape", 0.0f }, { "pan.lfoSync", 1.0f } };
+                            { "pan.lfoRate", 4.0f }, { "pan.lfoHz", 1.0f }, { "pan.lfoShape", 0.0f }, { "pan.lfoSync", 1.0f }, { "split.solo", 0.0f } };
     for (auto& [id, want] : defaults)
     {
         char text[96];
@@ -221,7 +222,7 @@ void savedProjects()
         ParalluxProcessor p;
         set (p, { { "width.low", 11.0f }, { "width.high", 22.0f }, { "decorr.low", 33.0f }, { "decorr.high", 44.0f },
                   { "split.lowMid", 555.0f }, { "split.midHigh", 6666.0f }, { "pan.low", -50.0f }, { "pan.mid", 60.0f },
-                  { "pan.high", 70.0f }, { "pan.lfoDepth.low", 80.0f }, { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 99.0f } });
+                  { "pan.high", 70.0f }, { "pan.lfoDepth.low", 80.0f }, { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 99.0f }, { "split.solo", 2.0f } });
         load (p, phase1 (o.mode, o.width, o.decorr, o.haas));
         const std::string at = std::string ("Phase 1 project, width ") + o.width + ": ";
         check (get (p, "width.low") == get (p, "width.mid") && get (p, "width.high") == get (p, "width.mid"), at + "widths follow mid");
@@ -230,6 +231,7 @@ void savedProjects()
         bool still = true;
         for (const char* id : { "pan.low", "pan.mid", "pan.high", "pan.lfoDepth.low", "pan.lfoDepth.mid", "pan.lfoDepth.high" })
             still = still && get (p, id) == 0.0f;
+        check (get (p, "split.solo") == 0.0f, at + "nothing is soloed");
         check (still, at + "the panner is centred and still");
         check (std::fabs (get (p, "width.mid") - std::atof (o.width)) < 1e-3, at + "width itself is kept");
 
@@ -270,7 +272,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 3, "projects are saved as version 3");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 4, "projects are saved as version 4");
     }
 
     // Things that are not a project, or only part of one.
@@ -865,12 +867,12 @@ void bandEditor()
     }
 
     // What it says about splitting is what the chain does.
-    check (! p.bandsDiffer(), "at the defaults nothing is split");
-    for (auto [id, v] : { std::pair { "width.low", 50.0f }, { "pan.high", 20.0f }, { "pan.lfoDepth.low", 20.0f } })
+    check (! p.splits(), "at the defaults nothing is split");
+    for (auto [id, v] : { std::pair { "width.low", 50.0f }, { "pan.high", 20.0f }, { "pan.lfoDepth.low", 20.0f }, { "split.solo", 2.0f } })
     {
         ParalluxProcessor q;
         set (q, id, v);
-        check (q.bandsDiffer(), std::string ("bands differ by ") + id);
+        check (q.splits(), std::string ("bands differ by ") + id);
     }
 
     // Closed in the middle of a drag.
@@ -1155,6 +1157,79 @@ void fieldDisplay()
         check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the field display");
 }
 
+// Solo, from the host to the sound and to both pictures.
+void solo()
+{
+    const double hz[3] { 40.0, 720.0, 14000.0 };
+    for (int s = 0; s < 4; ++s)
+        for (int t = 0; t < 3; ++t)
+            for (int outs : { 2, 1 })
+            {
+                ParalluxProcessor p;
+                set (p, "split.solo", float (s));
+                prepare (p, outs, outs, 256);
+                Audio in (outs, 24000);
+                for (int c = 0; c < outs; ++c)
+                    for (int i = 0; i < 24000; ++i) in.setSample (c, i, float (0.2 * std::sin (6.283185307179586 * hz[t] * i / 48000.0)));
+                const Audio out = play (p, in, outs, 256);
+                double peak = 0;
+                for (int i = 12000; i < 24000; ++i) peak = std::max (peak, std::fabs (double (out.getSample (0, i))));
+                const bool heard = s == 0 || s == t + 1;
+                check (heard ? std::fabs (peak - 0.2) < 0.006 : peak < 0.007, "solo " + std::to_string (s) + " on " + std::to_string (int (hz[t]))
+                       + " Hz, " + std::to_string (outs) + " out, peak " + std::to_string (peak));
+            }
+
+    ParalluxProcessor p;
+    auto* c = dynamic_cast<juce::AudioParameterChoice*> (p.state().getParameter ("split.solo"));
+    check (c != nullptr && c->choices == juce::StringArray { "Off", "Low", "Mid", "High" }, "solo's choices and their order are the permanent ones");
+
+    // Both pictures say so, at once, and differently for each band.
+    set (p, { { "width.low", 60.0f }, { "width.high", 150.0f } });
+    BandEditor e (p);
+    e.setSize (610, 190);
+    FieldDisplay d (p);
+    d.setSize (290, 190);
+    const char* said[4] { "", "Solo: Low", "Solo: Mid", "Solo: High" };
+    auto far = [] (juce::Colour a, juce::Colour b)
+    { return std::abs (a.getRed() - b.getRed()) + std::abs (a.getGreen() - b.getGreen()) + std::abs (a.getBlue() - b.getBlue()); };
+    std::vector<juce::Image> curves;
+    for (int s = 0; s < 4; ++s)
+    {
+        set (p, "split.solo", float (s));
+        d.refresh();
+        curves.push_back (e.createComponentSnapshot (e.getLocalBounds()));
+        const auto field = d.createComponentSnapshot (d.getLocalBounds());
+        check (s == 0 ? ! d.summary().contains ("Solo") : d.summary().startsWith (said[s]), std::string ("a screen reader is told: ") + said[s]);
+        int lettering = 0;
+        for (int y = 2; y < 20; ++y) for (int x = 500; x < 600; ++x) if (far (curves.back().getPixelAt (x, y), juce::Colour (0xff22150f)) > 100) ++lettering;
+        check (s == 0 ? lettering == 0 : lettering > 40, std::string ("the band editor says: ") + said[s]);
+        const double at[3] { 30.0, 500.0, 15000.0 }, widths[3] { 60.0, 100.0, 150.0 };
+        const BandCurve curve (160.0, 3200.0, 48000.0);
+        for (int b = 0; b < 3; ++b)
+        {
+            const bool full = s == 0 || s == b + 1;
+            const auto want = BandEditor::bandColour (b);
+            const auto body = d.shape (b, false);
+            const auto fill = field.getPixelAt (int (body.getX() + body.getWidth() * 0.25f), int (body.getCentreY()));
+            const int off = far (fill, juce::Colour (0xff22150f).overlaidWith (want.withAlpha (0.55f)));
+            check (full ? off < 40 : off > 60, "blob " + std::to_string (b) + (full ? " full under solo " : " faint under solo ") + std::to_string (s));
+            const double x = 16.0 + 578.0 * std::log (at[b] / 20.0) / std::log (1000.0);
+            const double y = 154.0 - 118.0 * widths[b] * curve.at (at[b])[std::size_t (b)] / 200.0;
+            int nearest = 1000;
+            for (int dy = -1; dy <= 1; ++dy) nearest = std::min (nearest, far (curves.back().getPixelAt (int (x), int (y) + dy), want));
+            check (full ? nearest < 120 : nearest > 120, "curve " + std::to_string (b) + (full ? " full under solo " : " faint under solo ")
+                   + std::to_string (s) + ", " + std::to_string (nearest));
+        }
+    }
+    auto differ = [] (const juce::Image& a, const juce::Image& b)
+    {
+        int n = 0;
+        for (int y = 2; y < 20; ++y) for (int x = 500; x < 600; ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
+        return n;
+    };
+    check (differ (curves[1], curves[2]) > 10 && differ (curves[2], curves[3]) > 10 && differ (curves[1], curves[3]) > 10, "each solo is named for its own band");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -1180,6 +1255,7 @@ int main (int argc, char** argv)
     playback();
     bandEditor();
     fieldDisplay();
+    solo();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

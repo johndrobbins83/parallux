@@ -6,11 +6,15 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14)
-  and field display (session 15) on the host; John to listen and try them.
+Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
+  field display (session 15) and solo (session 16) on the host; John to listen and try them.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 15) - field display beside the band editor (D-41).
+Last session: 2026-11-29 (session 16) - solo: `split.solo`, dry and wet alike (D-42).
+  State version 4. 35 planted bugs, 33 caught, one of them only after a new check
+  (a project saved soloed has to start soloed); the other two cannot be heard.
+  21 of 22 renders of saved projects bit-identical, the other within -150 dBFS.
+Session before: 2026-11-29 (session 15) - field display beside the band editor (D-41).
   It shows settings and auto-pan, checked against where the sound is. All 31
   planted bugs caught, four of them only after new checks. The chain is
   bit-identical to before in 120 random settings. The band editor's build had
@@ -66,9 +70,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to Phase 2. Solo (`split.solo`) is in the plan's band
-  editor but needs DSP and a new parameter, so it is a step of its own, before
-  or after sign-off as John says. Still open in
+Next step: D-2, the metering core, measuring only. John listens to Phase 2 and
+  signs it off; Phase 3 waits for that. A true-peak limiter may need lookahead,
+  which the zero-latency rule forbids, so it goes to John first. Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
@@ -99,7 +103,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 15 of about 49
+Sessions used: 16 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -131,8 +135,8 @@ Measured here, `test_decorr` and `test_guard`:
 Reference target was heaven at correlation −0.01 and −2.2 dB fold. The plugin
 matches the correlation and costs nothing at the fold — see D-22.
 
-Twelve core test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`, `crossover`,
-`pan`, `lfo`, `bands`, `panner`,
+Thirteen core test suites pass: `null`, `ms`, `decorr`, `guard`, `modes`, `haas`, `crossover`,
+`pan`, `lfo`, `bands`, `panner`, `solo`,
 `standard`, plus the render null test.
 
 Left/right balance, Ultra d100, John's vocal folded to mono (dB, + is left):

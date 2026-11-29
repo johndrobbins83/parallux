@@ -31,6 +31,8 @@
 
 namespace px {
 
+enum class Solo { Off = 0, Low = 1, Mid = 2, High = 3 };
+
 struct Params
 {
     float axis    = 0.0f;       // macro.axis, -1 to +1
@@ -57,6 +59,7 @@ struct Params
     float depthLow   = 0.0f, depthHigh = 0.0f;
     float lowMidHz   = 160.0f;  // split.lowMid
     float midHighHz  = 3200.0f; // split.midHigh
+    Solo  solo       = Solo::Off; // split.solo: hear one band, dry and wet alike
 
     float haasMs  = 0.0f;       // decorr.haas
     WidthMode widthMode = WidthMode::Classic;
@@ -80,9 +83,12 @@ struct Params
                 || (widthMode == WidthMode::Ultra && (decorrLow != decorr || decorrHigh != decorr)));
     }
 
+    // A solo needs the bands apart even when they are set alike.
+    bool splits() const { return bandsDiffer() || solo != Solo::Off; }
+
     bool isNeutral() const
     {
-        return ! bandsDiffer() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -105,7 +111,7 @@ public:
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
         lfo_.prepare (sampleRate);
         for (auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
-                         &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_ })
+                         &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_, &sSoloLow_, &sSoloMid_, &sSoloHigh_ })
             s->prepare (sampleRate, 20.0f);
         for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
             s->prepare (sampleRate, 20.0f);
@@ -142,6 +148,9 @@ public:
         sWidthHigh_.setTarget (ownOrMid (p.widthHigh, p.width));
         sDecorrLow_.setTarget (bandDecorr (p.decorrLow));
         sDecorrHigh_.setTarget (bandDecorr (p.decorrHigh));
+        sSoloLow_.setTarget (heard (Solo::Low));
+        sSoloMid_.setTarget (heard (Solo::Mid));
+        sSoloHigh_.setTarget (heard (Solo::High));
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->setFrequencies (p.lowMidHz, p.midHighHz);
         sTrimIn_.setTarget (p.trimIn);
@@ -186,6 +195,9 @@ public:
         sWidthHigh_.snap (ownOrMid (params_.widthHigh, params_.width));
         sDecorrLow_.snap (bandDecorr (params_.decorrLow));
         sDecorrHigh_.snap (bandDecorr (params_.decorrHigh));
+        sSoloLow_.snap (heard (Solo::Low));
+        sSoloMid_.snap (heard (Solo::Mid));
+        sSoloHigh_.snap (heard (Solo::High));
         sTrimIn_.snap (params_.trimIn); sTrimOut_.snap (params_.trimOut);
         sMix_.snap (params_.mix);
     }
@@ -216,7 +228,7 @@ public:
             return;
         }
 
-        const bool wantSplit = params_.bandsDiffer();
+        const bool wantSplit = params_.splits();
         lfo_.syncTo (song_, playing_);
 
         for (std::size_t i = 0; i < numSamples; ++i)
@@ -232,6 +244,7 @@ public:
             const float width = sWidth_.next(), sep = sSep_.next(), decorr = sDecorr_.next();
             const float widthLow = sWidthLow_.next(), widthHigh = sWidthHigh_.next();
             const float decorrLow = sDecorrLow_.next(), decorrHigh = sDecorrHigh_.next();
+            const float soloLow = sSoloLow_.next(), soloMid = sSoloMid_.next(), soloHigh = sSoloHigh_.next();
             const float sweep = lfo_.next();
             sweep_ = sweep;
             const float pan     = position (sPan_,     sDepth_,     sweep);
@@ -245,7 +258,17 @@ public:
             {
                 // The decorrelator is linear, so splitting its output is the
                 // same as decorrelating each band, for a third of the work.
-                const auto bl = splitL_.process (dryL), br = splitR_.process (dryR), bd = splitD_.process (d);
+                auto bl = splitL_.process (dryL), br = splitR_.process (dryR), bd = splitD_.process (d);
+
+                // Before anything else, so that the dry is soloed with the wet
+                // and Dry/Wet means the same as it does with every band on.
+                if (soloLow != 1.0f || soloMid != 1.0f || soloHigh != 1.0f)
+                {
+                    for (auto* b : { &bl, &br, &bd })
+                    {
+                        b->low *= soloLow; b->mid *= soloMid; b->high *= soloHigh;
+                    }
+                }
 
                 MS lo = encode (bl.low * tin, br.low * tin);
                 MS mi = encode (bl.mid * tin, br.mid * tin);
@@ -299,6 +322,8 @@ private:
         return params_.widthMode == WidthMode::Ultra ? ownOrMid (own, params_.decorr) : 0.0f;
     }
 
+    float heard (Solo band) const noexcept { return params_.solo == Solo::Off || params_.solo == band ? 1.0f : 0.0f; }
+
     // Where a band sits now: its position, moved by the sweep, held to the ends.
     static float position (Smooth& pan, Smooth& depth, float sweep) noexcept
     {
@@ -312,7 +337,7 @@ private:
 
     void snapSplit() noexcept
     {
-        split_ = params_.bandsDiffer() ? 1.0f : 0.0f;
+        split_ = params_.splits() ? 1.0f : 0.0f;
         warm_ = split_ > 0.0f ? 0 : warmLen_;
     }
 
@@ -345,6 +370,7 @@ private:
     {
         for (const auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
                                &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_,
+                               &sSoloLow_, &sSoloMid_, &sSoloHigh_,
                                &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
             if (! s->settled()) return false;
         return true;
@@ -363,6 +389,7 @@ private:
     double song_ = 0.0, bpm_ = 120.0;
     bool playing_ = false;
     Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;
+    Smooth sSoloLow_, sSoloMid_, sSoloHigh_;
     Smooth sWidthLow_, sWidthHigh_, sDecorrLow_, sDecorrHigh_;
     Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
 };

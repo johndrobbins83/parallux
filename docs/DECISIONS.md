@@ -290,3 +290,19 @@ settings, not audio, and says so; the guard, Dry/Wet and Haas are not in it, and
 and floor come with their modules, and reduced motion with Stage F.
 Anything the window reads while audio runs must be atomic. CI does not check
 that: its thread checker covers the core, not the wrapper.
+
+**D-42 · Solo.**
+`split.solo` (off, low, mid, high), the last ID. Off by default; older projects
+load with it off. State version 4. It is saved with the project, as the plan's
+parameter list has it, so both pictures and the screen reader say when it is on.
+Each band is gained right after the split, so the dry is soloed with the wet and
+the three solos add up to the whole, whatever Dry/Wet is. Bands set alike split
+while one is soloed. 180's gain is still measured on the whole signal. A project
+saved with it on starts soloed.
+With it off the arithmetic is as it was: built with /fp:precise, old and new
+match in all 6,144,000 samples of 200 random settings. Built as shipped,
+/fp:fast rounds some Dry/Wet and trim settings differently, by at most -138.5
+dBFS, and one of 22 captured renders by -150.5 (D-38 recorded -132).
+Two planted bugs survive because they cannot be heard: solo's migration repeats
+JUCE's default, and by the time its smoothers could hold off pass-through the
+split has faded out.

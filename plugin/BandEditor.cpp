@@ -190,10 +190,12 @@ BandEditor::BandEditor (ParalluxProcessor& p)
 void BandEditor::timerCallback()
 {
     // Whether the chain splits depends on more than what is drawn here.
-    const bool now = proc.bandsDiffer();
+    const bool now = proc.splits();
+    const int alone = int (proc.settings().solo);
     const double rate = proc.getSampleRate() > 0.0 ? proc.getSampleRate() : 48000.0;
-    if (now != split || rate != shownRate)
+    if (now != split || rate != shownRate || alone != solo)
     {
+        solo = alone;
         split = now;
         shownRate = rate;
         repaint();
@@ -251,7 +253,8 @@ void BandEditor::paint (juce::Graphics& g)
 {
     // Asked here, not when a value changes: JUCE tells this panel before the
     // processor itself has the new value.
-    split = proc.bandsDiffer();
+    split = proc.splits();
+    solo = int (proc.settings().solo);
     const auto area = plot();
     g.setColour (kDeep);
     g.fillRoundedRectangle (getLocalBounds().toFloat(), 6.0f);
@@ -287,7 +290,7 @@ void BandEditor::paint (juce::Graphics& g)
             const float y = yOf (width[band] * (split ? curve.at (hzAt (x))[std::size_t (band)] : 1.0));
             if (x == area.getX()) line.startNewSubPath (x, y); else line.lineTo (x, y);
         }
-        g.setColour (split ? bandColour (band) : kAmber);
+        g.setColour ((split ? bandColour (band) : kAmber).withAlpha (solo == 0 || solo == band + 1 ? 1.0f : 0.2f));
         g.strokePath (line, juce::PathStrokeType (split && focused == band ? 3.0f : 1.6f));
     }
 
@@ -295,11 +298,13 @@ void BandEditor::paint (juce::Graphics& g)
     g.drawVerticalLine (juce::roundToInt (xOf (lowMid.value())), 18.0f, area.getBottom());
     g.drawVerticalLine (juce::roundToInt (xOf (midHigh.value())), area.getY(), float (getHeight()) - 18.0f);
 
-    if (! split)
+    // Always said: a forgotten solo is a broken mix.
+    if (! split || solo != 0)
     {
         g.setColour (kCream);
         g.setFont (juce::FontOptions (12.0f));
-        g.drawText ("Bands set alike: nothing is split", getLocalBounds().removeFromTop (22).withTrimmedRight (12),
+        g.drawText (solo == 0 ? "Bands set alike: nothing is split"
+                              : solo == 1 ? "Solo: Low" : solo == 2 ? "Solo: Mid" : "Solo: High", getLocalBounds().removeFromTop (22).withTrimmedRight (12),
                     juce::Justification::centredRight);
     }
 }

@@ -40,6 +40,7 @@ private:
     ParalluxProcessor& proc;
     Blobs now {};
     bool lifted = false;
+    int solo = 0;            // 0 off, or the band it is on, counted from 1
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FieldDisplay)
 };

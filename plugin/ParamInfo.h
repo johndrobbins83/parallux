@@ -39,6 +39,8 @@ inline constexpr Info lowMid    { "split.lowMid",  "Low-Mid Split",
     "Where the low band ends and the middle band begins. Heard only when the bands are set differently." };
 inline constexpr Info midHigh   { "split.midHigh", "Mid-High Split",
     "Where the middle band ends and the high band begins. Heard only when the bands are set differently." };
+inline constexpr Info solo      { "split.solo",    "Solo",
+    "Plays one band alone, as it is being processed, so it can be set by ear. Saved with the project, so turn it off when done." };
 inline constexpr Info haas      { "decorr.haas",   "Haas Offset",
     "Ultra mode only. Delays the added side signal by up to 25 ms, for a wider, roomier image." };
 // The panner.
