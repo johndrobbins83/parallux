@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <initializer_list>
 
 namespace px {
 
@@ -192,6 +193,48 @@ private:
     BandSplitter splitM_, splitS_;
     TruePeak peakL_, peakR_;
     float peak_ = 0.0f, truePeak_ = 0.0f;
+};
+
+// Whether there is anything there, and whether it is mono. Peaks that fall away:
+// quickly for the level, over 300 ms for mid and side, so that a moment in the
+// centre is not called mono.
+class Presence
+{
+public:
+    static constexpr float kFloor = 3.1623e-4f;       // -70 dBFS
+    static constexpr float kMono  = 3.1623e-3f;       // side 50 dB under the mid
+
+    void prepare (double sampleRate)
+    {
+        fast_ = float (std::exp (-1.0 / (0.100 * sampleRate)));
+        slow_ = float (std::exp (-1.0 / (0.300 * sampleRate)));
+        reset();
+    }
+
+    void reset() noexcept { level_ = mid_ = side_ = 0.0f; }
+
+    void process (const float* left, const float* right, std::size_t n) noexcept PX_NONBLOCKING
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const float l = std::clamp (finiteOrZero (left[i]),  -1000.0f, 1000.0f);
+            const float r = std::clamp (finiteOrZero (right[i]), -1000.0f, 1000.0f);
+            const MS ms = encode (l, r);
+            level_ = std::max ({ std::fabs (l), std::fabs (r), level_ * fast_ });
+            mid_   = std::max (std::fabs (ms.mid),  mid_  * slow_);
+            side_  = std::max (std::fabs (ms.side), side_ * slow_);
+        }
+        // Not left to fade into denormals.
+        for (float* v : { &level_, &mid_, &side_ })
+            if (*v < 1.0e-20f) *v = 0.0f;
+    }
+
+    float level() const noexcept { return level_; }
+    bool  silent() const noexcept { return level_ < kFloor; }
+    bool  mono() const noexcept   { return ! silent() && side_ < mid_ * kMono; }
+
+private:
+    float fast_ = 0.0f, slow_ = 0.0f, level_ = 0.0f, mid_ = 0.0f, side_ = 0.0f;
 };
 
 } // namespace px

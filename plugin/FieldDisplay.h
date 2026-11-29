@@ -27,6 +27,7 @@ public:
 
     void refresh();                          // what the timer does while showing
     juce::String summary() const;
+    bool monoHint() const { return hint; }   // a mono input in a mode that cannot widen it
 
     // Where a blob is drawn. The outline adds what Ultra makes.
     juce::Rectangle<float> shape (int band, bool withAdded) const;
@@ -39,7 +40,9 @@ private:
 
     ParalluxProcessor& proc;
     Blobs now {};
-    bool lifted = false;
+    bool lifted = false, hint = false;
+    unsigned lastBlock = 0;
+    int still = 0;                           // refreshes since a block arrived
     int solo = 0;            // 0 off, or the band it is on, counted from 1
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FieldDisplay)

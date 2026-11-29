@@ -55,7 +55,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: meters",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: signal and mono",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -65,7 +65,25 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     bands.onFocus = [this] (int band) { showFocus (band); };
     showFocus (bands.focusedBand());
 
+    // Faint, not disabled: they can still be set ahead of switching to Ultra.
+    modeWatch = std::make_unique<juce::ParameterAttachment> (*p.state().getParameter (P::widthMode.id),
+                    [this] (float v) { showMode (juce::roundToInt (v) == int (px::WidthMode::Ultra)); });
+    modeWatch->sendInitialUpdate();
+    axis.slider.setAlpha (0.35f);
+    axis.label.setAlpha (0.5f);
+    axis.label.setText ("Axis (later)", juce::dontSendNotification);
+
     setSize (940, 800);
+}
+
+// Decorrelation and Haas act in Ultra alone.
+void ParalluxEditor::showMode (bool ultra)
+{
+    for (auto* k : { &decorrLow, &decorr, &decorrHigh, &haas })
+    {
+        k->slider.setAlpha (ultra ? 1.0f : 0.35f);
+        k->label.setAlpha (ultra ? 1.0f : 0.5f);
+    }
 }
 
 // The focused band's own controls stand out from the other two bands'.

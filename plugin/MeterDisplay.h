@@ -14,6 +14,7 @@ public:
 
     void refresh();                          // what the timer does while showing
     juce::String summary() const;
+    bool noSignal() const { return stalled || level < px::Presence::kFloor; }
     bool over() const;                       // the true peak has passed the ceiling
     const px::Meter::Reading& shown() const { return now; }
 
@@ -30,7 +31,10 @@ private:
 
     ParalluxProcessor& proc;
     px::Meter::Reading now;
-    float ceiling = 1.0f;
+    float ceiling = 1.0f, level = 0.0f;
+    unsigned lastBlock = 0;
+    int still = 0;                           // refreshes since a block arrived
+    bool stalled = true;                     // the host has stopped sending any
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MeterDisplay)
 };

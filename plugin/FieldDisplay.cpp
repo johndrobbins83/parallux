@@ -45,7 +45,14 @@ void FieldDisplay::refresh()
     const auto next = blobs (p, proc.sweep());
     const bool lift = p.widthMode == px::WidthMode::Wide180;
     const int alone = int (p.solo);
-    if (next == now && lift == lifted && alone == solo) return;
+    // Classic and 180 scale side that is there. A mono input has none. Not left
+    // standing once the host stops sending anything.
+    const auto there = proc.signal();
+    still = there.blocks == lastBlock ? juce::jmin (still + 1, 1000) : 0;
+    lastBlock = there.blocks;
+    const bool warn = there.monoInput && still < 15 && p.widthMode != px::WidthMode::Ultra;
+    if (next == now && lift == lifted && alone == solo && warn == hint) return;
+    hint = warn;
     solo = alone;
     now = next;
     lifted = lift;
@@ -55,6 +62,7 @@ void FieldDisplay::refresh()
 juce::String FieldDisplay::summary() const
 {
     juce::String s;
+    if (hint) s << "Mono input: use Ultra. ";
     if (solo != 0) s << "Solo: " << kNames[solo - 1] << ". ";
     for (int i = 0; i < 3; ++i)
     {
@@ -97,7 +105,12 @@ void FieldDisplay::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (11.0f));
     g.drawText ("Left", r.withHeight (22.0f).reduced (8.0f, 0.0f), juce::Justification::centredLeft);
     g.drawText ("Right", r.withHeight (22.0f).reduced (8.0f, 0.0f), juce::Justification::centredRight);
-    g.drawText (lifted ? "180: side lifted to full width" : "Settings and auto-pan",
+    if (hint)
+    {
+        g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        g.setColour (juce::Colour (0xfff8aa48));
+    }
+    g.drawText (hint ? "Mono input: use Ultra" : lifted ? "180: side lifted to full width" : "Settings and auto-pan",
                 r.withTrimmedTop (r.getHeight() - 22.0f), juce::Justification::centred);
 
     for (int band = 0; band < 3; ++band)

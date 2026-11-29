@@ -265,6 +265,68 @@ int main()
         check (near (a.monoDb, 10.0 * std::log10 (0.25 * (ll + rr + 2 * lr) / (0.5 * (ll + rr))), 1e-3), "noise: the fold by the definition");
     }
 
+    // Presence: signal or none, mono or not.
+    for (double rate : { 44100.0, 96000.0 })
+    {
+        auto feed = [&] (px::Presence& p, double seconds, double mid, double side)
+        {
+            const auto x = make (std::size_t (seconds * rate), [&] (std::size_t i, float& l, float& r)
+            { const double w = kTwoPi * 700.0 * double (i) / rate; l = float (mid * std::sin (w) + side * std::cos (w)); r = float (mid * std::sin (w) - side * std::cos (w)); });
+            for (std::size_t i = 0; i < x.l.size(); i += 64) p.process (x.l.data() + i, x.r.data() + i, std::min<std::size_t> (64, x.l.size() - i));
+        };
+        px::Presence p;
+        p.prepare (rate);
+        check (p.silent() && ! p.mono() && p.level() == 0.0f, "nothing is silent, and not mono");
+        feed (p, 0.5, 0.3, 0.0);
+        check (! p.silent() && p.mono() && near (p.level(), 0.3, 0.003), "mono is mono");
+        feed (p, 0.5, 0.3, 0.0015);
+        check (! p.mono(), "side 46 dB down is not");
+        feed (p, 3.0, 0.3, 0.0006);
+        check (p.mono(), "54 dB down is");
+        feed (p, 0.4, 0.0, 0.0);
+        check (! p.silent() && p.mono(), "and still is as it dies away");
+        feed (p, 0.5, 0.3, 0.0006);
+        feed (p, 0.05, 0.3, 0.2);
+        check (! p.mono(), "stereo shows at once");
+        feed (p, 1.0, 0.3, 0.0);
+        check (! p.mono(), "a second in the centre is not mono yet");
+        feed (p, 1.5, 0.3, 0.0);
+        check (p.mono(), "two and a half are");
+        feed (p, 0.1, 0.0, 0.0);
+        check (near (p.level(), 0.3 * std::exp (-1.0), 0.005), "the level falls by 100 ms, " + num (p.level()));
+        feed (p, 0.5, 0.0, 0.0);
+        check (! p.silent(), "0.6 s after, still falling");
+        feed (p, 0.3, 0.0, 0.0);
+        check (p.silent() && ! p.mono(), "0.9 s after, silent, and silence is not mono");
+        feed (p, 0.5, 0.0, 0.3);
+        check (! p.silent() && ! p.mono(), "nothing but side is not mono");
+        p.reset();
+        check (p.silent() && p.level() == 0.0f, "a reset forgets");
+        feed (p, 0.5, 2.0e-4, 0.0);
+        check (p.silent(), "-74 dBFS is silence");
+        feed (p, 0.5, 5.0e-4, 0.0);
+        check (! p.silent() && p.mono(), "-66 is not");
+        // One channel alone is a hard pan, and either counts.
+        for (int ch : { 0, 1 })
+        {
+            px::Presence q;
+            q.prepare (rate);
+            const auto x = make (1000, [&] (std::size_t i, float& l, float& r) { (ch == 0 ? l : r) = i == 999 ? -0.25f : 0.0f; });
+            q.process (x.l.data(), x.r.data(), 1000);
+            check (q.level() == 0.25f && ! q.mono(), "one channel counts, whichever");
+        }
+        const float bad[] { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(), 3.0e38f };
+        for (float v : bad)
+        {
+            px::Presence q;
+            q.prepare (rate);
+            q.process (&v, &v, 1);
+            check (px::isFinite (q.level()), "a bad sample leaves it finite");
+            feed (q, 8.0, 0.3, 0.0);
+            check (near (q.level(), 0.3, 0.003) && q.mono(), "and is forgotten");
+        }
+    }
+
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
     return fails ? 1 : 0;

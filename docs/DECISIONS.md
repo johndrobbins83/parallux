@@ -338,3 +338,17 @@ provisional. Goniometer, axis read-out and the mono button are still Stage F.
 Found by it, and open: with every control neutral the chain passes straight
 through, ceiling included, and has since Phase 1. The description of `out.limit`
 says otherwise. Recommended to John: keep the null, change the description.
+
+**D-45 · The window says when a setting is doing nothing.**
+John, 2026-11-29, offered A (say so) or B (make 180 create width on mono): "go" to
+A. Classic and 180 stay as D-28 has them. The hint goes by the plugin's input, not
+its output, since Width 0 or Solo also give a mono output. Mono is a side 50 dB
+under the mid, both falling over 300 ms, so stereo clears it at once and mono
+takes about two seconds to show. Signal is a peak above -70 dBFS, falling over
+100 ms. If no block comes for 15 refreshes the readings are stale and go.
+Decorr and Haas are faint outside Ultra but not disabled, so they can be set ahead
+and automated. The Axis's description now says that it is not connected; it goes
+back when Phase 3 connects it.
+The meter of D-44 read +1.00 for silence and for mono alike, with nothing moving
+with level, so John could not tell a dead meter from a mono vocal. That was the
+fault in it.

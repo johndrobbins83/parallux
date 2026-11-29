@@ -1369,7 +1369,7 @@ void meters()
             d.refresh();
         };
         const auto blank = shot();
-        check (d.summary().contains ("True peak -inf dB.") && ! d.over(), "with nothing played there is no peak");
+        check (d.summary() == "No signal. True peak -inf dB." && d.noSignal() && ! d.over(), "with nothing played there is no peak");
         feed (0.3, 0.3, 720.0);
         check (d.summary().contains ("Correlation ") && d.summary().contains ("Mono loss -3.0 dB") && d.summary().contains ("mid 50%"), "it reads the output: " + d.summary().toStdString());
         check (differ (blank, shot()) > 200, "and draws it");
@@ -1493,6 +1493,218 @@ void meters()
     check (same (closed, w.metered()), "a closed one does not");
 }
 
+// What the window says when a setting is doing nothing, and when nothing plays.
+void hints()
+{
+    auto wave = [] (int channels, double mid, double side, int n)
+    {
+        Audio a (channels, n);
+        for (int i = 0; i < n; ++i)
+        {
+            const double w = 6.283185307179586 * 700.0 * i / 48000.0;
+            a.setSample (0, i, float (mid * std::sin (w) + side * std::cos (w)));
+            if (channels > 1) a.setSample (1, i, float (mid * std::sin (w) - side * std::cos (w)));
+        }
+        return a;
+    };
+    auto differ = [] (const juce::Image& a, const juce::Image& b, int x0, int x1)
+    {
+        int n = 0;
+        for (int y = 0; y < a.getHeight(); ++y) for (int x = x0; x < x1; ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
+        return n;
+    };
+
+    // Mono input: said in Classic and 180, with any layout, and about the input
+    // rather than the output.
+    for (auto [in, out] : { std::pair { 2, 2 }, { 1, 2 }, { 1, 1 } })
+        for (float mode : { 0.0f, 1.0f, 2.0f })
+        {
+            ParalluxProcessor p;
+            set (p, { { "width.mode", mode }, { "decorr.mid", 100.0f }, { "decorr.low", 100.0f }, { "decorr.high", 100.0f } });
+            prepare (p, in, out, 256);
+            MeterDisplay watching (p);
+            FieldDisplay d (p);
+            d.setSize (290, 190);
+            d.refresh();
+            check (! d.monoHint(), "no hint before anything plays");
+            (void) play (p, wave (in, 0.3, 0.0, 24000), out, 256);
+            d.refresh();
+            check (d.monoHint() == (mode < 2.0f) && d.summary().startsWith ("Mono input: use Ultra.") == (mode < 2.0f),
+                   "mono input, mode " + std::to_string (int (mode)) + ", " + std::to_string (in) + " in " + std::to_string (out) + " out");
+        }
+    {
+        ParalluxProcessor p;
+        set (p, { { "width.low", 0.0f }, { "width.mid", 0.0f }, { "width.high", 0.0f } });
+        prepare (p, 2, 2, 256);
+        MeterDisplay watching (p);
+        FieldDisplay d (p);
+        d.setSize (290, 190);
+        (void) play (p, wave (2, 0.3, 0.2, 24000), 2, 256);
+        d.refresh();
+        watching.refresh();
+        check (watching.shown().correlation > 0.999f && ! d.monoHint(), "a stereo input made mono by the settings is not called mono");
+        const auto without = d.createComponentSnapshot (d.getLocalBounds());
+        (void) play (p, wave (2, 0.3, 0.0, 144000), 2, 256);
+        d.refresh();
+        check (d.monoHint(), "then a mono one is");
+        {
+            // The same words whatever the mode says underneath.
+            const auto one = d.createComponentSnapshot (d.getLocalBounds());
+            set (p, "width.mode", 1.0f);
+            d.refresh();
+            const auto two = d.createComponentSnapshot (d.getLocalBounds());
+            set (p, "width.mode", 0.0f);
+            d.refresh();
+            int strip = 0;
+            for (int y = 170; y < 188; ++y) for (int x = 10; x < 280; ++x) if (one.getPixelAt (x, y) != two.getPixelAt (x, y)) ++strip;
+            check (d.monoHint() && strip == 0, "the hint replaces what the mode would say");
+        }
+        check (differ (without, d.createComponentSnapshot (d.getLocalBounds()), 0, 290) > 100, "and it is drawn");
+        for (int i = 0; i < 10; ++i) d.refresh();
+        check (d.monoHint(), "it stays between blocks");
+        for (int i = 0; i < 10; ++i) d.refresh();
+        check (! d.monoHint(), "and goes when the host stops sending");
+        (void) play (p, wave (2, 0.3, 0.0, 4800), 2, 256);
+        d.refresh();
+        check (d.monoHint(), "and returns");
+        set (p, "width.mode", 2.0f);
+        d.refresh();
+        check (! d.monoHint(), "Ultra is the answer to it");
+        set (p, "width.mode", 1.0f);
+        Audio none (2, 48000);
+        none.clear();
+        (void) play (p, none, 2, 256);
+        d.refresh();
+        check (! d.monoHint(), "silence is not a mono input");
+    }
+
+    // Signal and none.
+    for (auto [in, out] : { std::pair { 2, 2 }, { 1, 1 } })
+    {
+        ParalluxProcessor p;
+        prepare (p, in, out, 256);
+        MeterDisplay d (p);
+        d.setSize (560, 52);
+        auto shot = [&] { return d.createComponentSnapshot (d.getLocalBounds()); };
+        // The text, which is to a tenth, on a level that falls 0.06 dB between peaks.
+        auto says = [&] (double db)
+        {
+            const auto s = d.summary();
+            return s.startsWith ("Level ") && std::fabs (s.substring (6).getDoubleValue() - db) <= 0.11;
+        };
+        d.refresh();
+        check (d.noSignal(), "nothing has played");
+        (void) play (p, wave (in, 0.5, 0.0, 12000), out, 256);
+        d.refresh();
+        check (! d.noSignal() && says (-6.02) && d.summary().contains (" dB. Correlation +1.00"), "a mono signal is a signal: " + d.summary().toStdString());
+        const auto loud = shot();
+        (void) play (p, wave (in, 0.05, 0.0, 24000), out, 256);
+        d.refresh();
+        check (says (-26.02), "the level follows down");
+        check (differ (loud, shot(), 0, 9) > 20, "and the tube with it");
+        // As high as it should be: 70 dB over 42 pixels.
+        int lit = 0;
+        const auto low = shot();
+        for (int y = 5; y < 47; ++y) if (low.getPixelAt (4, y).getRed() > 180) ++lit;
+        check (std::abs (lit - int (42.0 * 44.0 / 70.0)) <= 1, "at the right height, " + std::to_string (lit));
+        Audio none (in, 48000);
+        none.clear();
+        (void) play (p, none, out, 256);
+        d.refresh();
+        check (d.noSignal() && d.summary().startsWith ("No signal. True peak -6.0"), "silence says so, and the peak is still held: " + d.summary().toStdString());
+        const auto quiet = shot();
+        check (differ (low, quiet, 10, 145) > 60, "in place of the correlation");
+        int bar = 0;
+        for (int x = 10; x < 131; ++x) if (quiet.getPixelAt (x, 42).getRed() > 180) ++bar;
+        check (bar == 0, "with no bar drawn");
+        // The same words after something else entirely.
+        if (out == 2)
+        {
+            (void) play (p, wave (in, 0.1, 0.3, 48000), out, 256);
+            (void) play (p, none, out, 256);
+            d.refresh();
+            const auto other = shot();
+            int words = 0;
+            for (int y = 0; y < 38; ++y) for (int x = 10; x < 280; ++x) if (other.getPixelAt (x, y) != quiet.getPixelAt (x, y)) ++words;
+            check (d.noSignal() && words == 0, "no signal reads the same whatever came before");
+        }
+        // It is the output's level.
+        set (p, "out.trim", -20.0f);
+        (void) play (p, wave (in, 0.5, 0.0, 48000), out, 256);
+        d.refresh();
+        check (says (-26.02), "the level is the output's: " + d.summary().toStdString());
+        set (p, "out.trim", 0.0f);
+        (void) play (p, none, out, 256);
+        d.refresh();
+        // The host stops sending: what is shown is stale, so it goes.
+        (void) play (p, wave (in, 0.5, 0.0, 12000), out, 256);
+        d.refresh();
+        check (! d.noSignal(), "playing again");
+        for (int i = 0; i < 10; ++i) d.refresh();
+        check (! d.noSignal(), "a third of a second without a block is nothing");
+        for (int i = 0; i < 10; ++i) d.refresh();
+        check (d.noSignal(), "half a second is");
+        (void) play (p, wave (in, 0.5, 0.0, 1024), out, 256);
+        d.refresh();
+        check (! d.noSignal(), "and one block brings it back");
+    }
+    // Opened again, nothing old.
+    {
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 256);
+        p.startMetering();
+        (void) play (p, wave (2, 0.5, 0.0, 24000), 2, 256);
+        check (p.signal().level > 0.4f && p.signal().monoInput, "watched, there is a signal");
+        p.stopMetering();
+        const auto last = p.signal();
+        (void) play (p, wave (2, 0.1, 0.1, 24000), 2, 256);
+        check (p.signal().blocks == last.blocks && p.signal().level == last.level, "unwatched, nothing is taken");
+        p.startMetering();
+        check (p.signal().level == 0.0f && ! p.signal().monoInput, "opened again it shows nothing old");
+        (void) play (p, wave (2, 0.01, 0.01, 256), 2, 256);
+        check (p.signal().level < 0.02f && ! p.signal().monoInput, "and remembers nothing old");
+        (void) play (p, wave (2, 0.5, 0.0, 24000), 2, 256);
+        p.prepareToPlay (48000.0, 256);
+        check (p.signal().level == 0.0f && ! p.signal().monoInput, "starting again clears it");
+    }
+
+    // Controls that are doing nothing are faint, and can still be used.
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    auto find = [&] (const char* title) -> juce::Component*
+    {
+        for (auto* c : window->getChildren()) if (c->getTitle() == title && dynamic_cast<juce::Slider*> (c) != nullptr) return c;
+        return nullptr;
+    };
+    auto labelOf = [&] (juce::Component* of) -> juce::Label*
+    {
+        for (auto* c : window->getChildren()) if (auto* l = dynamic_cast<juce::Label*> (c); l != nullptr && l->getAttachedComponent() == of) return l;
+        return nullptr;
+    };
+    check (find ("Haas Offset") != nullptr && find ("Haas Offset")->getAlpha() < 0.5f, "faint from the start, before anything is touched");
+    for (float mode : { 0.0f, 2.0f, 1.0f, 2.0f, 0.0f })
+    {
+        set (p, "width.mode", mode);
+        for (const char* t : { "Low Decorr", "Mid Decorr", "High Decorr", "Haas Offset" })
+        {
+            auto* c = find (t);
+            auto* l = labelOf (c);
+            check (c != nullptr && l != nullptr && (c->getAlpha() < 0.5f) == (mode < 2.0f) && (l->getAlpha() < 0.9f) == (mode < 2.0f) && c->isEnabled(),
+                   std::string (t) + " in mode " + std::to_string (int (mode)));
+        }
+        for (const char* t : { "Low Width", "Mid Width", "High Width", "Low Pan", "Output Ceiling", "Low-Mid Split" })
+            check (find (t) != nullptr && find (t)->getAlpha() == 1.0f, std::string (t) + " is never faint");
+    }
+    auto* a = find ("Axis");
+    check (a != nullptr && a->getAlpha() < 0.5f && a->getDescription().startsWith ("Not connected yet"), "the Axis says that it is not connected");
+    check (labelOf (a) != nullptr && labelOf (a)->getText() == "Axis (later)", "and so does its label");
+    // A project saved in Ultra opens with them lit.
+    ParalluxProcessor u;
+    set (u, "width.mode", 2.0f);
+    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    for (auto* c : second->getChildren()) if (c->getTitle() == "Haas Offset") check (c->getAlpha() == 1.0f, "opened in Ultra, they are lit");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -1520,6 +1732,7 @@ int main (int argc, char** argv)
     fieldDisplay();
     solo();
     meters();
+    hints();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

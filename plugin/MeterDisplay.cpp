@@ -37,9 +37,17 @@ void MeterDisplay::refresh()
 {
     const auto next = proc.metered();
     const float limit = proc.settings().ceiling;
+    const auto there = proc.signal();
+    still = there.blocks == lastBlock ? juce::jmin (still + 1, 1000) : 0;
+    // Half a second: longer than any host's block. At the start, until the first.
+    const bool stop = there.blocks != lastBlock ? false : stalled || still >= 15;
+    lastBlock = there.blocks;
     if (next.correlation == now.correlation && next.monoDb == now.monoDb && next.width == now.width
-        && next.peak == now.peak && next.truePeak == now.truePeak && limit == ceiling)
+        && next.peak == now.peak && next.truePeak == now.truePeak && limit == ceiling
+        && there.level == level && stop == stalled)
         return;
+    level = there.level;
+    stalled = stop;
     now = next;
     ceiling = limit;
     repaint();
@@ -51,6 +59,9 @@ bool MeterDisplay::over() const { return now.truePeak > ceiling * 1.0005f; }
 juce::String MeterDisplay::summary() const
 {
     juce::String s;
+    if (noSignal())
+        return s << "No signal. True peak " << peakText (now.truePeak) << " dB" << (over() ? ", over the ceiling." : ".");
+    s << "Level " << peakText (level) << " dB. ";
     s << "Correlation " << signedText (now.correlation, 2) << ". Mono loss " << lossText (now.monoDb) << ". Width low "
       << juce::roundToInt (now.width[0] * 100.0f) << "%, mid " << juce::roundToInt (now.width[1] * 100.0f) << "%, high "
       << juce::roundToInt (now.width[2] * 100.0f) << "% side. True peak " << peakText (now.truePeak) << " dB";
@@ -82,6 +93,18 @@ void MeterDisplay::paint (juce::Graphics& g)
         g.setColour (kCream);
         g.drawRect (getLocalBounds(), 1);
     }
+
+    // The level, at the left edge: the one thing here that moves with the sound.
+    const bool none = noSignal();
+    auto tube = r.withWidth (5.0f).translated (2.0f, 0.0f).reduced (0.0f, 5.0f);
+    g.setColour (kCream.withAlpha (0.2f));
+    g.fillRect (tube);
+    if (! none)
+    {
+        const float part = juce::jlimit (0.0f, 1.0f, (20.0f * std::log10 (level) + 70.0f) / 70.0f);
+        g.setColour (level > 1.0f ? kOver : kAmber);
+        g.fillRect (tube.removeFromBottom (tube.getHeight() * part));
+    }
     r.reduce (10.0f, 5.0f);
 
     const float w = r.getWidth() / 4.0f;
@@ -97,15 +120,18 @@ void MeterDisplay::paint (juce::Graphics& g)
         return c;
     };
 
-    const auto corr = cell ("Correlation", signedText (now.correlation, 2), kCream);
+    const auto corr = cell ("Correlation", none ? juce::String ("No signal") : signedText (now.correlation, 2), kCream);
     const auto bar = corr.withSizeKeepingCentre (corr.getWidth(), 5.0f).withTrimmedRight (14.0f);
     g.setColour (kCream.withAlpha (0.2f));
     g.fillRect (bar);
+    if (! none)
+    {
     const float centre = bar.getCentreX(), end = centre + 0.5f * bar.getWidth() * now.correlation;
     g.setColour (now.correlation < 0.0f ? kOver : kAmber);
     g.fillRect (juce::Rectangle<float>::leftTopRightBottom (juce::jmin (centre, end), bar.getY(), juce::jmax (centre, end), bar.getBottom()));
+    }
 
-    cell ("Mono loss", lossText (now.monoDb), kCream);
+    cell ("Mono loss", none ? juce::String ("-") : lossText (now.monoDb), kCream);
     // Says so in words too, not in colour alone.
     cell ("True peak", peakText (now.truePeak) + (over() ? " over" : " dB"), over() ? kOver : kCream);
 
@@ -118,7 +144,7 @@ void MeterDisplay::paint (juce::Graphics& g)
         g.setColour (kCream.withAlpha (0.2f));
         g.fillRect (lane);
         g.setColour (BandEditor::bandColour (b));
-        g.fillRect (lane.withWidth (lane.getWidth() * now.width[std::size_t (b)]));
+        if (! none) g.fillRect (lane.withWidth (lane.getWidth() * now.width[std::size_t (b)]));
     }
 }
 

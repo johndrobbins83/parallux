@@ -196,8 +196,11 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     chain.snapSmoothers();
     meter.setFrequencies (start.lowMidHz, start.midHighHz);
     meter.prepare (sampleRate);
+    inThere.prepare (sampleRate);
+    outThere.prepare (sampleRate);
     metering = false;
     publish ({});
+    publishSignal();
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
@@ -296,7 +299,11 @@ void ParalluxProcessor::startMetering() noexcept
 {
     // Nothing from the last time a window was open.
     if (watchers.load (std::memory_order_relaxed) == 0)
+    {
         publish ({});
+        sLevel.store (0.0f, std::memory_order_relaxed);
+        sMono.store (false, std::memory_order_relaxed);
+    }
     watchers.fetch_add (1, std::memory_order_relaxed);
 }
 
@@ -322,6 +329,18 @@ px::Meter::Reading ParalluxProcessor::metered() const noexcept
     return r;
 }
 
+void ParalluxProcessor::publishSignal() noexcept
+{
+    sLevel.store (outThere.level(), std::memory_order_relaxed);
+    sMono.store (inThere.mono(), std::memory_order_relaxed);
+    sBlocks.fetch_add (1, std::memory_order_relaxed);
+}
+
+ParalluxProcessor::Signal ParalluxProcessor::signal() const noexcept
+{
+    return { sLevel.load (std::memory_order_relaxed), sMono.load (std::memory_order_relaxed), sBlocks.load (std::memory_order_relaxed) };
+}
+
 void ParalluxProcessor::clearPeaks() noexcept
 {
     clearAsked.store (true, std::memory_order_relaxed);
@@ -335,7 +354,12 @@ bool ParalluxProcessor::beginMetering (const px::Params& p) noexcept
 {
     meter.setFrequencies (p.lowMidHz, p.midHighHz);
     const bool wanted = watchers.load (std::memory_order_relaxed) > 0;
-    if (wanted && ! metering) meter.reset();
+    if (wanted && ! metering)
+    {
+        meter.reset();
+        inThere.reset();
+        outThere.reset();
+    }
     metering = wanted;
     if (clearAsked.exchange (false, std::memory_order_relaxed)) meter.clearPeaks();
     return wanted;
@@ -364,11 +388,15 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 
     if (numOut > 1)
     {
+        if (measure)
+            inThere.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
         chain.process (buffer.getWritePointer (0), buffer.getWritePointer (1), std::size_t (n));
         if (measure)
         {
             meter.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
+            outThere.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
             publish (meter.read());
+            publishSignal();
         }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         return;
@@ -384,14 +412,22 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         float* l = left + pos;
         float* r = monoRight.data();
         std::copy_n (l, len, r);
+        if (measure)
+            inThere.process (l, r, std::size_t (len));
         chain.process (l, r, std::size_t (len));
         if (measure)
+        {
             meter.process (l, r, std::size_t (len));
+            outThere.process (l, r, std::size_t (len));
+        }
         for (int i = 0; i < len; ++i)
             l[i] = 0.5f * (l[i] + r[i]);
     }
     if (measure)
+    {
         publish (meter.read());
+        publishSignal();
+    }
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 }
 

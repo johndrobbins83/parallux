@@ -40,6 +40,7 @@ private:
     void setUp (Menu&, const px::param::Info&);
 
     void showFocus (int band);
+    void showMode (bool ultra);
 
     ParalluxProcessor& proc;
     BandEditor bands;
@@ -50,6 +51,7 @@ private:
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;
+    std::unique_ptr<juce::ParameterAttachment> modeWatch;
     juce::TooltipWindow tooltips { this, 400 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxEditor)

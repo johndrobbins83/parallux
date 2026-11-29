@@ -54,17 +54,31 @@ public:
     px::Meter::Reading metered() const noexcept;
     void clearPeaks() noexcept;
 
+    // What there is to measure. Taken with the measurements, while watched.
+    struct Signal
+    {
+        float level = 0.0f;            // of the output, linear
+        bool monoInput = false;        // there is an input and it has no side
+        unsigned blocks = 0;           // moves on with every block: the host is playing us
+    };
+    Signal signal() const noexcept;
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     px::Params readParams() const noexcept;
     void readTransport() noexcept;
     bool beginMetering (const px::Params&) noexcept;
     void publish (const px::Meter::Reading&) noexcept;
+    void publishSignal() noexcept;
 
     juce::AudioProcessorValueTreeState params;
     px::Chain chain;
     px::Meter meter;                    // the audio thread's, as is metering
+    px::Presence inThere, outThere;
     bool metering = false;
+    std::atomic<float> sLevel { 0.0f };
+    std::atomic<bool> sMono { false };
+    std::atomic<unsigned> sBlocks { 0 };
     std::atomic<int> watchers { 0 };
     std::atomic<bool> clearAsked { false };
     std::atomic<float> mCorr { 1.0f }, mMono { 0.0f }, mPeak { 0.0f }, mTrue { 0.0f };

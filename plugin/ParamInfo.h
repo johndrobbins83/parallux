@@ -10,7 +10,7 @@ namespace px::param {
 struct Info { const char* id; const char* name; const char* description; };
 
 inline constexpr Info axis      { "macro.axis",    "Axis",
-    "Moves the sound from below (-100) to above (+100). At 0 the plugin changes nothing." };
+    "Not connected yet. It will move the sound from below (-100) to above (+100)." };
 inline constexpr Info inTrim    { "in.trim",       "Input Trim",
     "Level into the plugin, in dB." };
 inline constexpr Info outTrim   { "out.trim",      "Output Trim",
