@@ -6,8 +6,11 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
-  field display (session 15) and solo (session 16) on the host; John to listen and try them.
+Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off"),
+  tag phase-2. Signed off on the installed 16:04 build (f1d927f). What was listened to
+  was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
+  field display (session 15), solo (session 16).
+Now: Phase 3, not started.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-11-29 (session 21) - the Output Ceiling's description says what
@@ -98,8 +101,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that.
-  John, on the 11:41 build: "ultra works on the vocal". Not a sign-off. The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
+Next step: Phase 3, Distance first (build order: distance and the two wet buses, then
+  duck and transient shaper, then Subterranean). Needs John's go.
+  John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
   Stage D: the rest of D-1 (ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
