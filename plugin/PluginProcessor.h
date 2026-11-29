@@ -5,8 +5,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 // The wrapper declares the parameters the chain reads and passes audio through
-// px::Chain. Phase 1 adds width, decorrelation and the guard stage's controls;
-// the rest of the playbook's list lands with the modules that use them.
+// px::Chain. So far: width and decorrelation per band, the crossovers, and the
+// guard stage's controls; the rest of the playbook's list lands with the modules that use them.
 class ParalluxProcessor final : public juce::AudioProcessor
 {
 public:
@@ -40,13 +40,17 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+    px::Params readParams() const noexcept;
 
     juce::AudioProcessorValueTreeState params;
     px::Chain chain;
+    std::vector<float> monoRight;   // the other half of the pair, when the output is mono
 
     std::atomic<float> *pAxis {}, *pMix {}, *pInTrim {}, *pOutTrim {},
                        *pWidthMode {}, *pWidth {}, *pDecorr {}, *pHaas {},
-                       *pBassMono {}, *pCorrGuard {}, *pCeiling {};
+                       *pBassMono {}, *pCorrGuard {}, *pCeiling {},
+                       *pWidthLow {}, *pWidthHigh {}, *pDecorrLow {}, *pDecorrHigh {},
+                       *pLowMid {}, *pMidHigh {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

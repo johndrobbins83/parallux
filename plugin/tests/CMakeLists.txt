@@ -1,0 +1,10 @@
+# Tests of the wrapper: saved projects, parameters reaching the chain, bus
+# layouts. They use the plugin's own compiled code, so JUCE is not built twice.
+add_executable(test_plugin test_plugin.cpp)
+target_include_directories(test_plugin PRIVATE
+    $<TARGET_PROPERTY:Parallux,INCLUDE_DIRECTORIES>)
+target_compile_definitions(test_plugin PRIVATE
+    $<TARGET_PROPERTY:Parallux,COMPILE_DEFINITIONS>)
+target_link_libraries(test_plugin PRIVATE Parallux)
+set_target_properties(test_plugin PROPERTIES FOLDER "Tests")
+add_test(NAME plugin COMMAND test_plugin)

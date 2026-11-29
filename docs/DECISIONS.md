@@ -216,3 +216,16 @@ the plan. A stereo band pans with a stereo pan, folding the far channel into the
 near one rather than losing it; on mono material it is the same as the pan law.
 The 3 dB a hard-panned band loses in mono is accepted as the law's, and the
 standard set will judge panned cases against the level the law predicts.
+
+**D-36 · The bands on the host.**
+New IDs, added after the existing ones so host positions do not move:
+`width.low`, `width.high`, `decorr.low`, `decorr.high`, `split.lowMid`,
+`split.midHigh`. `width.mid` and `decorr.mid` keep their IDs and are now shown as
+the mid band's. State version 2. Migration goes by what a saved state lacks: low
+and high copy mid, the crossovers take their defaults.
+What migration cannot cover: automation drawn on Width in a Phase 1 project
+drives only the mid band now, because hosts keep automation outside the state.
+Each parameter keeps the version hint it first appeared with, for AU hosts.
+A state of another type is ignored; it used to load as all defaults.
+prepareToPlay puts the settings in place, so exports repeat from sample one. A
+mono output is the fold of the pair.

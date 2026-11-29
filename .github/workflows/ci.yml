@@ -115,6 +115,14 @@ jobs:
         run: cmake -B build -DPX_BUILD_PLUGIN=ON -DPX_STANDALONE=ON
       - name: Build
         run: cmake --build build --config Release --parallel
+      - name: Plugin tests
+        shell: bash
+        run: |
+          # Failing checks become annotations, readable without signing in.
+          if ! ctest --test-dir build -C Release -R "^plugin$" --no-tests=error --output-on-failure 2>&1 | tee test.log; then
+            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
       - name: pluginval, strictness 10
         shell: pwsh
         run: |
@@ -163,6 +171,14 @@ jobs:
           # Compiler errors become annotations, readable without signing in.
           if ! cmake --build build --parallel 2>&1 | tee build.log; then
             grep -E "error:|Error [0-9]|undefined reference" build.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
+      - name: Plugin tests
+        shell: bash
+        run: |
+          # Failing checks become annotations, readable without signing in.
+          if ! xvfb-run -a ctest --test-dir build -C Release -R "^plugin$" --no-tests=error --output-on-failure 2>&1 | tee test.log; then
+            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -25 | sed "s/^/::error::/"
             exit 1
           fi
       - name: pluginval, strictness 10

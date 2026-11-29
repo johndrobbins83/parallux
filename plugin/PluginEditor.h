@@ -3,7 +3,7 @@
 #include "PluginProcessor.h"
 #include "ParamInfo.h"
 
-// A listening editor for Phase 1: one plain control per parameter, so the
+// A listening editor: one plain control per parameter, so the
 // widener can be judged by ear in FL. Not the real UI, which is designed in
 // Stage C and built in Stage F. Every control carries its title, its one-line
 // description and a tooltip (session rule 17); JUCE's Slider and ComboBox
@@ -38,7 +38,7 @@ private:
 
     ParalluxProcessor& proc;
 
-    Knob axis, width, decorr, haas, bassMono, ceiling, inTrim, outTrim, mix;
+    Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas, bassMono, ceiling, inTrim, outTrim, mix;
     Menu widthMode, corrGuard;
     juce::Label title, subtitle;
     juce::TooltipWindow tooltips { this, 400 };

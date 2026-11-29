@@ -17,10 +17,17 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     const auto rotary = juce::Slider::RotaryHorizontalVerticalDrag;
 
     setUp (axis, P::axis, juce::Slider::LinearVertical);
-    setUp (width, P::width, rotary);
-    setUp (decorr, P::decorr, rotary);
-    setUp (haas, P::haas, rotary);
+    // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
+    setUp (haas, P::haas, rotary);
+    setUp (lowMid, P::lowMid, rotary);
+    setUp (midHigh, P::midHigh, rotary);
+    setUp (widthLow, P::widthLow, rotary);
+    setUp (width, P::width, rotary);
+    setUp (widthHigh, P::widthHigh, rotary);
+    setUp (decorrLow, P::decorrLow, rotary);
+    setUp (decorr, P::decorr, rotary);
+    setUp (decorrHigh, P::decorrHigh, rotary);
     setUp (bassMono, P::bassMono, rotary);
     setUp (corrGuard, P::corrGuard);
     setUp (ceiling, P::ceiling, rotary);
@@ -34,14 +41,14 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 1 listening build: width, decorrelation, guard",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: width and decorrelation per band",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
     subtitle.setColour (juce::Label::textColourId, kAmber);
     addAndMakeVisible (subtitle);
 
-    setSize (720, 420);
+    setSize (940, 460);
 }
 
 void ParalluxEditor::setUp (Knob& k, const px::param::Info& info, juce::Slider::SliderStyle style)
@@ -107,11 +114,11 @@ void ParalluxEditor::resized()
 
     r.reduce (16, 12);
     auto axisCol = r.removeFromLeft (110);
-    axisCol.removeFromTop (22);                       // room for the label above
+    axisCol.removeFromTop (26);                       // room for the label above
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
 
-    // Three rows: the widener, the guard stage, then levels.
+    // Three rows: the mode and crossovers, the bands, then guard and levels.
     const int rowH = r.getHeight() / 3;
     auto place = [] (juce::Rectangle<int> row, std::initializer_list<juce::Component*> cs)
     {
@@ -119,13 +126,15 @@ void ParalluxEditor::resized()
         for (auto* c : cs)
         {
             auto cell = row.removeFromLeft (w).reduced (8, 0);
-            cell.removeFromTop (20);                  // label above
+            cell.removeFromTop (26);                  // label above
             if (dynamic_cast<juce::ComboBox*> (c) != nullptr)
                 cell = cell.withSizeKeepingCentre (cell.getWidth(), 26);
             c->setBounds (cell);
         }
     };
-    place (r.removeFromTop (rowH), { &widthMode.box, &width.slider, &decorr.slider, &haas.slider });
-    place (r.removeFromTop (rowH), { &bassMono.slider, &corrGuard.box, &ceiling.slider });
-    place (r,                      { &inTrim.slider, &outTrim.slider, &mix.slider });
+    place (r.removeFromTop (rowH), { &widthMode.box, &haas.slider, &lowMid.slider, &midHigh.slider });
+    place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
+                                     &decorrLow.slider, &decorr.slider, &decorrHigh.slider });
+    place (r,                      { &bassMono.slider, &corrGuard.box, &ceiling.slider,
+                                     &inTrim.slider, &outTrim.slider, &mix.slider });
 }

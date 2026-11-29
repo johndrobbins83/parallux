@@ -74,3 +74,7 @@ if(TARGET clap_juce_extensions)
         CLAP_ID "com.buffterrieraudio.parallux"
         CLAP_FEATURES audio-effect stereo-enhancer spatial)
 endif()
+
+if(PX_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

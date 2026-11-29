@@ -18,15 +18,27 @@ inline constexpr Info outTrim   { "out.trim",      "Output Trim",
 inline constexpr Info mix       { "out.mix",       "Dry/Wet",
     "Blend between the untouched input and the processed sound." };
 
-// Phase 1. Until the band splitter lands in Phase 2 the chain is one band, and
-// the mid band's IDs drive all of it; width.low/high and decorr.low/high are
-// added then (D-27).
+// Phase 1, and the bands from Phase 2. In Phase 1 the mid band's IDs drove the
+// whole signal, so a project saved then loads with low and high copied from mid
+// (D-36).
 inline constexpr Info widthMode { "width.mode",    "Width Mode",
     "Classic scales the width already there; 180 lifts it to full left-right separation; Ultra adds new width to mono sources." };
-inline constexpr Info width     { "width.mid",     "Width",
-    "Stereo width. 100% leaves it as it is, 0% is mono, 200% is twice as wide. The mono fold never changes." };
-inline constexpr Info decorr    { "decorr.mid",    "Decorrelation",
-    "Ultra mode only. Makes width out of a mono source with a phase-shifted copy that only reaches the sides, so mono is untouched." };
+inline constexpr Info width     { "width.mid",     "Mid Width",
+    "Stereo width of the middle band. 100% leaves it as it is, 0% is mono, 200% is twice as wide. The mono fold keeps its level." };
+inline constexpr Info widthLow  { "width.low",     "Low Width",
+    "Stereo width of the low band, below the low-mid crossover. 100% leaves it as it is, 0% is mono." };
+inline constexpr Info widthHigh { "width.high",    "High Width",
+    "Stereo width of the high band, above the mid-high crossover. 100% leaves it as it is, 0% is mono." };
+inline constexpr Info decorr    { "decorr.mid",    "Mid Decorr",
+    "Ultra mode only. Makes width in the middle band out of a mono source, with a phase-shifted copy that only reaches the sides." };
+inline constexpr Info decorrLow { "decorr.low",    "Low Decorr",
+    "Ultra mode only. Makes width in the low band out of a mono source." };
+inline constexpr Info decorrHigh{ "decorr.high",   "High Decorr",
+    "Ultra mode only. Makes width in the high band out of a mono source." };
+inline constexpr Info lowMid    { "split.lowMid",  "Low-Mid Split",
+    "Where the low band ends and the middle band begins. Heard only when the bands are set differently." };
+inline constexpr Info midHigh   { "split.midHigh", "Mid-High Split",
+    "Where the middle band ends and the high band begins. Heard only when the bands are set differently." };
 inline constexpr Info haas      { "decorr.haas",   "Haas Offset",
     "Ultra mode only. Delays the added side signal by up to 25 ms, for a wider, roomier image." };
 inline constexpr Info bassMono  { "out.bassMono",  "Bass Mono",

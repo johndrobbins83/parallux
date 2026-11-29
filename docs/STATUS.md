@@ -6,10 +6,16 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: Phase 2, splitter wired into the chain (session 10), not yet on the host.
+Now: Phase 2. Bands are on the host (session 11); John to listen.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-28 (session 10) - band splitter in the chain (D-34). Bands
+Last session: 2026-11-28 (session 11) - width and decorrelation per band and both
+  crossovers on the host (D-36). Phase 1 projects load with low and high copied
+  from mid; six real ones were bit-identical before the fixes below. First tests
+  of the wrapper (plugin/tests), also in CI. Three wrapper bugs fixed: mono in /
+  stereo out had a silent right channel, mono out gave half the pair, and
+  playback started on stale settings so two exports differed.
+Session before: 2026-11-28 (session 10) - band splitter in the chain (D-34). Bands
   set alike give the Phase 1 output; only differing bands split, with a crossfade.
   Two Phase 1 bugs found and fixed: Output Trim and Mix could pass the ceiling,
   and the plugin did not return to its null after a control was moved and put
@@ -39,8 +45,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: put the per-band parameters on the host (D-34 says what that needs).
-  Then the panner (D-33, D-35). Still open in
+Next step: John listens to the bands in FL. Then the panner (D-33, D-35). Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
@@ -71,7 +76,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 10 of about 49
+Sessions used: 11 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
