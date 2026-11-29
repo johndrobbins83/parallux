@@ -100,7 +100,7 @@ Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that.
   Waiting on John: whether Ultra does it on that vocal, and the ceiling at the
   defaults (D-44). The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
-  Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
+  Stage D: the rest of D-1 (ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its

@@ -360,7 +360,8 @@ dB (0%) to 5 (100%), 11 at the default. A hit holds for 40 ms and until the
 follower is back to half the threshold in dB. Floor at -60 dBFS. Either channel,
 so a hit only in the side counts. About 3 ns a frame.
 The times were chosen from a grid of 35 pairs, away from the edges of the region
-that passed: longer ones miss 16ths at 174 BPM and fire twice on a held 30 Hz.
+that passed: longer times miss 16ths at 174 BPM, and a short release with a long
+average fires twice on a held 30 Hz.
 On John's files at 50%: beat loop 13 hits in 3.5 s, vocal 74 in 234 s, bassline
 1 in 5 s, the record lead-in 1 in 3 s. No one has said where the hits are in
 those, so that is a count and not a score; tuning by ear is Phase 5, as planned.
