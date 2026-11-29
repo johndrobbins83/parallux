@@ -10,10 +10,13 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   tag phase-2. Signed off on the installed 16:04 build (f1d927f). What was listened to
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
-Now: Phase 3, not started.
+Now: Phase 3, Distance, step 2 of 7 (ear prototype), with John (D-47).
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 21) - the Output Ceiling's description says what
+Last session: 2026-11-29 (session 22) - Distance: the brief and the ear prototype,
+  web-proto/distance.html (D-47). Measured offline in Edge and run live; its first
+  meters read left and right at different moments, fixed. Nothing in the plugin changed.
+Session before: 2026-11-29 (session 21) - the Output Ceiling's description says what
   it does (D-44). Text only; no sound code changed. Installed on John's PC (16:04 build).
 Session before: 2026-11-29 (session 20) - D-1, the transient detector (D-46):
   `dsp/engine/transient.h`, wired into nothing. 32 planted bugs, 31 caught; the
@@ -101,8 +104,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: Phase 3, Distance first (build order: distance and the two wet buses, then
-  duck and transient shaper, then Subterranean). Needs John's go.
+Next step: John settles Distance's numbers on the page; then its DSP (step 3). Build
+  order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
   Stage D: the rest of D-1 (ADSR, FDN, noise), none of it
@@ -112,6 +115,7 @@ Not in CI yet (playbook step 3): CMake presets. The workflow passes its
   options on the command line; presets are a later tidy-up, not a blocker.
 Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
+  web-proto\distance.html      Phase 3: Distance, with a stand-in room
   web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
@@ -136,7 +140,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 21 of about 49
+Sessions used: 22 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

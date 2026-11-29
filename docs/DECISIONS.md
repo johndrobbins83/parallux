@@ -370,3 +370,17 @@ average fires twice on a held 30 Hz.
 On John's files at 50%: beat loop 13 hits in 3.5 s, vocal 74 in 234 s, bassline
 1 in 5 s, the record lead-in 1 in 3 s. No one has said where the hits are in
 those, so that is a count and not a score; tuning by ear is Phase 5, as planned.
+
+**D-47 · Distance: the brief, with its choices open.**
+`dist.<band>` moves four things: direct level down, air closing, room send up, and
+pre-delay. The pre-delay is on the send only, so the direct sound stays at zero
+latency. `web-proto/distance.html` settles the numbers by ear (Stage E, step 2);
+its starting values are guesses: direct -12 dB, room -6 dB, air 6 kHz, 18 ms. Its
+room is a stand-in. No parameter IDs exist yet. Open for John:
+- Air. The plan's default for `dist.air` is 20 kHz, which is open, so distance
+  would not close it until moved. Recommended: a lower default, chosen by ear.
+- Pre-delay: the same at every distance, growing or shrinking. The plan does not
+  say. The space engine has its own 18 ms, so the two would add up.
+- How far the direct drops and the room rises, and the room's curve between.
+Until the space engine exists the plugin has no room to send to, so Distance there
+would be level and air alone, which the plan warns is not distance.

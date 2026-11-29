@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - Distance ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:800px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:22px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:150px 1fr 90px; gap:14px; align-items:center; margin:9px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:18px; }
+  .num { font-size:22px; font-variant-numeric:tabular-nums; }
+  textarea { width:100%; height:64px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 3 ear prototype: Distance. The room here is a stand-in so that distance can be heard; it is not the space engine.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="match" aria-pressed="false">Match level</button>
+    <button id="noroom" aria-pressed="false">Mute room</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>Distance</h2><div id="dist"></div>
+  <h2>What 100% means</h2><div id="law"></div>
+  <div class="row"><label for="preMode">Pre-delay</label>
+    <select id="preMode">
+      <option value="fixed">Same at every distance</option>
+      <option value="grow">Grows with distance</option>
+      <option value="shrink">Shrinks with distance</option>
+    </select><span></span></div>
+  <h2>Stand-in room and crossovers</h2><div id="room"></div>
+
+  <h2>Meters</h2>
+  <div class="meters">
+    <div>Against dry<div class="num" id="mOut">-</div></div>
+    <div>Direct against room<div class="num" id="mDr">-</div></div>
+    <div>Mono fold against dry fold<div class="num" id="mMono">-</div></div>
+    <div>Correlation<div class="num" id="mCorr">-</div></div>
+  </div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+// Everything that makes sound is in build(), which takes any audio context, so
+// the same graph can be rendered offline and measured.
+const CONTROLS = [
+  // id, label, min, max, step, default, unit, section
+  ['all',   'All bands',            0, 100, 1, 0, '%', 'dist'],
+  ['low',   'Low',                  0, 100, 1, 0, '%', 'dist'],
+  ['mid',   'Mid',                  0, 100, 1, 0, '%', 'dist'],
+  ['high',  'High',                 0, 100, 1, 0, '%', 'dist'],
+  ['drop',  'Direct drops by',      0, 30, 0.5, 12, ' dB', 'law'],
+  ['send',  'Room rises to',      -30, 6, 0.5, -6, ' dB', 'law'],
+  ['curve', 'Send curve',         0.3, 3, 0.1, 1, '', 'law'],
+  ['air',   'Air closes to',     1000, 20000, 100, 6000, ' Hz', 'law'],
+  ['pre',   'Pre-delay time',       0, 120, 1, 18, ' ms', 'law'],
+  ['decay', 'Room decay',         0.3, 6, 0.1, 1.8, ' s', 'room'],
+  ['damp',  'Room damping',      1000, 20000, 100, 6000, ' Hz', 'room'],
+  ['lo',    'Low-mid split',       40, 800, 10, 160, ' Hz', 'room'],
+  ['hi',    'Mid-high split',     800, 12000, 100, 3200, ' Hz', 'room'],
+];
+const BANDS = ['low', 'mid', 'high'];
+const defaults = () => Object.assign(Object.fromEntries(CONTROLS.map(c => [c[0], c[5]])), { preMode: 'fixed', mono: false, bypass: false, noroom: false });
+const gainOf = db => Math.pow(10, db / 20);
+
+// What a distance does. This is the part that becomes C++.
+function law (s, d, sampleRate) {
+  const nyquist = sampleRate / 2;
+  const open = s.air >= 20000 ? nyquist : Math.min (s.air, nyquist);
+  return {
+    direct: gainOf (-s.drop * d),
+    send: d <= 0 ? 0 : gainOf (s.send) * Math.pow (d, s.curve),
+    air: nyquist * Math.pow (open / nyquist, d),
+    pre: s.pre / 1000 * (s.preMode === 'grow' ? d : s.preMode === 'shrink' ? 1 - d : 1),
+  };
+}
+
+function impulse (ctx, decay, damp) {
+  const n = Math.ceil (ctx.sampleRate * decay * 1.2), b = ctx.createBuffer (2, n, ctx.sampleRate);
+  let seed = 20260101;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  const a = Math.exp (-2 * Math.PI * Math.min (damp, ctx.sampleRate * 0.49) / ctx.sampleRate);
+  for (let c = 0; c < 2; ++c) {
+    const x = b.getChannelData (c);
+    let z = 0, e = 0;
+    for (let i = 0; i < n; ++i) {
+      z = rnd() * (1 - a) + z * a;
+      x[i] = z * Math.pow (10, -3 * i / (decay * ctx.sampleRate)) * Math.min (1, i / (0.004 * ctx.sampleRate));
+      e += x[i] * x[i];
+    }
+    const g = 1 / Math.sqrt (e);      // unit energy, so "Room rises to" means what it says
+    for (let i = 0; i < n; ++i) x[i] *= g;
+  }
+  return b;
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const filter = (type, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; return f; };
+  // Web Audio takes Q in dB for low and high pass, and as a plain number for all-pass.
+  const BUTTER = 20 * Math.log10 (Math.SQRT1_2);
+  const lr4 = type => { const a = filter (type, BUTTER), b = filter (type, BUTTER); a.connect (b); return { in: a, out: b, both: [a, b] }; };
+
+  const input = gain (1);
+  input.channelCount = 2; input.channelCountMode = 'explicit';
+  const lowLp = lr4 ('lowpass'), lowHp = lr4 ('highpass'), hiLp = lr4 ('lowpass'), hiHp = lr4 ('highpass');
+  const align = filter ('allpass', Math.SQRT1_2);
+  input.connect (lowLp.in); input.connect (lowHp.in);
+  lowLp.out.connect (align);
+  lowHp.out.connect (hiLp.in); lowHp.out.connect (hiHp.in);
+  const bandOut = { low: align, mid: hiLp.out, high: hiHp.out };
+
+  const dry = gain (1), direct = gain (1), wet = gain (1), processed = gain (1), bypassed = gain (0), sum = gain (1);
+  const room = ctx.createConvolver();
+  room.normalize = false;
+  const bands = {};
+  for (const b of BANDS) {
+    const g = gain (1), air = filter ('lowpass', 20 * Math.log10 (0.5)), send = gain (0), pre = ctx.createDelay (0.25);
+    bandOut[b].connect (dry);
+    bandOut[b].connect (air);
+    air.connect (g); g.connect (direct);
+    air.connect (pre); pre.connect (send); send.connect (room);
+    bands[b] = { g, air, send, pre };
+  }
+  room.connect (wet);
+  direct.connect (processed); wet.connect (processed);
+  processed.connect (sum);
+  dry.connect (bypassed); bypassed.connect (sum);
+
+  // The fold, done on the way out: both ears get half of each.
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2);
+  const straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.channelCount = 2; sum.channelCountMode = 'explicit';
+  sum.connect (split);
+  for (const c of [0, 1]) {
+    split.connect (straight[c], c); straight[c].connect (merge, 0, c);
+    split.connect (cross[c], c);    cross[c].connect (merge, 0, 1 - c);
+  }
+  const matchGain = gain (1);
+  merge.connect (matchGain);
+
+  let roomKey = '';
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02);
+    for (const b of BANDS) {
+      const l = law (s, s[b] / 100, ctx.sampleRate);
+      to (bands[b].g.gain, l.direct); to (bands[b].send.gain, l.send);
+      to (bands[b].air.frequency, l.air); to (bands[b].pre.delayTime, l.pre);
+    }
+    for (const f of [...lowLp.both, ...lowHp.both]) to (f.frequency, s.lo);
+    for (const f of [...hiLp.both, ...hiHp.both, align]) to (f.frequency, Math.max (s.hi, s.lo));
+    to (wet.gain, s.noroom ? 0 : 1);
+    to (processed.gain, s.bypass ? 0 : 1); to (bypassed.gain, s.bypass ? 1 : 0);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    const key = s.decay + '/' + s.damp;
+    if (key !== roomKey) { roomKey = key; room.buffer = impulse (ctx, s.decay, s.damp); }
+  }
+  set (s, true);
+  return { input, dry, direct, wet, processed, out: matchGain, matchGain, set };
+}
+
+// A short mono phrase with attack, body and top, for when there is no file.
+function testSound (ctx) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  [110, 165, 220, 147].forEach ((f, k) => {
+    for (let i = 0; i < sr * 0.9; ++i) {
+      const t = i / sr;
+      let v = 0;
+      for (let h = 1; h <= 24; ++h) v += Math.sin (2 * Math.PI * f * h * t) / h * Math.exp (-t * (3 + h * 0.5));
+      L[k * sr + i] = 0.2 * v * Math.min (1, t / 0.003) * Math.min (1, (0.9 - t) / 0.02) + 0.15 * rnd() * Math.exp (-t * 90);
+    }
+  });
+  b.getChannelData (1).set (L);
+  return b;
+}
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, buffer = null, source = null, taps = null, match = false;
+
+const show = (c, v) => c[6] === '%' || c[6] === ' Hz' ? Math.round (v) + c[6] : v.toFixed (1) + c[6];
+for (const c of CONTROLS) {
+  const row = document.createElement ('div');
+  row.className = 'row';
+  row.innerHTML = `<label for="${c[0]}">${c[1]}</label><input type="range" id="${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+  $(c[7]).append (row);
+  $(c[0]).oninput = e => {
+    state[c[0]] = +e.target.value;
+    if (c[0] === 'all') for (const b of BANDS) state[b] = state.all;
+    refresh();
+  };
+}
+$('preMode').onchange = e => { state.preMode = e.target.value; refresh(); };
+for (const id of ['bypass', 'mono', 'noroom']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('match').onclick = () => { match = ! match; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); match = false; refresh(); };
+
+function refresh () {
+  for (const c of CONTROLS) {
+    $(c[0]).value = state[c[0]];
+    $(c[0] + 'V').textContent = show (c, state[c[0]]);
+    $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
+  }
+  $('preMode').value = state.preMode;
+  for (const id of ['bypass', 'mono', 'noroom']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('match').setAttribute ('aria-pressed', match);
+  $('settings').value = 'Distance: ' + CONTROLS.filter (c => c[0] !== 'all').map (c => c[1] + ' ' + show (c, state[c[0]])).join (', ')
+    + ', Pre-delay ' + $('preMode').selectedOptions[0].textContent.toLowerCase();
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  if (ctx) return;
+  ctx = new AudioContext();
+  graph = build (ctx, state);
+  graph.out.connect (ctx.destination);
+  // All eight channels go through one node, so that every number comes from the
+  // same moment. Separate analysers are read at different ones.
+  const join = ctx.createChannelMerger (8);
+  ['dry', 'direct', 'wet', 'processed'].forEach ((k, i) => {
+    const two = ctx.createGain(), s = ctx.createChannelSplitter (2);
+    two.channelCount = 2; two.channelCountMode = 'explicit';
+    graph[k].connect (two); two.connect (s);
+    for (const c of [0, 1]) s.connect (join, c, 2 * i + c);
+  });
+  taps = ctx.createScriptProcessor (4096, 8, 1);
+  join.connect (taps); taps.connect (ctx.destination);
+  taps.onaudioprocess = e => measure (c => e.inputBuffer.getChannelData (c));
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+function start () {
+  open(); ctx.resume();
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = () => { stop(); open(); buffer = testSound (ctx); start(); $('say').textContent = 'Playing the test sound.'; };
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    open();
+    const b = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    stop(); buffer = b; start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+
+const avg = { dry: 0, direct: 0, wet: 0, out: 0, foldDry: 0, foldOut: 0, ll: 0, rr: 0, lr: 0 };
+function measure (channel) {
+  const x = {};
+  ['dry', 'direct', 'wet', 'processed'].forEach ((k, i) => { x[k] = [channel (2 * i), channel (2 * i + 1)]; });
+  const power = p => { let s = 0; for (const c of p) for (const v of c) s += v * v; return s; };
+  const fold = p => { let s = 0; for (let i = 0; i < p[0].length; ++i) { const m = (p[0][i] + p[1][i]) / 2; s += 2 * m * m; } return s; };
+  const now = { dry: power (x.dry), direct: power (x.direct), wet: power (x.wet), out: power (x.processed), foldDry: fold (x.dry), foldOut: fold (x.processed), ll: 0, rr: 0, lr: 0 };
+  const [l, r] = x.processed;
+  for (let i = 0; i < l.length; ++i) { now.ll += l[i] * l[i]; now.rr += r[i] * r[i]; now.lr += l[i] * r[i]; }
+  for (const k in avg) avg[k] += (now[k] - avg[k]) * 0.05;
+  const db = (a, b) => a > 1e-5 && b > 1e-5 ? (10 * Math.log10 (a / b)).toFixed (1) + ' dB' : '-';
+  $('mOut').textContent = db (avg.out, avg.dry);
+  $('mDr').textContent = state.noroom ? 'no room' : db (avg.direct, avg.wet);
+  $('mMono').textContent = db (avg.foldOut, avg.foldDry);
+  const n = Math.sqrt (avg.ll * avg.rr);
+  $('mCorr').textContent = n > 1e-5 ? (avg.lr / n).toFixed (2) : '-';
+  const want = match && ! state.bypass && avg.out > 1e-5 && avg.dry > 1e-5 ? Math.min (8, Math.sqrt (avg.dry / avg.out)) : 1;
+  graph.matchGain.gain.setTargetAtTime (want, ctx.currentTime, state.bypass ? 0.02 : 0.2);
+}
+refresh();
+refresh();
+requestAnimationFrame (measure);
+</script>
+</html>
