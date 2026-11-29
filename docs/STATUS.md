@@ -78,7 +78,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
 Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that. Then
   John decides on the true-peak limiter, the rest of D-2: it may need lookahead,
   which the zero-latency rule forbids. Wiring the meter into the chain, off unless
-  the window is open, is ready to do without either. Still open in
+  the window is open, is ready to do without either. Also open in D-2: the DC
+  blocker, and whether the guard should use the meter (D-43). Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.

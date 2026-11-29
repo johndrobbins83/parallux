@@ -156,7 +156,7 @@ public:
     {
         Reading out;
         // Below -100 dBFS is silence. Either channel alone being silent is not:
-        // that is a hard pan, unrelated rather than alike, as the guard has it.
+        // that is a hard pan, unrelated rather than alike.
         const double both = ll_ + rr_;
         if (both > kSilence)
         {

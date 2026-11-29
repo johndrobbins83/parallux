@@ -310,14 +310,17 @@ split has faded out.
 **D-43 · The metering core.**
 `dsp/output/meter.h` is the one place these are worked out, as the plan asks; the
 meters of Stage F read it. It listens only, and is not wired in yet. Running
-values average over 300 ms, the guard's correlation convention included: silence
-reads +1, a hard pan 0. The mono-sum difference is the fold's power against the
+values average over 300 ms. Silence reads +1, a hard pan 0. The mono-sum difference is the fold's power against the
 mean of the channels', so a hard pan reads -3.01 dB. Width per band is the side's
 share of the power, from the chain's own crossover frequencies.
 True peak is 4x oversampled, Kaiser windowed sinc, 48 taps, the sample itself
 always counted. Worst found is 0.015 dB low in the filter at 0.45 of the rate, on
 top of what 4x sampling can miss (0.17 dB at a quarter of the rate, 0.5 dB near
-Nyquist). Cost 0.29% of a core at 48 kHz, more than a split chain, so it should
-run only when something is looking at it.
+Nyquist). Cost 0.29% of a core at 48 kHz, nearly that of a split chain (0.35%),
+so it should run only when something is looking at it.
+The guard does not use it: it works out its own fold loss, over 50 ms, against
+the mean of the channels' magnitudes, by which a hard pan loses nothing. So the
+guard light and the meter can disagree, which the plan does not want. Feeding
+the guard from the meter would change the sound, so it needs John's say-so.
 One planted bug survives on this compiler: without the bad-number check the
 clamp after it catches a NaN. Other compilers need not, so the check stays.
