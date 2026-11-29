@@ -359,6 +359,9 @@ first standing so many dB above the second. `env.sens` runs the threshold from 1
 dB (0%) to 5 (100%), 11 at the default. A hit holds for 40 ms and until the
 follower is back to half the threshold in dB. Floor at -60 dBFS. Either channel,
 so a hit only in the side counts. About 3 ns a frame.
+Its first push failed under TSan, not on a race: both functions took floats by
+value, which D-29 forbids, and clang dropped the check on a NaN sensitivity. They
+take references now. Windows, GCC, ASan and RTSan had passed all the same.
 The times were chosen from a grid of 35 pairs, away from the edges of the region
 that passed: longer times miss 16ths at 174 BPM, and a short release with a long
 average fires twice on a held 30 Hz.

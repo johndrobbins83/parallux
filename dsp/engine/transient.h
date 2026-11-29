@@ -30,8 +30,11 @@ public:
         armed_ = true;
     }
 
+    // By reference throughout: a bad number taken by value may never be checked
+    // at all under fast-math (D-29).
+
     // env.sens, 0 to 1. The threshold runs from 17 dB down to 5.
-    void setSensitivity (float s) noexcept
+    void setSensitivity (const float& s) noexcept
     {
         const float db = 17.0f - 12.0f * std::clamp (finiteOrZero (s), 0.0f, 1.0f);
         threshold_ = std::pow (10.0f, db / 20.0f);
@@ -39,7 +42,7 @@ public:
     }
 
     // True on the sample a hit is found.
-    bool process (float left, float right) noexcept PX_NONBLOCKING
+    bool process (const float& left, const float& right) noexcept PX_NONBLOCKING
     {
         // Either channel: the mid would miss a hit that is only in the side.
         const float x = std::max (std::min (std::fabs (finiteOrZero (left)),  1000.0f),

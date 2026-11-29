@@ -4,7 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
-#include <limits>
+#include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,10 @@ static void check (bool ok, const std::string& what)
 }
 
 constexpr double kTwoPi = 6.283185307179586;
+// Made from its bits and only ever passed on by reference: under fast-math a bad
+// number that is computed, chosen between or returned need not be one (D-29).
+static void fill (float& f, std::uint32_t bits) { std::memcpy (&f, &bits, sizeof f); }
+
 using Hits = std::vector<double>;                 // seconds
 
 template <typename F>
@@ -262,12 +267,14 @@ int main()
     }
 
     // Bad numbers do nothing lasting.
-    for (float v : { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), 3.0e38f })
+    for (std::uint32_t bits : { 0x7fc00000u, 0xffc00000u, 0x7f800000u, 0xff800000u, 0x7f61b1e6u })   // the last is 3e38
         for (int ch : { 0, 1 })
         {
             px::TransientDetector d;
             d.prepare (48000.0);
-            (void) d.process (ch == 0 ? v : 0.0f, ch == 1 ? v : 0.0f);
+            float in[2] { 0.0f, 0.0f };
+            fill (in[ch], bits);
+            (void) d.process (in[0], in[1]);
             for (int i = 0; i < 96000; ++i) (void) d.process (0.0f, 0.0f);
             int n = 0;
             for (int i = 0; i < 4800; ++i) n += d.process (0.5f, 0.5f) ? 1 : 0;
@@ -276,7 +283,9 @@ int main()
     {
         px::TransientDetector d;
         d.prepare (48000.0);
-        d.setSensitivity (std::numeric_limits<float>::quiet_NaN());
+        float bad = 0.0f;
+        fill (bad, 0x7fc00000u);
+        d.setSensitivity (bad);
         int n = 0;
         for (int i = 0; i < 4800; ++i) n += d.process (0.5f, 0.5f) ? 1 : 0;
         d.setSensitivity (5.0f);
