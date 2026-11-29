@@ -13,7 +13,10 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
 Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 23) - the Distance DSP (D-48): dsp/above/distance.h,
+Last session: 2026-11-29 (session 24) - D-1, the delay network (D-49):
+  dsp/engine/fdn.h, wired into nothing. 107 planted bugs, 102 caught. A moved
+  setting never quite arrived; fixed. Nothing to install.
+Session before: 2026-11-29 (session 23) - the Distance DSP (D-48): dsp/above/distance.h,
   wired into nothing, so nothing to install. John on the page: "This sounds amazing.
   Love it". 92 planted bugs: 84 caught at first, all 92 after new checks. A first
   fade of the filter moved 8 kHz 0.54 dB in one step of 1%; made longer, 0.34.
@@ -108,11 +111,11 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the 8-line FDN (D-1), then the space engine, so that Distance has a room. Build
+Next step: the space engine's brief and ear prototype, so that Distance has a room. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
-  John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
+  John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
-  Stage D: the rest of D-1 (ADSR, FDN, noise), none of it
+  Stage D: the rest of D-1 (ADSR, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
 Not in CI yet (playbook step 3): CMake presets. The workflow passes its
@@ -125,8 +128,10 @@ Also ready now, no toolchain needed:
                                but cut from 1.0), measured targets preloaded,
                                A/B against reference\underground.wav etc.
 Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise,
-  one MP3 to re-export as WAV; missing: mono synth/guitar, wide pad, stereo drum
-  bus, too-wide track). Stage A is fully answered;
+  pads (corr 0.92), surf guitar (stereo, corr 0.85), drum bus (A Funky Kind of
+  Thing1, corr 0.74), one MP3 to re-export as WAV; missing: wide pad, too-wide track).
+  Soundgoodizer: at the end of the chain before the last EQ; preset, amount and
+  the dry and wet pair still to come. Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
   Ultra adds level (+2 to +4 dB per channel on
@@ -144,7 +149,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 23 of about 49
+Sessions used: 24 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

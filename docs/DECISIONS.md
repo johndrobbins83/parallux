@@ -388,7 +388,7 @@ would be level and air alone, which the plan warns is not distance.
 **D-48 · The Distance module.**
 John, 2026-11-29, on the page of D-47: "go with your recommendations, build the
 distance DSP. This sounds amazing. Love it". No settings were pasted, so the
-numbers are the page's starting ones: direct down 12 dB, room send up to -6 dB in
+numbers are the page's starting ones, which John confirmed ("defaults"): direct down 12 dB, room send up to -6 dB in
 a straight line, air closing to 6 kHz, pre-delay 18 ms. No recommendation had been
 made between the three pre-delays; it is the page's default, the same at every
 distance. `dist.air` therefore defaults to 6 kHz where the plan says 20 kHz.
@@ -407,3 +407,26 @@ Its first push failed on GCC: a check added the same day wanted the left and rig
 measurements equal to the bit, which fast-math does not promise. Both are now held
 to the 0.05 dB that was there before, and to each other within 0.0001 dB. The bugs
 it was added for are still caught.
+
+**D-49 · The delay network.**
+`dsp/engine/fdn.h`: eight lines, one side of the space engine, mono in and out, wet
+only. Its output has unit energy up to 20 kHz at every size, decay, damping and
+rate (within 0.35 dB), as Distance's send expects (D-48). Worked out from the
+settings, not measured while running.
+- Lengths are prime and each its own; the mean is 15 ms at size 0, 100 ms at 100%.
+  Side B's are its own, so the two tails have nothing in common (under 0.05).
+- A Hadamard matrix, and input and output signs that are no row of it.
+- Damping is where the decay has become half as long, whatever the size and rate.
+- Taps move 0.15 ms either way, 0.31 to 0.83 Hz, each at its own speed. Read with
+  Catmull-Rom, whose gain is never over 1 and which loses the least treble of the
+  three compared. So nothing in the loop can grow (session rule 6).
+- A size change crossfades over 40 ms. The other ramps keep the distance left to
+  go: kept as a value they stopped short and never arrived (as in D-34).
+84 ns a frame a side, about 0.8% of a core for both at 48 kHz.
+Echoes start sparse, eight to a pass: thickening them, the stereo, the pre-delay,
+Link, Morph, return pan and shimmer are the space engine's.
+107 planted bugs, 102 caught. Four of the rest cannot be heard, and one only costs
+time. No limit was moved to pass. One check's lower limit, on how alike two tails
+may be, was taken out the day it was written: how far the taps move is measured
+directly. The damping is timed over twelve rooms, one room's band holding too few
+resonances, and the 96 and 192 kHz repeats were cut for time.
