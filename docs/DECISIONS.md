@@ -384,3 +384,22 @@ room is a stand-in. No parameter IDs exist yet. Open for John:
 - How far the direct drops and the room rises, and the room's curve between.
 Until the space engine exists the plugin has no room to send to, so Distance there
 would be level and air alone, which the plan warns is not distance.
+
+**D-48 · The Distance module.**
+John, 2026-11-29, on the page of D-47: "go with your recommendations, build the
+distance DSP. This sounds amazing. Love it". No settings were pasted, so the
+numbers are the page's starting ones: direct down 12 dB, room send up to -6 dB in
+a straight line, air closing to 6 kHz, pre-delay 18 ms. No recommendation had been
+made between the three pre-delays; it is the page's default, the same at every
+distance. `dist.air` therefore defaults to 6 kHz where the plan says 20 kHz.
+`dsp/above/distance.h`: Distance is one band's, PreDelay is one for all bands, on
+their summed send. The direct sound is not delayed, and at 0 is untouched to the
+bit. It matches the page to 0.01 dB at 48 kHz, save up to 0.04 dB at 18 kHz under
+10% of travel, where two things differ on purpose: the filter fades in over the
+first 10% and out over the last 2 kHz of air, since without that it would have a
+step at either end; and the air closes from 24 kHz at every sample rate, where the
+page used half the rate and would have sounded different at 96 kHz.
+A send of 0 dB assumes a room of unit energy; the space engine has to keep to that.
+Its own 18 ms pre-delay would add to this one: to settle there.
+About 27 ns a frame for three bands and the pre-delay. Wired into nothing, and no
+parameter IDs exist yet: the plugin waits for a room (D-47).

@@ -10,10 +10,14 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   tag phase-2. Signed off on the installed 16:04 build (f1d927f). What was listened to
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
-Now: Phase 3, Distance, step 2 of 7 (ear prototype), with John (D-47).
+Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 22) - Distance: the brief and the ear prototype,
+Last session: 2026-11-29 (session 23) - the Distance DSP (D-48): dsp/above/distance.h,
+  wired into nothing, so nothing to install. John on the page: "This sounds amazing.
+  Love it". 92 planted bugs: 84 caught at first, all 92 after new checks. A first
+  fade of the filter moved 8 kHz 0.54 dB in one step of 1%; made longer, 0.34.
+Session before: 2026-11-29 (session 22) - Distance: the brief and the ear prototype,
   web-proto/distance.html (D-47). Measured offline in Edge and run live; its first
   meters read left and right at different moments, fixed. Nothing in the plugin changed.
 Session before: 2026-11-29 (session 21) - the Output Ceiling's description says what
@@ -104,7 +108,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles Distance's numbers on the page; then its DSP (step 3). Build
+Next step: the 8-line FDN (D-1), then the space engine, so that Distance has a room. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -140,7 +144,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 22 of about 49
+Sessions used: 23 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
