@@ -11,7 +11,7 @@ Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-11-29 (session 21) - the Output Ceiling's description says what
-  it does (D-44). Text only; no sound code changed. Not installed.
+  it does (D-44). Text only; no sound code changed. Installed on John's PC (16:04 build).
 Session before: 2026-11-29 (session 20) - D-1, the transient detector (D-46):
   `dsp/engine/transient.h`, wired into nothing. 32 planted bugs, 31 caught; the
   other cannot show on this compiler. Nothing to install.
