@@ -119,6 +119,7 @@ public:
         exp_.reset();
         resetSplit();
         lfo_.reset();
+        sweep_ = 0.0f;
         guard_.reset();
     }
 
@@ -232,6 +233,7 @@ public:
             const float widthLow = sWidthLow_.next(), widthHigh = sWidthHigh_.next();
             const float decorrLow = sDecorrLow_.next(), decorrHigh = sDecorrHigh_.next();
             const float sweep = lfo_.next();
+            sweep_ = sweep;
             const float pan     = position (sPan_,     sDepth_,     sweep);
             const float panLow  = position (sPanLow_,  sDepthLow_,  sweep);
             const float panHigh = position (sPanHigh_, sDepthHigh_, sweep);
@@ -280,6 +282,9 @@ public:
     static constexpr int latencySamples() noexcept { return 0; }
 
     const Guard& guard() const noexcept { return guard_; }
+
+    // The auto-pan's last value, -1 to +1, for a display.
+    float sweep() const noexcept { return sweep_; }
     double sampleRate() const { return sampleRate_; }
 
 private:
@@ -354,6 +359,7 @@ private:
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;
     Lfo lfo_;
+    float sweep_ = 0.0f;
     double song_ = 0.0, bpm_ = 120.0;
     bool playing_ = false;
     Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;

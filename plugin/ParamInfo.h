@@ -81,4 +81,7 @@ inline constexpr Info gripLowMid  { "", "Low-Mid Handle",
 inline constexpr Info gripMidHigh { "", "Mid-High Handle",
     "Drag left or right to move the crossover between the middle and high bands." };
 
+inline constexpr Info field       { "", "Field Display",
+    "Where each band sits from left to right and how wide it is set. It shows the settings and the auto-pan, not the audio." };
+
 } // namespace px::param

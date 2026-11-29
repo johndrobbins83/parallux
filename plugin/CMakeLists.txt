@@ -37,7 +37,8 @@ juce_add_plugin(Parallux
 target_sources(Parallux PRIVATE
     PluginProcessor.cpp
     PluginEditor.cpp
-    BandEditor.cpp)
+    BandEditor.cpp
+    FieldDisplay.cpp)
 
 target_include_directories(Parallux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 

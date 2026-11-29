@@ -11,13 +11,14 @@ const juce::Colour kCream  { 0xfffce2ba };
 }
 
 ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), bands (p)
+    : AudioProcessorEditor (&p), proc (p), bands (p), field (p)
 {
     namespace P = px::param;
     const auto rotary = juce::Slider::RotaryHorizontalVerticalDrag;
 
     setUp (axis, P::axis, juce::Slider::LinearVertical);
     addAndMakeVisible (bands);
+    addAndMakeVisible (field);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (haas, P::haas, rotary);
@@ -52,7 +53,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: band editor",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: bands and field",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -138,7 +139,10 @@ void ParalluxEditor::resized()
     subtitle.setBounds (head);
 
     r.reduce (16, 10);
-    bands.setBounds (r.removeFromTop (190));
+    auto pictures = r.removeFromTop (190);
+    field.setBounds (pictures.removeFromRight (290));
+    pictures.removeFromRight (8);
+    bands.setBounds (pictures);
     r.removeFromTop (6);
     auto axisCol = r.removeFromLeft (110);
     axisCol.removeFromTop (26);                       // room for the label above

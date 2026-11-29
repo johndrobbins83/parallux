@@ -189,6 +189,7 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     quartersPerBar = 4.0;
     chain.setParams (readParams());
     chain.snapSmoothers();
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
     setLatencySamples (px::Chain::latencySamples());
@@ -302,6 +303,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (numOut > 1)
     {
         chain.process (buffer.getWritePointer (0), buffer.getWritePointer (1), std::size_t (n));
+        shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         return;
     }
 
@@ -319,6 +321,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         for (int i = 0; i < len; ++i)
             l[i] = 0.5f * (l[i] + r[i]);
     }
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* ParalluxProcessor::createEditor()

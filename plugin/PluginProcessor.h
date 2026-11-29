@@ -40,6 +40,9 @@ public:
 
     // Whether the settings make the chain split the signal, for the display.
     bool bandsDiffer() const noexcept { return readParams().bandsDiffer(); }
+    px::Params settings() const noexcept { return readParams(); }
+    // Where the auto-pan had got to at the end of the last block, -1 to +1.
+    float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -58,7 +61,9 @@ private:
                        *pPanLow {}, *pPan {}, *pPanHigh {}, *pDepthLow {}, *pDepth {}, *pDepthHigh {},
                        *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {};
 
-    double quartersPerBar = 4.0;
+    // Written by the audio thread; the window reads it too, through readParams().
+    std::atomic<double> quartersPerBar { 4.0 };
+    std::atomic<float> shownSweep { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "BandEditor.h"
+#include "FieldDisplay.h"
 #include "ParamInfo.h"
 
 // A listening editor: one plain control per parameter, so the
@@ -41,6 +42,7 @@ private:
 
     ParalluxProcessor& proc;
     BandEditor bands;
+    FieldDisplay field;
 
     Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;

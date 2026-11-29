@@ -278,3 +278,15 @@ draw one flat line, because the chain does not split them (D-34). It moves only
 parameters that already had knobs. A click writes no automation; a drag is one
 gesture. The low-mid handle is at the top of its line and the mid-high at the
 bottom, so both can be reached when both stand at 800 Hz.
+
+**D-41 · The field display in the listening window.**
+Plain and provisional, like the band editor (D-40). One blob per band: across is
+position with the auto-pan, width is the side that gets through (width times the
+pan's narrowing), and the outline adds what Ultra makes, at most. The chain
+publishes the auto-pan's last value and the window works the rest out from the
+parameters, so a knob shows at once, 20 ms ahead of its smoothing. It shows
+settings, not audio, and says so; the guard, Dry/Wet and Haas are not in it, and
+180 is only labelled, because its gain depends on the signal. The plan's distance
+and floor come with their modules, and reduced motion with Stage F.
+Anything the window reads while audio runs must be atomic. CI does not check
+that: its thread checker covers the core, not the wrapper.
