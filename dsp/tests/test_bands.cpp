@@ -53,9 +53,10 @@ static Audio tone (double hz, double mid, double side)
     return a;
 }
 
-static Audio run (Audio a, const px::Params& p)
+// The same uneven blocks every time, so that two plays can be compared bit for
+// bit: fast-math may round differently when the blocks differ.
+static Audio play (px::Chain& c, Audio a)
 {
-    px::Chain c; c.prepare (48000.0, 512); c.setParams (p); c.snapSmoothers();
     const std::size_t blocks[] { 64, 512, 7, 128, 1, 333 };
     std::size_t pos = 0, b = 0;
     while (pos < N)
@@ -65,6 +66,12 @@ static Audio run (Audio a, const px::Params& p)
         pos += len;
     }
     return a;
+}
+
+static Audio run (const Audio& a, const px::Params& p)
+{
+    px::Chain c; c.prepare (48000.0, 512); c.setParams (p); c.snapSmoothers();
+    return play (c, a);
 }
 
 // Level of the mid or the side over the settled second half, in dB.
@@ -294,9 +301,9 @@ int main()
         px::Params p = base (WidthMode::Classic);
         p.widthLow = 0.0f;
         px::Chain used; used.prepare (48000.0, 64); used.setParams (p); used.snapSmoothers();
-        Audio a = src; used.process (a.l.data(), a.r.data(), N);
+        (void) play (used, src);
         used.reset();
-        a = src; used.process (a.l.data(), a.r.data(), N);
+        const Audio a = play (used, src);
         const Audio clean = run (src, p);
         check (a.l == clean.l && a.r == clean.r, "reset starts again from nothing");
     }
