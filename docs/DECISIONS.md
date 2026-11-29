@@ -229,3 +229,12 @@ Each parameter keeps the version hint it first appeared with, for AU hosts.
 A state of another type is ignored; it used to load as all defaults.
 prepareToPlay puts the settings in place, so exports repeat from sample one. A
 mono output is the fold of the pair.
+
+**D-37 · Parameter values snap to whole steps counted from zero.**
+JUCE snaps as start + interval * n in float. On Linux that put the Axis default
+at 0.0000015, so the plugin never nulled there, and Windows was right only by
+luck of rounding. `steps()` rounds to a whole number of steps in double, so 0 and
+100 are exact on every compiler. Knob and automation positions map as before,
+apart from positions exactly half way between two steps, which may round to the
+other one. test_plugin holds the mapping against JUCE's and checks that a value
+set again from its own position does not drift.

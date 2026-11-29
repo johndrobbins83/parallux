@@ -168,6 +168,35 @@ void parameters()
     }
 }
 
+// Knob positions mean what they meant in Phase 1, or automation would move.
+void mapping()
+{
+    struct R { const char* id; float lo, hi, step, skew; };
+    for (const R r : { R { "macro.axis", -100, 100, 0.1f, 1 }, { "out.mix", 0, 100, 0.1f, 1 }, { "in.trim", -24, 24, 0.1f, 1 },
+                       { "out.trim", -24, 24, 0.1f, 1 }, { "width.mid", 0, 200, 0.1f, 1 }, { "decorr.mid", 0, 100, 0.1f, 1 },
+                       { "decorr.haas", 0, 25, 0.01f, 1 }, { "out.bassMono", 0, 300, 1, 0.6f }, { "out.limit", -3, 0, 0.1f, 1 } })
+    {
+        ParalluxProcessor p;
+        const juce::NormalisableRange<float> old (r.lo, r.hi, r.step, r.skew);
+        auto* q = p.state().getParameter (r.id);
+        double worst = 0;
+        bool sits = true;
+        for (int i = 0; i <= 5000; ++i)
+        {
+            const float n = float (i) / 5000.0f;
+            q->setValueNotifyingHost (n);
+            const float got = get (p, r.id), was = old.snapToLegalValue (old.convertFrom0to1 (n));
+            worst = std::max (worst, std::fabs (double (got) - was));
+            // Set again from its own saved position, it has to stay put.
+            q->setValueNotifyingHost (q->getValue());
+            sits = sits && get (p, r.id) == got;
+        }
+        // Half way between two steps the two may round apart, by one step.
+        check (worst <= r.step * 1.01, std::string ("positions mean what they did: ") + r.id + ", furthest " + std::to_string (worst));
+        check (sits, std::string ("a value does not drift when set again: ") + r.id);
+    }
+}
+
 void savedProjects()
 {
     // A Phase 1 project, into a plugin that had been set to something else.
@@ -443,6 +472,7 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
     parameters();
+    mapping();
     savedProjects();
     reachTheChain();
     layouts();

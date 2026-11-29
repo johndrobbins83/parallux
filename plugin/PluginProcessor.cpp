@@ -3,6 +3,7 @@
 #include "ParamInfo.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 // Saved projects carry this, so they keep opening as the plugin grows.
@@ -12,6 +13,27 @@ constexpr int kStateVersion = 2;
 
 // The version each parameter first appeared in. Never changes for an ID.
 constexpr int kPhase1 = 1, kPhase2 = 2;
+
+// A range that snaps to whole steps counted from zero. JUCE's own snapping adds
+// start + interval * n in float, and whether that lands on exactly 0 or 100 is up
+// to the compiler: on Linux it did not, and the plugin never nulled (D-37). The
+// mapping to 0-1 is JUCE's, so automation means what it always did.
+juce::NormalisableRange<float> steps (float lo, float hi, int perUnit, float skew = 1.0f)
+{
+    // Used by the mapping too: JUCE does not snap on every path, the first
+    // default among them.
+    auto snap = [perUnit] (float a, float b, float v)
+    {
+        return juce::jlimit (a, b, float (std::round (double (v) * perUnit) / perUnit));
+    };
+    juce::NormalisableRange<float> r {
+        lo, hi,
+        [skew, snap] (float a, float b, float p) { return snap (a, b, a + (b - a) * (skew == 1.0f ? p : std::pow (p, 1.0f / skew))); },
+        [skew] (float a, float b, float v) { const float p = (v - a) / (b - a); return skew == 1.0f ? p : std::pow (p, skew); },
+        snap };
+    r.interval = 1.0f / float (perUnit);
+    return r;
+}
 
 // Gives a saved state whatever it was saved too early to have, chosen so that it
 // sounds as it did. Goes by what is missing rather than by version alone, so a
@@ -69,33 +91,32 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
             ParameterID { i.id, kPhase1 }, i.name, items, def));
     };
 
-    fl (P::axis,    { -100.0f, 100.0f, 0.1f }, 0.0f, [] (float v, int) { return String (v, 1); });
-    fl (P::mix,     { 0.0f, 100.0f, 0.1f },   100.0f, pct);
-    fl (P::inTrim,  { -24.0f, 24.0f, 0.1f },  0.0f, db);
-    fl (P::outTrim, { -24.0f, 24.0f, 0.1f },  0.0f, db);
+    fl (P::axis,    steps (-100.0f, 100.0f, 10), 0.0f, [] (float v, int) { return String (v, 1); });
+    fl (P::mix,     steps (0.0f, 100.0f, 10),   100.0f, pct);
+    fl (P::inTrim,  steps (-24.0f, 24.0f, 10),  0.0f, db);
+    fl (P::outTrim, steps (-24.0f, 24.0f, 10),  0.0f, db);
 
     // Phase 1. Ranges and defaults from the playbook's parameter list, except
     // that bass mono and the guard default to off so the plugin nulls (D-21).
     choice (P::widthMode, { "Classic", "180", "Ultra" }, 0);
-    fl (P::width,    { 0.0f, 200.0f, 0.1f }, 100.0f, pct);
-    fl (P::decorr,   { 0.0f, 100.0f, 0.1f }, 0.0f, pct);
-    fl (P::haas,     { 0.0f, 25.0f, 0.01f }, 0.0f, ms);
-    fl (P::bassMono, { 0.0f, 300.0f, 1.0f, 0.6f }, 0.0f, hz);
+    fl (P::width,    steps (0.0f, 200.0f, 10), 100.0f, pct);
+    fl (P::decorr,   steps (0.0f, 100.0f, 10), 0.0f, pct);
+    fl (P::haas,     steps (0.0f, 25.0f, 100), 0.0f, ms);
+    fl (P::bassMono, steps (0.0f, 300.0f, 1, 0.6f), 0.0f, hz);
     choice (P::corrGuard, { "Off", "Soft", "Hard" }, 0);
-    fl (P::ceiling,  { -3.0f, 0.0f, 0.1f }, -0.3f, db);
+    fl (P::ceiling,  steps (-3.0f, 0.0f, 10), -0.3f, db);
 
     // Phase 2, the bands. After the Phase 1 parameters, so a host that goes by
     // position still finds those where they were.
     auto range = [] (float lo, float hi, float centre)
     {
-        NormalisableRange<float> r { lo, hi, 1.0f };
-        r.setSkewForCentre (centre);
-        return r;
+        // The skew that puts centre at the middle of the knob.
+        return steps (lo, hi, 1, std::log (0.5f) / std::log ((centre - lo) / (hi - lo)));
     };
-    fl (P::widthLow,   { 0.0f, 200.0f, 0.1f }, 100.0f, pct, kPhase2);
-    fl (P::widthHigh,  { 0.0f, 200.0f, 0.1f }, 100.0f, pct, kPhase2);
-    fl (P::decorrLow,  { 0.0f, 100.0f, 0.1f }, 0.0f, pct, kPhase2);
-    fl (P::decorrHigh, { 0.0f, 100.0f, 0.1f }, 0.0f, pct, kPhase2);
+    fl (P::widthLow,   steps (0.0f, 200.0f, 10), 100.0f, pct, kPhase2);
+    fl (P::widthHigh,  steps (0.0f, 200.0f, 10), 100.0f, pct, kPhase2);
+    fl (P::decorrLow,  steps (0.0f, 100.0f, 10), 0.0f, pct, kPhase2);
+    fl (P::decorrHigh, steps (0.0f, 100.0f, 10), 0.0f, pct, kPhase2);
     fl (P::lowMid,     range (40.0f, 800.0f, 160.0f), 160.0f, hz, kPhase2);
     fl (P::midHigh,    range (800.0f, 12000.0f, 3200.0f), 3200.0f, hz, kPhase2);
 
