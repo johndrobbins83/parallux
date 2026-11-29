@@ -301,11 +301,22 @@ int main()
         px::Params p = base (WidthMode::Classic);
         p.widthLow = 0.0f;
         px::Chain used; used.prepare (48000.0, 64); used.setParams (p); used.snapSmoothers();
-        (void) play (used, src);
+        // Through a volatile pointer, so both plays run the same compiled code.
+        // Inlined copies of it may round differently under fast-math.
+        Audio (* volatile playOnce) (px::Chain&, Audio) = play;
+        const Audio clean = playOnce (used, src);
         used.reset();
-        const Audio a = play (used, src);
-        const Audio clean = run (src, p);
-        check (a.l == clean.l && a.r == clean.r, "reset starts again from nothing");
+        const Audio a = playOnce (used, src);
+        double worst = 0;
+        std::size_t count = 0, first = N;
+        for (std::size_t i = 0; i < N; ++i)
+            if (a.l[i] != clean.l[i] || a.r[i] != clean.r[i])
+            {
+                if (count++ == 0) first = i;
+                worst = std::max (worst, std::fabs (double (a.l[i]) - clean.l[i]));
+            }
+        check (count == 0, "reset starts again from nothing (" + std::to_string (count) + " differ, first "
+                           + std::to_string (first) + ", largest " + std::to_string (worst * 1e6) + "e-6)");
     }
 
     std::printf (fails ? "\n%d failed\n" : "\nall good\n", fails);
