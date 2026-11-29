@@ -13,8 +13,11 @@ Now: Phase 2. Bands (session 11) and panner (session 13) on the host; John to
 Last session: 2026-11-28 (session 13) - panner on the host: pan and auto-pan
   depth per band, rate, speed, shape and sync, locked to the host's song (D-39).
   Eight real saved projects play bit-identically. Pan knobs accept "30 L".
-  The planted-bug run on the wrapper was stopped after 4 of 23 (all 4 caught) to
-  install for John; the rest are still to run.
+  All 23 planted bugs on the wrapper have now been run, in a separate copy: 22
+  are caught. One was not at first (a tempo of 0 while the host is stopped) and
+  has a check now; a wrong ID used to crash the tests and is now reported. The
+  one left cannot be heard: without the panner's migration JUCE fills in the
+  same defaults itself.
 Session before: 2026-11-28 (session 12) - panner DSP: position and auto-pan depth
   per band, stereo pan (D-38). John on the bands: "splits sound clean".
 Session before: 2026-11-28 (session 11) - width and decorrelation per band and both
@@ -53,8 +56,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: finish the planted bugs for the wrapper. John listens to the panner.
-  Then the band editor and field display, the rest of Phase 2. Still open in
+Next step: the band editor (John, 2026-11-29: go). John listens to the panner.
+  Then the field display, the rest of Phase 2. Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.

@@ -38,10 +38,17 @@ const std::vector<const char*> kIds {
 void set (ParalluxProcessor& p, const char* id, float v)
 {
     auto* q = p.state().getParameter (id);
+    if (q == nullptr) { check (false, std::string ("there is no parameter ") + id); return; }
     q->setValueNotifyingHost (q->convertTo0to1 (v));
 }
 
-float get (ParalluxProcessor& p, const char* id) { return p.state().getRawParameterValue (id)->load(); }
+float get (ParalluxProcessor& p, const char* id)
+{
+    // Reported rather than crashed on, so a wrong ID says so.
+    if (auto* v = p.state().getRawParameterValue (id)) return v->load();
+    check (false, std::string ("there is no parameter ") + id);
+    return -12345.0f;
+}
 
 void set (ParalluxProcessor& p, const Values& v) { for (auto& [id, x] : v) set (p, id, x); }
 
@@ -513,12 +520,14 @@ void panner()
             const auto a = track (p, h, 96000);
             return *std::max_element (a.begin(), a.end()) > 0.45 && *std::min_element (a.begin(), a.end()) < -0.45;
         };
-        Head stopped, silent, nowhere, noTempo, odd;
+        Head stopped, silent, nowhere, noTempo, odd, idle;
         stopped.playing = false;
         silent.silent = true;
         nowhere.ppq = {};
         noTempo.bpm = {};
         odd.bpm = 0.0;
+        idle.bpm = 0.0;        // stopped, so nothing but the tempo moves it
+        idle.playing = false;
         odd.meter = juce::AudioPlayHead::TimeSignature { 0, 0 };
         check (moves (nullptr), "with no play head the auto-pan runs at 120");
         check (moves (&silent), "with a play head that says nothing, too");
@@ -526,6 +535,7 @@ void panner()
         check (moves (&nowhere), "playing with no position, it keeps moving");
         check (moves (&noTempo), "with no tempo it takes 120");
         check (moves (&odd), "a tempo of 0 and a 0/0 bar are ignored");
+        check (moves (&idle), "stopped at a tempo of 0, it runs at 120");
     }
 
     // Two exports of the same song, random shape and all.
@@ -689,6 +699,16 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
     parameters();
+    {
+        // Everything after this looks parameters up by these IDs.
+        ParalluxProcessor p;
+        for (const char* id : kIds)
+            if (p.state().getParameter (id) == nullptr)
+            {
+                std::printf ("\nstopped: there is no parameter %s\n", id);
+                return 1;
+            }
+    }
     mapping();
     savedProjects();
     reachTheChain();
