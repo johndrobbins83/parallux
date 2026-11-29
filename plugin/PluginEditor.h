@@ -38,8 +38,9 @@ private:
 
     ParalluxProcessor& proc;
 
-    Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas, bassMono, ceiling, inTrim, outTrim, mix;
-    Menu widthMode, corrGuard;
+    Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
+         panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;
+    Menu widthMode, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;
     juce::TooltipWindow tooltips { this, 400 };
 

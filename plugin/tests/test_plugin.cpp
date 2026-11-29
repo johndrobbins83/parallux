@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -30,7 +31,9 @@ using Audio = juce::AudioBuffer<float>;
 const std::vector<const char*> kIds {
     "macro.axis", "out.mix", "in.trim", "out.trim", "width.mode", "width.mid", "decorr.mid", "decorr.haas",
     "out.bassMono", "out.corrGuard", "out.limit",
-    "width.low", "width.high", "decorr.low", "decorr.high", "split.lowMid", "split.midHigh" };
+    "width.low", "width.high", "decorr.low", "decorr.high", "split.lowMid", "split.midHigh",
+    "pan.low", "pan.mid", "pan.high", "pan.lfoDepth.low", "pan.lfoDepth.mid", "pan.lfoDepth.high",
+    "pan.lfoRate", "pan.lfoHz", "pan.lfoShape", "pan.lfoSync" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -151,15 +154,17 @@ void parameters()
     for (const char* id : kIds)
         if (auto* r = p.state().getParameter (id))
         {
-            const bool late = std::find_if (kIds.begin() + 11, kIds.end(), [&] (auto* k) { return std::string (k) == id; }) != kIds.end();
-            check (r->getVersionHint() == (late ? 2 : 1), std::string ("version hint of ") + id);
+            const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : 3), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
            "the new parameters have the playbook's defaults");
     const Values defaults { { "width.mid", 100.0f }, { "width.low", 100.0f }, { "width.high", 100.0f }, { "out.mix", 100.0f },
                             { "in.trim", 0.0f }, { "out.trim", 0.0f }, { "macro.axis", 0.0f }, { "split.lowMid", 160.0f },
-                            { "split.midHigh", 3200.0f } };
+                            { "split.midHigh", 3200.0f }, { "pan.low", 0.0f }, { "pan.mid", 0.0f }, { "pan.high", 0.0f },
+                            { "pan.lfoDepth.low", 0.0f }, { "pan.lfoDepth.mid", 0.0f }, { "pan.lfoDepth.high", 0.0f },
+                            { "pan.lfoRate", 4.0f }, { "pan.lfoHz", 1.0f }, { "pan.lfoShape", 0.0f }, { "pan.lfoSync", 1.0f } };
     for (auto& [id, want] : defaults)
     {
         char text[96];
@@ -206,12 +211,17 @@ void savedProjects()
     {
         ParalluxProcessor p;
         set (p, { { "width.low", 11.0f }, { "width.high", 22.0f }, { "decorr.low", 33.0f }, { "decorr.high", 44.0f },
-                  { "split.lowMid", 555.0f }, { "split.midHigh", 6666.0f } });
+                  { "split.lowMid", 555.0f }, { "split.midHigh", 6666.0f }, { "pan.low", -50.0f }, { "pan.mid", 60.0f },
+                  { "pan.high", 70.0f }, { "pan.lfoDepth.low", 80.0f }, { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 99.0f } });
         load (p, phase1 (o.mode, o.width, o.decorr, o.haas));
         const std::string at = std::string ("Phase 1 project, width ") + o.width + ": ";
         check (get (p, "width.low") == get (p, "width.mid") && get (p, "width.high") == get (p, "width.mid"), at + "widths follow mid");
         check (get (p, "decorr.low") == get (p, "decorr.mid") && get (p, "decorr.high") == get (p, "decorr.mid"), at + "decorrelation follows mid");
         check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f, at + "crossovers are at their defaults");
+        bool still = true;
+        for (const char* id : { "pan.low", "pan.mid", "pan.high", "pan.lfoDepth.low", "pan.lfoDepth.mid", "pan.lfoDepth.high" })
+            still = still && get (p, id) == 0.0f;
+        check (still, at + "the panner is centred and still");
         check (std::fabs (get (p, "width.mid") - std::atof (o.width)) < 1e-3, at + "width itself is kept");
 
         // The sound: the same as the chain the Phase 1 plugin drove.
@@ -251,7 +261,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 2, "projects are saved as version 2");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 3, "projects are saved as version 3");
     }
 
     // Things that are not a project, or only part of one.
@@ -320,6 +330,213 @@ void reachTheChain()
         }
         const bool low = std::string (s.id) == "split.lowMid";
         check (low ? level[0] > -1.0 && level[1] < -20.0 : level[0] < -20.0 && level[1] > -1.0, std::string (s.id) + " moves the crossover");
+    }
+}
+
+// A host, as far as the auto-pan can tell.
+struct Head final : juce::AudioPlayHead
+{
+    juce::Optional<double> ppq { 0.0 }, bpm { 120.0 };
+    juce::Optional<TimeSignature> meter;
+    bool playing = true, silent = false;
+
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        if (silent) return {};
+        PositionInfo i;
+        i.setPpqPosition (ppq);
+        i.setBpm (bpm);
+        i.setTimeSignature (meter);
+        i.setIsPlaying (playing);
+        return i;
+    }
+};
+
+// Plays a steady level through the plugin and gives back where it was panned,
+// -1 to +1, at every sample. The song moves on if the host says where it is.
+std::vector<double> track (ParalluxProcessor& p, Head* head, int n, int block = 64, double rate = 48000.0)
+{
+    p.setPlayHead (head);
+    prepare (p, 2, 2, block, rate);
+    std::vector<double> at;
+    juce::MidiBuffer midi;
+    const double start = head != nullptr && head->ppq ? *head->ppq : 0.0;
+    for (int pos = 0; pos < n; pos += block)
+    {
+        if (head != nullptr && head->ppq && head->playing)
+            head->ppq = start + pos * (head->bpm && *head->bpm > 0.0 ? *head->bpm : 120.0) / (60.0 * rate);
+        Audio b (2, block);
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < block; ++i) b.setSample (c, i, 0.25f);
+        p.processBlock (b, midi);
+        for (int i = 0; i < block; ++i)
+            at.push_back (std::atan2 (double (b.getSample (1, i)), double (b.getSample (0, i))) / 0.785398163397 - 1.0);
+    }
+    p.setPlayHead (nullptr);
+    return at;
+}
+
+double away (const std::vector<double>& a, const std::function<double (double)>& want)
+{
+    double d = 0;
+    for (std::size_t i = 0; i < a.size(); ++i) d = std::max (d, std::fabs (a[i] - want (double (i))));
+    return d;
+}
+
+// What a control shows, typed back in, is the value it showed.
+void typing()
+{
+    ParalluxProcessor p;
+    for (const char* id : kIds)
+    {
+        auto* q = p.state().getParameter (id);
+        bool same = true;
+        for (int i = 0; i <= 40; ++i)
+        {
+            q->setValueNotifyingHost (float (i) / 40.0f);
+            const juce::String shown = q->getCurrentValueAsText();
+            const float before = get (p, id);
+            q->setValueNotifyingHost (q->getValueForText (shown));
+            // Bass mono is off anywhere below 20 Hz, and says so.
+            const bool bothOff = std::string (id) == "out.bassMono" && before < 20.0f && get (p, id) < 20.0f;
+            same = same && (bothOff || std::fabs (get (p, id) - before) < 0.051f);
+        }
+        check (same, std::string ("typing back what it shows: ") + id);
+    }
+    auto typed = [&] (const char* text)
+    {
+        auto* q = p.state().getParameter ("pan.mid");
+        q->setValueNotifyingHost (q->getValueForText (text));
+        return get (p, "pan.mid");
+    };
+    check (typed ("30 L") == -30.0f && typed ("30L") == -30.0f && typed ("30 l") == -30.0f, "30 L is left");
+    check (typed ("30 R") == 30.0f && typed ("-30") == -30.0f && typed ("30") == 30.0f, "30 R, -30 and 30");
+    check (typed ("Centre") == 0.0f && typed ("0") == 0.0f, "Centre");
+}
+
+void panner()
+{
+    const double pi2 = 6.283185307179586;
+    const double hz[3] { 40.0, 720.0, 14000.0 };
+    const char* pan[3] { "pan.low", "pan.mid", "pan.high" };
+    const char* depth[3] { "pan.lfoDepth.low", "pan.lfoDepth.mid", "pan.lfoDepth.high" };
+
+    for (int band = 0; band < 3; ++band)
+        for (int t = 0; t < 3; ++t)
+        {
+            Audio mono (1, 48000);
+            for (int i = 0; i < 48000; ++i) mono.setSample (0, i, float (0.2 * std::sin (pi2 * hz[t] * i / 48000.0)));
+            ParalluxProcessor p;
+            set (p, pan[band], -100.0f);
+            prepare (p, 1, 2, 256);
+            const Audio got = play (p, mono, 2, 256);
+            double right = 0;
+            for (int i = 24000; i < 48000; ++i) right = std::max (right, std::fabs (double (got.getSample (1, i))));
+            check (band == t ? right < 0.01 : right > 0.18, std::string (pan[band]) + " on a " + std::to_string (int (hz[t])) + " Hz tone");
+
+            ParalluxProcessor q;
+            Head head;
+            q.setPlayHead (&head);
+            set (q, depth[band], 100.0f);
+            prepare (q, 1, 2, 256);
+            const Audio swung = play (q, mono, 2, 256);
+            q.setPlayHead (nullptr);
+            check (band == t ? sideLevel (swung, 0) > -45.0 : sideLevel (swung, 0) < -50.0,
+                   std::string (depth[band]) + " on a " + std::to_string (int (hz[t])) + " Hz tone");
+        }
+
+    const Values all { { depth[0], 50.0f }, { depth[1], 50.0f }, { depth[2], 50.0f } };
+
+    // Every rate, against the song: half a swing either side, from any position.
+    const double bars[8] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1, 2, 4, 8 };
+    for (int r = 0; r < 8; ++r)
+        for (double start : { 0.0, 7.3, -3.0 })
+        {
+            ParalluxProcessor p;
+            Head head;
+            head.ppq = start; head.bpm = 133.0;
+            set (p, all);
+            set (p, "pan.lfoRate", float (r));
+            const auto a = track (p, &head, 48000);
+            const double off = away (a, [&] (double i) { return 0.5 * std::sin (pi2 * (start + i * 133.0 / (60.0 * 48000.0)) / (4.0 * bars[r])); });
+            check (off < 0.01, "rate " + std::to_string (r) + " from " + std::to_string (start) + " follows the song, off by " + std::to_string (off));
+        }
+
+    // Bars are the host's bars.
+    for (auto [num, den] : { std::pair { 3, 4 }, { 6, 8 }, { 7, 8 }, { 4, 4 } })
+    {
+        ParalluxProcessor p;
+        Head head;
+        head.ppq = 1.0;
+        head.meter = juce::AudioPlayHead::TimeSignature { num, den };
+        set (p, all);
+        const auto a = track (p, &head, 48000);
+        const double quarters = 4.0 * num / den;
+        check (away (a, [&] (double i) { return 0.5 * std::sin (pi2 * (1.0 + i / 24000.0) / quarters); }) < 0.01,
+               "one bar of " + std::to_string (num) + "/" + std::to_string (den));
+    }
+
+    // Shape, against the triangle's known value; and free speed, off the song.
+    {
+        ParalluxProcessor p;
+        Head head;
+        set (p, all);
+        set (p, "pan.lfoShape", 1.0f);
+        const auto a = track (p, &head, 24000);
+        check (away (a, [] (double i) { return 0.5 * i / 24000.0; }) < 0.01, "the triangle reaches the output");
+        ParalluxProcessor r;
+        set (r, all);
+        set (r, "pan.lfoShape", 2.0f);
+        const auto b = track (r, &head, 24000);
+        ParalluxProcessor s;
+        set (s, all);
+        Head again;
+        again.ppq = 0.0;
+        check (away (b, [&] (double i) { return 0.5 * std::sin (pi2 * i / 96000.0); }) > 0.05, "random is not the sine");
+        for (double f : { 0.5, 3.0, 11.0 })
+        {
+            ParalluxProcessor q;
+            set (q, all);
+            set (q, { { "pan.lfoSync", 0.0f }, { "pan.lfoHz", float (f) } });
+            Head h;
+            h.ppq = 5.5;
+            const auto c = track (q, &h, 48000);
+            check (away (c, [&] (double i) { return 0.5 * std::sin (pi2 * f * i / 48000.0); }) < 0.01, "free at " + std::to_string (f) + " Hz");
+        }
+    }
+
+    // Hosts that say less than they might.
+    {
+        auto moves = [&] (Head* h)
+        {
+            ParalluxProcessor p;
+            set (p, all);
+            const auto a = track (p, h, 96000);
+            return *std::max_element (a.begin(), a.end()) > 0.45 && *std::min_element (a.begin(), a.end()) < -0.45;
+        };
+        Head stopped, silent, nowhere, noTempo, odd;
+        stopped.playing = false;
+        silent.silent = true;
+        nowhere.ppq = {};
+        noTempo.bpm = {};
+        odd.bpm = 0.0;
+        odd.meter = juce::AudioPlayHead::TimeSignature { 0, 0 };
+        check (moves (nullptr), "with no play head the auto-pan runs at 120");
+        check (moves (&silent), "with a play head that says nothing, too");
+        check (moves (&stopped), "stopped, it keeps moving");
+        check (moves (&nowhere), "playing with no position, it keeps moving");
+        check (moves (&noTempo), "with no tempo it takes 120");
+        check (moves (&odd), "a tempo of 0 and a 0/0 bar are ignored");
+    }
+
+    // Two exports of the same song, random shape and all.
+    {
+        ParalluxProcessor p;
+        set (p, all);
+        set (p, "pan.lfoShape", 2.0f);
+        Head a, b;
+        a.ppq = b.ppq = 9.25;
+        const auto first = track (p, &a, 48000), second = track (p, &b, 48000);
+        check (first == second, "two exports of a random auto-pan are identical");
     }
 }
 
@@ -475,6 +692,8 @@ int main (int argc, char** argv)
     mapping();
     savedProjects();
     reachTheChain();
+    typing();
+    panner();
     layouts();
     playback();
     editor (argc > 1 ? argv[1] : nullptr);

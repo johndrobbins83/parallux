@@ -28,6 +28,16 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (decorrLow, P::decorrLow, rotary);
     setUp (decorr, P::decorr, rotary);
     setUp (decorrHigh, P::decorrHigh, rotary);
+    setUp (panLow, P::panLow, rotary);
+    setUp (pan, P::pan, rotary);
+    setUp (panHigh, P::panHigh, rotary);
+    setUp (depthLow, P::depthLow, rotary);
+    setUp (depth, P::depth, rotary);
+    setUp (depthHigh, P::depthHigh, rotary);
+    setUp (lfoSync, P::lfoSync);
+    setUp (lfoRate, P::lfoRate);
+    setUp (lfoHz, P::lfoHz, rotary);
+    setUp (lfoShape, P::lfoShape);
     setUp (bassMono, P::bassMono, rotary);
     setUp (corrGuard, P::corrGuard);
     setUp (ceiling, P::ceiling, rotary);
@@ -41,14 +51,14 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: width and decorrelation per band",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: bands and panner",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
     subtitle.setColour (juce::Label::textColourId, kAmber);
     addAndMakeVisible (subtitle);
 
-    setSize (940, 460);
+    setSize (940, 700);
 }
 
 void ParalluxEditor::setUp (Knob& k, const px::param::Info& info, juce::Slider::SliderStyle style)
@@ -118,8 +128,9 @@ void ParalluxEditor::resized()
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
 
-    // Three rows: the mode and crossovers, the bands, then guard and levels.
-    const int rowH = r.getHeight() / 3;
+    // Five rows: the mode and crossovers, the bands, where the bands sit, the
+    // auto-pan, then guard and levels.
+    const int rowH = r.getHeight() / 5;
     auto place = [] (juce::Rectangle<int> row, std::initializer_list<juce::Component*> cs)
     {
         const int w = row.getWidth() / int (cs.size());
@@ -135,6 +146,9 @@ void ParalluxEditor::resized()
     place (r.removeFromTop (rowH), { &widthMode.box, &haas.slider, &lowMid.slider, &midHigh.slider });
     place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });
+    place (r.removeFromTop (rowH), { &panLow.slider, &pan.slider, &panHigh.slider,
+                                     &depthLow.slider, &depth.slider, &depthHigh.slider });
+    place (r.removeFromTop (rowH), { &lfoSync.box, &lfoRate.box, &lfoHz.slider, &lfoShape.box });
     place (r,                      { &bassMono.slider, &corrGuard.box, &ceiling.slider,
                                      &inTrim.slider, &outTrim.slider, &mix.slider });
 }

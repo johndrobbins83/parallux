@@ -124,7 +124,8 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `decorr.haas` | Haas offset | 0–25 ms | 0 ms |
 | `pan.<band>` | Band position | −100 (L) to +100 (R) | 0 |
 | `pan.lfoDepth.<band>` | Auto-pan depth | 0–100% | 0% |
-| `pan.lfoRate` | Auto-pan rate | 1/16 bar to 8 bars, or 0.01–20 Hz | 1 bar |
+| `pan.lfoRate` | Auto-pan rate, synced | 1/16 bar to 8 bars | 1 bar |
+| `pan.lfoHz` | Auto-pan speed, free | 0.01–20 Hz | 1 Hz |
 | `pan.lfoShape` | Auto-pan shape | sine / triangle / random | sine |
 | `pan.lfoSync` | Sync to host | off / on | on |
 | `dist.<band>` | Band distance | 0–100% | 0% |

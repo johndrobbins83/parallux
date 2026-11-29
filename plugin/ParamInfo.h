@@ -41,6 +41,27 @@ inline constexpr Info midHigh   { "split.midHigh", "Mid-High Split",
     "Where the middle band ends and the high band begins. Heard only when the bands are set differently." };
 inline constexpr Info haas      { "decorr.haas",   "Haas Offset",
     "Ultra mode only. Delays the added side signal by up to 25 ms, for a wider, roomier image." };
+// The panner.
+inline constexpr Info panLow    { "pan.low",       "Low Pan",
+    "Moves the low band left or right. Panned fully to one side it is 3 dB quieter in mono." };
+inline constexpr Info pan       { "pan.mid",       "Mid Pan",
+    "Moves the middle band left or right. Panned fully to one side it is 3 dB quieter in mono." };
+inline constexpr Info panHigh   { "pan.high",      "High Pan",
+    "Moves the high band left or right. Panned fully to one side it is 3 dB quieter in mono." };
+inline constexpr Info depthLow  { "pan.lfoDepth.low",  "Low Auto-Pan",
+    "How far the auto-pan swings the low band either side of where it is panned." };
+inline constexpr Info depth     { "pan.lfoDepth.mid",  "Mid Auto-Pan",
+    "How far the auto-pan swings the middle band either side of where it is panned." };
+inline constexpr Info depthHigh { "pan.lfoDepth.high", "High Auto-Pan",
+    "How far the auto-pan swings the high band either side of where it is panned." };
+inline constexpr Info lfoRate   { "pan.lfoRate",   "Auto-Pan Rate",
+    "How long one auto-pan swing takes, in bars, when it is synced to the host." };
+inline constexpr Info lfoHz     { "pan.lfoHz",     "Auto-Pan Speed",
+    "How fast the auto-pan swings, in swings per second, when sync is off." };
+inline constexpr Info lfoShape  { "pan.lfoShape",  "Auto-Pan Shape",
+    "The auto-pan's movement: a smooth sine, a straight triangle, or random. Random repeats the same way every time the song plays." };
+inline constexpr Info lfoSync   { "pan.lfoSync",   "Auto-Pan Sync",
+    "On: the auto-pan follows the host's song position and tempo. Off: it runs at its own speed." };
 inline constexpr Info bassMono  { "out.bassMono",  "Bass Mono",
     "Sums everything below this frequency to the centre. Off below 20 Hz." };
 inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",

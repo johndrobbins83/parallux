@@ -4,15 +4,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <iterator>
 
 namespace {
 // Saved projects carry this, so they keep opening as the plugin grows.
 //   1  Phase 1: width.mid and decorr.mid drive the whole signal
 //   2  Phase 2: three bands
-constexpr int kStateVersion = 2;
+//   3  Phase 2: the panner, which older projects get centred and still
+constexpr int kStateVersion = 3;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3;
+
+// pan.lfoRate's choices, in bars. Never reordered: projects save the position.
+constexpr double kRateBars[] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1.0, 2.0, 4.0, 8.0 };
 
 // A range that snaps to whole steps counted from zero. JUCE's own snapping adds
 // start + interval * n in float, and whether that lands on exactly 0 or 100 is up
@@ -64,6 +70,10 @@ void migrate (juce::ValueTree& tree)
     add (P::decorrHigh, decorr);
     add (P::lowMid,     160.0f);
     add (P::midHigh,    3200.0f);
+
+    // Before the panner: centred and still.
+    for (const auto* i : { &P::panLow, &P::pan, &P::panHigh, &P::depthLow, &P::depth, &P::depthHigh })
+        add (*i, 0.0f);
 }
 }
 
@@ -79,16 +89,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     auto ms  = [] (float v, int) { return String (v, 1) + " ms"; };
     auto hz  = [] (float v, int) { return v < 20.0f ? String ("Off") : String (roundToInt (v)) + " Hz"; };
 
-    auto fl = [&] (const P::Info& i, NormalisableRange<float> r, float def, auto toText, int since = kPhase1)
+    auto fl = [&] (const P::Info& i, NormalisableRange<float> r, float def, auto toText, int since = kPhase1,
+                   std::function<float (const String&)> fromText = [] (const String& s) { return s.getFloatValue(); })
     {
         l.add (std::make_unique<AudioParameterFloat> (
             ParameterID { i.id, since }, i.name, r, def,
-            AudioParameterFloatAttributes().withStringFromValueFunction (toText)));
+            AudioParameterFloatAttributes().withStringFromValueFunction (toText)
+                                           .withValueFromStringFunction (fromText)));
     };
-    auto choice = [&] (const P::Info& i, StringArray items, int def)
+    auto choice = [&] (const P::Info& i, StringArray items, int def, int since = kPhase1)
     {
         l.add (std::make_unique<AudioParameterChoice> (
-            ParameterID { i.id, kPhase1 }, i.name, items, def));
+            ParameterID { i.id, since }, i.name, items, def));
     };
 
     fl (P::axis,    steps (-100.0f, 100.0f, 10), 0.0f, [] (float v, int) { return String (v, 1); });
@@ -120,6 +132,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::lowMid,     range (40.0f, 800.0f, 160.0f), 160.0f, hz, kPhase2);
     fl (P::midHigh,    range (800.0f, 12000.0f, 3200.0f), 3200.0f, hz, kPhase2);
 
+    // The panner, after everything before it for the same reason.
+    auto side = [] (float v, int)
+    {
+        return v == 0.0f ? String ("Centre") : String (std::abs (v), 1) + (v < 0.0f ? " L" : " R");
+    };
+    auto fromSide = [] (const String& s)
+    {
+        const auto t = s.trim().toUpperCase();
+        return t.endsWithChar ('L') ? -std::abs (t.getFloatValue()) : t.getFloatValue();
+    };
+    auto perSecond = [] (float v, int) { return String (v, 2) + " Hz"; };
+    for (const auto* i : { &P::panLow, &P::pan, &P::panHigh })
+        fl (*i, steps (-100.0f, 100.0f, 10), 0.0f, side, kPanner, fromSide);
+    for (const auto* i : { &P::depthLow, &P::depth, &P::depthHigh })
+        fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kPanner);
+    choice (P::lfoRate, { "1/16 bar", "1/8 bar", "1/4 bar", "1/2 bar", "1 bar", "2 bars", "4 bars", "8 bars" }, 4, kPanner);
+    fl (P::lfoHz, steps (0.01f, 20.0f, 100, std::log (0.5f) / std::log ((1.0f - 0.01f) / (20.0f - 0.01f))), 1.0f, perSecond, kPanner);
+    choice (P::lfoShape, { "Sine", "Triangle", "Random" }, 0, kPanner);
+    choice (P::lfoSync, { "Off", "On" }, 1, kPanner);
+
     return l;
 }
 
@@ -141,6 +173,10 @@ ParalluxProcessor::ParalluxProcessor()
     pWidthLow = raw (P::widthLow);   pWidthHigh = raw (P::widthHigh);
     pDecorrLow = raw (P::decorrLow); pDecorrHigh = raw (P::decorrHigh);
     pLowMid = raw (P::lowMid);       pMidHigh = raw (P::midHigh);
+    pPanLow = raw (P::panLow);       pPan = raw (P::pan);     pPanHigh = raw (P::panHigh);
+    pDepthLow = raw (P::depthLow);   pDepth = raw (P::depth); pDepthHigh = raw (P::depthHigh);
+    pLfoRate = raw (P::lfoRate);     pLfoHz = raw (P::lfoHz);
+    pLfoShape = raw (P::lfoShape);   pLfoSync = raw (P::lfoSync);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -149,6 +185,8 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 
     // Start on the settings. Left to processBlock they would be ramped to from
     // whatever was last there, so no two exports would begin alike.
+    chain.setTransport (0.0, 120.0, false);
+    quartersPerBar = 4.0;
     chain.setParams (readParams());
     chain.snapSmoothers();
 
@@ -201,7 +239,45 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.decorrHigh = pDecorrHigh->load() / 100.0f;
     p.lowMidHz   = pLowMid->load();
     p.midHighHz  = pMidHigh->load();
+
+    p.panLow    = pPanLow->load() / 100.0f;
+    p.pan       = pPan->load() / 100.0f;
+    p.panHigh   = pPanHigh->load() / 100.0f;
+    p.depthLow  = pDepthLow->load() / 100.0f;
+    p.depth     = pDepth->load() / 100.0f;
+    p.depthHigh = pDepthHigh->load() / 100.0f;
+    const int rate = juce::jlimit (0, int (std::size (kRateBars)) - 1, juce::roundToInt (pLfoRate->load()));
+    p.lfoQuarters = kRateBars[rate] * quartersPerBar;
+    p.lfoHz     = double (pLfoHz->load());
+    p.lfoShape  = px::LfoShape (juce::roundToInt (pLfoShape->load()));
+    p.lfoSync   = pLfoSync->load() > 0.5f;
     return p;
+}
+
+// Whatever the host does not say keeps its usual value: 4/4, 120 bpm, stopped.
+// A host that plays without saying where counts as stopped, so the auto-pan runs
+// on at its tempo instead of being held at one place.
+void ParalluxProcessor::readTransport() noexcept
+{
+    double song = 0.0, bpm = 120.0;
+    bool playing = false;
+    quartersPerBar = 4.0;
+
+    if (auto* head = getPlayHead())
+        if (const auto at = head->getPosition())
+        {
+            if (const auto v = at->getBpm(); v && *v > 0.0)
+                bpm = *v;
+            if (const auto v = at->getTimeSignature(); v && v->numerator > 0 && v->denominator > 0)
+                quartersPerBar = 4.0 * v->numerator / v->denominator;
+            if (const auto v = at->getPpqPosition())
+            {
+                song = *v;
+                playing = at->getIsPlaying();
+            }
+        }
+
+    chain.setTransport (song, bpm, playing);
 }
 
 void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -220,6 +296,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         for (int ch = numIn; ch < numOut; ++ch)
             buffer.clear (ch, 0, n);
 
+    readTransport();
     chain.setParams (readParams());
 
     if (numOut > 1)

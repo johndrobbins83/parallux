@@ -256,3 +256,13 @@ A planted bug survives because it cannot be heard: the clamp on position repeats
 one inside panGains.
 Moving the trim ahead of the split's mid/side changed rounding in split settings,
 by at most -132 dBFS.
+
+**D-39 · The panner on the host.**
+New IDs, after the existing ones: `pan.low/mid/high`, `pan.lfoDepth.low/mid/high`,
+`pan.lfoRate`, `pan.lfoHz`, `pan.lfoShape`, `pan.lfoSync`. State version 3; older
+projects load centred and still. John chose two speed controls (2026-11-28):
+`pan.lfoRate` in bars when synced, `pan.lfoHz` when free, so that switching Sync
+does not change what automation means. The plan's single control is split.
+A bar is the host's bar, from its time signature. A host that gives no position
+counts as stopped, so the auto-pan runs on at its tempo; with no tempo, 120.
+Rate and sync are choices, saved by position, so their lists are never reordered.
