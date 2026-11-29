@@ -13,7 +13,7 @@ Last session: 2026-11-28 (session 10) - band splitter in the chain (D-34). Bands
   set alike give the Phase 1 output; only differing bands split, with a crossfade.
   Two Phase 1 bugs found and fixed: Output Trim and Mix could pass the ceiling,
   and the plugin did not return to its null after a control was moved and put
-  back (D-28's doing). The plugin John has installed predates both fixes.
+  back (D-28's doing). The fixes are installed on John's PC (19:02 build).
 Session before: 2026-11-28 (session 9) - D-1 pan law and LFO, neither wired in yet
   (D-33). Planted bugs found three gaps in the LFO tests; all closed, and every
   planted bug is now caught.
