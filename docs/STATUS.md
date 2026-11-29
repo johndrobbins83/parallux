@@ -10,7 +10,9 @@ Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15) and solo (session 16) on the host; John to listen and try them.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 20) - D-1, the transient detector (D-46):
+Last session: 2026-11-29 (session 21) - the Output Ceiling's description says what
+  it does (D-44). Text only; no sound code changed. Not installed.
+Session before: 2026-11-29 (session 20) - D-1, the transient detector (D-46):
   `dsp/engine/transient.h`, wired into nothing. 32 planted bugs, 31 caught; the
   other cannot show on this compiler. Nothing to install.
 Session before: 2026-11-29 (session 19) - the window says when a setting does nothing
@@ -97,8 +99,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
 Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that.
-  Waiting on John: whether Ultra does it on that vocal, and the ceiling at the
-  defaults (D-44). The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
+  John, on the 11:41 build: "ultra works on the vocal". Not a sign-off. The rest of D-1 is an ADSR, an 8-line FDN and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
   Stage D: the rest of D-1 (ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
@@ -121,7 +122,7 @@ Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
   (bassline, Ultra, width 180%: -0.64 dB as is), open.
   The ceiling is a sample-peak clip, and stays one (D-44). It does not act while
-  every control is neutral, whatever its description says (D-44, with John).
+  every other control is at its default, and its description now says so (D-44).
 Null test: passing (-1000 dBFS, bit-exact at the defaults)
 Mono-sum deltas: see the Phase 1 table. Reference targets are in
   reference\MEASUREMENTS.md: heaven -2.2 dB, underwater and underground 0.0 dB
@@ -131,7 +132,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 20 of about 49
+Sessions used: 21 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

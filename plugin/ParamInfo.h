@@ -69,7 +69,7 @@ inline constexpr Info bassMono  { "out.bassMono",  "Bass Mono",
 inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",
     "Pulls the width back when the mono fold starts to cancel. Soft allows more, Hard less." };
 inline constexpr Info ceiling   { "out.limit",     "Output Ceiling",
-    "The output can never go above this level, in dB." };
+    "No sample goes out above this level, in dB, though the wave between samples can. Does nothing while every other control is at its default." };
 
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",

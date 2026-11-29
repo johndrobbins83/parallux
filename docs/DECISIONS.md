@@ -338,6 +338,8 @@ provisional. Goniometer, axis read-out and the mono button are still Stage F.
 Found by it, and open: with every control neutral the chain passes straight
 through, ceiling included, and has since Phase 1. The description of `out.limit`
 says otherwise. Recommended to John: keep the null, change the description.
+John, 2026-11-29: "reword the ceiling description". Done. It also says that the
+wave between samples can pass it, which the meter shows. The ceiling is unchanged.
 
 **D-45 · The window says when a setting is doing nothing.**
 John, 2026-11-29, offered A (say so) or B (make 180 create width on mono): "go" to

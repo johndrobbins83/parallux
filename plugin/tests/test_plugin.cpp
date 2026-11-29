@@ -1695,6 +1695,9 @@ void hints()
         for (const char* t : { "Low Width", "Mid Width", "High Width", "Low Pan", "Output Ceiling", "Low-Mid Split" })
             check (find (t) != nullptr && find (t)->getAlpha() == 1.0f, std::string (t) + " is never faint");
     }
+    auto* limit = find ("Output Ceiling");
+    check (limit != nullptr && limit->getDescription().contains ("Does nothing while every other control is at its default"),
+           "the ceiling says when it does not act");
     auto* a = find ("Axis");
     check (a != nullptr && a->getAlpha() < 0.5f && a->getDescription().startsWith ("Not connected yet"), "the Axis says that it is not connected");
     check (labelOf (a) != nullptr && labelOf (a)->getText() == "Axis (later)", "and so does its label");
