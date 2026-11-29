@@ -306,3 +306,18 @@ dBFS, and one of 22 captured renders by -150.5 (D-38 recorded -132).
 Two planted bugs survive because they cannot be heard: solo's migration repeats
 JUCE's default, and by the time its smoothers could hold off pass-through the
 split has faded out.
+
+**D-43 · The metering core.**
+`dsp/output/meter.h` is the one place these are worked out, as the plan asks; the
+meters of Stage F read it. It listens only, and is not wired in yet. Running
+values average over 300 ms, the guard's correlation convention included: silence
+reads +1, a hard pan 0. The mono-sum difference is the fold's power against the
+mean of the channels', so a hard pan reads -3.01 dB. Width per band is the side's
+share of the power, from the chain's own crossover frequencies.
+True peak is 4x oversampled, Kaiser windowed sinc, 48 taps, the sample itself
+always counted. Worst found is 0.015 dB low in the filter at 0.45 of the rate, on
+top of what 4x sampling can miss (0.17 dB at a quarter of the rate, 0.5 dB near
+Nyquist). Cost 0.29% of a core at 48 kHz, more than a split chain, so it should
+run only when something is looking at it.
+One planted bug survives on this compiler: without the bad-number check the
+clamp after it catches a NaN. Other compilers need not, so the check stays.
