@@ -62,6 +62,25 @@ inline px::Params make (px::WidthMode m, float width, float decorr, float haas, 
     return p;
 }
 
+inline px::Params bands (px::WidthMode m, float wl, float wm, float wh, float dl, float dm, float dh,
+                         float mix = 1.0f, float lowMid = 160.0f, float midHigh = 3200.0f)
+{
+    px::Params p;
+    p.widthMode = m; p.perBand = true; p.mix = mix;
+    p.widthLow = wl; p.width = wm; p.widthHigh = wh;
+    p.decorrLow = dl; p.decorr = dm; p.decorrHigh = dh;
+    p.lowMidHz = lowMid; p.midHighHz = midHigh;
+    return p;
+}
+
+// Trims that cancel, so the fold is still judged, with a loud way out.
+inline px::Params trimmed (float in, float out, float mix)
+{
+    px::Params p;
+    p.trimIn = 1.0f / in; p.trimOut = out; p.mix = mix; p.width = 1.5f;
+    return p;
+}
+
 // The settings everything is measured at. Add rows when a module lands.
 inline std::vector<Case> cases()
 {
@@ -79,6 +98,12 @@ inline std::vector<Case> cases()
         { "Ultra d100 w180",    make (W::Ultra, 1.8f, 1.0f, 0.0f) },
         { "Ultra d100 h18",     make (W::Ultra, 1.0f, 1.0f, 18.0f) },
         { "Ultra d100 bass120", make (W::Ultra, 1.0f, 1.0f, 0.0f, 120.0f) },
+        { "Bands Classic",      bands (W::Classic, 0.0f, 1.0f, 2.0f, 0.0f, 0.0f, 0.0f) },
+        { "Bands 180",          bands (W::Wide180, 0.5f, 1.0f, 1.5f, 0.0f, 0.0f, 0.0f) },
+        { "Bands Ultra",        bands (W::Ultra, 0.0f, 1.0f, 1.5f, 0.0f, 0.5f, 1.0f) },
+        { "Bands Ultra mix50",  bands (W::Ultra, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.5f) },
+        { "Bands edges",        bands (W::Classic, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 800.0f, 800.0f) },
+        { "Trim +12 mix70",     trimmed (4.0f, 4.0f, 0.7f) },
         { "Ultra w180 guard",   make (W::Ultra, 1.8f, 1.0f, 0.0f, 0.0f, G::Hard) },
     };
 }
@@ -135,6 +160,25 @@ inline int run()
 
             // The limiter is opened for the linear measurements, so they judge
             // the modules and not the ceiling.
+            measure::Stats refMono = dryMono, refStereo = dryStereo;
+            if (c.p.bandsDiffer())
+            {
+                // The all-pass moves low energy in time, which the edges of the
+                // measured window would count as level. So it goes on the dry too.
+                auto allpassed = [&] (wav::Audio a)
+                {
+                    for (auto* ch : { &a.left, &a.right })
+                    {
+                        px::BandSplitter sp;
+                        sp.setFrequencies (c.p.lowMidHz, c.p.midHighHz);
+                        sp.prepare (sr);
+                        for (float& v : *ch) { const auto b = sp.process (v); v = b.low + b.mid + b.high; }
+                    }
+                    return measure::analyse (a, settle);
+                };
+                refMono = allpassed (mono); refStereo = allpassed (stereo);
+            }
+
             px::Params open = c.p;
             open.ceiling = 8.0f;
             const auto m = measure::analyse (rendered (mono, open), settle);
@@ -144,8 +188,8 @@ inline int run()
             {
                 // Mono-sum. The fold is the mid, so it does not move (D-22).
                 const std::string band = at + " " + measure::kNames[b];
-                const double fm = powDb (m.band[b].fold() / dryMono.band[b].fold());
-                const double fs = powDb (s.band[b].fold() / dryStereo.band[b].fold());
+                const double fm = powDb (m.band[b].fold() / refMono.band[b].fold());
+                const double fs = powDb (s.band[b].fold() / refStereo.band[b].fold());
                 check (std::fabs (fm) < 0.02, "mono-sum", band + " mono",   fm, "0 dB within 0.02");
                 check (std::fabs (fs) < 0.02, "mono-sum", band + " stereo", fs, "0 dB within 0.02");
 
@@ -156,12 +200,12 @@ inline int run()
                     check (corr > 0.9999, "correlation", band, corr, "+1: mono stays mono outside Ultra");
                     check (std::fabs (bal) < 0.01, "balance", band, bal, "0 dB: mono stays centred outside Ultra");
                 }
-                else if (c.p.decorr == 1.0f && c.p.width == 1.0f && c.p.bassMonoHz == 0.0f)
+                else if (! c.p.perBand && c.p.decorr == 1.0f && c.p.width == 1.0f && c.p.bassMonoHz == 0.0f)
                     check (std::fabs (corr) < 0.15, "correlation", band, corr, "0 within 0.15");
             }
 
             // The modes have to do what they are for, not only avoid harm.
-            if (c.p.widthMode == px::WidthMode::Wide180 && c.p.width == 1.0f)
+            if (c.p.widthMode == px::WidthMode::Wide180 && c.p.width == 1.0f && ! c.p.perBand)
                 check (std::fabs (s.all.corr()) < 0.1, "separation", at, s.all.corr(), "0 within 0.1 on a narrow source");
 
             // Sweep and latency, from one quiet impulse on a mono input.
@@ -171,12 +215,29 @@ inline int run()
             constexpr std::size_t start = 1000;
             imp.left[start] = imp.right[start] = 0.25f;
             const wav::Audio fold = folded (rendered (imp, open));
-            std::size_t peakAt = 0;
+            // The split path's sum is an all-pass (D-32), whose impulse need not
+            // peak at its first sample. So lag is measured against the same
+            // all-pass made here, and the whole fold has to equal it.
+            wav::Audio ref = imp;
+            if (c.p.bandsDiffer())
+            {
+                px::BandSplitter sp;
+                sp.setFrequencies (c.p.lowMidHz, c.p.midHighHz);
+                sp.prepare (sr);
+                for (float& v : ref.left) { const auto b = sp.process (v); v = b.low + b.mid + b.high; }
+            }
+            std::size_t peakAt = 0, refAt = 0;
+            double off = 0.0;
             for (std::size_t i = 0; i < fold.frames(); ++i)
+            {
                 if (std::fabs (fold.left[i]) > std::fabs (fold.left[peakAt])) peakAt = i;
+                if (std::fabs (ref.left[i]) > std::fabs (ref.left[refAt])) refAt = i;
+                off = std::max (off, std::fabs (double (fold.left[i]) - ref.left[i]));
+            }
+            check (off < 1.0e-5, "fold shape", at, ampDb (off), "the input's own mono, under -100 dBFS apart");
             const double ripple = measure::rippleDb (fold.left, sr);
             check (ripple < 0.1, "sweep", at, ripple, "under 0.1 dB of ripple in the mono sum");
-            const int lag = int (peakAt) - int (start);
+            const int lag = int (peakAt) - int (refAt);
             check (lag == px::Chain::latencySamples(), "latency", at, lag, "the latency the chain reports");
 
             // Safety, with the real ceiling.
@@ -194,6 +255,11 @@ inline int run()
                 { square.left[i] = (i / 50) % 2 ? 1.0f : -1.0f; square.right[i] = -square.left[i]; }
                 const double peak = peakDiff (rendered (square, c.p), zero);
                 check (peak <= c.p.ceiling + 1e-6, "ceiling", at, peak, "at or under the ceiling");
+
+                px::Params hot = c.p;
+                hot.trimOut = 15.8f;
+                const double loud = peakDiff (rendered (square, hot), zero);
+                check (loud <= c.p.ceiling + 1e-6, "ceiling", at + ", trim +24", loud, "at or under the ceiling");
             }
 
             wav::Audio tiny = zero;

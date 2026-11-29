@@ -96,6 +96,19 @@ public:
         peak_ = std::fmax (std::fabs (l), std::fabs (r));
     }
 
+    // The ceiling alone, for whatever the output trim and the mix did after
+    // process(). Changes nothing that is already under it.
+    void limit (float& l, float& r) noexcept
+    {
+        for (float* s : { &l, &r })
+        {
+            if (!px::isFinite (*s)) { *s = 0.0f; continue; }
+            if (*s >  ceiling_) { *s =  ceiling_; limiting_ = true; }
+            if (*s < -ceiling_) { *s = -ceiling_; limiting_ = true; }
+        }
+        peak_ = std::fmax (std::fabs (l), std::fabs (r));
+    }
+
     bool guardActive() const noexcept { return guardActive_; }
     bool limiting()    const noexcept { return limiting_; }
     float sideGain()   const noexcept { return gain_; }

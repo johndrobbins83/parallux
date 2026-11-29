@@ -80,6 +80,41 @@ int main()
     check (bitExact, "defaults are bit-for-bit identical");
     check (px::Params{}.isNeutral(), "the default Params report themselves neutral");
 
+    // Back at the defaults after any control has been moved, it nulls again.
+    for (double rate : { 44100.0, 48000.0, 192000.0 })
+        for (int which = 0; which < 9; ++which)
+        {
+            px::Params moved;
+            switch (which)
+            {
+                case 0: moved.width = 1.8f; break;
+                case 1: moved.width = 0.0f; break;
+                case 2: moved.trimIn = 4.0f; break;
+                case 3: moved.trimOut = 0.2f; break;
+                case 4: moved.mix = 0.3f; break;
+                case 5: moved.widthMode = px::WidthMode::Ultra; moved.decorr = 1.0f; break;
+                case 6: moved.widthMode = px::WidthMode::Wide180; break;
+                case 7: moved.perBand = true; moved.widthLow = 0.0f; break;
+                default: moved.perBand = true; moved.widthHigh = 1.7f; moved.trimIn = 0.5f; break;
+            }
+            px::Chain c;
+            c.prepare (rate, 64); c.setParams (moved); c.snapSmoothers();
+            bool exact = true;
+            const int total = int (rate);
+            float l[64], r[64], inL[64], inR[64];
+            for (int i = 0; i + 64 <= total; i += 64)
+            {
+                if (i == 64 * 20) c.setParams (px::Params {});
+                for (int k = 0; k < 64; ++k)
+                { inL[k] = l[k] = dryL[std::size_t ((i + k) % int (n))]; inR[k] = r[k] = dryR[std::size_t ((i + k) % int (n))]; }
+                c.process (l, r, 64);
+                if (i > total * 3 / 4)
+                    for (int k = 0; k < 64; ++k) exact = exact && l[k] == inL[k] && r[k] == inR[k];
+            }
+            if (! exact) std::printf ("control %d at %.0f Hz\n", which, rate);
+            check (exact, "nulls again after a control is moved and put back");
+        }
+
     std::printf (failures == 0 ? "\nall good\n" : "\n%d failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

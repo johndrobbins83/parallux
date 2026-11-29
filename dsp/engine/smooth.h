@@ -14,21 +14,25 @@ public:
         coeff_ = t > 0.0 ? float (std::exp (-1.0 / t)) : 0.0f;
     }
 
-    void setTarget (float v) noexcept { target_ = v; }
-    void snap (float v) noexcept      { target_ = current_ = v; }
+    // What is kept is the distance left to go, not the value. Kept as a value,
+    // a step towards 1 rounds to nothing while still 3e-5 away, so it never
+    // arrives and the plugin never gets back to its null (D-34).
+    void setTarget (float v) noexcept { left_ += target_ - v; target_ = v; }
+    void snap (float v) noexcept      { target_ = v; left_ = 0.0f; }
 
     float next() noexcept
     {
-        current_ = target_ + (current_ - target_) * coeff_;
-        return current_;
+        left_ *= coeff_;
+        if (std::fabs (left_) < 1.0e-9f) left_ = 0.0f;
+        return target_ + left_;
     }
 
-    bool settled() const noexcept { return std::fabs (target_ - current_) < 1.0e-5f; }
+    bool settled() const noexcept { return std::fabs (left_) < 1.0e-5f; }
 
-    float current() const noexcept { return current_; }
+    float current() const noexcept { return target_ + left_; }
 
 private:
-    float coeff_ = 0.0f, current_ = 0.0f, target_ = 0.0f;
+    float coeff_ = 0.0f, left_ = 0.0f, target_ = 0.0f;
 };
 
 } // namespace px

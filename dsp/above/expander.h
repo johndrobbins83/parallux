@@ -47,6 +47,20 @@ public:
         return s * width;
     }
 
+    // The same for one band, using the gain the whole signal measured in the
+    // last call to side(). One gain for all bands, so 180 does not change
+    // character the moment one band is moved.
+    float bandSide (float sideIn, float decorrelated,
+                    float width, float separation, float decorrAmount) const noexcept
+    {
+        float s = sideIn;
+        if (separation > 0.0f)
+            s *= 1.0f + (separationGain() - 1.0f) * separation;
+
+        s += decorrelated * decorrAmount;
+        return s * width;
+    }
+
 private:
     // Never below 1, so 180 cannot narrow. Capped, so the faint side noise of a
     // nearly mono recording is not dragged up to full level. The floor returns

@@ -185,3 +185,34 @@ The LFO is a function of song position (random included), so exports repeat, and
 every discontinuity becomes a 20 ms glide. It starts at 0 going up.
 Open for Phase 2: the playbook describes auto-pan depth per band, but lists one
 `pan.lfoDepth`. IDs are permanent once shared, so John settles it first.
+
+**D-34 · The splitter in the chain.**
+Nothing is split while every band is set alike, so those settings give the Phase
+1 output and the null needs no special case. When a band differs, the filters run
+unheard for 50 ms and the split path fades in over 20 ms; the reverse on the way
+out. This replaces point (4) of D-32. One decorrelator is split rather than one
+run per band, and 180 uses one gain for all bands. The dry that Mix blends with
+is all-passed along with the wet.
+Going on the host needs: IDs `width.low/high`, `decorr.low/high`,
+`split.lowMid`, `split.midHigh`; `perBand` always on; and a project saved before
+them has to load with low and high copied from mid, or it would change sound.
+Standard-set references: in split cases the dry is put through the same all-pass
+first, because the all-pass moves low energy across the edges of the measured
+window (it read as 0.07 dB). The thresholds are unchanged, and a new check
+requires the whole fold to equal that all-pass within -100 dBFS.
+Two Phase 1 bugs fixed on the way:
+- Output Trim and Mix came after the guard, so +12 dB of trim peaked at 3.86. A
+  final ceiling now follows them. It changes only samples that were over.
+- Smoothers kept as values stall 3e-5 short of their target, so since D-28 the
+  plugin sat at -95 dBFS from null (-83 at 192 kHz) after any control was moved
+  and put back. They now keep the distance left to go. test_null covers it.
+Two planted bugs survive because they cannot be heard: not clearing the filters
+on the way out (the 50 ms warm-up flushes them), and bypassing before the band
+smoothers settle (nothing reads them once the split path has faded).
+
+**D-35 · Panning, decided by John 2026-11-28.** ("go with your recommendations")
+Auto-pan depth is per band, so `pan.lfoDepth` becomes `pan.lfoDepth.<band>` in
+the plan. A stereo band pans with a stereo pan, folding the far channel into the
+near one rather than losing it; on mono material it is the same as the pan law.
+The 3 dB a hard-panned band loses in mono is accepted as the law's, and the
+standard set will judge panned cases against the level the law predicts.
