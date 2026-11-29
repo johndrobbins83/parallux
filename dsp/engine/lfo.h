@@ -29,6 +29,9 @@ public:
     // Back to the start. The next syncTo lands without a glide.
     void reset() noexcept { position_ = 0.0; offset_ = 0.0; fresh_ = true; }
 
+    // Drop any glide in progress.
+    void snap() noexcept { offset_ = 0.0; }
+
     void setSeed (std::uint32_t seed) noexcept { seed_ = seed; }
 
     void setShape (LfoShape s) noexcept

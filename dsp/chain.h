@@ -1,7 +1,7 @@
 // The chain: the one thing the plugin and the render tool both talk to.
 //
 // Phases 1 and 2 of the Above half so far: decorrelator, expander, band
-// splitter, guard stage. Everything else in the playbook arrives behind this
+// splitter, panner, guard stage. Everything else in the playbook arrives behind this
 // same interface.
 //
 // There are two paths, and they differ only when the bands do. With every band
@@ -17,6 +17,8 @@
 #include "engine/ms.h"
 #include "engine/crossover.h"
 #include "engine/smooth.h"
+#include "engine/lfo.h"
+#include "engine/pan.h"
 #include "engine/finite.h"
 #include "engine/realtime.h"
 #include "above/decorrelator.h"
@@ -39,11 +41,20 @@ struct Params
     float width   = 1.0f;       // width.<band>, 1.0 = 100%
     float decorr  = 0.0f;       // decorr.<band>, 0-1
 
-    // width and decorr above are the mid band's. With perBand off, the low and
+    float pan     = 0.0f;       // pan.<band>, -1 left to +1 right
+    float depth   = 0.0f;       // pan.lfoDepth.<band>, 0-1
+    LfoShape lfoShape = LfoShape::Sine;
+    bool   lfoSync     = true;
+    double lfoQuarters = 4.0;   // one cycle, in quarter notes, when synced
+    double lfoHz       = 1.0;   // and when not
+
+    // width, decorr, pan and depth above are the mid band's. With perBand off, the low and
     // high bands follow them.
     bool  perBand    = false;
     float widthLow   = 1.0f, widthHigh  = 1.0f;
     float decorrLow  = 0.0f, decorrHigh = 0.0f;
+    float panLow     = 0.0f, panHigh   = 0.0f;
+    float depthLow   = 0.0f, depthHigh = 0.0f;
     float lowMidHz   = 160.0f;  // split.lowMid
     float midHighHz  = 3200.0f; // split.midHigh
 
@@ -65,6 +76,7 @@ struct Params
     {
         return perBand
             && (widthLow != width || widthHigh != width
+                || panLow != pan || panHigh != pan || depthLow != depth || depthHigh != depth
                 || (widthMode == WidthMode::Ultra && (decorrLow != decorr || decorrHigh != decorr)));
     }
 
@@ -72,6 +84,7 @@ struct Params
     {
         return ! bandsDiffer() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
+            && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
     }
 };
@@ -90,7 +103,9 @@ public:
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
-        for (auto* s : { &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_ })
+        lfo_.prepare (sampleRate);
+        for (auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
+                         &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_ })
             s->prepare (sampleRate, 20.0f);
         for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
             s->prepare (sampleRate, 20.0f);
@@ -103,6 +118,7 @@ public:
         decorr_.reset();
         exp_.reset();
         resetSplit();
+        lfo_.reset();
         guard_.reset();
     }
 
@@ -112,6 +128,15 @@ public:
         sWidth_.setTarget (p.width);
         sSep_.setTarget (separation());
         sDecorr_.setTarget (decorrAmount());
+        sPan_.setTarget (p.pan);
+        sPanLow_.setTarget (ownOrMid (p.panLow, p.pan));
+        sPanHigh_.setTarget (ownOrMid (p.panHigh, p.pan));
+        sDepth_.setTarget (p.depth);
+        sDepthLow_.setTarget (ownOrMid (p.depthLow, p.depth));
+        sDepthHigh_.setTarget (ownOrMid (p.depthHigh, p.depth));
+        lfo_.setShape (p.lfoShape);
+        if (p.lfoSync) lfo_.setSynced (p.lfoQuarters, bpm_);
+        else           lfo_.setFree (p.lfoHz);
         sWidthLow_.setTarget (ownOrMid (p.widthLow, p.width));
         sWidthHigh_.setTarget (ownOrMid (p.widthHigh, p.width));
         sDecorrLow_.setTarget (bandDecorr (p.decorrLow));
@@ -127,6 +152,14 @@ public:
         guard_.setCeiling (p.ceiling);
     }
 
+    // Where the song is, for the auto-pan. Call before setParams, every block.
+    void setTransport (double songQuarters, double bpm, bool playing) noexcept
+    {
+        song_ = songQuarters;
+        bpm_ = bpm;
+        playing_ = playing;
+    }
+
     // Jump every ramp to its target. For start-up and tests, not mid-playback.
     void snapSmoothers()
     {
@@ -134,6 +167,7 @@ public:
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->snap();
         snapSplit();
+        lfo_.snap();
         snapGains();
     }
 
@@ -141,6 +175,12 @@ public:
     {
         sWidth_.snap (params_.width);   sDecorr_.snap (decorrAmount());
         sSep_.snap (separation());
+        sPan_.snap (params_.pan);
+        sPanLow_.snap (ownOrMid (params_.panLow, params_.pan));
+        sPanHigh_.snap (ownOrMid (params_.panHigh, params_.pan));
+        sDepth_.snap (params_.depth);
+        sDepthLow_.snap (ownOrMid (params_.depthLow, params_.depth));
+        sDepthHigh_.snap (ownOrMid (params_.depthHigh, params_.depth));
         sWidthLow_.snap (ownOrMid (params_.widthLow, params_.width));
         sWidthHigh_.snap (ownOrMid (params_.widthHigh, params_.width));
         sDecorrLow_.snap (bandDecorr (params_.decorrLow));
@@ -176,6 +216,7 @@ public:
         }
 
         const bool wantSplit = params_.bandsDiffer();
+        lfo_.syncTo (song_, playing_);
 
         for (std::size_t i = 0; i < numSamples; ++i)
         {
@@ -190,7 +231,12 @@ public:
             const float width = sWidth_.next(), sep = sSep_.next(), decorr = sDecorr_.next();
             const float widthLow = sWidthLow_.next(), widthHigh = sWidthHigh_.next();
             const float decorrLow = sDecorrLow_.next(), decorrHigh = sDecorrHigh_.next();
+            const float sweep = lfo_.next();
+            const float pan     = position (sPan_,     sDepth_,     sweep);
+            const float panLow  = position (sPanLow_,  sDepthLow_,  sweep);
+            const float panHigh = position (sPanHigh_, sDepthHigh_, sweep);
             ms.side = exp_.side (ms.mid, ms.side, d, width, sep, decorr);
+            ms = panned (ms, pan);
             decode (ms, l, r);
 
             if (wantSplit || splitting())
@@ -199,14 +245,17 @@ public:
                 // same as decorrelating each band, for a third of the work.
                 const auto bl = splitL_.process (dryL), br = splitR_.process (dryR), bd = splitD_.process (d);
 
-                const MS lo = encode (bl.low, br.low), mi = encode (bl.mid, br.mid), hi = encode (bl.high, br.high);
-                MS sum;
-                sum.mid  = (lo.mid + mi.mid + hi.mid) * tin;
-                sum.side = exp_.bandSide (lo.side * tin, bd.low,  widthLow,  sep, decorrLow)
-                         + exp_.bandSide (mi.side * tin, bd.mid,  width,     sep, decorr)
-                         + exp_.bandSide (hi.side * tin, bd.high, widthHigh, sep, decorrHigh);
+                MS lo = encode (bl.low * tin, br.low * tin);
+                MS mi = encode (bl.mid * tin, br.mid * tin);
+                MS hi = encode (bl.high * tin, br.high * tin);
+                lo.side = exp_.bandSide (lo.side, bd.low,  widthLow,  sep, decorrLow);
+                mi.side = exp_.bandSide (mi.side, bd.mid,  width,     sep, decorr);
+                hi.side = exp_.bandSide (hi.side, bd.high, widthHigh, sep, decorrHigh);
+                lo = panned (lo, panLow);
+                mi = panned (mi, pan);
+                hi = panned (hi, panHigh);
                 float sl, sr;
-                decode (sum, sl, sr);
+                decode ({ lo.mid + mi.mid + hi.mid, lo.side + mi.side + hi.side }, sl, sr);
 
                 advanceSplit (wantSplit);
                 l += (sl - l) * split_;
@@ -243,6 +292,12 @@ private:
     float bandDecorr (float own) const noexcept
     {
         return params_.widthMode == WidthMode::Ultra ? ownOrMid (own, params_.decorr) : 0.0f;
+    }
+
+    // Where a band sits now: its position, moved by the sweep, held to the ends.
+    static float position (Smooth& pan, Smooth& depth, float sweep) noexcept
+    {
+        return std::clamp (pan.next() + depth.next() * sweep, -1.0f, 1.0f);
     }
 
     // Off is split_ 0 with warm_ at warmLen_. On the way in the filters run
@@ -283,7 +338,8 @@ private:
     // Bypassing mid-ramp would be a click, so pass-through waits for the ramps.
     bool settled() const noexcept
     {
-        for (const auto* s : { &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_,
+        for (const auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
+                               &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_,
                                &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
             if (! s->settled()) return false;
         return true;
@@ -297,6 +353,10 @@ private:
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;
+    Lfo lfo_;
+    double song_ = 0.0, bpm_ = 120.0;
+    bool playing_ = false;
+    Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;
     Smooth sWidthLow_, sWidthHigh_, sDecorrLow_, sDecorrHigh_;
     Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
 };

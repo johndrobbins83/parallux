@@ -238,3 +238,21 @@ luck of rounding. `steps()` rounds to a whole number of steps in double, so 0 an
 apart from positions exactly half way between two steps, which may round to the
 other one. test_plugin holds the mapping against JUCE's and checks that a value
 set again from its own position does not drift.
+
+**D-38 · The stereo pan, and the panner in the chain.**
+Built in mid/side: the mid follows the pan law, and the side narrows by the
+smaller of the two gains, so it is gone at the ends. On mono material that is the
+pan law exactly. The mono fold is the mid times half the sum of the gains,
+whatever the side holds, so the drop John accepted (D-35) is predictable to the
+sample and anything beyond it is a fault. What was only on the far channel folds
+into the near one at -3 dB; sound that is opposite in the two channels has no
+mid, so it fades out as a band is panned to the end. Ultra's added side fades the
+same way.
+Auto-pan adds depth times the LFO to the position, held to the ends. All bands
+share one LFO. Bands panned alike do not split, so they are not all-passed.
+Standard set: panned cases are compared with the law's own prediction, mono
+outside Ultra sample for sample within -100 dBFS. No threshold was changed.
+A planted bug survives because it cannot be heard: the clamp on position repeats
+one inside panGains.
+Moving the trim ahead of the split's mid/side changed rounding in split settings,
+by at most -132 dBFS.

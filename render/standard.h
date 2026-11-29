@@ -73,6 +73,32 @@ inline px::Params bands (px::WidthMode m, float wl, float wm, float wh, float dl
     return p;
 }
 
+inline px::Params pans (px::Params p, float low, float mid, float high)
+{
+    p.perBand = true;
+    if (p.widthMode != px::WidthMode::Ultra) { p.widthLow = p.width; p.widthHigh = p.width; }
+    p.panLow = low; p.pan = mid; p.panHigh = high;
+    return p;
+}
+
+inline bool isPanned (const px::Params& p) { return p.pan != 0.0f || (p.perBand && (p.panLow != 0.0f || p.panHigh != 0.0f)); }
+
+// What the mono fold has to be: the dry's, through the split path's all-pass if
+// the bands differ, each band at the level the pan law gives it.
+inline void predictFold (std::vector<float>& ch, const px::Params& p, double sampleRate)
+{
+    if (! p.bandsDiffer())
+    {
+        for (float& v : ch) v *= px::foldOf (p.pan);
+        return;
+    }
+    px::BandSplitter sp;
+    sp.setFrequencies (p.lowMidHz, p.midHighHz);
+    sp.prepare (sampleRate);
+    const float lo = px::foldOf (p.panLow), mi = px::foldOf (p.pan), hi = px::foldOf (p.panHigh);
+    for (float& v : ch) { const auto b = sp.process (v); v = b.low * lo + b.mid * mi + b.high * hi; }
+}
+
 // Trims that cancel, so the fold is still judged, with a loud way out.
 inline px::Params trimmed (float in, float out, float mix)
 {
@@ -103,6 +129,10 @@ inline std::vector<Case> cases()
         { "Bands Ultra",        bands (W::Ultra, 0.0f, 1.0f, 1.5f, 0.0f, 0.5f, 1.0f) },
         { "Bands Ultra mix50",  bands (W::Ultra, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.5f) },
         { "Bands edges",        bands (W::Classic, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 800.0f, 800.0f) },
+        { "Pan Classic left",   pans (make (W::Classic, 1.0f, 0.0f, 0.0f), -1.0f, -1.0f, -1.0f) },
+        { "Pan Classic bands",  pans (make (W::Classic, 1.5f, 0.0f, 0.0f), -0.7f, 0.0f, 0.4f) },
+        { "Pan 180 bands",      pans (make (W::Wide180, 1.0f, 0.0f, 0.0f), 0.0f, 1.0f, -1.0f) },
+        { "Pan Ultra bands",    pans (bands (W::Ultra, 0.5f, 1.0f, 1.5f, 0.0f, 0.5f, 1.0f), 0.2f, -0.9f, 1.0f) },
         { "Trim +12 mix70",     trimmed (4.0f, 4.0f, 0.7f) },
         { "Ultra w180 guard",   make (W::Ultra, 1.8f, 1.0f, 0.0f, 0.0f, G::Hard) },
     };
@@ -161,19 +191,14 @@ inline int run()
             // The limiter is opened for the linear measurements, so they judge
             // the modules and not the ceiling.
             measure::Stats refMono = dryMono, refStereo = dryStereo;
-            if (c.p.bandsDiffer())
+            if (c.p.bandsDiffer() || isPanned (c.p))
             {
                 // The all-pass moves low energy in time, which the edges of the
                 // measured window would count as level. So it goes on the dry too.
                 auto allpassed = [&] (wav::Audio a)
                 {
-                    for (auto* ch : { &a.left, &a.right })
-                    {
-                        px::BandSplitter sp;
-                        sp.setFrequencies (c.p.lowMidHz, c.p.midHighHz);
-                        sp.prepare (sr);
-                        for (float& v : *ch) { const auto b = sp.process (v); v = b.low + b.mid + b.high; }
-                    }
+                    predictFold (a.left, c.p, sr);
+                    predictFold (a.right, c.p, sr);
                     return measure::analyse (a, settle);
                 };
                 refMono = allpassed (mono); refStereo = allpassed (stereo);
@@ -195,13 +220,36 @@ inline int run()
 
                 // Correlation and balance, on a mono input.
                 const double corr = m.band[b].corr(), bal = m.band[b].balanceDb();
-                if (! ultra)
+                if (isPanned (c.p))
+                {
+                    // Judged whole, below, against the pair the law predicts.
+                }
+                else if (! ultra)
                 {
                     check (corr > 0.9999, "correlation", band, corr, "+1: mono stays mono outside Ultra");
                     check (std::fabs (bal) < 0.01, "balance", band, bal, "0 dB: mono stays centred outside Ultra");
                 }
                 else if (! c.p.perBand && c.p.decorr == 1.0f && c.p.width == 1.0f && c.p.bassMonoHz == 0.0f)
                     check (std::fabs (corr) < 0.15, "correlation", band, corr, "0 within 0.15");
+            }
+
+            // Panned mono outside Ultra is fully predictable, sample for sample.
+            if (isPanned (c.p) && ! ultra)
+            {
+                wav::Audio expect = mono;
+                px::BandSplitter sp;
+                sp.setFrequencies (c.p.lowMidHz, c.p.midHighHz);
+                sp.prepare (sr);
+                const auto gl = px::panGains (c.p.panLow), gm = px::panGains (c.p.pan), gh = px::panGains (c.p.panHigh);
+                for (std::size_t i = 0; i < mono.frames(); ++i)
+                {
+                    const float v = mono.left[i];
+                    const auto b = c.p.bandsDiffer() ? sp.process (v) : px::BandSplitter::Bands { 0.0f, v, 0.0f };
+                    expect.left[i]  = b.low * gl.left  + b.mid * gm.left  + b.high * gh.left;
+                    expect.right[i] = b.low * gl.right + b.mid * gm.right + b.high * gh.right;
+                }
+                const double d = peakDiff (rendered (mono, open), expect);
+                check (d < 1.0e-5, "pan law", at, ampDb (d), "the law's own pair, under -100 dBFS apart");
             }
 
             // The modes have to do what they are for, not only avoid harm.
@@ -219,13 +267,7 @@ inline int run()
             // peak at its first sample. So lag is measured against the same
             // all-pass made here, and the whole fold has to equal it.
             wav::Audio ref = imp;
-            if (c.p.bandsDiffer())
-            {
-                px::BandSplitter sp;
-                sp.setFrequencies (c.p.lowMidHz, c.p.midHighHz);
-                sp.prepare (sr);
-                for (float& v : ref.left) { const auto b = sp.process (v); v = b.low + b.mid + b.high; }
-            }
+            predictFold (ref.left, c.p, sr);
             std::size_t peakAt = 0, refAt = 0;
             double off = 0.0;
             for (std::size_t i = 0; i < fold.frames(); ++i)
@@ -235,8 +277,11 @@ inline int run()
                 off = std::max (off, std::fabs (double (fold.left[i]) - ref.left[i]));
             }
             check (off < 1.0e-5, "fold shape", at, ampDb (off), "the input's own mono, under -100 dBFS apart");
-            const double ripple = measure::rippleDb (fold.left, sr);
-            check (ripple < 0.1, "sweep", at, ripple, "under 0.1 dB of ripple in the mono sum");
+            // Bands panned apart have a fold that is not flat, by the law. Only
+            // what the law does not explain counts as ripple.
+            const double ripple = measure::rippleDb (fold.left, sr)
+                                - (isPanned (c.p) ? measure::rippleDb (ref.left, sr) : 0.0);
+            check (std::fabs (ripple) < 0.1, "sweep", at, ripple, "under 0.1 dB of ripple in the mono sum");
             const int lag = int (peakAt) - int (refAt);
             check (lag == px::Chain::latencySamples(), "latency", at, lag, "the latency the chain reports");
 
