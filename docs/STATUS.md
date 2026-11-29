@@ -12,13 +12,17 @@ Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
   pan law and LFO (session 9) done.
 Last session: 2026-11-29 (session 18) - the meter wired in (D-44), in the header of the
   listening window, running only while it is open. Sound identical to the bit
-  watched or not. All 41 planted bugs caught, three only after new checks. Not
-  yet installed on John's PC, which has the 9:32 solo build.
+  watched or not. All 41 planted bugs caught, three only after new checks. Installed
+  on John's PC (10:49 build).
   John, listening to that build: "Testing now sounding good, the classic and 180
   modes are very subtle almost imperceptable". Measured: on the beat loop (corr
   0.99) Classic 200% reaches only 0.97 and 180 at 100% 0.84; on the vocal and
-  bassline both modes move it a lot. Asked which source, and whether all three
-  Width knobs were up. Not a sign-off.
+  bassline both modes move it a lot. Then, on the meter build: "I am hearing no
+  difference on vocals when I am in classic and 180 mode". The installed VST3 in
+  a small host: FUNK VOCAL goes from +0.50 to -0.21 (Classic 200%) and -0.06
+  (180); folded to mono, both leave every sample unchanged while the three widths
+  match, since there is no side to scale (D-28). Asked what Correlation reads in
+  FL. Not a sign-off.
 Session before: 2026-11-29 (session 17) - D-2, the metering core (D-43):
   `dsp/output/meter.h`, correlation, mono-sum difference, width per band, sample
   and true peak. Not wired in, so nothing audible changed and nothing was
@@ -85,8 +89,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
 Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that.
-  Waiting on John: the subtle Classic and 180, and the ceiling at the defaults
-  (D-44). Open in D-2: the DC blocker. Still open in
+  Waiting on John: for Classic and 180 on mono, A (say so in the window,
+  recommended) or B (make 180 create width, which changes saved projects); and
+  the ceiling at the defaults (D-44). Open in D-2: the DC blocker. Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
