@@ -128,10 +128,15 @@ static void atRate (double rate)
                 const double cutoff = std::min (24000.0 * std::pow (air / 24000.0, double (d)), 0.49 * rate);
                 const double want = airDb (rate, hz, cutoff);
                 const Level v = level (rate, hz, d, air, 1), u = level (rate, hz, d, air, 0);
-                check (std::fabs (v.direct + 12.0 * d - want) < 0.05 && std::fabs (v.send - dB (0.5011872 * d) - want) < 0.05
-                       && u.direct == v.direct && u.send == v.send,
+                // Each against the reference, and alike: GCC's fast-math rounds the two
+                // measurements apart in their last digits, so not to the bit.
+                const double apart = std::max (std::fabs (u.direct - v.direct), std::fabs (u.send - v.send));
+                bool ok = apart < 1.0e-4;
+                for (const Level& e : { u, v })
+                    ok = ok && std::fabs (e.direct + 12.0 * d - want) < 0.05 && std::fabs (e.send - dB (0.5011872 * d) - want) < 0.05;
+                check (ok,
                        "air " + num (air) + ", distance " + num (d) + ", " + num (hz) + " Hz" + at + ": "
-                       + num (v.direct + 12.0 * d) + ", wanted " + num (want));
+                       + num (v.direct + 12.0 * d) + ", wanted " + num (want) + ", apart " + num (apart * 1.0e6) + "e-6");
             }
 
     // Neither end of the filter has a step, and the travel between has none.

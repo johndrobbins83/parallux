@@ -403,3 +403,7 @@ A send of 0 dB assumes a room of unit energy; the space engine has to keep to th
 Its own 18 ms pre-delay would add to this one: to settle there.
 About 27 ns a frame for three bands and the pre-delay. Wired into nothing, and no
 parameter IDs exist yet: the plugin waits for a room (D-47).
+Its first push failed on GCC: a check added the same day wanted the left and right
+measurements equal to the bit, which fast-math does not promise. Both are now held
+to the 0.05 dB that was there before, and to each other within 0.0001 dB. The bugs
+it was added for are still caught.
