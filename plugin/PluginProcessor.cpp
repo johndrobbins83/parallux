@@ -191,8 +191,13 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     // whatever was last there, so no two exports would begin alike.
     chain.setTransport (0.0, 120.0, false);
     quartersPerBar = 4.0;
-    chain.setParams (readParams());
+    const auto start = readParams();
+    chain.setParams (start);
     chain.snapSmoothers();
+    meter.setFrequencies (start.lowMidHz, start.midHighHz);
+    meter.prepare (sampleRate);
+    metering = false;
+    publish ({});
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
@@ -287,6 +292,55 @@ void ParalluxProcessor::readTransport() noexcept
     chain.setTransport (song, bpm, playing);
 }
 
+void ParalluxProcessor::startMetering() noexcept
+{
+    // Nothing from the last time a window was open.
+    if (watchers.load (std::memory_order_relaxed) == 0)
+        publish ({});
+    watchers.fetch_add (1, std::memory_order_relaxed);
+}
+
+void ParalluxProcessor::publish (const px::Meter::Reading& r) noexcept
+{
+    const auto relaxed = std::memory_order_relaxed;
+    mCorr.store (r.correlation, relaxed);
+    mMono.store (r.monoDb, relaxed);
+    for (std::size_t b = 0; b < 3; ++b) mWidth[b].store (r.width[b], relaxed);
+    mPeak.store (r.peak, relaxed);
+    mTrue.store (r.truePeak, relaxed);
+}
+
+px::Meter::Reading ParalluxProcessor::metered() const noexcept
+{
+    const auto relaxed = std::memory_order_relaxed;
+    px::Meter::Reading r;
+    r.correlation = mCorr.load (relaxed);
+    r.monoDb = mMono.load (relaxed);
+    for (std::size_t b = 0; b < 3; ++b) r.width[b] = mWidth[b].load (relaxed);
+    r.peak = mPeak.load (relaxed);
+    r.truePeak = mTrue.load (relaxed);
+    return r;
+}
+
+void ParalluxProcessor::clearPeaks() noexcept
+{
+    clearAsked.store (true, std::memory_order_relaxed);
+    mPeak.store (0.0f, std::memory_order_relaxed);
+    mTrue.store (0.0f, std::memory_order_relaxed);
+}
+
+// Whether to measure this block. It costs about as much as a split chain, so
+// only while something is watching.
+bool ParalluxProcessor::beginMetering (const px::Params& p) noexcept
+{
+    meter.setFrequencies (p.lowMidHz, p.midHighHz);
+    const bool wanted = watchers.load (std::memory_order_relaxed) > 0;
+    if (wanted && ! metering) meter.reset();
+    metering = wanted;
+    if (clearAsked.exchange (false, std::memory_order_relaxed)) meter.clearPeaks();
+    return wanted;
+}
+
 void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -304,11 +358,18 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             buffer.clear (ch, 0, n);
 
     readTransport();
-    chain.setParams (readParams());
+    const auto p = readParams();
+    chain.setParams (p);
+    const bool measure = beginMetering (p);
 
     if (numOut > 1)
     {
         chain.process (buffer.getWritePointer (0), buffer.getWritePointer (1), std::size_t (n));
+        if (measure)
+        {
+            meter.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
+            publish (meter.read());
+        }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         return;
     }
@@ -324,9 +385,13 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         float* r = monoRight.data();
         std::copy_n (l, len, r);
         chain.process (l, r, std::size_t (len));
+        if (measure)
+            meter.process (l, r, std::size_t (len));
         for (int i = 0; i < len; ++i)
             l[i] = 0.5f * (l[i] + r[i]);
     }
+    if (measure)
+        publish (meter.read());
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
 }
 

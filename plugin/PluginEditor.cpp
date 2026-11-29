@@ -11,7 +11,7 @@ const juce::Colour kCream  { 0xfffce2ba };
 }
 
 ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), bands (p), field (p)
+    : AudioProcessorEditor (&p), proc (p), bands (p), field (p), meters (p)
 {
     namespace P = px::param;
     const auto rotary = juce::Slider::RotaryHorizontalVerticalDrag;
@@ -19,6 +19,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (axis, P::axis, juce::Slider::LinearVertical);
     addAndMakeVisible (bands);
     addAndMakeVisible (field);
+    addAndMakeVisible (meters);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (solo, P::solo);
@@ -54,7 +55,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: solo",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: meters",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -136,6 +137,7 @@ void ParalluxEditor::resized()
 {
     auto r = getLocalBounds();
     auto head = r.removeFromTop (64).reduced (16, 6);
+    meters.setBounds (head.removeFromRight (560));
     title.setBounds (head.removeFromTop (32));
     subtitle.setBounds (head);
 

@@ -86,4 +86,7 @@ inline constexpr Info gripMidHigh { "", "Mid-High Handle",
 inline constexpr Info field       { "", "Field Display",
     "Where each band sits from left to right and how wide it is set. It shows the settings and the auto-pan, not the audio." };
 
+inline constexpr Info meters      { "", "Meters",
+    "What the output measures: correlation, the level lost in mono, the highest peak, and how much of each band is side. Click to clear the peak." };
+
 } // namespace px::param

@@ -10,7 +10,16 @@ Now: Phase 2. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15) and solo (session 16) on the host; John to listen and try them.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 17) - D-2, the metering core (D-43):
+Last session: 2026-11-29 (session 18) - the meter wired in (D-44), in the header of the
+  listening window, running only while it is open. Sound identical to the bit
+  watched or not. All 41 planted bugs caught, three only after new checks. Not
+  yet installed on John's PC, which has the 9:32 solo build.
+  John, listening to that build: "Testing now sounding good, the classic and 180
+  modes are very subtle almost imperceptable". Measured: on the beat loop (corr
+  0.99) Classic 200% reaches only 0.97 and 180 at 100% 0.84; on the vocal and
+  bassline both modes move it a lot. Asked which source, and whether all three
+  Width knobs were up. Not a sign-off.
+Session before: 2026-11-29 (session 17) - D-2, the metering core (D-43):
   `dsp/output/meter.h`, correlation, mono-sum difference, width per band, sample
   and true peak. Not wired in, so nothing audible changed and nothing was
   installed. 39 planted bugs, 38 caught; tightening a check found the first true
@@ -75,11 +84,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that. Then
-  John decides on the true-peak limiter, the rest of D-2: it may need lookahead,
-  which the zero-latency rule forbids. Wiring the meter into the chain, off unless
-  the window is open, is ready to do without either. Also open in D-2: the DC
-  blocker, and whether the guard should use the meter (D-43). Still open in
+Next step: John listens to Phase 2 and signs it off; Phase 3 waits for that.
+  Waiting on John: the subtle Classic and 180, and the ceiling at the defaults
+  (D-44). Open in D-2: the DC blocker. Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
@@ -100,7 +107,8 @@ Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
   (bassline, Ultra, width 180%: -0.64 dB as is), open.
-  The ceiling is a sample-peak clip, not a true-peak limiter yet (D-2).
+  The ceiling is a sample-peak clip, and stays one (D-44). It does not act while
+  every control is neutral, whatever its description says (D-44, with John).
 Null test: passing (-1000 dBFS, bit-exact at the defaults)
 Mono-sum deltas: see the Phase 1 table. Reference targets are in
   reference\MEASUREMENTS.md: heaven -2.2 dB, underwater and underground 0.0 dB
@@ -110,7 +118,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 17 of about 49
+Sessions used: 18 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

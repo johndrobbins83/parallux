@@ -5,6 +5,7 @@
 #include "PluginEditor.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
+#include "MeterDisplay.h"
 #include "PluginProcessor.h"
 
 #include <algorithm>
@@ -1230,6 +1231,268 @@ void solo()
     check (differ (curves[1], curves[2]) > 10 && differ (curves[2], curves[3]) > 10 && differ (curves[1], curves[3]) > 10, "each solo is named for its own band");
 }
 
+// The meters: what is heard, only while watched, and never a change to it.
+void meters()
+{
+    const Values busy { { "width.mode", 2.0f }, { "decorr.mid", 60.0f }, { "width.low", 30.0f }, { "pan.high", 40.0f }, { "split.lowMid", 300.0f },
+                        { "split.midHigh", 2000.0f }, { "pan.lfoDepth.mid", 50.0f } };
+    auto same = [] (const px::Meter::Reading& a, const px::Meter::Reading& b)
+    { return a.correlation == b.correlation && a.monoDb == b.monoDb && a.width == b.width && a.peak == b.peak && a.truePeak == b.truePeak; };
+
+    for (int outs : { 2, 1 })
+    {
+        const Audio in = noise (outs, 48000);
+        ParalluxProcessor plain, watched;
+        set (plain, busy);
+        set (watched, busy);
+        prepare (plain, outs, outs, 256);
+        prepare (watched, outs, outs, 256);
+        const Audio a = play (plain, in, outs, 256);
+        check (same (plain.metered(), px::Meter::Reading {}), "nothing is measured unwatched, " + std::to_string (outs) + " out");
+        watched.startMetering();
+        const Audio b = play (watched, in, outs, 256);
+        bool exact = true;
+        for (int c = 0; c < outs; ++c) exact = exact && largest (a, c, b, c) == 0.0;
+        check (exact, "watched or not, the sound is the same to the bit, " + std::to_string (outs) + " out");
+
+        // What it reads is the measurement core's answer for the plugin's own
+        // output: the pair, also when what leaves is its fold.
+        px::Chain chain;
+        chain.prepare (48000.0, 256);
+        chain.setTransport (0.0, 120.0, false);
+        auto p = plain.settings();
+        chain.setParams (p);
+        chain.snapSmoothers();
+        px::Meter m;
+        m.setFrequencies (300.0f, 2000.0f);
+        m.prepare (48000.0);
+        for (int pos = 0; pos < 48000; pos += 256)
+        {
+            const int n = std::min (256, 48000 - pos);
+            std::vector<float> l (256), r (256);
+            for (int i = 0; i < n; ++i) { l[std::size_t (i)] = in.getSample (0, pos + i); r[std::size_t (i)] = in.getSample (outs - 1, pos + i); }
+            chain.setTransport (0.0, 120.0, false);
+            chain.setParams (p);
+            chain.process (l.data(), r.data(), std::size_t (n));
+            m.process (l.data(), r.data(), std::size_t (n));
+        }
+        const auto got = watched.metered(), want = m.read();
+        bool near = std::fabs (got.correlation - want.correlation) < 1e-4f && std::fabs (got.monoDb - want.monoDb) < 1e-3f
+                 && std::fabs (got.peak - want.peak) < 1e-5f && std::fabs (got.truePeak - want.truePeak) < 1e-5f;
+        for (std::size_t k = 0; k < 3; ++k) near = near && std::fabs (got.width[k] - want.width[k]) < 1e-4f;
+        check (near && got.width[0] > 0.0f && got.truePeak > 0.0f, "it reads what the core reads of the output, " + std::to_string (outs) + " out");
+
+        // Clearing the peaks, then watching stopped and started again.
+        watched.clearPeaks();
+        check (watched.metered().peak == 0.0f && watched.metered().truePeak == 0.0f, "cleared at once, before the next block");
+        Audio quiet (outs, 4800);
+        quiet.clear();
+        for (int i = 0; i < 4800; ++i) for (int c = 0; c < outs; ++c) quiet.setSample (c, i, 0.01f);
+        (void) play (watched, quiet, outs, 256);
+        watched.clearPeaks();
+        (void) play (watched, quiet, outs, 256);
+        check (watched.metered().peak > 0.0f && watched.metered().peak < 0.1f, "and stays cleared: only what came after");
+        // One clear is one clear: a peak after it is held again.
+        Audio spike (outs, 256);
+        spike.clear();
+        for (int c = 0; c < outs; ++c) spike.setSample (c, 3, 0.15f);
+        (void) play (watched, spike, outs, 256);
+        const float held1 = watched.metered().peak;
+        (void) play (watched, quiet, outs, 256);
+        check (held1 > 0.02f && watched.metered().peak >= held1, "after a clear, peaks are held again");
+        watched.stopMetering();
+        const auto last = watched.metered();
+        (void) play (watched, in, outs, 256);
+        check (same (last, watched.metered()), "unwatched again, it stops");
+        // Past the plugin's own tail, which would rightly be measured.
+        for (int k = 0; k < 10; ++k) (void) play (watched, quiet, outs, 256);
+        watched.startMetering();
+        check (same (watched.metered(), px::Meter::Reading {}), "watched again, it shows nothing old");
+        (void) play (watched, quiet, outs, 256);
+        {
+            // As a plugin does that never heard the loud part.
+            ParalluxProcessor fresh;
+            set (fresh, busy);
+            prepare (fresh, outs, outs, 256);
+            for (int k = 0; k < 11; ++k) (void) play (fresh, quiet, outs, 256);
+            fresh.startMetering();
+            (void) play (fresh, quiet, outs, 256);
+            check (watched.metered().peak < 0.1f && std::fabs (watched.metered().width[1] - fresh.metered().width[1]) < 0.3f,
+                   "and remembers nothing old, peak " + std::to_string (watched.metered().peak) + ", width "
+                   + std::to_string (watched.metered().width[1]) + " for " + std::to_string (fresh.metered().width[1]));
+        }
+        watched.startMetering();
+        watched.stopMetering();
+        const auto held = watched.metered();
+        (void) play (watched, in, outs, 256);
+        check (! same (held, watched.metered()), "two watchers: it goes on until the last leaves");
+        watched.prepareToPlay (48000.0, 256);
+        check (same (watched.metered(), px::Meter::Reading {}), "starting again clears it");
+    }
+
+    // A block longer than was promised, in mono, where it goes in pieces.
+    {
+        ParalluxProcessor p;
+        prepare (p, 1, 1, 64);
+        p.startMetering();
+        Audio in (1, 1000);
+        in.clear();
+        in.setSample (0, 5, 0.5f);
+        (void) play (p, in, 1, 1000);
+        check (p.metered().peak == 0.5f, "every piece of a long block is measured");
+    }
+
+    // The readout.
+    ParalluxProcessor p;
+    set (p, "out.limit", 0.0f);
+    prepare (p, 2, 2, 256);
+    {
+        MeterDisplay d (p);
+        d.setSize (560, 52);
+        auto shot = [&] { return d.createComponentSnapshot (d.getLocalBounds()); };
+        auto differ = [] (const juce::Image& a, const juce::Image& b)
+        {
+            int n = 0;
+            for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
+            return n;
+        };
+        auto feed = [&] (double mid, double side, double hz)
+        {
+            Audio a (2, 96000);
+            for (int i = 0; i < 96000; ++i)
+            {
+                const double w = 6.283185307179586 * hz * i / 48000.0;
+                a.setSample (0, i, float (mid * std::sin (w) + side * std::cos (w)));
+                a.setSample (1, i, float (mid * std::sin (w) - side * std::cos (w)));
+            }
+            (void) play (p, a, 2, 256);
+            d.refresh();
+        };
+        const auto blank = shot();
+        check (d.summary().contains ("True peak -inf dB.") && ! d.over(), "with nothing played there is no peak");
+        feed (0.3, 0.3, 720.0);
+        check (d.summary().contains ("Correlation ") && d.summary().contains ("Mono loss -3.0 dB") && d.summary().contains ("mid 50%"), "it reads the output: " + d.summary().toStdString());
+        check (differ (blank, shot()) > 200, "and draws it");
+        const auto half = shot();
+        feed (0.0, 0.3, 720.0);
+        check (d.summary().contains ("Correlation -1.00") && d.summary().contains ("mid 100%"), "nothing but side: " + d.summary().toStdString());
+        check (differ (half, shot()) > 200, "and draws that");
+        feed (0.3, 0.0, 720.0);
+        check (d.summary().contains ("Correlation +1.00") && d.summary().contains ("Mono loss 0.0 dB"), "mono: " + d.summary().toStdString());
+
+        // The correlation bar: from the middle, left when opposite, right when alike.
+        {
+            auto dark = [] (juce::Colour c) { return c.getRed() < 90; };
+            feed (0.3, 0.0, 720.0);
+            const auto alike = shot();
+            feed (0.0, 0.3, 720.0);
+            const auto opposite = shot();
+            check (dark (alike.getPixelAt (40, 42)) && ! dark (alike.getPixelAt (100, 42)), "alike, the bar is to the right");
+            check (! dark (opposite.getPixelAt (40, 42)) && dark (opposite.getPixelAt (100, 42)), "opposite, to the left");
+        }
+
+        // Each band's bar is its own length.
+        const double hz[3] { 40.0, 720.0, 14000.0 };
+        for (int b = 0; b < 3; ++b)
+        {
+            feed (0.3, 0.3, hz[b]);
+            const auto image = shot();
+            for (int t = 0; t < 3; ++t)
+            {
+                int lit = 0;
+                for (int x = 0; x < 560; ++x)
+                {
+                    const auto c = image.getPixelAt (x, 5 + 14 + 9 * t + 4);
+                    const auto w = BandEditor::bandColour (t);
+                    if (x > 410 && std::abs (c.getRed() - w.getRed()) + std::abs (c.getGreen() - w.getGreen()) + std::abs (c.getBlue() - w.getBlue()) < 30) ++lit;
+                }
+                const double want = 135.0 * double (d.shown().width[std::size_t (t)]);
+                check (std::fabs (lit - want) <= 2.0, "band " + std::to_string (t) + "'s bar is as long as its width, " + std::to_string (lit) + " for " + std::to_string (want));
+            }
+        }
+
+        // Over the ceiling, said in words and cleared three ways.
+        auto loud = [&]
+        {
+            // A quarter of the rate: samples under the ceiling, the wave over it.
+            Audio a (2, 48000);
+            for (int i = 0; i < 48000; ++i)
+                for (int c = 0; c < 2; ++c) a.setSample (c, i, float (1.3 * std::min (1.0, i / 4000.0) * std::sin (6.283185307179586 * (0.25 * i + 0.125))));
+            (void) play (p, a, 2, 256);
+            d.refresh();
+        };
+        loud();
+        check (d.over() && d.shown().peak <= 1.0f && d.shown().truePeak > 1.2f && d.summary().contains ("over the ceiling"),
+               "a wave over the ceiling between samples under it is called over");
+        const auto red = shot();
+        auto quietly = [&] { return d.shown().truePeak == 0.0f && p.metered().truePeak == 0.0f && ! d.over(); };
+        const auto now = juce::Time::getCurrentTime();
+        const juce::Point<float> at { 5.0f, 5.0f };
+        d.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
+                                       0.5f, 0.0f, 0.0f, 0.0f, 0.0f, &d, &d, now, at, now, 1, false));
+        check (quietly(), "a click clears the peak");
+        check (differ (red, shot()) > 50, "and the picture");
+        for (int key : { juce::KeyPress::returnKey, juce::KeyPress::spaceKey })
+        {
+            loud();
+            check (d.keyPressed (juce::KeyPress (key)) && quietly(), "a key clears the peak");
+        }
+        loud();
+        check (! d.keyPressed (juce::KeyPress ('q')) && d.over(), "other keys are left to the host");
+        const auto handler = d.createAccessibilityHandler();
+        auto* value = handler->getValueInterface();
+        check (value != nullptr && value->isReadOnly() && value->getCurrentValueAsString() == d.summary() && d.getTitle().isNotEmpty()
+               && d.getDescription().isNotEmpty() && d.getHelpText().isNotEmpty() && d.getWantsKeyboardFocus(), "a screen reader can read it out");
+        check (handler->getActions().invoke (juce::AccessibilityActionType::press) && quietly(), "and clear it");
+        // The ceiling it goes by is the control's.
+        Audio nothing (2, 4800);
+        nothing.clear();
+        (void) play (p, nothing, 2, 256);       // past the true peak filter's memory
+        set (p, "out.limit", -3.0f);
+        (void) play (p, nothing, 2, 256);
+        p.clearPeaks();
+        Audio a (2, 4800);
+        for (int i = 0; i < 4800; ++i) for (int c = 0; c < 2; ++c) a.setSample (c, i, float (0.72 * std::min (1.0, i / 2000.0)));
+        (void) play (p, a, 2, 256);
+        d.refresh();
+        // With everything at its default the chain passes straight through, the
+        // ceiling included (the null comes first), and the meter has to say so.
+        check (d.over(), "passed straight through, over the ceiling is over");
+        (void) play (p, nothing, 2, 256);
+        set (p, "width.mid", 101.0f);
+        (void) play (p, nothing, 2, 256);
+        p.clearPeaks();
+        (void) play (p, a, 2, 256);
+        d.refresh();
+        check (! d.over() && d.shown().truePeak > 0.7f, "held at the ceiling is not over it");
+        set (p, "width.mid", 100.0f);
+        set (p, "out.limit", 0.0f);
+        loud();
+        d.refresh();
+        check (d.over(), "and over it is");
+    }
+    const auto after = p.metered();
+    (void) play (p, noise (2, 4800), 2, 256);
+    check (same (after, p.metered()), "closing the window stops the measuring");
+
+    ParalluxProcessor w;
+    prepare (w, 2, 2, 256);
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+        MeterDisplay* panel = nullptr;
+        for (auto* c : window->getChildren()) if (auto* f = dynamic_cast<MeterDisplay*> (c)) panel = f;
+        check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()) && panel->getWidth() >= 500, "the window has meters");
+        if (panel == nullptr) return;
+        for (auto* c : window->getChildren())
+            check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the meters");
+        (void) play (w, noise (2, 4800), 2, 256);
+        check (w.metered().peak > 0.0f, "an open window measures");
+    }
+    const auto closed = w.metered();
+    (void) play (w, tone (720.0, 4800), 2, 256);
+    check (same (closed, w.metered()), "a closed one does not");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -1256,6 +1519,7 @@ int main (int argc, char** argv)
     bandEditor();
     fieldDisplay();
     solo();
+    meters();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

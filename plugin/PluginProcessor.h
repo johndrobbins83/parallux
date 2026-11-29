@@ -1,8 +1,11 @@
 #pragma once
 
 #include "chain.h"
+#include "output/meter.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
 
 // The wrapper declares the parameters the chain reads and passes audio through
 // px::Chain. So far: width and decorrelation per band, the crossovers, the
@@ -44,13 +47,28 @@ public:
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
 
+    // The output's measurements, taken only while something is watching. All of
+    // these are for the window's thread.
+    void startMetering() noexcept;
+    void stopMetering() noexcept { watchers.fetch_sub (1, std::memory_order_relaxed); }
+    px::Meter::Reading metered() const noexcept;
+    void clearPeaks() noexcept;
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     px::Params readParams() const noexcept;
     void readTransport() noexcept;
+    bool beginMetering (const px::Params&) noexcept;
+    void publish (const px::Meter::Reading&) noexcept;
 
     juce::AudioProcessorValueTreeState params;
     px::Chain chain;
+    px::Meter meter;                    // the audio thread's, as is metering
+    bool metering = false;
+    std::atomic<int> watchers { 0 };
+    std::atomic<bool> clearAsked { false };
+    std::atomic<float> mCorr { 1.0f }, mMono { 0.0f }, mPeak { 0.0f }, mTrue { 0.0f };
+    std::array<std::atomic<float>, 3> mWidth {};
     std::vector<float> monoRight;   // the other half of the pair, when the output is mono
 
     std::atomic<float> *pAxis {}, *pMix {}, *pInTrim {}, *pOutTrim {},

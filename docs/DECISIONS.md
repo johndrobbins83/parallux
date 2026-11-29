@@ -324,3 +324,17 @@ guard light and the meter can disagree, which the plan does not want. Feeding
 the guard from the meter would change the sound, so it needs John's say-so.
 One planted bug survives on this compiler: without the bad-number check the
 clamp after it catches a NaN. Other compilers need not, so the check stays.
+
+**D-44 · The meter wired in; the limiter and the guard left as they are.**
+John, 2026-11-29, "go with your recommendations": no true-peak limiter, since it
+needs lookahead and the plugin stays at zero latency, so the ceiling remains a
+sample clip and the meter shows true peak; and the guard keeps its own measure
+(D-43) until both can be seen.
+The processor measures its own output, the pair even when what leaves is its
+fold, and only while a window is watching. The audio thread owns the meter;
+readings, the watcher count and the request to clear are atomics. Opening a
+window starts from nothing. Like the rest of the listening window, its look is
+provisional. Goniometer, axis read-out and the mono button are still Stage F.
+Found by it, and open: with every control neutral the chain passes straight
+through, ceiling included, and has since Phase 1. The description of `out.limit`
+says otherwise. Recommended to John: keep the null, change the description.

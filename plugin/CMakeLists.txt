@@ -38,7 +38,8 @@ target_sources(Parallux PRIVATE
     PluginProcessor.cpp
     PluginEditor.cpp
     BandEditor.cpp
-    FieldDisplay.cpp)
+    FieldDisplay.cpp
+    MeterDisplay.cpp)
 
 target_include_directories(Parallux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
