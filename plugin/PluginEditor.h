@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "BandEditor.h"
 #include "ParamInfo.h"
 
 // A listening editor: one plain control per parameter, so the
@@ -36,7 +37,10 @@ private:
     void setUp (Knob&, const px::param::Info&, juce::Slider::SliderStyle);
     void setUp (Menu&, const px::param::Info&);
 
+    void showFocus (int band);
+
     ParalluxProcessor& proc;
+    BandEditor bands;
 
     Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;

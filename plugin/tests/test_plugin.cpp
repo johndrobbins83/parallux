@@ -3,6 +3,7 @@
 //
 //   test_plugin [picture.png]     also saves a picture of the editor
 #include "PluginEditor.h"
+#include "BandEditor.h"
 #include "PluginProcessor.h"
 
 #include <algorithm>
@@ -688,9 +689,260 @@ void editor (const char* picture)
     {
         juce::File f (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
         f.deleteFile();
+        set (p, { { "width.low", 30.0f }, { "width.high", 160.0f } });
         juce::FileOutputStream s (f);
         juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
     }
+}
+
+// The band editor: its curve against the real splitter, and every way of moving it.
+void bandEditor()
+{
+    double worst = 0;
+    for (double rate : { 44100.0, 48000.0, 96000.0 })
+        for (auto [a, b] : { std::pair { 160.0, 3200.0 }, { 40.0, 12000.0 }, { 800.0, 800.0 } })
+        {
+            const BandCurve curve (a, b, rate);
+            for (double hz : { 30.0, 160.0, 800.0, 2500.0, 9000.0, 17000.0 })
+            {
+                px::BandSplitter s;
+                s.setFrequencies (float (a), float (b));
+                s.prepare (rate);
+                double e[3] {};
+                const int settle = int (rate / 4), n = int (rate / 2);
+                for (int i = 0; i < settle + n; ++i)
+                {
+                    const auto o = s.process (float (std::sin (6.283185307179586 * hz * i / rate)));
+                    if (i >= settle) { e[0] += double (o.low) * o.low; e[1] += double (o.mid) * o.mid; e[2] += double (o.high) * o.high; }
+                }
+                const auto want = curve.at (hz);
+                for (std::size_t k = 0; k < 3; ++k)
+                    worst = std::max (worst, std::fabs (std::sqrt (2.0 * e[k] / n) - want[k]));
+            }
+        }
+    check (worst < 0.002, "the curve is what the splitter does, off by " + std::to_string (worst));
+
+    struct Gestures final : juce::AudioProcessorListener
+    {
+        int begun = 0, ended = 0;
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+        void audioProcessorParameterChangeGestureBegin (juce::AudioProcessor*, int) override { ++begun; }
+        void audioProcessorParameterChangeGestureEnd (juce::AudioProcessor*, int) override { ++ended; }
+    } gestures;
+
+    ParalluxProcessor p;
+    BandEditor e (p);
+    e.setVisible (true);
+    e.setSize (900, 190);
+    std::vector<BandEditor::Grip*> grips;
+    for (auto* c : e.getChildren())
+        if (auto* g = dynamic_cast<BandEditor::Grip*> (c)) grips.push_back (g);
+    check (grips.size() == 5, "three nodes and two handles");
+    if (grips.size() != 5) return;
+    p.addListener (&gestures);
+
+    auto event = [] (juce::Component* c, juce::Point<float> at, juce::Point<float> down)
+    {
+        const auto now = juce::Time::getCurrentTime();
+        return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
+                                 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, c, c, now, down, now, 1, at != down);
+    };
+    const char* ids[5] { "width.low", "width.mid", "width.high", "split.lowMid", "split.midHigh" };
+    const float start[5] { 100, 100, 100, 160, 3200 };
+    auto onlyMoved = [&] (int k)
+    {
+        for (int i = 0; i < 5; ++i) if (i != k && get (p, ids[i]) != start[i]) return false;
+        return get (p, "pan.mid") == 0.0f && get (p, "decorr.mid") == 0.0f;
+    };
+    for (int k = 0; k < 5; ++k)
+    {
+        auto* g = grips[std::size_t (k)];
+        const std::string name = g->getTitle().toStdString();
+        const bool sideways = k > 2;
+        const auto range = p.state().getParameterRange (ids[k]);
+        const juce::Point<float> down { 12.0f, 12.0f };
+        // In the panel's terms: the grip moves under the pointer as it is dragged.
+        const auto home = g->getPosition().toFloat();
+        auto drag = [&] (float by)
+        {
+            const auto to = sideways ? juce::Point<float> (by, 0.0f) : juce::Point<float> (0.0f, -by);
+            g->mouseDrag (event (g, down + home + to - g->getPosition().toFloat(), down));
+        };
+
+        gestures.begun = gestures.ended = 0;
+        g->mouseDown (event (g, down, down));
+        drag (0.0f);
+        g->mouseUp (event (g, down, down));
+        check (gestures.begun == 0 && get (p, ids[k]) == start[k], "a click writes nothing: " + name);
+
+        g->mouseDown (event (g, down, down));
+        drag (30.0f);
+        const float once = get (p, ids[k]);
+        // 868 pixels are three decades across, 118 are 200% up.
+        const float want = sideways ? start[k] * std::pow (1000.0f, 30.0f / 868.0f) : start[k] + 200.0f * 30.0f / 118.0f;
+        check (std::fabs (once - want) <= (sideways ? 1.0f : 0.11f), "dragging moves it by what was dragged: " + name
+               + ", " + std::to_string (once) + " for " + std::to_string (want));
+        drag (30.0f);
+        check (get (p, ids[k]) == once, "held still, it stays: " + name);
+        check (onlyMoved (k), "and moves nothing else: " + name);
+        drag (5000.0f);
+        check (get (p, ids[k]) == range.end, "it stops at the end of its range: " + name);
+        check (e.getLocalBounds().contains (g->getBounds()), "still inside the panel there: " + name);
+        drag (-5000.0f);
+        check (get (p, ids[k]) == range.start, "and at the start: " + name);
+        check (e.getLocalBounds().contains (g->getBounds()), "inside the panel there too: " + name);
+        check (gestures.begun == 1 && gestures.ended == 0, "one gesture while dragging: " + name);
+        g->mouseUp (event (g, down, down));
+        check (gestures.ended == 1, "ended on letting go: " + name);
+
+        g->mouseDoubleClick (event (g, down, down));
+        check (get (p, ids[k]) == start[k], "a double click restores the default exactly: " + name);
+
+        check (g->keyPressed (juce::KeyPress (juce::KeyPress::upKey)) && get (p, ids[k]) > start[k], "the up key: " + name);
+        set (p, ids[k], start[k]);
+        check (g->keyPressed (juce::KeyPress (juce::KeyPress::rightKey)) && get (p, ids[k]) > start[k], "the right key: " + name);
+        set (p, ids[k], start[k]);
+        check (g->keyPressed (juce::KeyPress (juce::KeyPress::downKey)) && get (p, ids[k]) < start[k], "the down key: " + name);
+        set (p, ids[k], start[k]);
+        check (g->keyPressed (juce::KeyPress (juce::KeyPress::leftKey)) && get (p, ids[k]) < start[k], "the left key: " + name);
+        check (! g->keyPressed (juce::KeyPress ('q')), "other keys are left to the host: " + name);
+        set (p, ids[k], start[k]);
+
+        const auto before = g->getPosition();
+        set (p, ids[k], sideways ? start[k] * 1.5f : 150.0f);
+        const bool right = sideways ? g->getX() > before.x : g->getY() < before.y;
+        check (right, "it follows its knob: " + name);
+        set (p, ids[k], start[k]);
+        check (g->getPosition() == before, "and back: " + name);
+
+        check (g->getTitle().isNotEmpty() && g->getDescription().isNotEmpty() && g->getHelpText().isNotEmpty()
+               && g->getWantsKeyboardFocus(), "titled, described and on the keyboard: " + name);
+        const auto handler = g->createAccessibilityHandler();
+        auto* value = handler->getValueInterface();
+        check (handler->getRole() == juce::AccessibilityRole::slider && value != nullptr, "announced as a slider: " + name);
+        if (value == nullptr) continue;
+        check (value->getCurrentValue() == double (start[k])
+               && value->getCurrentValueAsString() == p.state().getParameter (ids[k])->getCurrentValueAsText(), "and says its value: " + name);
+        value->setValue (sideways ? start[k] * 1.25 : 125.0);
+        check (get (p, ids[k]) == (sideways ? start[k] * 1.25f : 125.0f) && onlyMoved (k), "a screen reader can set it: " + name);
+        value->setValue (1.0e9);
+        check (get (p, ids[k]) == range.end, "but not past its range: " + name);
+        value->setValue (-1.0e9);
+        check (get (p, ids[k]) == range.start, "at either end: " + name);
+        value->setValueAsString (sideways ? (k == 3 ? "321 Hz" : "4321 Hz") : "43.2 %");
+        check (std::fabs (get (p, ids[k]) - (sideways ? (k == 3 ? 321.0f : 4321.0f) : 43.2f)) < 1.0e-3f, "nor by typing: " + name);
+        const auto said = value->getRange();
+        check (said.getMinimumValue() == double (range.start) && said.getMaximumValue() == double (range.end), "and it says its range: " + name);
+        set (p, ids[k], start[k]);
+    }
+
+    // Both crossovers at 800 Hz: every handle and node can still be reached,
+    // with the mid band anywhere.
+    for (float w : { 0.0f, 100.0f, 200.0f })
+    {
+        set (p, { { "split.lowMid", 800.0f }, { "split.midHigh", 800.0f }, { "width.mid", w } });
+        for (auto* g : grips)
+            check (e.getComponentAt (g->getBounds().getCentre()) == g, "reachable with the crossovers together: " + g->getTitle().toStdString());
+    }
+    set (p, { { "split.lowMid", 160.0f }, { "split.midHigh", 3200.0f }, { "width.mid", 100.0f } });
+
+    int told = -1;
+    e.onFocus = [&] (int b) { told = b; };
+    for (int b : { 0, 2, 1 })
+    {
+        auto* g = grips[std::size_t (b)];
+        g->mouseDown (event (g, { 12, 12 }, { 12, 12 }));
+        g->mouseUp (event (g, { 12, 12 }, { 12, 12 }));
+        check (told == b && e.focusedBand() == b, "clicking a node focuses its band, " + std::to_string (b));
+    }
+    for (auto [x, b] : { std::pair { 60.0f, 0 }, { 450.0f, 1 }, { 850.0f, 2 } })
+    {
+        e.mouseDown (event (&e, { x, 60.0f }, { x, 60.0f }));
+        check (told == b, "clicking the curve focuses the band under it, " + std::to_string (b));
+    }
+
+    // What it says about splitting is what the chain does.
+    check (! p.bandsDiffer(), "at the defaults nothing is split");
+    for (auto [id, v] : { std::pair { "width.low", 50.0f }, { "pan.high", 20.0f }, { "pan.lfoDepth.low", 20.0f } })
+    {
+        ParalluxProcessor q;
+        set (q, id, v);
+        check (q.bandsDiffer(), std::string ("bands differ by ") + id);
+    }
+
+    // Closed in the middle of a drag.
+    gestures.begun = gestures.ended = 0;
+    {
+        BandEditor f (p);
+        f.setSize (900, 190);
+        auto* g = dynamic_cast<BandEditor::Grip*> (f.getChildComponent (0));
+        check (g != nullptr, "the first thing in it is a node");
+        if (g == nullptr) return;
+        g->mouseDown (event (g, { 12, 12 }, { 12, 12 }));
+        g->mouseDrag (event (g, { 12, 2 }, { 12, 12 }));
+    }
+    check (gestures.begun == 1 && gestures.ended == 1, "closing the window mid-drag ends the gesture");
+    p.removeListener (&gestures);
+
+    // In the real window: there, clear of every other control, and painting.
+    ParalluxProcessor w;
+    std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+    BandEditor* panel = nullptr;
+    for (auto* c : window->getChildren()) if (auto* b = dynamic_cast<BandEditor*> (c)) panel = b;
+    check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()), "the window has a band editor");
+    if (panel == nullptr) return;
+    for (auto* c : window->getChildren())
+        check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the band editor");
+    for (int b : { 0, 2, 1 })
+    {
+        panel->focusBand (b);
+        const char* names[3] { "Low ", "Mid ", "High " };
+        int lit = 0, wrong = 0;
+        for (auto* c : window->getChildren())
+            if (auto* l = dynamic_cast<juce::Label*> (c); l != nullptr && l->getAttachedComponent() != nullptr
+                && l->findColour (juce::Label::textColourId) == BandEditor::bandColour (b))
+            {
+                ++lit;
+                if (! l->getText().startsWith (names[b])) ++wrong;
+            }
+        check (lit == 4 && wrong == 0, "the focused band's four controls stand out, " + std::to_string (b));
+    }
+    // The curves are where the arithmetic puts them, at the rate in use.
+    for (double rate : { 44100.0, 96000.0 })
+    {
+        ParalluxProcessor q;
+        set (q, { { "width.low", 60.0f }, { "width.mid", 100.0f }, { "width.high", 160.0f }, { "split.lowMid", 160.0f }, { "split.midHigh", 12000.0f } });
+        prepare (q, 2, 2, 256, rate);
+        BandEditor drawn (q);
+        drawn.setSize (900, 190);
+        const auto image = drawn.createComponentSnapshot (drawn.getLocalBounds());
+        const BandCurve curve (160.0, 12000.0, rate);
+        const double widths[3] { 60.0, 100.0, 160.0 };
+        for (auto [hz, b] : { std::pair { 120.0, 0 }, { 250.0, 0 }, { 120.0, 1 }, { 250.0, 1 }, { 8000.0, 1 }, { 8000.0, 2 }, { 11000.0, 2 }, { 14500.0, 1 } })
+        {
+            const double x = 16.0 + 868.0 * std::log (hz / 20.0) / std::log (1000.0);
+            const double y = 154.0 - 118.0 * widths[b] * curve.at (hz)[std::size_t (b)] / 200.0;
+            const auto want = BandEditor::bandColour (b);
+            int nearest = 1000;
+            for (int dy = -1; dy <= 1; ++dy)
+            {
+                const auto got = image.getPixelAt (int (x), int (y) + dy);
+                nearest = std::min (nearest, std::abs (got.getRed() - want.getRed()) + std::abs (got.getGreen() - want.getGreen())
+                                             + std::abs (got.getBlue() - want.getBlue()));
+            }
+            check (nearest < 120, "the curve of band " + std::to_string (b) + " is drawn at " + std::to_string (int (hz)) + " Hz, rate "
+                   + std::to_string (int (rate)) + ", off in colour by " + std::to_string (nearest));
+        }
+    }
+    const auto alike = panel->createComponentSnapshot (panel->getLocalBounds());
+    set (w, "width.low", 30.0f);
+    const auto apart = panel->createComponentSnapshot (panel->getLocalBounds());
+    int different = 0;
+    for (int y = 0; y < alike.getHeight(); ++y)
+        for (int x = 0; x < alike.getWidth(); ++x)
+            if (alike.getPixelAt (x, y) != apart.getPixelAt (x, y)) ++different;
+    check (different > 500, "the picture changes when the bands do, by " + std::to_string (different) + " pixels");
 }
 
 } // namespace
@@ -716,6 +968,7 @@ int main (int argc, char** argv)
     panner();
     layouts();
     playback();
+    bandEditor();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

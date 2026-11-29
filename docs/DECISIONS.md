@@ -266,3 +266,15 @@ does not change what automation means. The plan's single control is split.
 A bar is the host's bar, from its time signature. A host that gives no position
 counts as stopped, so the auto-pan runs on at its tempo; with no tempo, 120.
 Rate and sync are choices, saved by position, so their lists are never reordered.
+
+**D-40 · The band editor in the listening window.**
+Built before Stage C's wireframes, on John's go (2026-11-29). It belongs to the
+listening build; its look, layout and band colours are provisional and Stage C
+still decides them. The plan's version also has solo, distance and send: solo is
+its own step, the others come with their modules.
+The height of the curve is width, 0 to 200%, so the curve is the band's share of
+the signal (LR4, at the running sample rate) times its width. Bands set alike
+draw one flat line, because the chain does not split them (D-34). It moves only
+parameters that already had knobs. A click writes no automation; a drag is one
+gesture. The low-mid handle is at the top of its line and the mid-high at the
+bottom, so both can be reached when both stand at 800 Hz.

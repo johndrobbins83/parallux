@@ -38,6 +38,9 @@ public:
 
     juce::AudioProcessorValueTreeState& state() { return params; }
 
+    // Whether the settings make the chain split the signal, for the display.
+    bool bandsDiffer() const noexcept { return readParams().bandsDiffer(); }
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     px::Params readParams() const noexcept;

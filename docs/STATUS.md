@@ -6,11 +6,16 @@ Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
   Tags starting with v publish a public release from CI, so phase tags do not.
   Listened on the 16:47 build; the Haas fix (D-30) was built after it and is
   bit-identical for a Haas setting that is not moving.
-Now: Phase 2. Bands (session 11) and panner (session 13) on the host; John to
-  listen to the panner.
+Now: Phase 2. Bands (session 11), panner (session 13) and band editor (session
+  14) on the host; John to listen to the panner and try the editor.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-28 (session 13) - panner on the host: pan and auto-pan
+Last session: 2026-11-29 (session 14) - band editor in the listening window (D-40):
+  nodes for width, handles for the crossovers, no new parameters. 39 planted
+  bugs, 37 caught; 6 got past the first tests and 4 of those showed gaps, now
+  closed. The other two repeat a clamp JUCE makes itself. Its picture check found
+  two bugs before that: curves not drawn, and a frame drawn from stale settings.
+Session before: 2026-11-28 (session 13) - panner on the host: pan and auto-pan
   depth per band, rate, speed, shape and sync, locked to the host's song (D-39).
   Eight real saved projects play bit-identically. Pan knobs accept "30 L".
   All 23 planted bugs on the wrapper have now been run, in a separate copy: 22
@@ -56,8 +61,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the band editor (John, 2026-11-29: go). John listens to the panner.
-  Then the field display, the rest of Phase 2. Still open in
+Next step: the field display (John, 2026-11-29: go, and install it). Solo
+  (`split.solo`) is in the plan's band editor but needs DSP and a new parameter,
+  so it is a step of its own. John listens to the panner. Still open in
   Stage D: the rest of D-1 (transient detector, ADSR, FDN, noise), none of it
   needed by Phase 2; true peak and metering core (D-2);
   FL answers (D-5). D-3 and Stage C have not been audited.
@@ -88,7 +94,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 13 of about 49
+Sessions used: 14 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

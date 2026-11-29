@@ -69,4 +69,16 @@ inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",
 inline constexpr Info ceiling   { "out.limit",     "Output Ceiling",
     "The output can never go above this level, in dB." };
 
+// The band editor's nodes and handles: what they say, rather than parameters.
+inline constexpr Info nodeLow     { "", "Low Band Node",
+    "Drag up or down for the width of the low band. Double-click for 100%." };
+inline constexpr Info nodeMid     { "", "Mid Band Node",
+    "Drag up or down for the width of the middle band. Double-click for 100%." };
+inline constexpr Info nodeHigh    { "", "High Band Node",
+    "Drag up or down for the width of the high band. Double-click for 100%." };
+inline constexpr Info gripLowMid  { "", "Low-Mid Handle",
+    "Drag left or right to move the crossover between the low and middle bands." };
+inline constexpr Info gripMidHigh { "", "Mid-High Handle",
+    "Drag left or right to move the crossover between the middle and high bands." };
+
 } // namespace px::param

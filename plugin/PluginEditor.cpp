@@ -11,12 +11,13 @@ const juce::Colour kCream  { 0xfffce2ba };
 }
 
 ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
-    : AudioProcessorEditor (&p), proc (p)
+    : AudioProcessorEditor (&p), proc (p), bands (p)
 {
     namespace P = px::param;
     const auto rotary = juce::Slider::RotaryHorizontalVerticalDrag;
 
     setUp (axis, P::axis, juce::Slider::LinearVertical);
+    addAndMakeVisible (bands);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (haas, P::haas, rotary);
@@ -51,14 +52,28 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: bands and panner",
+    subtitle.setText ("As Above So Below  -  Phase 2 listening build: band editor",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
     subtitle.setColour (juce::Label::textColourId, kAmber);
     addAndMakeVisible (subtitle);
 
-    setSize (940, 700);
+    bands.onFocus = [this] (int band) { showFocus (band); };
+    showFocus (bands.focusedBand());
+
+    setSize (940, 800);
+}
+
+// The focused band's own controls stand out from the other two bands'.
+void ParalluxEditor::showFocus (int band)
+{
+    Knob* const own[3][4] { { &widthLow, &decorrLow, &panLow, &depthLow },
+                            { &width, &decorr, &pan, &depth },
+                            { &widthHigh, &decorrHigh, &panHigh, &depthHigh } };
+    for (int b = 0; b < 3; ++b)
+        for (auto* k : own[b])
+            k->label.setColour (juce::Label::textColourId, b == band ? BandEditor::bandColour (b) : kCream);
 }
 
 void ParalluxEditor::setUp (Knob& k, const px::param::Info& info, juce::Slider::SliderStyle style)
@@ -122,7 +137,9 @@ void ParalluxEditor::resized()
     title.setBounds (head.removeFromTop (32));
     subtitle.setBounds (head);
 
-    r.reduce (16, 12);
+    r.reduce (16, 10);
+    bands.setBounds (r.removeFromTop (190));
+    r.removeFromTop (6);
     auto axisCol = r.removeFromLeft (110);
     axisCol.removeFromTop (26);                       // room for the label above
     axis.slider.setBounds (axisCol);
