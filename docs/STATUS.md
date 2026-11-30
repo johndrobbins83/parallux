@@ -13,7 +13,10 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
 Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 25) - the space engine's brief and ear prototype,
+Last session: 2026-11-29 (session 26) - the space engine's DSP (D-52):
+  dsp/above/space.h, wired into nothing, so nothing to install. 132 planted bugs,
+  127 caught; the other five make no difference.
+Session before: 2026-11-29 (session 25) - the space engine's brief and ear prototype,
   web-proto/space.html (D-50). Distance's left and right check is exact again (John:
   "restore"). It failed on GCC; the code was
   changed, not the check. Space settled on the recommendations (D-51). Nothing in the plugin changed.
@@ -116,7 +119,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the space engine's DSP (D-51), on John's go. Build
+Next step: Distance and Space on the host together, or shimmer first; John's go. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -155,7 +158,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 25 of about 49
+Sessions used: 26 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

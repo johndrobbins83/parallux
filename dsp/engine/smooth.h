@@ -30,6 +30,7 @@ public:
     bool settled() const noexcept { return std::fabs (left_) < 1.0e-5f; }
 
     float current() const noexcept { return target_ + left_; }
+    float target() const noexcept { return target_; }
 
 private:
     float coeff_ = 0.0f, left_ = 0.0f, target_ = 0.0f;

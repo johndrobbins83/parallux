@@ -475,3 +475,23 @@ pre-delay only (so `dist.predelay` is dropped, before it ever had an ID), and th
 middle to both rooms. Diffusion 70% and movement 100% had been left to John's ear
 with no recommendation; they stay at the page's defaults until John says otherwise.
 The width differs from the plan's 140%, and the return level from its 0%.
+
+**D-52 · The space engine's DSP.**
+`dsp/above/space.h`, as D-50 and D-51 have it: the middle, then for each room a
+pre-delay (0 to 250 ms, crossfading), a diffuser and a network (D-49); Morph, width,
+return pan and level after. Wet only; nothing sent is nothing heard. Wired into
+nothing, and no parameter IDs yet. Not in it: shimmer, and Morph's LFO.
+- Diffusion 70% and movement 100% are fixed numbers, not controls. John has not said
+  otherwise.
+- Link blends B towards A, decay and damping by ratio; at 100% exactly A's.
+- With width at 100% and no pan the mid/side trip is skipped: there and back rounds,
+  and put a trace of each ear's room in the other.
+- Held against a plain version worked out apart in the test (whole buffers, doubles,
+  no ramps; the network itself is shared): within -128 dB on every case tried.
+- 180 ns a frame, 0.9% of a core at 48 kHz, the same linked or not.
+132 planted bugs, 127 caught, 19 at first not; the other five make no difference here.
+No limit was moved. One sum in a new check was wrong before its first commit: it
+said 0 to 20 kHz and counted everything, so it failed at 96 kHz. It measures what it
+says now, to the same limit.
+Left over: `PreDelay` in distance.h is used by nothing (D-51). Not yet removed, since
+its tests would go with it: for John.
