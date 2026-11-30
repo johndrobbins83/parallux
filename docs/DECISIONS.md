@@ -630,7 +630,7 @@ places; Land is 0 on the Axis and nulls until something is set, width above all;
   is level with the direct sound at 5 m, 19 dB over it at 71 m and 38 at 1 km.
 - The direct sound is not delayed (rule 10).
 - Full band there. In the plugin it stays per band, with one horizon.
-0% is the input to the bit; the direct sound follows the law within 0.001 dB (60
+0% is the input to the bit; the direct sound follows the law within 0.001 dB (48
 readings). By the law, the whole falls all the way with no step over 0.37 dB at 71 m. Far
 away everything is quiet: -23 dB in all at 71 m. The room is wide, so mono loses 3 dB there.
 Open, by ear: fade per doubling, the room's level and share, air, how much the horizon

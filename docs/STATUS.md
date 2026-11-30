@@ -133,8 +133,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
 Next step: John settles Distance's numbers on web-proto/horizon.html (D-57). Then, in order:
-  ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Before that the build
-  order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
+  ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
+  shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
   Stage D: the rest of D-1 (ADSR, noise), none of it
