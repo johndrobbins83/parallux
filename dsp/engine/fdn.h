@@ -29,7 +29,7 @@ public:
         side_ = side;
         depth_ = float (kDepth * sampleRate);
         std::size_t size = 16;
-        while (size < std::size_t (kLongest * 1.02 * sampleRate) + std::size_t (depth_) + 64) size *= 2;
+        while (size < std::size_t (kLongest * 1.02 * sampleRate) + std::size_t (8.0f * depth_) + 64) size *= 2;
         line_.assign (size * kLines, 0.0f);
         mask_ = int (size) - 1;
         fadeLen_ = std::max (1, int (0.040 * sampleRate));
@@ -112,6 +112,13 @@ public:
     // the same ramp as the rest; once a sample, as process is.
     float calm() noexcept { return calm_ + fade (calmLeft_); }
 
+    // How many times as far the taps move. Kept through prepare; not for moving while
+    // it plays, which would bend the pitch.
+    void setDrift (const float& times) noexcept
+    {
+        if (isFinite (times)) drift_ = std::clamp (times, 0.0f, 4.0f);
+    }
+
     // The lines, in samples, as last asked for.
     const std::array<int, kLines>& lengths() const noexcept { return want_; }
 
@@ -126,6 +133,7 @@ public:
 
         float v[kLines];
         float out = 0.0f;
+        const float drift = depth_ * drift_;
         const float k = float (fade_) / float (fadeLen_);
         for (int i = 0; i < kLines; ++i)
         {
@@ -135,7 +143,7 @@ public:
             lfoCos_[i] = nc * hold;
             lfoSin_[i] = ns * hold;
 
-            const float move = depth_ * (1.0f + lfoSin_[i]);
+            const float move = drift * (1.0f + lfoSin_[i]);
             float x = read (i, float (to_[std::size_t (i)]) + move);
             if (fade_ > 0) x += (read (i, float (from_[std::size_t (i)]) + move) - x) * k;
             out += x * kOut[i];
@@ -292,7 +300,7 @@ private:
     std::array<int, kLines> want_ {}, from_ {}, to_ {};
     int fade_ = 0, fadeLen_ = 1;
     std::array<float, kLines> gain_ {}, gainLeft_ {}, pole_ {}, poleLeft_ {};
-    float norm_ = 1.0f, normLeft_ = 0.0f, calm_ = 1.0f, calmLeft_ = 0.0f, keep_ = 0.0f, depth_ = 0.0f;
+    float norm_ = 1.0f, normLeft_ = 0.0f, calm_ = 1.0f, calmLeft_ = 0.0f, keep_ = 0.0f, depth_ = 0.0f, drift_ = 1.0f;
     float low_[kLines] {}, lfoSin_[kLines] {}, lfoCos_[kLines] {}, turnSin_[kLines] {}, turnCos_[kLines] {};
     double cos_[kPoints] {}, loss_[kPoints] {};
 };

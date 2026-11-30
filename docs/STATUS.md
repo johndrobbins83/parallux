@@ -14,7 +14,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 35) - shimmer's DSP again, in tune (D-64):
+Last session: 2026-11-30 (session 36) - left, centre and right in the chain (D-65): the
+  split, the nine amounts, the delay and the shimmer's own room. No controls yet, so
+  nothing to install.
+Session before: 2026-11-30 (session 35) - shimmer's DSP again, in tune (D-64):
   dsp/engine/harmonic.h, and back to both rooms. No parameters, so nothing to install.
 Session before: 2026-11-30 (session 34) - L/C/R: brief and ear prototype, web-proto/lcr.html
   (D-61). Found: the shimmer page's Amount slider did nothing and others moved it, so
@@ -145,8 +148,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: L/C/R's DSP and the host (D-61 to D-64: alike, drift 4x for the reverb, shimmer's
-  own still room), on John's go. The order:
+Next step: L/C/R, part 2 (the host: controls, saved projects, a third page), on John's go.
+  Describe the interval: octave up is harmonious, fourths and fifths a cloud (D-64). The order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -190,7 +193,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 35 of about 49
+Sessions used: 36 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -236,20 +239,20 @@ correlation guard working.
 ## Phase 3 — Distance and Space (D-53, Distance as D-58 has it)
 
 Whole files, defaults otherwise (horizon 71 m, air 100%), every band alike; fold against
-the dry mono. The record for rule 5, accepted by John 2026-11-30 ("1 and install").
+the dry mono. The record for rule 5; the one before it was accepted with D-58.
 `test_room` judges the chain; the room changes the fold on purpose, so the standard
 set's fold checks do not apply to it.
 
 | File | Distance 50%: fold, corr | Distance 100%: fold, corr, level | Send 100%: fold, corr |
 |---|---|---|---|
-| drum bus | -12.4 dB, +0.19 | -18.3 dB, +0.07, -16.2 dB | +3.6 dB, +0.30 |
-| bassline | -12.3, +0.07 | -18.5, -0.10, -15.5 | +3.0, +0.23 |
-| beat loop | -12.3, +0.22 | -18.6, +0.03, -15.7 | +3.8, +0.37 |
-| vocal | -13.6, +0.15 | -20.1, +0.01, -18.2 | +2.7, +0.26 |
-| intro pads | -12.4, +0.49 | -18.1, +0.39, -16.7 | +3.5, +0.58 |
-| surf guitar | -13.5, +0.16 | -19.8, -0.01, -17.1 | +2.8, +0.31 |
-| record lead-in | -17.0, +0.33 | -25.7, +0.48, -26.3 | +0.5, +0.30 |
+| drum bus | -12.0 dB, +0.19 | -17.8 dB, +0.08, -15.7 dB | +3.9 dB, +0.29 |
+| bassline | -12.1, +0.09 | -17.7, +0.00, -15.1 | +2.9, +0.21 |
+| beat loop | -12.0, +0.28 | -17.9, +0.13, -15.5 | +3.9, +0.41 |
+| vocal | -13.1, +0.11 | -19.4, -0.01, -17.5 | +3.0, +0.22 |
+| intro pads | -12.8, +0.47 | -18.6, +0.37, -17.1 | +3.2, +0.57 |
+| surf guitar | -13.1, +0.16 | -19.2, +0.01, -16.5 | +3.0, +0.30 |
+| record lead-in | -16.6, +0.29 | -24.6, +0.36, -24.8 | +0.8, +0.28 |
 
-Far away is nearly all room, whose two ears have nothing in common. Bass Mono at 120 Hz
-takes the bassline from -0.10 to +0.65 with the same fold. A send at 100% makes a track
+With the split and the drift of D-65; accepted by John 2026-11-30 ("1 yes"). Far away is
+nearly all room, whose two ears have nothing in common. A send at 100% makes a track
 about 4 to 5 dB louder, so a hot one reaches the ceiling.

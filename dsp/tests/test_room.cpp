@@ -122,6 +122,7 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
         d[b].snap();
     }
     px::Space space;
+    space.setDrift (4.0f);
     space.prepare (rate);
     // The rooms as the horizon has them, worked out apart.
     px::SpaceParams rooms = p.space;
@@ -137,6 +138,7 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
 
     const bool split = p.bandsDiffer() || p.solo != px::Solo::Off;
     Audio out = in;
+    double ll = 0, rr = 0, lr = 0, alike = 1;       // how alike the two sides are (D-61)
     for (std::size_t i = 0; i < in.l.size(); ++i)
     {
         float bl[3] { 0.0f, in.l[i], 0.0f }, br[3] { 0.0f, in.r[i], 0.0f };
@@ -166,7 +168,14 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
             sent.left  += own.left  + x * undo * send[b];
             sent.right += own.right + y * undo * send[b];
         }
-        const auto wet = space.process (sent);
+        const double sl2 = sent.left, sr2 = sent.right;
+        ll += (sl2 * sl2 - ll) / (0.050 * rate);
+        rr += (sr2 * sr2 - rr) / (0.050 * rate);
+        lr += (sl2 * sr2 - lr) / (0.050 * rate);
+        const double now = ll + rr > 1e-12 ? std::max (0.0, std::min (1.0, 2 * lr / (ll + rr))) : 1.0;
+        alike += (now - alike) / (0.020 * rate);
+        const double middle = alike * 0.5 * (sl2 + sr2);
+        const auto wet = space.feed (float (middle + (1 - alike) * sl2), float (middle + (1 - alike) * sr2));
         l += wet.left;
         r += wet.right;
         guard.process (l, r);

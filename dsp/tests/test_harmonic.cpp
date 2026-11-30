@@ -113,7 +113,8 @@ static V plain (int semi, double tone, const V& in)
         }
         auto p = [&a] (int k) { return std::norm (a[std::size_t (k)]); };
         std::vector<int> peaks;
-        for (int k = 2; k < M - 2; ++k) if (p (k) > most * 1e-12 + 1e-30 && p (k) > p (k - 1) && p (k) >= p (k + 1) && p (k) > p (k - 2) && p (k) >= p (k + 2)) peaks.push_back (k);
+        if (most < 1e-8) std::fill (phase.begin(), phase.end(), 0.0);
+        for (int k = most < 1e-8 ? M : 2; k < M - 2; ++k) if (p (k) > most * 1e-12 + 1e-30 && p (k) > p (k - 1) && p (k) >= p (k + 1) && p (k) > p (k - 2) && p (k) >= p (k + 2)) peaks.push_back (k);
         V next = phase;
         std::vector<int> away (std::size_t (M + 1), N);
         int from = 1;
@@ -124,11 +125,15 @@ static V plain (int semi, double tone, const V& in)
             if (n + 1 < peaks.size()) { to = k; for (int i = k; i <= peaks[n + 1]; ++i) if (p (i) < p (to)) to = i; }
             double d = std::arg (a[std::size_t (k)]) - std::arg (was[std::size_t (k)]) - kTwoPi * k * hop / N;
             d -= kTwoPi * std::floor (d / kTwoPi + 0.5);
-            const double f = k + d * N / (kTwoPi * hop), g = f * ratio, hz = g * rate / N;
+            // New: from the shape of the peak, and from where it is.
+            const bool fresh = std::norm (was[std::size_t (k)]) < 1e-6 * p (k);
+            const double la = std::log (p (k - 1) + 1e-30), lb = std::log (p (k) + 1e-30), lc = std::log (p (k + 1) + 1e-30);
+            const double shape = la - 2 * lb + lc < 0 ? std::max (-0.5, std::min (0.5, 0.5 * (la - lc) / (la - 2 * lb + lc))) : 0.0;
+            const double f = k + (fresh ? shape : d * N / (kTwoPi * hop)), g = f * ratio, hz = g * rate / N;
             const int shift = int (std::floor (g + 0.5) - std::floor (f + 0.5)), o = k + shift;
             if (o > 1 && o < M - 1 && hz > 40)
             {
-                const double q = phase[std::size_t (o)] + kTwoPi * g * hop / N;
+                const double q = fresh ? std::arg (a[std::size_t (k)]) : phase[std::size_t (o)] + kTwoPi * g * hop / N;
                 const auto z = std::polar (1 / std::sqrt (1 + std::pow (hz / tone, 8)), q - std::arg (a[std::size_t (k)]));
                 for (int i = from; i < to; ++i) if (i + shift >= 1 && i + shift < M) { const std::size_t at = std::size_t (i + shift); b[at] += a[std::size_t (i)] * z; if (std::abs (i + shift - o) <= away[at]) { away[at] = std::abs (i + shift - o); next[at] = q; } }
             }
@@ -136,6 +141,7 @@ static V plain (int semi, double tone, const V& in)
         }
         phase = next;
         was = a;
+        if (most < 1e-8) std::fill (was.begin(), was.end(), std::complex<double>());
         for (int i = 0; i < N; ++i)
         {
             double v = 0;

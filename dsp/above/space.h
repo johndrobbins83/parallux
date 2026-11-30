@@ -235,13 +235,21 @@ public:
         aim();
     }
 
+    // How many times as far the rooms drift. Before prepare, or on the fly by a bend.
+    void setDrift (const float& times) noexcept { for (auto& n : net_) n.setDrift (times); }
+
     StereoFrame process (const StereoFrame& in) noexcept PX_NONBLOCKING
     {
         // Halved before they are added, so that two huge numbers stay a number.
         const float mid = 0.5f * finiteOrZero (in.left) + 0.5f * finiteOrZero (in.right);
-        const float x = std::clamp (mid, -1.0e6f, 1.0e6f);
-        float inA = diffuser_[0].process (pre_[0].process (x));
-        float inB = diffuser_[1].process (pre_[1].process (x));
+        return feed (mid, mid);
+    }
+
+    // Each room with what is meant for it.
+    StereoFrame feed (const float& toA, const float& toB) noexcept PX_NONBLOCKING
+    {
+        float inA = diffuser_[0].process (pre_[0].process (std::clamp (finiteOrZero (toA), -1.0e6f, 1.0e6f)));
+        float inB = diffuser_[1].process (pre_[1].process (std::clamp (finiteOrZero (toB), -1.0e6f, 1.0e6f)));
         const float amount = amount_.next(), feedback = feedback_.next();
         const float calmA = net_[0].calm(), calmB = net_[1].calm();
         const bool shimmering = amount != 0.0f || amount_.target() != 0.0f;

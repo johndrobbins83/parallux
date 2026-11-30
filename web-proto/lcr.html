@@ -298,7 +298,7 @@ class Harmonic {
     this.count = Math.floor (offset * this.H);
     this.re = new Float64Array (N); this.im = new Float64Array (N); this.or = new Float64Array (N); this.oi = new Float64Array (N);
     this.last = new Float64Array (N / 2 + 1); this.sum = new Float64Array (N / 2 + 1);
-    this.mag = new Float64Array (N / 2 + 1); this.ph = new Float64Array (N / 2 + 1);
+    this.mag = new Float64Array (N / 2 + 1); this.near = new Int32Array (N / 2 + 1); this.was = new Float64Array (N / 2 + 1); this.ph = new Float64Array (N / 2 + 1);
     this.ratio = 2; this.blur = 0; this.roof = 6000; this.hp = 0;
     this.cs = Float64Array.from ({ length: N / 2 }, (_, i) => Math.cos (TAU * i / N)); this.sn = Float64Array.from ({ length: N / 2 }, (_, i) => Math.sin (TAU * i / N));
     this.rev = new Uint32Array (N); for (let i = 1, j = 0; i < N; ++i) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; this.rev[i] = j; }
@@ -316,28 +316,33 @@ class Harmonic {
     let most = 0;
     for (let k = 0; k <= M; ++k) { mag[k] = re[k] * re[k] + im[k] * im[k]; if (mag[k] > most) most = mag[k]; ph[k] = Math.atan2 (im[k], re[k]); }
     or.fill (0); oi.fill (0);
-    const floor = most * 1e-12 + 1e-30;
-    for (let k = 2, from = 0; k < M - 2; ++k) {
+    const silent = most < 1e-8, floor = most * 1e-9 + 1e-30;
+    this.near.fill (N);
+    if (silent) { this.newSum.fill (0); }
+    for (let k = silent ? M : 2, from = 0; k < M - 2; ++k) {
       if (! (mag[k] > floor && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1] && mag[k] > mag[k - 2] && mag[k] >= mag[k + 2])) continue;
       // Where the next peak's own region begins: the lowest place between the two.
       let to = M, next = k + 1;
       for (; next < M - 2; ++next) if (mag[next] > floor && mag[next] > mag[next - 1] && mag[next] >= mag[next + 1] && mag[next] > mag[next - 2] && mag[next] >= mag[next + 2]) break;
       if (next < M - 2) { to = k; for (let i = k; i <= next; ++i) if (mag[i] < mag[to]) to = i; }
+      // Only just come: its pitch is read from its shape, and it begins where it is.
+      const fresh = this.was[k] < 1e-6 * mag[k];
       let turn = ph[k] - last[k] - TAU * k * H / N; turn -= TAU * Math.round (turn / TAU);
-      const f = k + turn * N / (TAU * H), g = f * r, shift = Math.round (g) - Math.round (f), out = k + shift;
+      const la = Math.log (mag[k - 1] + 1e-30), lb = Math.log (mag[k] + 1e-30), lc = Math.log (mag[k + 1] + 1e-30), bend = la - 2 * lb + lc;
+      const f = k + (fresh ? (bend < 0 ? Math.max (-0.5, Math.min (0.5, 0.5 * (la - lc) / bend)) : 0) : turn * N / (TAU * H)), g = f * r, shift = Math.round (g) - Math.round (f), out = k + shift;
       const hz = g * this.rate / N;
       if (out > 1 && out < M - 1 && hz > 40) {
         // The tone, 24 dB an octave; the 40 Hz under it stops a fall.
         const gain = 1 / Math.sqrt (1 + Math.pow (hz / this.roof, 8));
         // Goes on from where it was, if it was there; afresh if it has only just come.
-        const p = sum[out] + TAU * g * H / N;
+        const p = fresh ? ph[k] : sum[out] + TAU * g * H / N;
         const turnBy = p - ph[k], c = Math.cos (turnBy) * gain, s = Math.sin (turnBy) * gain;
         for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; if (j < 1 || j >= M) continue; or[j] += re[i] * c - im[i] * s; oi[j] += re[i] * s + im[i] * c; }
-        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; if (j >= 1 && j < M) this.newSum[j] = p; }
+        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; const d = Math.abs (j - out); if (j >= 1 && j < M && d <= this.near[j]) { this.near[j] = d; this.newSum[j] = p; } }
       }
       from = to;
     }
-    for (let k = 0; k <= M; ++k) last[k] = ph[k];
+    for (let k = 0; k <= M; ++k) { last[k] = silent ? 0 : ph[k]; this.was[k] = silent ? 0 : mag[k]; }
     sum.set (this.newSum);
     for (let k = 1; k < M; ++k) { or[N - k] = or[k]; oi[N - k] = -oi[k]; }
     // Backwards by forwards: swap the parts.

@@ -9,8 +9,9 @@
 // When one differs, the split path fades in. Its sum is all-passed (D-32), so
 // the dry that out.mix blends with is all-passed along with it.
 //
-// The room runs only while something is sent to it and until its tail has died
-// away (D-53), so at the defaults it costs nothing and adds nothing.
+// The reverb, the delay and the shimmer each run only while something is sent to them
+// and until the tail has died away (D-53, D-65), so at the defaults they cost nothing
+// and add nothing.
 //
 // Rules this file exists to enforce (session rules 3 and 7):
 //   - no allocation, no locks, no file I/O inside process()
@@ -27,7 +28,7 @@
 #include "above/decorrelator.h"
 #include "above/distance.h"
 #include "above/expander.h"
-#include "above/space.h"
+#include "above/wet.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -59,7 +60,10 @@ struct Params
     float send    = 0.0f;       // space.send.<band>, 0-1
     float air     = 1.0f;       // dist.air, 0-3, 1 as air is
     float horizon = Distance::kHorizon; // dist.horizon, metres
-    SpaceParams space;          // the rest of space.*
+    SpaceParams space;          // the rest of space.*; its own shimmer is not used
+    ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };  // shimmer.*
+    DelayParams delay;          // delay.*; the seconds from the tempo, by the caller
+    Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
@@ -147,10 +151,7 @@ public:
             s->prepare (sampleRate);
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->prepare (sampleRate);
-        space_.prepare (sampleRate);
-        // Longer than anything can take to come out: the longest pre-delay, the
-        // diffuser and the longest line.
-        quietLen_ = std::max (1, int (0.6 * sampleRate));
+        wet_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
@@ -171,9 +172,7 @@ public:
         resetSplit();
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->reset();
-        space_.reset();
-        room_ = false;
-        quiet_ = 0;
+        wet_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
         guard_.reset();
@@ -220,7 +219,7 @@ public:
             d->setHorizon (p.horizon);
             d->setAir (p.air);
         }
-        space_.setParams (p.placed());
+        wet_.setParams ({ p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo });
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);
@@ -244,7 +243,7 @@ public:
         snapSplit();
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->snap();
-        space_.snap();
+        wet_.snap();
         lfo_.snap();
         snapGains();
     }
@@ -278,7 +277,7 @@ public:
                         && settled()
                         && ! splitting()
                         && dist_.settled()
-                        && ! room_;
+                        && ! wet_.running();
 
         if (inert)
         {
@@ -387,7 +386,12 @@ public:
                 dryR += (br.low + br.mid + br.high - dryR) * split_;
             }
 
-            if (far || room_) addRoom (sent, l, r, far);
+            if (far || wet_.running())
+            {
+                const StereoFrame wet = wet_.process (sent, far);
+                l += wet.left;
+                r += wet.right;
+            }
 
             guard_.process (l, r);
 
@@ -461,26 +465,6 @@ private:
             && (! splitting() || (distLow_.settled() && distMid_.settled() && distHigh_.settled()));
     }
 
-    // The room starts with the first thing sent to it. Once nothing is, it runs
-    // until it has been under -160 dBFS for longer than anything in it can take to
-    // come out, so that the plugin gets back to its null. What is left then is not
-    // cleared: that is megabytes, and at 192 kHz took longer than a block lasts.
-    void addRoom (const StereoFrame& sent, float& l, float& r, bool far) noexcept PX_NONBLOCKING
-    {
-        if (! room_)
-        {
-            space_.restart();
-            room_ = true;
-            quiet_ = 0;
-        }
-        const StereoFrame wet = space_.process (sent);
-        l += wet.left;
-        r += wet.right;
-
-        quiet_ = far || space_.ringing() >= kQuiet ? 0 : quiet_ + 1;
-        if (quiet_ >= quietLen_) room_ = false;
-    }
-
     void advanceSplit (bool want) noexcept
     {
         if (want)
@@ -516,12 +500,9 @@ private:
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;
-    static constexpr float kQuiet = 1.0e-8f;
     Distance dist_;                             // the whole signal's, and each band's
     Distance distLow_, distMid_, distHigh_;
-    Space space_;
-    bool room_ = false;
-    int quiet_ = 0, quietLen_ = 1;
+    Wet wet_;
     Lfo lfo_;
     float sweep_ = 0.0f;
     double song_ = 0.0, bpm_ = 120.0;

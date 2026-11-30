@@ -90,6 +90,7 @@ public:
 
 private:
     static constexpr double kTwoPi = 6.283185307179586;
+    static constexpr float kSilence = 1.0e-8f;      // a sine of 1e-7 is 1024 times that, squared
 
     // Passes to 16 kHz. Its stop begins where it would fold to under that.
     void makeFilter (double sampleRate)
@@ -169,10 +170,15 @@ private:
         std::fill (toRe_.begin(), toRe_.end(), 0.0f);
         std::fill (toIm_.begin(), toIm_.end(), 0.0f);
         std::fill (nearest_.begin(), nearest_.end(), kSize);
-        const float floor = most * 1.0e-12f + 1.0e-30f;
+        // Under about -140 dBFS it is silence. What is left of a tail would set the
+        // phases that the next sound goes on from, and it would not begin the same.
+        const bool silent = most < kSilence;
+        if (silent) std::fill (turnedNow_.begin(), turnedNow_.end(), 0.0);
+        // 90 dB under the loudest is leakage, and which of it is a peak hangs by a hair.
+        const float floor = most * 1.0e-9f + 1.0e-30f;
         constexpr double perHop = kTwoPi * kHop / kSize;
 
-        int k = 2;
+        int k = silent ? kHalf : 2;
         while (k < kHalf - 2 && ! peak (k, floor)) ++k;
         for (int from = 1; k < kHalf - 2; )
         {
@@ -190,6 +196,11 @@ private:
             k = next;
         }
 
+        if (silent)
+        {
+            std::fill (re_.begin(), re_.end(), 0.0f);
+            std::fill (im_.begin(), im_.end(), 0.0f);
+        }
         std::swap (wasRe_, re_);
         std::swap (wasIm_, im_);
         std::copy (turnedNow_.begin(), turnedNow_.end(), turned_.begin());
@@ -210,10 +221,24 @@ private:
     void move (int k, int from, int to, double perHop) noexcept
     {
         const double now = std::atan2 (double (im_[std::size_t (k)]), double (re_[std::size_t (k)]));
-        const double was = std::atan2 (double (wasIm_[std::size_t (k)]), double (wasRe_[std::size_t (k)]));
-        double turn = now - was - perHop * k;
-        turn -= kTwoPi * std::floor (turn / kTwoPi + 0.5);
-        const double f = k + turn / perHop, g = f * ratio_;
+        // Only just come: there is nothing to have turned from, so its pitch is read from
+        // its shape, and it begins where it is.
+        const double before = double (wasRe_[std::size_t (k)]) * wasRe_[std::size_t (k)] + double (wasIm_[std::size_t (k)]) * wasIm_[std::size_t (k)];
+        const bool fresh = before < 1.0e-6 * double (power_[std::size_t (k)]);
+        double f = k;
+        if (fresh)
+        {
+            const double a = std::log (double (power_[std::size_t (k - 1)]) + 1.0e-30), b = std::log (double (power_[std::size_t (k)]) + 1.0e-30),
+                         c = std::log (double (power_[std::size_t (k + 1)]) + 1.0e-30), bend = a - 2.0 * b + c;
+            if (bend < 0.0) f += std::clamp (0.5 * (a - c) / bend, -0.5, 0.5);
+        }
+        else
+        {
+            double turn = now - std::atan2 (double (wasIm_[std::size_t (k)]), double (wasRe_[std::size_t (k)])) - perHop * k;
+            turn -= kTwoPi * std::floor (turn / kTwoPi + 0.5);
+            f += turn / perHop;
+        }
+        const double g = f * ratio_;
         const int shift = int (std::floor (g + 0.5)) - int (std::floor (f + 0.5)), out = k + shift;
         const double hz = g * sr_ / kSize;
         if (out <= 1 || out >= kHalf - 1 || hz <= 40.0) return;
@@ -221,7 +246,7 @@ private:
         // The tone, 24 dB an octave.
         const double over = hz / tone_, gain = 1.0 / std::sqrt (1.0 + over * over * over * over * over * over * over * over);
         // Goes on turning from where that place had got to.
-        double phase = turned_[std::size_t (out)] + perHop * g;
+        double phase = fresh ? now : turned_[std::size_t (out)] + perHop * g;
         phase -= kTwoPi * std::floor (phase / kTwoPi);
         const float c = float (std::cos (phase - now) * gain), s = float (std::sin (phase - now) * gain);
         const int first = std::max (from, 1 - shift), last = std::min (to, kHalf - shift);

@@ -100,7 +100,14 @@ public:
     {
         // Halved before they are added, so that two huge numbers stay a number.
         const float mid = 0.5f * finiteOrZero (in.left) + 0.5f * finiteOrZero (in.right);
-        const float x = std::clamp (mid, -1.0e6f, 1.0e6f);
+        return process (mid, 0.0f, 0.0f);
+    }
+
+    // centre starts as the ping-pong has it, left on the left and right on the right.
+    StereoFrame process (const float& centre, const float& toLeft, const float& toRight) noexcept PX_NONBLOCKING
+    {
+        const float x = std::clamp (finiteOrZero (centre), -1.0e6f, 1.0e6f);
+        const float xl = std::clamp (finiteOrZero (toLeft), -1.0e6f, 1.0e6f), xr = std::clamp (finiteOrZero (toRight), -1.0e6f, 1.0e6f);
 
         // A changed time crossfades. One that arrives during a fade waits for it.
         if (fade_ == 0 && to_ != want_) { to_ = want_; fade_ = fadeLen_; }
@@ -124,8 +131,8 @@ public:
         if (fade_ > 0 && --fade_ == 0) from_ = to_;
 
         const float self = self_.next(), cross = cross_.next();
-        const float a = inL_.next() * x + held (self * y[0] + cross * y[1]);
-        const float b = inR_.next() * x + held (self * y[1] + cross * y[0]);
+        const float a = inL_.next() * x + xl + held (self * y[0] + cross * y[1]);
+        const float b = inR_.next() * x + xr + held (self * y[1] + cross * y[0]);
         line_[0][std::size_t (at_)] = a;
         line_[1][std::size_t (at_)] = b;
         at_ = (at_ + 1) & mask_;

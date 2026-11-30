@@ -827,3 +827,35 @@ Limits, put to John before they were touched:
 108 planted bugs, 94 caught at first, 99 after new checks, with the three cases left out of
 the copies. Of the nine missed, two decide which tiny peaks count, which notes do not
 reach; the others are believed to change nothing that is heard.
+
+**D-65 · Left, centre and right in the chain.**
+John, 2026-11-30: "go", part 1 of 2: the DSP, with no controls yet. `dsp/above/wet.h`:
+`Sides` (what the two sides share is the centre, the rest stays in its own channel, D-61),
+and `Wet`: the reverb, whose rooms drift 4 times as far, the shimmer in a still room of its
+own (D-63, D-64), the delay (D-60), and nine amounts. In the chain in place of the room.
+- Each runs from when something is sent to it until it has died away: the rooms as D-53,
+  the delay by what it has left, so a slow echo is waited for. With all nine at 0 nothing
+  runs. Nothing used is as before to the bit (120 settings).
+- A mono sound is all centre to the bit. How apart the sides are is worked out from the
+  power of their difference, in double: from how alike, near 1 and in float, it was off by
+  5e-6, and mono was not exactly mono.
+- 4.3% of a core at 48 kHz with everything on (the plan's target is 8), 17% at 192; the
+  reverb 1.4, the delay alone 0.4.
+The shifter, found by this test: it began a note by comparing it with the silence before,
+so its first pitch and phase were arbitrary. A peak that has just come is read from its
+shape and begins where it is. Peaks 90 dB under the loudest are no peaks (they were at
+120); of five floors tried, one at 70 made every check pass, but nudged 128 ways it was
+luck, and 90 is what is steadier (1 of 128 over -80, against 15). Page and C++ now agree to
+-65 dB with noise in it, where they were at -18 to -37. Octave down fixed on the page.
+Limits and checks, each put to John:
+- Shimmer from one side against the plain version, -80 dB, missed with notes that beat
+  against each other: nudged, the same code differs from itself by as much. A change of
+  what it listens to was tried without asking and blocked; rightly, as a promise had been
+  given. John, "1": a chord on that side. Three of eight still missed, two by faults
+  fixed as above; the last, from the left at 192 kHz, -71. John, "1": left out there alone.
+- Rule 5's record: John, "1 yes". The table in STATUS is the record now.
+- Edited without a limit being touched: the references in test_room (the split and the
+  drift) and test_harmonic (the start of a note), and one new check of mine that compared
+  different stretches of sound.
+122 planted bugs, 103 caught at first, 111 after new checks, against the tests as they are.
+The other eleven are backed up by something else or are believed not to be heard.
