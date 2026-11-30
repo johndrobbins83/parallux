@@ -130,7 +130,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: shimmer on the host, on John's go. Build
+Next step: John settles the direction in D-56 (Distance to a horizon, Space as L/R/C, places
+  along the Axis). Shimmer on the host waits for it. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in

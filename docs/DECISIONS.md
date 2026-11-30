@@ -580,3 +580,35 @@ bit, before it was measured.)
 be heard or cannot happen. One can matter: a counter that never stopped would overflow
 after hours, which no test plays. The code stops it.
 No limit was moved.
+
+**D-56 · John's direction for Distance, Space and the whole plugin. OPEN.**
+John, 2026-11-30, asked how Distance and Space sound in FL, in full: "SO Distance
+should be 3 things: volume fade with respect to distance back, reverb with respect to
+how far away the horizon sits, and filtering to adjust for how the frequebncies travel.
+It should be a big respective fade followign the path of the saound. Space should be
+handeled using the L/R/C channels, and how they balance the reverb, delay, shimmer
+elements. THis plugin should have a practical use, as a stereo shaper, and as a uynique
+effect tool to generate spaceds using reverb, shimmer, ping pong delays, to generate
+the ambience of heaven, Space, Sky, Land, and undergroundwater using the elenmetns we
+already discussed". Not a sign-off of D-53, and not a go for shimmer on the host (D-55).
+Against what is built:
+- Distance has the three parts. Its fade is 12 dB at most, its room send does not know
+  a horizon, and its filter is a fixed curve to dist.air. All three would change.
+- Space is fed by the middle alone (D-51) and shimmer has one amount. L/R/C is new.
+- Reverb and shimmer exist. Ping-pong delay is in the plan (module 9), not built.
+- The places are in the plan's window art (space, sky, ground at the null, underground or
+  underwater), and the below half in the Subterranean modes. Heaven as a place above, and
+  what each place sets, are not.
+Proposed, none of it settled:
+- Distance as a position between the listener and a horizon. Direct falls with distance
+  (inverse law, so a far horizon is a fade of 40 dB or more); the room falls far less, so
+  what is far is nearly all room; air takes the treble by the metres travelled. One new
+  control, the horizon. Nothing is delayed: the direct sound stays at zero latency.
+- L/R/C: the middle and the two sides of the signal as three feeds, each with its own
+  reverb, shimmer and delay amount (nine). Centre to both rooms as now, left to A, right
+  to B. Needs no third room.
+- The places along the Axis: Underwater or Underground, Land at 0 (the null, rule 7),
+  Sky, Space, Heaven. Curves over the controls that exist, so any of it can be changed.
+- Order: Distance, ping-pong delay, L/R/C with reverb, delay and shimmer together,
+  Subterranean, then the places. Shimmer goes to the host with L/R/C.
+IDs: the 20 of D-53 are only on John's PC as far as is known; if so, they can still change.
