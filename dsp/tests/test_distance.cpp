@@ -73,15 +73,6 @@ static double airDb (double rate, double hz, double cutoff)
     return -20.0 * std::log10 (1.0 + w * w);
 }
 
-// Where an impulse comes out of the pre-delay, or -1.
-static int arrival (px::PreDelay& p, int n)
-{
-    int at = -1;
-    for (int i = 0; i < n; ++i)
-        if (p.process ({ i == 0 ? 1.0f : 0.0f, 0.0f }).left == 1.0f) at = i;
-    return at;
-}
-
 static void atRate (double rate)
 {
     const std::string at = " at " + num (rate);
@@ -235,67 +226,12 @@ static void atRate (double rate)
         check (before < 0.08 && after > 0.23, "the filter opens over the ramp" + at + ": " + num (before) + ", " + num (after));
     }
 
-    // The pre-delay, in samples, with its two channels kept apart.
-    for (float ms : { -1.0f, 0.0f, 0.5f, 18.0f, 77.7f, 120.0f })
-    {
-        px::PreDelay p;
-        p.prepare (rate);
-        if (ms >= 0) { p.setMs (ms); p.snap(); }
-        const int want = int ((ms < 0 ? 18.0 : double (ms)) * 0.001 * rate + 0.5);
-        int l = -1, r = -1, others = 0;
-        for (int i = 0; i < int (rate * 0.4); ++i)
-        {
-            const auto o = p.process ({ i == 0 ? 0.75f : 0.0f, i == 3 ? 0.25f : 0.0f });
-            if (o.left == 0.75f) l = i; else if (o.left != 0.0f) ++others;
-            if (o.right == 0.25f) r = i; else if (o.right != 0.0f) ++others;
-        }
-        check (l == want && r == l + 3 && others == 0, "pre-delay " + num (ms) + at + ": " + num (l) + ", wanted " + num (want));
-    }
-    {
-        px::PreDelay p;
-        p.prepare (rate);
-        float was = 0, step = 0;
-        for (int i = 0; i < int (rate * 2); ++i)
-        {
-            if (i % 64 == 0) p.setMs ((i / int (rate * 0.05)) % 2 ? 120.0f : 3.0f);
-            const float x = float (0.5 * std::sin (kTwoPi * 100.0 * i / rate));
-            const auto o = p.process ({ x, x });
-            if (i > int (rate * 0.2)) step = std::max (step, std::fabs (o.left - was));
-            was = o.left;
-        }
-        check (step < 2.0 * own, "no clicks when the pre-delay moves" + at + ": " + num (step / own));
-        p.setMs (40.0f);
-        for (int i = 0; i < int (rate * 0.2); ++i) (void) p.process ({});
-        const int got = arrival (p, int (rate * 0.2));
-        check (got == int (double (40.0f) * 0.001 * rate + 0.5), "and it arrives" + at);
-    }
 }
 
 int main()
 {
     for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
         atRate (rate);
-
-    // A crossfade of 20 ms, rather than a jump or a slide: with a constant in the
-    // line before and nothing since, what is heard is the fade itself.
-    {
-        px::PreDelay p;
-        p.prepare (48000.0);
-        p.setMs (120.0f);
-        p.snap();
-        for (int i = 0; i < 6000; ++i) (void) p.process ({ 1.0f, 1.0f });
-        for (int i = 0; i < 1000; ++i) (void) p.process ({});
-        p.setMs (0.0f);
-        bool straight = true;
-        for (int i = 0; i < 960; ++i)
-        {
-            if (i == 300) p.setMs (120.0f);       // waits for the fade that is running
-            if (i == 900) p.setMs (0.0f);
-            const auto o = p.process ({});
-            straight = straight && std::fabs (o.left - float (960 - i) / 960.0f) < 0.002f && o.right == o.left;
-        }
-        check (straight && p.process ({}).left == 0.0f, "the pre-delay crossfades over 20 ms");
-    }
 
     // A mono sound stays mono to the bit, moving or still.
     for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
@@ -330,9 +266,7 @@ int main()
     // Reset leaves nothing behind, and starts where it was last set.
     {
         px::Distance d;
-        px::PreDelay p;
         d.prepare (48000.0);
-        p.prepare (48000.0);
         d.setDistance (1.0f);
         d.setAir (1000.0f);
         for (int i = 0; i < 9000; ++i)
@@ -340,12 +274,9 @@ int main()
             float l = 1, r = -1;
             px::StereoFrame f;
             d.process (l, r, f);
-            (void) p.process ({ 1.0f, 1.0f });
         }
         d.setDistance (0.5f);
-        p.setMs (60.0f);
         d.reset();
-        p.reset();
         check (d.settled(), "reset settles it");
         bool silent = true;
         for (int i = 0; i < 9000; ++i)
@@ -353,24 +284,19 @@ int main()
             float l = 0, r = 0;
             px::StereoFrame f;
             d.process (l, r, f);
-            const auto o = p.process (f);
-            silent = silent && l == 0.0f && r == 0.0f && o.left == 0.0f && o.right == 0.0f;
+            silent = silent && l == 0.0f && r == 0.0f && f.left == 0.0f && f.right == 0.0f;
         }
         check (silent, "reset leaves nothing behind");
-        check (arrival (p, 9000) == 2880, "and the delay is the one last asked for");
     }
 
     // What was set before prepare is kept, at whatever rate.
     {
         px::Distance d;
-        px::PreDelay p;
         d.setDistance (1.0f);
         d.setAir (2000.0f);
-        p.setMs (50.0f);
-        for (double rate : { 192000.0, 48000.0 }) { d.prepare (rate); p.prepare (rate); }
+        for (double rate : { 192000.0, 48000.0 }) d.prepare (rate);
         check (d.settled(), "prepare settles it");
         check (std::fabs (through (d, 48000.0, 2000.0, 0).direct + 18.0206) < 0.02, "the settings outlive prepare");
-        check (arrival (p, 9000) == 2400, "the pre-delay's too");
     }
 
     // And when nothing else has prepared it first.
@@ -414,14 +340,6 @@ int main()
     check (std::fabs (level (48000.0, 1000.0, -9.0f, 20000.0f).direct) < 0.001, "no nearer than 0");
     check (std::fabs (level (48000.0, 1000.0, 1.0f, 10.0f).direct + 18.0206) < 0.02, "air no lower than 1 kHz");
     check (std::fabs (level (48000.0, 1000.0, 1.0f, 1.0e6f).direct + 12.0) < 0.01, "air no higher than 20 kHz");
-    for (float ms : { -50.0f, 5000.0f })
-    {
-        px::PreDelay p;
-        p.prepare (48000.0);
-        p.setMs (ms);
-        p.snap();
-        check (arrival (p, 20000) == (ms < 0 ? 0 : 5760), "the pre-delay is held to its range");
-    }
 
     // Bad numbers do nothing lasting, and bad settings nothing at all.
     for (std::uint32_t bits : { 0x7fc00000u, 0xffc00000u, 0x7f800000u, 0xff800000u, 0x7f61b1e6u })   // the last is 3e38
@@ -429,9 +347,7 @@ int main()
         for (int ch : { 0, 1 })
         {
             px::Distance d;
-            px::PreDelay p;
             d.prepare (48000.0);
-            p.prepare (48000.0);
             d.setDistance (1.0f);
             d.snap();
             bool finite = true, quiet = true;
@@ -441,43 +357,25 @@ int main()
                 if (i < 8) fill (x[ch], bits);
                 px::StereoFrame f;
                 d.process (x[0], x[1], f);
-                const auto o = p.process (f);
-                finite = finite && px::isFinite (x[0]) && px::isFinite (x[1]) && px::isFinite (o.left) && px::isFinite (o.right);
+                finite = finite && px::isFinite (x[0]) && px::isFinite (x[1]) && px::isFinite (f.left) && px::isFinite (f.right);
                 if (i > 24000) quiet = quiet && x[0] == 0.0f && x[1] == 0.0f;
             }
             check (finite, "a bad number does not come out");
             check (quiet, "or stay");
-
-            px::PreDelay q;
-            q.prepare (48000.0);
-            finite = true;
-            for (int i = 0; i < 9000; ++i)
-            {
-                px::StereoFrame raw;
-                if (i == 0) fill (ch == 0 ? raw.left : raw.right, bits);
-                const auto o = q.process (raw);
-                finite = finite && px::isFinite (o.left) && px::isFinite (o.right);
-            }
-            check (finite, "the pre-delay lets none through");
         }
         if (bits == 0x7f61b1e6u) continue;
         float bad = 0.0f;
         fill (bad, bits);
         px::Distance d;
-        px::PreDelay p;
         d.prepare (48000.0);
-        p.prepare (48000.0);
         d.setDistance (0.5f);
         d.setAir (2000.0f);
-        p.setMs (30.0f);
         d.setDistance (bad);
         d.setAir (bad);
-        p.setMs (bad);
         d.snap();
-        p.snap();
         const double v = through (d, 48000.0, 6000.0, 0).direct;
         const double want = -6.0 + airDb (48000.0, 6000.0, std::sqrt (24000.0 * 2000.0));
-        check (std::fabs (v - want) < 0.05 && arrival (p, 4800) == 1440, "a bad setting is ignored: " + num (v) + ", wanted " + num (want));
+        check (std::fabs (v - want) < 0.05, "a bad setting is ignored: " + num (v) + ", wanted " + num (want));
     }
 
     // Huge but finite, and swinging: the filter's memory must not overflow.

@@ -1,7 +1,7 @@
 // Distance: pushes a band away. One control moves three things together: the
-// direct sound drops, its treble closes, and more of it is sent to the room. A
-// pre-delay holds the send back. The direct sound is never delayed, so there is
-// no latency, and at 0 it passes untouched to the bit (D-48).
+// direct sound drops, its treble closes, and more of it is sent to the room. The
+// direct sound is never delayed, so there is no latency, and at 0 it passes
+// untouched to the bit (D-48). The room has its own pre-delay (D-51).
 //
 // The room is not here. A send of 0 dB into a room of unit energy is as loud as
 // the input, so the space engine has to keep to that.
@@ -11,8 +11,6 @@
 #include "engine/smooth.h"
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
-#include <vector>
 
 // One copy of the code, called for left and for right. Inlined twice, fast-math
 // may round the two apart, and a mono sound would not stay quite mono (D-48).
@@ -131,78 +129,6 @@ private:
     float toGain_ = 1.0f, toSend_ = 0.0f, toAir_ = 0.0f, toBlend_ = 0.0f;   // where the ramps are going
     Smooth gain_, send_, air_, blend_;
     float state_[2][2] {};
-};
-
-// dist.predelay: the gap before the room, on the send of all the bands together.
-// The same at every distance. Moving it crossfades, as the Haas does (D-30).
-class PreDelay
-{
-public:
-    static constexpr float kDefaultMs = 18.0f, kMaxMs = 120.0f;
-
-    void prepare (double sampleRate)
-    {
-        sr_ = sampleRate;
-        size_ = int (std::ceil (kMaxMs * 0.001 * sampleRate)) + 2;
-        for (auto& l : line_) l.assign (std::size_t (size_), 0.0f);
-        fadeLen_ = std::max (1, int (0.020 * sampleRate));
-        samples_ = inSamples();
-        reset();
-    }
-
-    void reset() noexcept
-    {
-        for (auto& l : line_) std::fill (l.begin(), l.end(), 0.0f);
-        write_ = 0;
-        snap();
-    }
-
-    void snap() noexcept { from_ = to_ = samples_; fade_ = 0; }
-
-    void setMs (const float& ms) noexcept
-    {
-        if (! isFinite (ms)) return;
-        ms_ = std::clamp (ms, 0.0f, kMaxMs);
-        samples_ = inSamples();
-    }
-
-    StereoFrame process (const StereoFrame& in) noexcept PX_NONBLOCKING
-    {
-        line_[0][std::size_t (write_)] = finiteOrZero (in.left);
-        line_[1][std::size_t (write_)] = finiteOrZero (in.right);
-
-        // A move that arrives during a fade waits for it to finish.
-        if (fade_ == 0 && to_ != samples_) { to_ = samples_; fade_ = fadeLen_; }
-
-        StereoFrame out = tap (to_);
-        if (fade_ > 0)
-        {
-            const StereoFrame old = tap (from_);
-            const float k = float (fade_) / float (fadeLen_);
-            out.left  += (old.left  - out.left)  * k;
-            out.right += (old.right - out.right) * k;
-            if (--fade_ == 0) from_ = to_;
-        }
-
-        if (++write_ >= size_) write_ = 0;
-        return out;
-    }
-
-private:
-    int inSamples() const noexcept { return std::min (size_ - 1, int (double (ms_) * 0.001 * sr_ + 0.5)); }
-
-    StereoFrame tap (int samples) const noexcept
-    {
-        int read = write_ - samples;
-        if (read < 0) read += size_;
-        return { line_[0][std::size_t (read)], line_[1][std::size_t (read)] };
-    }
-
-    double sr_ = 48000.0;
-    float ms_ = kDefaultMs;
-    std::vector<float> line_[2];
-    int size_ = 1, samples_ = 0, write_ = 0;
-    int from_ = 0, to_ = 0, fade_ = 0, fadeLen_ = 1;
 };
 
 } // namespace px
