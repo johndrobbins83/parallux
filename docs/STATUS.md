@@ -14,7 +14,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 32) - the ping-pong delay: brief and ear prototype,
+Last session: 2026-11-30 (session 33) - the ping-pong delay's DSP (D-60):
+  dsp/above/delay.h, wired into nothing, so nothing to install. 139 planted bugs, 129
+  caught.
+Session before: 2026-11-30 (session 32) - the ping-pong delay: brief and ear prototype,
   web-proto/delay.html (D-59). Nothing in the plugin changed. Installed: the 11:04 build
   (c4b8a3d), not signed off.
 Session before: 2026-11-30 (session 31) - Distance to the horizon in the plugin (D-58): 49
@@ -137,7 +140,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles the delay on web-proto/delay.html (D-59); then its DSP. The order:
+Next step: Space as L/R/C (D-56), brief and page, on John's go. The order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -180,7 +183,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 32 of about 49
+Sessions used: 33 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

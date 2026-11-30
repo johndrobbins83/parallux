@@ -690,3 +690,25 @@ Open, for John, with what is recommended:
 Found while building: it was a sample late; and the page's slider shared its name with a
 button, so it did nothing, which the first test of the page passed.
 For the C++: 2 bars at a slow tempo needs a long line (8 s at 60 bpm), so a limit is needed.
+
+**D-60 · The ping-pong delay's DSP.**
+John, 2026-11-30, on the page of D-59: "recommendations": the time crossfades, width 100%,
+return 100%, ping-pong 100%, 1/8 synced, 25%, 8 kHz, the low cut fixed at 100 Hz, the first
+echo on the left. These differ from the plan in width (140), return (0) and ping-pong (0).
+`dsp/above/delay.h`: `DelayParams` and `PingPong`. Wired into nothing, no parameter IDs.
+- Against a plain version worked out in the test: -130 dB or better. Against the page
+  John heard: -131 or better, at five settings at 48 kHz.
+- The longest time is 8 s. A longer one, as 2 bars under 60 bpm are, is halved until it
+  fits, so it stays in time.
+- Nothing is cleared in the audio thread: what was in the lines before is never read.
+- `ringing()` goes by what went into the lines, since 8 s can pass between two echoes.
+  The chain's own 0.6 s rule for the room (D-53) would cut a delay off; the host step has
+  to use this instead.
+- 13 ns a frame, 0.06% of a core at 48 kHz. 2 MB a line at 48 kHz, 8 at 192.
+139 planted bugs, 116 caught at first, 129 after new checks. Eight of the rest change
+nothing that is heard; two are counters that would overflow after hours of playing,
+which no test plays. The code stops both.
+One planted bug passed for a wrong reason that was written down wrongly while working:
+without the limit on the input a huge sample overflows, and what comes out meanwhile is
+silence or nonsense, but it does recover. The check now looks while it lasts.
+No limit was moved.
