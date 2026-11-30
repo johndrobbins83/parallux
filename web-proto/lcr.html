@@ -48,6 +48,10 @@
   <h2>For you to choose by ear</h2>
   <div class="row"><label for="own">Shimmer's room</label>
     <select id="own"><option value="own">Its own: left, centre and right</option><option value="shared">The reverb's: left and right only</option></select><span></span></div>
+  <div class="row"><label for="pitch">Shimmer's pitch</label>
+    <select id="pitch"><option value="harmonic">Harmonic: every note exactly in tune</option><option value="grains">Grains: as before</option></select><span></span></div>
+  <div class="row"><label for="halo">Shimmer's room drifts</label>
+    <select id="halo"><option value="same">With the reverb's</option><option value="still">Not at all more (steadier pitch)</option></select><span></span></div>
   <div class="row"><label for="even">Evenness, left and right</label>
     <select id="even"><option value="asis">As it is</option><option value="drift">The rooms drift 4 times as much</option><option value="both">Shimmer goes back to both rooms</option><option value="driftboth">Both of those</option></select><span></span></div>
   <div class="row"><label for="split">Left and right are</label>
@@ -98,7 +102,7 @@ const CONTROLS = [
   ['tone',   'Shimmer tone', 1000, 16000, 100, 6000, ' Hz', 'shim'],
   ['blur',   'Blur',           40, 200, 1, 90, ' ms', 'shim'],
 ];
-const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { interval: '12', own: 'own', even: 'asis', split: 'alike', note: '0.5', mono: false, bypass: false, wetOnly: false });
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { interval: '12', own: 'own', pitch: 'harmonic', halo: 'still', even: 'drift', split: 'alike', note: '0.5', mono: false, bypass: false, wetOnly: false });
 
 // What runs in the audio thread. The Fdn is dsp/engine/fdn.h, line for line.
 const WORKLET = `
@@ -280,6 +284,77 @@ class Delay {
   }
 }
 
+// A phase vocoder, for harmony. Every partial is found by its peak, its exact pitch
+// read from how far its phase has turned since the last look, and it is put back at
+// exactly the interval. What surrounds a peak moves with it, phases and all, so each
+// partial keeps its shape.
+class Harmonic {
+  constructor (rate, offset) {
+    this.rate = rate;
+    this.N = rate > 70000 ? 8192 : 4096; this.H = this.N >> 2;
+    const N = this.N;
+    this.win = Float64Array.from ({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos (TAU * i / N));
+    this.x = new Float64Array (N); this.y = new Float64Array (N); this.at = 0;
+    this.count = Math.floor (offset * this.H);
+    this.re = new Float64Array (N); this.im = new Float64Array (N); this.or = new Float64Array (N); this.oi = new Float64Array (N);
+    this.last = new Float64Array (N / 2 + 1); this.sum = new Float64Array (N / 2 + 1);
+    this.mag = new Float64Array (N / 2 + 1); this.ph = new Float64Array (N / 2 + 1);
+    this.ratio = 2; this.blur = 0; this.roof = 6000; this.hp = 0;
+    this.cs = Float64Array.from ({ length: N / 2 }, (_, i) => Math.cos (TAU * i / N)); this.sn = Float64Array.from ({ length: N / 2 }, (_, i) => Math.sin (TAU * i / N));
+    this.rev = new Uint32Array (N); for (let i = 1, j = 0; i < N; ++i) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; this.rev[i] = j; }
+  }
+  tone (hz) { this.roof = hz; }
+  fft (re, im) {
+    const N = this.N;
+    for (let i = 1; i < N; ++i) { const j = this.rev[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2, step = N >> 1; len <= N; len *= 2, step >>= 1) { const h = len >> 1; for (let i = 0; i < N; i += len) for (let k = 0, w = 0; k < h; ++k, w += step) { const p = i + k, q = p + h, c = this.cs[w], s = this.sn[w], a = re[q] * c + im[q] * s, b = im[q] * c - re[q] * s; re[q] = re[p] - a; im[q] = im[p] - b; re[p] += a; im[p] += b; } }
+  }
+  frame () {
+    const { N, H, re, im, or, oi, mag, ph, last, sum } = this, M = N >> 1, r = this.ratio;
+    for (let i = 0; i < N; ++i) { re[i] = this.x[(this.at + i) & (N - 1)] * this.win[i]; im[i] = 0; }
+    this.fft (re, im);
+    let most = 0;
+    for (let k = 0; k <= M; ++k) { mag[k] = re[k] * re[k] + im[k] * im[k]; if (mag[k] > most) most = mag[k]; ph[k] = Math.atan2 (im[k], re[k]); }
+    or.fill (0); oi.fill (0);
+    const floor = most * 1e-12 + 1e-30;
+    for (let k = 2, from = 0; k < M - 2; ++k) {
+      if (! (mag[k] > floor && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1] && mag[k] > mag[k - 2] && mag[k] >= mag[k + 2])) continue;
+      // Where the next peak's own region begins: the lowest place between the two.
+      let to = M, next = k + 1;
+      for (; next < M - 2; ++next) if (mag[next] > floor && mag[next] > mag[next - 1] && mag[next] >= mag[next + 1] && mag[next] > mag[next - 2] && mag[next] >= mag[next + 2]) break;
+      if (next < M - 2) { to = k; for (let i = k; i <= next; ++i) if (mag[i] < mag[to]) to = i; }
+      let turn = ph[k] - last[k] - TAU * k * H / N; turn -= TAU * Math.round (turn / TAU);
+      const f = k + turn * N / (TAU * H), g = f * r, shift = Math.round (g) - Math.round (f), out = k + shift;
+      const hz = g * this.rate / N;
+      if (out > 1 && out < M - 1 && hz > 40) {
+        // The tone, 24 dB an octave; the 40 Hz under it stops a fall.
+        const gain = 1 / Math.sqrt (1 + Math.pow (hz / this.roof, 8));
+        // Goes on from where it was, if it was there; afresh if it has only just come.
+        const p = sum[out] + TAU * g * H / N;
+        const turnBy = p - ph[k], c = Math.cos (turnBy) * gain, s = Math.sin (turnBy) * gain;
+        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; if (j < 1 || j >= M) continue; or[j] += re[i] * c - im[i] * s; oi[j] += re[i] * s + im[i] * c; }
+        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; if (j >= 1 && j < M) this.newSum[j] = p; }
+      }
+      from = to;
+    }
+    for (let k = 0; k <= M; ++k) last[k] = ph[k];
+    sum.set (this.newSum);
+    for (let k = 1; k < M; ++k) { or[N - k] = or[k]; oi[N - k] = -oi[k]; }
+    // Backwards by forwards: swap the parts.
+    this.fft (oi, or);
+    for (let i = 0; i < N; ++i) this.y[(this.at + i) & (N - 1)] += or[i] * this.win[i] / N / 1.5;
+  }
+  get newSum () { return this._s || (this._s = new Float64Array (this.N / 2 + 1)); }
+  process (v) {
+    const N = this.N, out = this.y[this.at];
+    this.y[this.at] = 0;
+    this.x[this.at] = v;
+    this.at = (this.at + 1) & (N - 1);
+    if (++this.count >= this.H) { this.count = 0; this.frame(); }
+    return Math.abs (out) < 1e-20 ? 0 : out;
+  }
+}
+
 class PingPong {
   constructor (rate) {
     let n = 16; while (n < 8 * rate + 4) n *= 2;
@@ -317,7 +392,10 @@ class PingPong {
 
 // Two networks, each with what feeds it, and shimmer round each if it is asked for.
 class Rooms {
-  constructor () {
+  constructor (n) {
+    this.halo = n;
+    // Not all on one block: each looks at its sound a little after the one before.
+    this.harm = [new Harmonic (sampleRate, n * 0.5), new Harmonic (sampleRate, n * 0.5 + 0.25)]; this.mixed = 1; this.toMixed = 1; this.fed = 0;
     this.fdn = [new Fdn (sampleRate, 0), new Fdn (sampleRate, 1)];
     this.diff = [new Diffuser (sampleRate, 0), new Diffuser (sampleRate, 1)];
     this.pre = [new Delay (sampleRate), new Delay (sampleRate)];
@@ -326,14 +404,16 @@ class Rooms {
   }
   set (s, snap) {
     this.toCross = s.even === 'both' || s.even === 'driftboth' ? Math.SQRT1_2 : 0;
-    this.toWide = s.even === 'drift' || s.even === 'driftboth' ? 4 : 1;
-    if (snap) { this.cross = this.toCross; this.wide = this.toWide; }
+    this.toMixed = s.pitch === 'harmonic' ? 1 : 0;
+    this.toWide = this.halo && s.halo === 'still' ? 1 : s.even === 'drift' || s.even === 'driftboth' ? 4 : 1;
+    if (snap) { this.cross = this.toCross; this.wide = this.toWide; this.mixed = this.toMixed; }
     for (const k of [0, 1]) {
       this.fdn[k].set (s.sizeA / 100, s.decayA, s.dampA, snap);
       this.diff[k].to = 0.7;
       this.shift[k].ratio = Math.pow (2, +s.interval / 12);
       this.shift[k].blur = s.blur * sampleRate / 1000;
       this.shift[k].tone (s.tone);
+      this.harm[k].ratio = this.shift[k].ratio; this.harm[k].tone (s.tone);
       this.pre[k].want = Math.round (s.preA * sampleRate / 1000);
       if (snap) { this.diff[k].amount = 0.7; this.pre[k].to = this.pre[k].from = this.pre[k].want; }
     }
@@ -343,12 +423,15 @@ class Rooms {
     // Slowly, since moving the taps bends the pitch a little.
     this.wide += (this.toWide - this.wide) / (0.5 * sampleRate);
     this.cross += (this.toCross - this.cross) / (0.02 * sampleRate);
+    this.mixed += (this.toMixed - this.mixed) / (0.1 * sampleRate);
     const mine = Math.sqrt (1 - this.cross * this.cross);
     for (let k = 0; k < 2; ++k) {
       const back = Math.min (k ? back1 : back0, top);
       this.out[k] = this.fdn[k].process (this.diff[k].process (this.pre[k].process (k ? x1 : x0)) + (mine * (k ? u1 : u0) + this.cross * (k ? u0 : u1)) * back / this.fdn[k].hot);
       this.fdn[k].depth = this.fdn[k].depth0 * this.wide;
-      this.up[k] = held (this.shift[k].process (this.out[k] + again * this.up[k]));
+      this.up[k] = 0;
+      // Nothing is shifted for a room that has no use for it.
+      if (back > 1e-6) { const v = this.out[k] + again * (k ? u1 : u0), g = this.mixed < 0.9999 ? this.shift[k].process (v) : 0, t = this.mixed > 0.0001 ? this.harm[k].process (v) : 0; this.up[k] = held (t * this.mixed + g * (1 - this.mixed)); }
     }
     return this.out;
   }
@@ -357,7 +440,7 @@ class Rooms {
 class Space extends AudioWorkletProcessor {
   constructor (o) {
     super();
-    this.rooms = new Rooms(); this.halo = new Rooms(); this.delay = new PingPong (sampleRate);
+    this.rooms = new Rooms (0); this.halo = new Rooms (1); this.delay = new PingPong (sampleRate);
     this.g = new Float64Array (18); this.aim = new Float64Array (18); this.e = new Float64Array (3); this.same = 1;
     this.set (o.processorOptions, true);
     this.port.onmessage = e => this.set (e.data, false);
@@ -482,7 +565,7 @@ for (const c of CONTROLS.filter (c => c[7] !== 'grid')) {
   $(c[7]).append (row);
   $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
 }
-for (const id of ['interval', 'own', 'even', 'split', 'note']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['interval', 'own', 'pitch', 'halo', 'even', 'split', 'note']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
 for (const id of ['bypass', 'mono', 'wetOnly']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
 $('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
 
@@ -492,11 +575,11 @@ function refresh () {
     $(c[0] + 'V').textContent = show (c, state[c[0]]);
     $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
   }
-  for (const id of ['interval', 'own', 'even', 'split', 'note']) $(id).value = state[id];
+  for (const id of ['interval', 'own', 'pitch', 'halo', 'even', 'split', 'note']) $(id).value = state[id];
   $('noteV').textContent = Math.round (state.note * 60000 / state.bpm) + ' ms';
   $('sC').disabled = state.own === 'shared';
   for (const id of ['bypass', 'mono', 'wetOnly']) $(id).setAttribute ('aria-pressed', state[id]);
-  $('settings').value = 'L/C/R: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Interval ' + state.interval + ', Shimmer room ' + state.own + ', Evenness ' + state.even + ', Sides ' + state.split;
+  $('settings').value = 'L/C/R: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Interval ' + state.interval + ', Shimmer room ' + state.own + ', Evenness ' + state.even + ', Pitch ' + state.pitch + ', Shimmer room drifts ' + state.halo + ', Sides ' + state.split;
   if (graph) graph.set (state, false);
 }
 

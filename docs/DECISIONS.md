@@ -764,3 +764,31 @@ Tried on the page as Evenness, "as it is" being the default and unchanged:
   a left sound then shimmers in both ears.
 - Both: notes 1.7, 4.0; files 2.4.
 Waiting on John's ears.
+
+**D-63 · A harmonious shimmer. OPEN.**
+John, 2026-11-30: "I like the rooms drift 4 times as much, what thje 2 sides do nto share,
+its own left center right. One thing I would like the shimmer to be more in harmony, right
+now its slightly off and its not what i want ultimately,. Its cool to be able to do this,
+but I want a harmonious shimmer". So from D-61 and D-62: drift 4x, "alike", its own room.
+He is right about the pitch, and the fault is the shifter's (D-55, not on the host). Two
+taps crossfading do not meet in phase, which pulls a held note off. Octave up, blur 90 ms,
+19 sines: 8.8 cents off typically, 67.8 at worst, 60% of the sound within 10 cents. A held C
+major through it all, drift 4x: 53% of the shimmer within 15 cents, the room itself 98%.
+D-55's pitch check took anything within 80 Hz, which at 440 is a minor third. It has to be
+in cents in the next one. The plan kept grains "unless it sounds bad on sustained
+material", and it does.
+On the page, beside the grains: a phase vocoder (4096 at 48 kHz, 8192 from 96; a look every
+quarter). Peaks are moved to exactly the interval, with what surrounds them. 0.01 cents off
+typically, 0.15 at worst, all six intervals; chords 100% within 10 cents, a cluster of
+semitones 79%. Wet only, so its 85 ms is not latency the host sees (rule 10). Softer on
+noise: 3 to 10 dB down by interval. Blur does nothing in it.
+Drift moves pitch as well. Chord, shimmer alone, feedback 40%, amount 50%, within 5 cents:
+grains and drift 15%; harmonic and drift 53%; harmonic, reverb drifting and the shimmer's
+room not, 99%. But a still room leans more on notes: 6.1 dB typically against 3.9, and 2.5
+against 0.8 on John's files. With shimmer back to both rooms as well: 4.0 and 1.1.
+The climb: what is in C major of a C major triad's shimmer, amount 100%, feedback 40%:
+octave up 100%, +19 98, +7 94, -12 90, -5 64, +5 8. A fourth up leaves the key at once.
+Measured too: 24 worst cases with a still room, never over 6.54. Every slider moves what
+it says and nothing else.
+Open: whether harmonic is it; shimmer's room still or drifting; back to both rooms or not;
+and of D-61, Amount and the nine's defaults, which John has not answered.
