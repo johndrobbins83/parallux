@@ -443,7 +443,9 @@ That failed on GCC again (560966f; Clang and MSVC pass), by under 0.0000001 dB
 where it shows. John, offered a fix to the code or a looser check: "recommendations",
 which was the fix. Distance runs left and right through one copy of the code. Its
 output is the same to the bit on MSVC, for 1.5 ns a frame. The check is untouched,
-and a stricter one is added: a mono sound stays mono to the bit. 95 planted bugs,
+and a stricter one is added: a mono sound stays mono to the bit. On GCC that
+left 100 Hz, in the last digits of the sums in the test: its measuring function was
+not inlined but could still be cloned, one for each channel. Now it cannot. 95 planted bugs,
 all caught. From here a limit is put to John before it is touched.
 
 **D-50 · The space engine: the brief, with its choices open.**

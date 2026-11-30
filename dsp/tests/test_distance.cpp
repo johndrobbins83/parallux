@@ -34,15 +34,10 @@ struct Noise
 // cycles of anything that is a multiple of 10 Hz.
 struct Level { double direct, send; };
 // One copy of the code for both channels: inlined in two places, fast-math may
-// round them apart.
-#if defined (_MSC_VER)
-#define ONE_COPY __declspec (noinline)
-#else
-#define ONE_COPY __attribute__ ((noinline))
-#endif
-ONE_COPY static void run (px::Distance& d, float& l, float& r, px::StereoFrame& f) { d.process (l, r, f); }
+// round them apart. Nor cloned, which GCC may do for each channel.
+PX_ONE_COPY static void run (px::Distance& d, float& l, float& r, px::StereoFrame& f) { d.process (l, r, f); }
 
-ONE_COPY static Level through (px::Distance& d, double rate, double hz, int ch)
+PX_ONE_COPY static Level through (px::Distance& d, double rate, double hz, int ch)
 {
     const int n = int (rate * 0.5), skip = int (rate * 0.1);
     double c[2] {}, s[2] {};
