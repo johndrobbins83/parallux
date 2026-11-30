@@ -523,3 +523,31 @@ before their first commit: one compared two rooms with different pasts, one comp
 a running chain with the raw input to the bit. Their limits were kept, and two new
 checks use shorter sound to save time. Another, that a room starts again as it began, failed on the
 code, and the code was changed.
+
+**D-54 · Shimmer: the brief, with its choices open.**
+John, 2026-11-30, on the 7:57 build with Distance and Space: "go". Nothing was said of
+how it sounds, so that is not a sign-off. `web-proto/shimmer.html` settles shimmer by
+ear (Stage E, step 2). No parameter IDs exist yet. As built there:
+- Each room's output is pitched and goes back into that room after the pre-delay and
+  the diffuser, so it climbs as it decays. Feedback gives the shifter its own output
+  again. At Amount 0 the page is the Space page's room, to the bit.
+- The shifter is the plan's: two varispeed taps, Hann windows, half a grain apart. The
+  tone filter is ahead of it (24 dB an octave, at the tone divided by the ratio), so
+  nothing folds back, and 40 Hz is where a shift down stops.
+- Bounded by itself (session rule 6): what comes back is divided by how far the
+  room's loudest frequency is over its average, the power round the loop is held
+  under 0.85, and the shifted signal never passes 2. Every interval, at 48 and 96 kHz,
+  with everything at its worst and full-scale noise for 10 s: never over 3.1, and
+  always dies away. Without the first of those a long dark room's lows are well over
+  unity, and a shift down would collect there.
+- Holding the loop costs something: at Amount 100% (Medium) Feedback 90% is quieter
+  than 40%. At 50% more Feedback is more, all the way.
+- On a steady tone the two taps can partly cancel, up to 3 dB, by blur and interval.
+  The room hides it. A phase vocoder would not have it (the plan says not now).
+Open for John:
+- Where it goes back: its own room, the other, or both. Recommended: its own, which
+  keeps the two ears apart.
+- How strong Amount is at 100%. Recommended: Medium, until heard.
+- The plan's defaults: octave up, feedback 40%, tone 6 kHz, blur 90 ms.
+For the C++: a large change of Blur bends the wave slightly (no jump), where a grain
+in flight runs out of delay.
