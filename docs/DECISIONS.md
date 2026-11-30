@@ -536,10 +536,13 @@ ear (Stage E, step 2). No parameter IDs exist yet. As built there:
   nothing folds back, and 40 Hz is where a shift down stops.
 - Bounded by itself (session rule 6): what comes back is divided by how far the
   room's loudest frequency is over its average, the power round the loop is held
-  under 0.85, and the shifted signal never passes 2. Every interval, at 48 and 96 kHz,
-  with everything at its worst and full-scale noise for 10 s: never over 3.1, and
-  always dies away. Without the first of those a long dark room's lows are well over
-  unity, and a shift down would collect there.
+  under 0.85, and the shifted signal never passes 2. Every interval and route, dark
+  and bright, at 44.1, 48 and 96 kHz, with everything else at its worst and full-scale
+  noise for 10 s (108 runs): never over 3.23, and always dies away (-200 dB or less 47 s
+  later). Without the first of the three it also dies away, but peaks at 6.2 in a long
+  dark room. 192 kHz has not been run.
+  The first wording here said 3.1 and that the lows would collect; the first was from
+  an incomplete run and the second had not been measured.
 - Holding the loop costs something: at Amount 100% (Medium) Feedback 90% is quieter
   than 40%. At 50% more Feedback is more, all the way.
 - On a steady tone the two taps can partly cancel, up to 3 dB, by blur and interval.
