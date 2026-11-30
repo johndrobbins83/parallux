@@ -712,3 +712,36 @@ One planted bug passed for a wrong reason that was written down wrongly while wo
 without the limit on the input a huge sample overflows, and what comes out meanwhile is
 silence or nonsense, but it does recover. The check now looks while it lasts.
 No limit was moved.
+
+**D-61 · Left, Centre, Right: the brief, with its choices open. And two mistakes found.**
+John, 2026-11-30: "go". `web-proto/lcr.html` runs reverb, shimmer and delay together, each
+with an amount for left, centre and right. Centre alone, each is its own page's sound to
+the bit. Distance in front as D-58 has it, full band, at 71 m.
+Mistake 1, the shimmer page. Its Amount slider shared a name with a section and did
+nothing; moving Distance, Send or Return set the shimmer amount instead. So what John
+approved in D-55 by ear was not what the sliders said, and Amount has not been heard as
+it is. The DSP is not touched by it. My test set things by name and passed. Fixed, and
+every slider on the five room pages and this one is now moved by a test and everything
+else checked to stand still. No other page had it (the Ping-pong slider did, D-59).
+Mistake 2, D-56's second question, which John answered yes to on my recommendation. Left
+and right as "what differs from the centre" are one signal, the other inverted: a sound
+on the right feeds Left as much as Right, and echoes at the sides vanish in mono
+(correlation -1.00). Built here instead, with that and "the whole channel" to compare:
+what the two sides do not share. How alike they are is measured over the last 50 ms,
+2 LR / (LL + RR), held to 0 and 1 and smoothed over 20; the centre is the middle times
+that, and left and right are their own channels times the rest. A mono track is all
+centre, to the bit as before. A sound on one side only feeds only that side. Of John's
+files it calls 0.58 (vocal) to 0.93 (beat loop) centre, and the record lead-in 0.40.
+It is one number for the whole band, so a wide hat moves a mono kick's share; and a
+sound that changes sides is followed over about 50 ms.
+Shimmer pitches the tail, where the three are already mixed. Two ways, to choose by ear:
+its own room, so it has all three (a second pair of networks, about 1% of a core more by
+what one pair measured, not yet built); or the reverb's, with left and right only.
+Measured: all nine at 0 is silence. 18 worst cases at 44.1, 48 and 96 kHz (full-scale
+noise, everything at 100%, 95% and 90% feedback, 12 s): never over 6.84, and -123 dB at
+58 s. Moving the nine, amount, ping-pong, time, pre-delay or either choice
+makes no step over 1.07 times the sound's own; the rest were not moved here. On a track of
+correlation 0.6, effects fold 2.9 to 3.0 dB down, side echoes 1.0.
+Open, for John: how the sides are told apart (recommended: what they do not share);
+shimmer's room (recommended: its own, if it can be heard); the nine's defaults; and
+Amount, again. Defaults proposed: Reverb 100/100/100, Delay and Shimmer 0.
