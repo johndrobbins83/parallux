@@ -13,10 +13,11 @@ namespace {
 //   2  Phase 2: three bands
 //   3  Phase 2: the panner, which older projects get centred and still
 //   4  Phase 2: solo, which older projects get off
-constexpr int kStateVersion = 4;
+//   5  Phase 3: distance and the room, which older projects send nothing to
+constexpr int kStateVersion = 5;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5;
 
 // pan.lfoRate's choices, in bars. Never reordered: projects save the position.
 constexpr double kRateBars[] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1.0, 2.0, 4.0, 8.0 };
@@ -76,6 +77,10 @@ void migrate (juce::ValueTree& tree)
     for (const auto* i : { &P::panLow, &P::pan, &P::panHigh, &P::depthLow, &P::depth, &P::depthHigh })
         add (*i, 0.0f);
     add (P::solo, 0.0f);
+
+    // Before distance and the room: nothing pushed away and nothing sent.
+    for (const auto* i : { &P::distLow, &P::dist, &P::distHigh, &P::sendLow, &P::send, &P::sendHigh })
+        add (*i, 0.0f);
 }
 }
 
@@ -155,6 +160,36 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     choice (P::lfoSync, { "Off", "On" }, 1, kPanner);
     choice (P::solo, { "Off", "Low", "Mid", "High" }, 0, kSolo);
 
+    // Distance and the room, after everything before them.
+    auto seconds = [] (float v, int) { return String (v, 2) + " s"; };
+    auto rooms = [] (float v, int)
+    {
+        return v == 0.0f ? String ("Own rooms") : String (std::abs (v), 1) + (v < 0.0f ? " A" : " B");
+    };
+    auto fromRooms = [] (const String& s)
+    {
+        const auto t = s.trim().toUpperCase();
+        return t.endsWithChar ('A') ? -std::abs (t.getFloatValue()) : t.getFloatValue();
+    };
+    for (const auto* i : { &P::distLow, &P::dist, &P::distHigh })
+        fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kRoom);
+    fl (P::air, range (1000.0f, 20000.0f, 6000.0f), 6000.0f, hz, kRoom);
+    for (const auto* i : { &P::sendLow, &P::send, &P::sendHigh })
+        fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kRoom);
+    for (const auto* i : { &P::sizeA, &P::sizeB })
+        fl (*i, steps (0.0f, 100.0f, 10), 40.0f, pct, kRoom);
+    for (const auto* i : { &P::decayA, &P::decayB })
+        fl (*i, steps (0.2f, 12.0f, 100, std::log (0.5f) / std::log ((1.8f - 0.2f) / (12.0f - 0.2f))), 1.8f, seconds, kRoom);
+    for (const auto* i : { &P::dampA, &P::dampB })
+        fl (*i, range (1000.0f, 20000.0f, 6000.0f), 6000.0f, hz, kRoom);
+    for (const auto* i : { &P::preA, &P::preB })
+        fl (*i, steps (0.0f, 250.0f, 10, 0.5f), 18.0f, ms, kRoom);
+    fl (P::link,       steps (0.0f, 100.0f, 10), 100.0f, pct, kRoom);
+    fl (P::morph,      steps (-100.0f, 100.0f, 10), 0.0f, rooms, kRoom, fromRooms);
+    fl (P::spacePan,   steps (-100.0f, 100.0f, 10), 0.0f, side, kRoom, fromSide);
+    fl (P::spaceWidth, steps (0.0f, 200.0f, 10), 100.0f, pct, kRoom);
+    fl (P::spaceMix,   steps (0.0f, 100.0f, 10), 100.0f, pct, kRoom);
+
     return l;
 }
 
@@ -181,6 +216,15 @@ ParalluxProcessor::ParalluxProcessor()
     pLfoRate = raw (P::lfoRate);     pLfoHz = raw (P::lfoHz);
     pLfoShape = raw (P::lfoShape);   pLfoSync = raw (P::lfoSync);
     pSolo = raw (P::solo);
+    pDistLow = raw (P::distLow); pDist = raw (P::dist); pDistHigh = raw (P::distHigh);
+    pAir = raw (P::air);
+    pSendLow = raw (P::sendLow); pSend = raw (P::send); pSendHigh = raw (P::sendHigh);
+    pSizeA = raw (P::sizeA);     pSizeB = raw (P::sizeB);
+    pDecayA = raw (P::decayA);   pDecayB = raw (P::decayB);
+    pDampA = raw (P::dampA);     pDampB = raw (P::dampB);
+    pPreA = raw (P::preA);       pPreB = raw (P::preB);
+    pLink = raw (P::link);       pMorph = raw (P::morph);
+    pSpacePan = raw (P::spacePan); pSpaceWidth = raw (P::spaceWidth); pSpaceMix = raw (P::spaceMix);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -266,7 +310,34 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.lfoHz     = double (pLfoHz->load());
     p.lfoShape  = px::LfoShape (juce::roundToInt (pLfoShape->load()));
     p.lfoSync   = pLfoSync->load() > 0.5f;
+
+    p.distLow   = pDistLow->load() / 100.0f;
+    p.dist      = pDist->load() / 100.0f;
+    p.distHigh  = pDistHigh->load() / 100.0f;
+    p.airHz     = pAir->load();
+    p.sendLow   = pSendLow->load() / 100.0f;
+    p.send      = pSend->load() / 100.0f;
+    p.sendHigh  = pSendHigh->load() / 100.0f;
+    p.space.a   = { pSizeA->load() / 100.0f, pDecayA->load(), pDampA->load(), pPreA->load() };
+    p.space.b   = { pSizeB->load() / 100.0f, pDecayB->load(), pDampB->load(), pPreB->load() };
+    p.space.link  = pLink->load() / 100.0f;
+    p.space.morph = pMorph->load() / 100.0f;
+    p.space.pan   = pSpacePan->load() / 100.0f;
+    p.space.width = pSpaceWidth->load() / 100.0f;
+    p.space.level = pSpaceMix->load() / 100.0f;
     return p;
+}
+
+// How long the sound goes on after the input stops, so that a host does not cut
+// it off: the room down to -120 dB. Whichever room is longer, since a link in
+// between lies between them.
+double ParalluxProcessor::getTailLengthSeconds() const
+{
+    const auto p = readParams();
+    if (! p.usesRoom()) return 0.0;
+    const auto& a = p.space.a;
+    const auto& b = p.space.link >= 1.0f ? a : p.space.b;
+    return 2.0 * double (juce::jmax (a.decay, b.decay)) + 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
 }
 
 // Whatever the host does not say keeps its usual value: 4/4, 120 bpm, stopped.

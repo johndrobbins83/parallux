@@ -1,5 +1,7 @@
 #include "PluginEditor.h"
 
+#include <algorithm>
+
 namespace {
 // House ramp, D-23 (design/logo/pal.py).
 const juce::Colour kVoid   { 0xff120c0a };
@@ -20,6 +22,8 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     addAndMakeVisible (bands);
     addAndMakeVisible (field);
     addAndMakeVisible (meters);
+    setUp (fieldPage, P::pageField, false);
+    setUp (roomPage, P::pageRoom, true);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (solo, P::solo);
@@ -48,6 +52,26 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (inTrim, P::inTrim, rotary);
     setUp (outTrim, P::outTrim, rotary);
     setUp (mix, P::mix, rotary);
+    setUp (distLow, P::distLow, rotary);
+    setUp (dist, P::dist, rotary);
+    setUp (distHigh, P::distHigh, rotary);
+    setUp (air, P::air, rotary);
+    setUp (sendLow, P::sendLow, rotary);
+    setUp (send, P::send, rotary);
+    setUp (sendHigh, P::sendHigh, rotary);
+    setUp (spaceMix, P::spaceMix, rotary);
+    setUp (sizeA, P::sizeA, rotary);
+    setUp (decayA, P::decayA, rotary);
+    setUp (dampA, P::dampA, rotary);
+    setUp (preA, P::preA, rotary);
+    setUp (sizeB, P::sizeB, rotary);
+    setUp (decayB, P::decayB, rotary);
+    setUp (dampB, P::dampB, rotary);
+    setUp (preB, P::preB, rotary);
+    setUp (link, P::link, rotary);
+    setUp (morph, P::morph, rotary);
+    setUp (spacePan, P::spacePan, rotary);
+    setUp (spaceWidth, P::spaceWidth, rotary);
 
     title.setText ("PARALLUX", juce::dontSendNotification);
     title.setJustificationType (juce::Justification::centredLeft);
@@ -55,7 +79,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 2 listening build: signal and mono",
+    subtitle.setText ("As Above So Below  -  Phase 3 listening build: distance and room",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -73,7 +97,64 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     axis.label.setAlpha (0.5f);
     axis.label.setText ("Axis (later)", juce::dontSendNotification);
 
-    setSize (940, 800);
+    // The Axis stays on both pages. The rest belong to one.
+    for (auto* k : { &distLow, &dist, &distHigh, &air, &sendLow, &send, &sendHigh, &spaceMix, &sizeA, &decayA,
+                     &dampA, &preA, &sizeB, &decayB, &dampB, &preB, &link, &morph, &spacePan, &spaceWidth })
+    {
+        roomControls.push_back (&k->slider);
+        roomControls.push_back (&k->label);
+    }
+    for (auto* c : getChildren())
+    {
+        const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
+        auto* l = dynamic_cast<juce::Label*> (c);
+        auto* of = l != nullptr ? l->getAttachedComponent() : nullptr;
+        if ((control || of != nullptr) && c != &axis.slider && c != &axis.label
+            && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end())
+            fieldControls.push_back (c);
+    }
+
+    linkWatch = std::make_unique<juce::ParameterAttachment> (*p.state().getParameter (P::link.id),
+                    [this] (float v) { showLink (v >= 100.0f); });
+    linkWatch->sendInitialUpdate();
+
+    setSize (940, 828);
+    showPage (false);
+}
+
+// A page that is not shown is not there for the keyboard or a screen reader.
+void ParalluxEditor::showPage (bool room)
+{
+    for (auto* c : fieldControls) c->setVisible (! room);
+    for (auto* c : roomControls) c->setVisible (room);
+    fieldPage.setToggleState (! room, juce::dontSendNotification);
+    roomPage.setToggleState (room, juce::dontSendNotification);
+}
+
+// Fully linked, room B is room A and its own controls do nothing.
+void ParalluxEditor::showLink (bool linked)
+{
+    for (auto* k : { &sizeB, &decayB, &dampB, &preB })
+    {
+        k->slider.setAlpha (linked ? 0.35f : 1.0f);
+        k->label.setAlpha (linked ? 0.5f : 1.0f);
+    }
+}
+
+void ParalluxEditor::setUp (juce::TextButton& b, const px::param::Info& info, bool room)
+{
+    b.setButtonText (info.name);
+    b.setTitle (info.name);
+    b.setDescription (info.description);
+    b.setHelpText (info.description);
+    b.setTooltip (info.description);
+    b.setColour (juce::TextButton::buttonColourId, kDeep);
+    b.setColour (juce::TextButton::buttonOnColourId, kRust);
+    b.setColour (juce::TextButton::textColourOffId, kCream);
+    b.setColour (juce::TextButton::textColourOnId, kAmber);
+    b.setClickingTogglesState (false);
+    b.onClick = [this, room] { showPage (room); };
+    addAndMakeVisible (b);
 }
 
 // Decorrelation and Haas act in Ultra alone.
@@ -89,9 +170,9 @@ void ParalluxEditor::showMode (bool ultra)
 // The focused band's own controls stand out from the other two bands'.
 void ParalluxEditor::showFocus (int band)
 {
-    Knob* const own[3][4] { { &widthLow, &decorrLow, &panLow, &depthLow },
-                            { &width, &decorr, &pan, &depth },
-                            { &widthHigh, &decorrHigh, &panHigh, &depthHigh } };
+    Knob* const own[3][6] { { &widthLow, &decorrLow, &panLow, &depthLow, &distLow, &sendLow },
+                            { &width, &decorr, &pan, &depth, &dist, &send },
+                            { &widthHigh, &decorrHigh, &panHigh, &depthHigh, &distHigh, &sendHigh } };
     for (int b = 0; b < 3; ++b)
         for (auto* k : own[b])
             k->label.setColour (juce::Label::textColourId, b == band ? BandEditor::bandColour (b) : kCream);
@@ -169,9 +250,14 @@ void ParalluxEditor::resized()
     axisCol.removeFromTop (26);                       // room for the label above
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
+    auto tabs = r.removeFromTop (28).removeFromLeft (330).withTrimmedLeft (8);
+    fieldPage.setBounds (tabs.removeFromLeft (120).reduced (0, 2));
+    tabs.removeFromLeft (8);
+    roomPage.setBounds (tabs.reduced (0, 2));
 
-    // Five rows: the mode and crossovers, the bands, where the bands sit, the
-    // auto-pan, then guard and levels.
+    // Five rows on either page. Field: the mode and crossovers, the bands, where
+    // the bands sit, the auto-pan, then guard and levels. Room: distance, what is
+    // sent, room A, room B, then how the two are heard.
     const int rowH = r.getHeight() / 5;
     auto place = [] (juce::Rectangle<int> row, std::initializer_list<juce::Component*> cs)
     {
@@ -185,6 +271,12 @@ void ParalluxEditor::resized()
             c->setBounds (cell);
         }
     };
+    auto q = r;
+    place (q.removeFromTop (rowH), { &distLow.slider, &dist.slider, &distHigh.slider, &air.slider });
+    place (q.removeFromTop (rowH), { &sendLow.slider, &send.slider, &sendHigh.slider, &spaceMix.slider });
+    place (q.removeFromTop (rowH), { &sizeA.slider, &decayA.slider, &dampA.slider, &preA.slider });
+    place (q.removeFromTop (rowH), { &sizeB.slider, &decayB.slider, &dampB.slider, &preB.slider });
+    place (q,                      { &link.slider, &morph.slider, &spacePan.slider, &spaceWidth.slider });
     place (r.removeFromTop (rowH), { &widthMode.box, &solo.box, &haas.slider, &lowMid.slider, &midHigh.slider });
     place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });

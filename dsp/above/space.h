@@ -177,6 +177,7 @@ public:
         for (auto& p : pre_) p.reset();
         for (auto& d : diffuser_) d.reset();
         for (auto& n : net_) n.reset();
+        ringing_ = 0.0f;
         snap();
     }
 
@@ -188,6 +189,16 @@ public:
         for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_ })
             s->snap (s->target());
     }
+
+    // Begin again in a room that has died away, without clearing it.
+    void restart() noexcept
+    {
+        for (auto& n : net_) n.restart();
+        snap();
+    }
+
+    // How loud the rooms themselves are just now, whatever is heard of them.
+    float ringing() const noexcept { return ringing_; }
 
     // A bad number leaves that setting as it was (D-29).
     void setParams (const SpaceParams& p) noexcept
@@ -209,6 +220,7 @@ public:
         const float x = std::clamp (mid, -1.0e6f, 1.0e6f);
         const float a = net_[0].process (diffuser_[0].process (pre_[0].process (x)));
         const float b = net_[1].process (diffuser_[1].process (pre_[1].process (x)));
+        ringing_ = std::max (std::fabs (a), std::fabs (b));
 
         const float width = width_.next(), pan = pan_.next(), level = level_.next();
         StereoFrame wet { ownA_.next() * a + otherA_.next() * b,
@@ -282,6 +294,7 @@ private:
     }
 
     SpaceParams p_;
+    float ringing_ = 0.0f;
     RoomDelay pre_[2];
     Diffuser diffuser_[2];
     Fdn net_[2];

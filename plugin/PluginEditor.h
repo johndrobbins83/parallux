@@ -41,6 +41,9 @@ private:
 
     void showFocus (int band);
     void showMode (bool ultra);
+    void showPage (bool roomPage);
+    void showLink (bool linked);
+    void setUp (juce::TextButton&, const px::param::Info&, bool roomPage);
 
     ParalluxProcessor& proc;
     BandEditor bands;
@@ -49,9 +52,14 @@ private:
 
     Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;
+    Knob distLow, dist, distHigh, air, sendLow, send, sendHigh, spaceMix,
+         sizeA, decayA, dampA, preA, sizeB, decayB, dampB, preB, link, morph, spacePan, spaceWidth;
+    // One page of controls at a time; the pictures, the meters and the Axis stay.
+    juce::TextButton fieldPage, roomPage;
+    std::vector<juce::Component*> fieldControls, roomControls;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;
-    std::unique_ptr<juce::ParameterAttachment> modeWatch;
+    std::unique_ptr<juce::ParameterAttachment> modeWatch, linkWatch;
     juce::TooltipWindow tooltips { this, 400 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxEditor)

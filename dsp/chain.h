@@ -1,13 +1,16 @@
 // The chain: the one thing the plugin and the render tool both talk to.
 //
-// Phases 1 and 2 of the Above half so far: decorrelator, expander, band
-// splitter, panner, guard stage. Everything else in the playbook arrives behind this
+// The Above half so far: decorrelator, expander, band splitter, panner, distance,
+// space engine, guard stage. Everything else in the playbook arrives behind this
 // same interface.
 //
 // There are two paths, and they differ only when the bands do. With every band
 // set alike nothing is split, and the output is the Phase 1 output bit for bit.
 // When one differs, the split path fades in. Its sum is all-passed (D-32), so
 // the dry that out.mix blends with is all-passed along with it.
+//
+// The room runs only while something is sent to it and until its tail has died
+// away (D-53), so at the defaults it costs nothing and adds nothing.
 //
 // Rules this file exists to enforce (session rules 3 and 7):
 //   - no allocation, no locks, no file I/O inside process()
@@ -22,7 +25,9 @@
 #include "engine/finite.h"
 #include "engine/realtime.h"
 #include "above/decorrelator.h"
+#include "above/distance.h"
 #include "above/expander.h"
+#include "above/space.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -50,13 +55,20 @@ struct Params
     double lfoQuarters = 4.0;   // one cycle, in quarter notes, when synced
     double lfoHz       = 1.0;   // and when not
 
-    // width, decorr, pan and depth above are the mid band's. With perBand off, the low and
+    float dist    = 0.0f;       // dist.<band>, 0-1
+    float send    = 0.0f;       // space.send.<band>, 0-1
+    float airHz   = Distance::kAir; // dist.air
+    SpaceParams space;          // the rest of space.*
+
+    // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
     bool  perBand    = false;
     float widthLow   = 1.0f, widthHigh  = 1.0f;
     float decorrLow  = 0.0f, decorrHigh = 0.0f;
     float panLow     = 0.0f, panHigh   = 0.0f;
     float depthLow   = 0.0f, depthHigh = 0.0f;
+    float distLow    = 0.0f, distHigh   = 0.0f;
+    float sendLow    = 0.0f, sendHigh   = 0.0f;
     float lowMidHz   = 160.0f;  // split.lowMid
     float midHighHz  = 3200.0f; // split.midHigh
     Solo  solo       = Solo::Off; // split.solo: hear one band, dry and wet alike
@@ -80,7 +92,15 @@ struct Params
         return perBand
             && (widthLow != width || widthHigh != width
                 || panLow != pan || panHigh != pan || depthLow != depth || depthHigh != depth
+                || distLow != dist || distHigh != dist || sendLow != send || sendHigh != send
                 || (widthMode == WidthMode::Ultra && (decorrLow != decorr || decorrHigh != decorr)));
+    }
+
+    // Whether any band is pushed away or sent to the room.
+    bool usesRoom() const
+    {
+        return dist != 0.0f || send != 0.0f
+            || (perBand && (distLow != 0.0f || distHigh != 0.0f || sendLow != 0.0f || sendHigh != 0.0f));
     }
 
     // A solo needs the bands apart even when they are set alike.
@@ -88,7 +108,7 @@ struct Params
 
     bool isNeutral() const
     {
-        return ! splits() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -106,6 +126,12 @@ public:
         guard_.prepare (sampleRate);
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->prepare (sampleRate);
+        for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
+            d->prepare (sampleRate);
+        space_.prepare (sampleRate);
+        // Longer than anything can take to come out: the longest pre-delay, the
+        // diffuser and the longest line.
+        quietLen_ = std::max (1, int (0.6 * sampleRate));
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
@@ -124,6 +150,11 @@ public:
         decorr_.reset();
         exp_.reset();
         resetSplit();
+        for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
+            d->reset();
+        space_.reset();
+        room_ = false;
+        quiet_ = 0;
         lfo_.reset();
         sweep_ = 0.0f;
         guard_.reset();
@@ -156,6 +187,18 @@ public:
         sTrimIn_.setTarget (p.trimIn);
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
+        for (auto* d : { &dist_, &distMid_ })
+        {
+            d->setDistance (p.dist);
+            d->setSend (p.send);
+        }
+        distLow_.setDistance (ownOrMid (p.distLow, p.dist));
+        distLow_.setSend (ownOrMid (p.sendLow, p.send));
+        distHigh_.setDistance (ownOrMid (p.distHigh, p.dist));
+        distHigh_.setSend (ownOrMid (p.sendHigh, p.send));
+        for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
+            d->setAir (p.airHz);
+        space_.setParams (p.space);
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);
@@ -177,6 +220,9 @@ public:
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->snap();
         snapSplit();
+        for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
+            d->snap();
+        space_.snap();
         lfo_.snap();
         snapGains();
     }
@@ -208,11 +254,14 @@ public:
                         && params_.guard == GuardMode::Off
                         && params_.bassMonoHz <= 0.0f
                         && settled()
-                        && ! splitting();
+                        && ! splitting()
+                        && dist_.settled()
+                        && ! room_;
 
         if (inert)
         {
             snapGains();
+            dist_.reset();
 
             // Bit-exact pass-through, except that a bad number never reaches
             // the host even on the path that does nothing else.
@@ -230,6 +279,15 @@ public:
 
         const bool wantSplit = params_.splits();
         lfo_.syncTo (song_, playing_);
+
+        // The bands' own distances stand still while nothing is split.
+        if (wantSplit && ! splitting()) resetDistances();
+        const bool far = params_.usesRoom() || ! distancesSettled();
+        if (! far)
+        {
+            dist_.reset();
+            resetDistances();
+        }
 
         for (std::size_t i = 0; i < numSamples; ++i)
         {
@@ -253,6 +311,8 @@ public:
             ms.side = exp_.side (ms.mid, ms.side, d, width, sep, decorr);
             ms = panned (ms, pan);
             decode (ms, l, r);
+            StereoFrame sent;
+            if (far) dist_.process (l, r, sent);
 
             if (wantSplit || splitting())
             {
@@ -280,14 +340,32 @@ public:
                 mi = panned (mi, pan);
                 hi = panned (hi, panHigh);
                 float sl, sr;
-                decode ({ lo.mid + mi.mid + hi.mid, lo.side + mi.side + hi.side }, sl, sr);
+                StereoFrame bandSent;
+                if (far)
+                {
+                    StereoFrame a, b, c;
+                    decode (lo, a.left, a.right);
+                    decode (mi, b.left, b.right);
+                    decode (hi, c.left, c.right);
+                    distLow_.process (a.left, a.right, bandSent);
+                    distMid_.process (b.left, b.right, bandSent);
+                    distHigh_.process (c.left, c.right, bandSent);
+                    sl = a.left + b.left + c.left;
+                    sr = a.right + b.right + c.right;
+                }
+                else
+                    decode ({ lo.mid + mi.mid + hi.mid, lo.side + mi.side + hi.side }, sl, sr);
 
                 advanceSplit (wantSplit);
+                sent.left  += (bandSent.left  - sent.left)  * split_;
+                sent.right += (bandSent.right - sent.right) * split_;
                 l += (sl - l) * split_;
                 r += (sr - r) * split_;
                 dryL += (bl.low + bl.mid + bl.high - dryL) * split_;
                 dryR += (br.low + br.mid + br.high - dryR) * split_;
             }
+
+            if (far || room_) addRoom (sent, l, r, far);
 
             guard_.process (l, r);
 
@@ -349,6 +427,38 @@ private:
 
     void resetSplit() noexcept { clearSplit(); snapSplit(); }
 
+    void resetDistances() noexcept
+    {
+        for (auto* d : { &distLow_, &distMid_, &distHigh_ })
+            d->reset();
+    }
+
+    bool distancesSettled() const noexcept
+    {
+        return dist_.settled()
+            && (! splitting() || (distLow_.settled() && distMid_.settled() && distHigh_.settled()));
+    }
+
+    // The room starts with the first thing sent to it. Once nothing is, it runs
+    // until it has been under -160 dBFS for longer than anything in it can take to
+    // come out, so that the plugin gets back to its null. What is left then is not
+    // cleared: that is megabytes, and at 192 kHz took longer than a block lasts.
+    void addRoom (const StereoFrame& sent, float& l, float& r, bool far) noexcept PX_NONBLOCKING
+    {
+        if (! room_)
+        {
+            space_.restart();
+            room_ = true;
+            quiet_ = 0;
+        }
+        const StereoFrame wet = space_.process (sent);
+        l += wet.left;
+        r += wet.right;
+
+        quiet_ = far || space_.ringing() >= kQuiet ? 0 : quiet_ + 1;
+        if (quiet_ >= quietLen_) room_ = false;
+    }
+
     void advanceSplit (bool want) noexcept
     {
         if (want)
@@ -384,6 +494,12 @@ private:
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;
+    static constexpr float kQuiet = 1.0e-8f;
+    Distance dist_;                             // the whole signal's, and each band's
+    Distance distLow_, distMid_, distHigh_;
+    Space space_;
+    bool room_ = false;
+    int quiet_ = 0, quietLen_ = 1;
     Lfo lfo_;
     float sweep_ = 0.0f;
     double song_ = 0.0, bpm_ = 120.0;

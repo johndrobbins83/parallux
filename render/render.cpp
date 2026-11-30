@@ -88,6 +88,8 @@ int reportFiles (int count, char** files)
             for (const Case& c : cases())
                 if (! c.p.isNeutral())
                     printStats (c.name, measure::analyse (rendered (src, c.p)), &dry);
+            for (const Case& c : roomCases())
+                printStats (c.name, measure::analyse (rendered (src, c.p)), &dry);
         }
     }
     return bad ? 1 : 0;
@@ -151,7 +153,9 @@ int bench()
         sink = sum;
     });
 
-    for (const Case& c : cases())
+    auto all = cases();
+    for (const Case& c : roomCases()) all.push_back (c);
+    for (const Case& c : all)
     {
         px::Chain chain;
         chain.prepare (48000.0, 64);
@@ -186,6 +190,8 @@ void usage()
         "  --mode classic|180|ultra                --width 0..200 %%\n"
         "  --decorr 0..100 %%   --haas 0..25 ms     --bass-mono 0..300 Hz (under 20 = off)\n"
         "  --guard off|soft|hard                   --limit -3..0 dB\n"
+        "  --dist, --send 0..100 %%  every band     --air 1000..20000 Hz\n"
+        "  --size 0..100 %%     --decay 0.2..12 s   --damp 1000..20000 Hz  --predelay 0..250 ms\n"
         "  --mono-in           fold the input to mono first\n"
         "  --fold file.wav     also write the mono fold of the output\n"
         "  --match             set the written files to the input's level, for an A/B\n");
@@ -236,6 +242,13 @@ bool parse (int argc, char** argv, Job& j)
         else if (o == "--haas")      { ok = number (v, 0, 25, x);     j.p.haasMs = float (x); }
         else if (o == "--bass-mono") { ok = number (v, 0, 300, x);    j.p.bassMonoHz = x < 20 ? 0.0f : float (x); }
         else if (o == "--limit")     { ok = number (v, -3, 0, x);     j.p.ceiling = gain(); }
+        else if (o == "--dist")      { ok = number (v, 0, 100, x);    j.p.dist = float (x / 100); }
+        else if (o == "--send")      { ok = number (v, 0, 100, x);    j.p.send = float (x / 100); }
+        else if (o == "--air")       { ok = number (v, 1000, 20000, x); j.p.airHz = float (x); }
+        else if (o == "--size")      { ok = number (v, 0, 100, x);    j.p.space.a.size = float (x / 100); }
+        else if (o == "--decay")     { ok = number (v, 0.2, 12, x);   j.p.space.a.decay = float (x); }
+        else if (o == "--damp")      { ok = number (v, 1000, 20000, x); j.p.space.a.damp = float (x); }
+        else if (o == "--predelay")  { ok = number (v, 0, 250, x);    j.p.space.a.preMs = float (x); }
         else if (o == "--mode")
         {
             k = pick (v, { "classic", "180", "ultra" });

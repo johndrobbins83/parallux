@@ -10,10 +10,13 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   tag phase-2. Signed off on the installed 16:04 build (f1d927f). What was listened to
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
-Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
+Now: Phase 3. Distance and Space are on the host (D-53), waiting for John to listen.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 26) - the space engine's DSP (D-52):
+Last session: 2026-11-30 (session 27) - Distance and Space on the host (D-53): 20 new
+  parameters, a second page in the window, the unused pre-delay removed. Chain: 96
+  planted bugs, 88 caught; wrapper: 89, 88 caught.
+Session before: 2026-11-29 (session 26) - the space engine's DSP (D-52):
   dsp/above/space.h, wired into nothing, so nothing to install. 132 planted bugs,
   127 caught; the other five make no difference.
 Session before: 2026-11-29 (session 25) - the space engine's brief and ear prototype,
@@ -119,7 +122,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: Distance and Space on the host together, or shimmer first; John's go. Build
+Next step: John listens to Distance and Space in FL, then shimmer, on John's go. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -158,7 +161,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 26 of about 49
+Sessions used: 27 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -200,3 +203,22 @@ Correlation is 0.000 in every band. Not gated; John accepted it by ear 2026-11-2
 
 CPU at 48 kHz, 64 samples, John's PC: chain 0.09-0.11% of a core, 0.34% split, 0.42-0.51% split and panned, 0.25% with the
 correlation guard working.
+
+## Phase 3 — Distance and Space (D-53)
+
+Whole files, defaults otherwise, every band alike; fold against the dry mono.
+`test_room` judges the chain; the room changes the fold on purpose, so the standard
+set's fold checks do not apply to it.
+
+| File | Distance 50%: fold, corr | Distance 100%: fold, corr | Send 100%: fold, corr |
+|---|---|---|---|
+| drum bus | -4.8 dB, +0.53 | -4.3 dB, +0.15 | +3.6 dB, +0.30 |
+| bassline | -4.7, +0.52 | -4.4, +0.01 | +3.0, +0.23 |
+| beat loop | -4.5, +0.67 | -4.3, +0.15 | +3.8, +0.37 |
+| vocal | -5.3, +0.45 | -6.1, +0.10 | +2.7, +0.26 |
+| intro pads | -4.8, +0.76 | -4.2, +0.45 | +3.5, +0.58 |
+| surf guitar | -5.1, +0.59 | -5.5, +0.10 | +2.8, +0.31 |
+| record lead-in | -6.0, +0.30 | -9.7, +0.35 | +0.5, +0.30 |
+
+Never negative. A send at 100% makes a track about 4 to 5 dB louder, so a hot one
+reaches the ceiling.

@@ -138,6 +138,24 @@ inline std::vector<Case> cases()
     };
 }
 
+// The room changes the fold on purpose, so it is reported and timed here but judged
+// by test_room, which has the same safety checks.
+inline std::vector<Case> roomCases()
+{
+    auto with = [] (float dist, float send) { px::Params p; p.dist = dist; p.send = send; return p; };
+    px::Params apart = with (0.5f, 0.0f);
+    apart.perBand = true;
+    apart.distHigh = 1.0f;
+    return {
+        { "Distance 25",        with (0.25f, 0.0f) },
+        { "Distance 50",        with (0.5f, 0.0f) },
+        { "Distance 100",       with (1.0f, 0.0f) },
+        { "Send 50",            with (0.0f, 0.5f) },
+        { "Send 100",           with (0.0f, 1.0f) },
+        { "Distance bands",     apart },
+    };
+}
+
 inline wav::Audio noise (double sampleRate, double seconds, double sideAmount)
 {
     wav::Audio a;

@@ -54,13 +54,20 @@ public:
     {
         std::fill (line_.begin(), line_.end(), 0.0f);
         for (auto& v : low_) v = 0.0f;
+        write_ = 0;
+        restart();
+    }
+
+    // As reset, for a network that has already died away: nothing in it is cleared,
+    // which takes long, and it sounds as it would from the beginning.
+    void restart() noexcept
+    {
         for (int i = 0; i < kLines; ++i)
         {
             // Spread round the circle, so the lines never all move together.
             lfoSin_[i] = float (std::sin (kTwoPi * i / kLines));
             lfoCos_[i] = float (std::cos (kTwoPi * i / kLines));
         }
-        write_ = 0;
         snap();
     }
 

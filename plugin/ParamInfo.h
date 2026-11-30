@@ -71,6 +71,48 @@ inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",
 inline constexpr Info ceiling   { "out.limit",     "Output Ceiling",
     "No sample goes out above this level, in dB, though the wave between samples can. Does nothing while every other control is at its default." };
 
+// Distance and the space engine. A is the left ear's room and B the right's.
+inline constexpr Info distLow   { "dist.low", "Low Distance",
+    "Pushes the low band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+inline constexpr Info dist      { "dist.mid", "Mid Distance",
+    "Pushes the middle band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+inline constexpr Info distHigh  { "dist.high", "High Distance",
+    "Pushes the high band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+inline constexpr Info air       { "dist.air", "Distance Air",
+    "Where the treble has closed to at full Distance. 20 kHz keeps it open. Does nothing while every Distance is 0%." };
+inline constexpr Info sendLow   { "space.send.low", "Low Send",
+    "Sends the low band to the room, on top of what its Distance sends. The direct sound keeps its level." };
+inline constexpr Info send      { "space.send.mid", "Mid Send",
+    "Sends the middle band to the room, on top of what its Distance sends. The direct sound keeps its level." };
+inline constexpr Info sendHigh  { "space.send.high", "High Send",
+    "Sends the high band to the room, on top of what its Distance sends. The direct sound keeps its level." };
+inline constexpr Info sizeA     { "space.size.a", "Size A",
+    "How big room A is, the left ear's. With Link at 100% it sets both rooms." };
+inline constexpr Info sizeB     { "space.size.b", "Size B",
+    "How big room B is, the right ear's. Follows A as far as Link says." };
+inline constexpr Info decayA    { "space.decay.a", "Decay A",
+    "How long room A takes to fall 60 dB. With Link at 100% it sets both rooms." };
+inline constexpr Info decayB    { "space.decay.b", "Decay B",
+    "How long room B takes to fall 60 dB. Follows A as far as Link says." };
+inline constexpr Info dampA     { "space.damp.a", "Damping A",
+    "Above this, room A dies away more than twice as fast. Lower is darker. With Link at 100% it sets both rooms." };
+inline constexpr Info dampB     { "space.damp.b", "Damping B",
+    "Above this, room B dies away more than twice as fast. Lower is darker. Follows A as far as Link says." };
+inline constexpr Info preA      { "space.predelay.a", "Pre-Delay A",
+    "The gap before room A answers. With Link at 100% it sets both rooms." };
+inline constexpr Info preB      { "space.predelay.b", "Pre-Delay B",
+    "The gap before room B answers. Follows A as far as Link says." };
+inline constexpr Info link      { "space.link", "Link",
+    "How far room B follows room A. 100% is one room for both ears, 0% two of their own." };
+inline constexpr Info morph     { "space.morph", "Morph",
+    "In the middle each ear hears its own room. Towards A both hear room A, towards B both hear room B." };
+inline constexpr Info spacePan  { "space.pan", "Room Pan",
+    "Moves the room left or right, and only the room." };
+inline constexpr Info spaceWidth{ "space.width", "Room Width",
+    "Stereo width of the room alone. Over 100% it loses more in mono." };
+inline constexpr Info spaceMix  { "space.mix", "Room Level",
+    "How loud the room comes back. Nothing is heard until a Distance or a Send is up." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -85,6 +127,11 @@ inline constexpr Info gripMidHigh { "", "Mid-High Handle",
 
 inline constexpr Info field       { "", "Field Display",
     "Where each band sits from left to right and how wide it is set. It shows the settings and the auto-pan, not the audio." };
+
+inline constexpr Info pageField   { "", "Field",
+    "Shows the width, pan, auto-pan and output controls." };
+inline constexpr Info pageRoom    { "", "Distance and Room",
+    "Shows the Distance, send and room controls." };
 
 inline constexpr Info meters      { "", "Meters",
     "What the output measures: correlation, the level lost in mono, the highest peak, and how much of each band is side. Click to clear the peak." };

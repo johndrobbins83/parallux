@@ -493,5 +493,33 @@ nothing, and no parameter IDs yet. Not in it: shimmer, and Morph's LFO.
 No limit was moved. One sum in a new check was wrong before its first commit: it
 said 0 to 20 kHz and counted everything, so it failed at 96 kHz. It measures what it
 says now, to the same limit.
-Left over: `PreDelay` in distance.h is used by nothing (D-51). Not yet removed, since
-its tests would go with it: for John.
+Left over: `PreDelay` in distance.h is used by nothing (D-51). Removed in D-53.
+
+**D-53 · Distance and Space on the host.**
+John, 2026-11-30: "go", to putting both in FL before shimmer, deleting `PreDelay`
+(its tests went with it) and keeping diffusion 70% and movement 100%.
+Twenty parameters, 28 to 48, added at the end; state version 5. They differ from the
+plan as D-48 and D-51 settled: air 6 kHz, width 100%, mix 100%, no `dist.predelay`.
+- Each band: width, pan, then Distance, whose send feeds the room. `space.send` adds
+  to that send after the air, as on the page. The room joins before the guard, so
+  bass mono, the correlation guard, the trim, Dry/Wet and solo all act on it.
+- Bands alike are not split, as before (D-34). With no distance and no send the
+  chain is the one before it to the bit (120 random settings).
+- The room runs from the first send until it has been under -160 dBFS for 0.6 s with
+  nothing sent, then stops, and the null is exact again. It is not cleared then:
+  that took longer than a block at 192 kHz. It starts from the same place every time.
+- The host is told a tail: twice the longer decay, the pre-delay and 0.2 s. 0 when
+  nothing is sent.
+- The window has two pages, since 48 controls do not fit one. Room B's own controls
+  are faint while Link is 100%.
+- 1.1% of a core at 48 kHz, 1.6% split, panned and unlinked. Nothing while unused.
+Chain: 96 planted bugs, 88 caught, after new checks for about two dozen; the other eight
+are backed up by something else or cannot be heard. Wrapper: 89 planted,
+88 caught.
+Limits: none moved. In tests already committed, counts follow the new controls: IDs,
+version 5, six controls a band where there were four; and the overlap check looks
+only at the page being shown. Two new checks were wrong
+before their first commit: one compared two rooms with different pasts, one compared
+a running chain with the raw input to the bit. Their limits were kept, and two new
+checks use shorter sound to save time. Another, that a room starts again as it began, failed on the
+code, and the code was changed.

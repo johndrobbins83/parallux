@@ -9,7 +9,7 @@
 
 // The wrapper declares the parameters the chain reads and passes audio through
 // px::Chain. So far: width and decorrelation per band, the crossovers, the
-// panner with its host-synced auto-pan, and the guard stage's controls; the rest of the playbook's list lands with the modules that use them.
+// panner with its host-synced auto-pan, distance and the space engine, and the guard stage's controls; the rest of the playbook's list lands with the modules that use them.
 class ParalluxProcessor final : public juce::AudioProcessor
 {
 public:
@@ -28,7 +28,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override;
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -91,7 +91,10 @@ private:
                        *pWidthLow {}, *pWidthHigh {}, *pDecorrLow {}, *pDecorrHigh {},
                        *pLowMid {}, *pMidHigh {},
                        *pPanLow {}, *pPan {}, *pPanHigh {}, *pDepthLow {}, *pDepth {}, *pDepthHigh {},
-                       *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {}, *pSolo {};
+                       *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {}, *pSolo {},
+                       *pDistLow {}, *pDist {}, *pDistHigh {}, *pAir {}, *pSendLow {}, *pSend {}, *pSendHigh {},
+                       *pSizeA {}, *pSizeB {}, *pDecayA {}, *pDecayB {}, *pDampA {}, *pDampB {}, *pPreA {}, *pPreB {},
+                       *pLink {}, *pMorph {}, *pSpacePan {}, *pSpaceWidth {}, *pSpaceMix {};
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 };

@@ -71,6 +71,14 @@ public:
         if (v != airHz_) { airHz_ = v; update(); }
     }
 
+    // space.send.<band>, 0 to 1: sent to the room on top of what the distance sends.
+    void setSend (const float& s) noexcept
+    {
+        if (! isFinite (s)) return;
+        const float v = std::clamp (s, 0.0f, 1.0f);
+        if (v != extra_) { extra_ = v; update(); }
+    }
+
     // l and r become the direct sound. What goes to the room is added to toRoom.
     void process (float& l, float& r, StereoFrame& toRoom) noexcept PX_NONBLOCKING
     {
@@ -109,7 +117,7 @@ private:
     void update() noexcept
     {
         toGain_ = std::pow (10.0f, -kDropDb * distance_ / 20.0f);
-        toSend_ = kSend * distance_;
+        toSend_ = kSend * distance_ + extra_;
 
         // Closing in equal steps of pitch from 24 kHz, whatever the sample rate,
         // so that a project exported at another one sounds alike.
@@ -125,7 +133,7 @@ private:
     }
 
     double sr_ = 48000.0;
-    float distance_ = 0.0f, airHz_ = kAir;
+    float distance_ = 0.0f, airHz_ = kAir, extra_ = 0.0f;
     float toGain_ = 1.0f, toSend_ = 0.0f, toAir_ = 0.0f, toBlend_ = 0.0f;   // where the ramps are going
     Smooth gain_, send_, air_, blend_;
     float state_[2][2] {};
