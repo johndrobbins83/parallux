@@ -559,8 +559,11 @@ in flight runs out of delay.
 John, 2026-11-30: "recommendations": back to its own room, Amount Medium (0.7 at
 100%), and the plan's defaults (octave up, feedback 40%, tone 6 kHz, blur 90 ms).
 `dsp/engine/shifter.h` and, in `dsp/above/space.h`, `ShimmerParams`. No parameter IDs and
-not on the host: the plugin leaves the amount at 0, where the room is as it was to
-the bit (120 random settings of the chain, and the room at four rates).
+not on the host: the plugin leaves the amount at 0. There the chain without a room is
+as it was to the bit (120 random settings). With a room, 72 of 120 are, at four rates;
+the other 48, all with room pan or room width, differ by rounding, 1.2e-7 at most: the
+compiler rounds that unchanged arithmetic differently. (First written here as to the
+bit, before it was measured.)
 - A grain knows its whole length before it starts (this half and the next), so a moved
   Blur never bends the wave. The page's did. A change of blur takes up to one grain.
 - A grain's place is kept in double. In float it drifted, by samples at 192 kHz; found
