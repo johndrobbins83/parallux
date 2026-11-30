@@ -117,12 +117,17 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
     {
         d[b].prepare (rate);
         d[b].setDistance (dist[b]);
-        d[b].setAir (p.airHz);
+        d[b].setAir (p.air);
+        d[b].setHorizon (p.horizon);
         d[b].snap();
     }
     px::Space space;
     space.prepare (rate);
-    space.setParams (p.space);
+    // The rooms as the horizon has them, worked out apart.
+    px::SpaceParams rooms = p.space;
+    const double k = std::exp (0.2 * std::log (double (p.horizon) / 71.0));
+    for (px::Room* r : { &rooms.a, &rooms.b }) { r->size = float (r->size + 0.25 * std::log (k) / std::log (2.0)); r->decay = float (r->decay * k); }
+    space.setParams (rooms);
     space.snap();
     px::Guard guard;
     guard.prepare (rate);
@@ -157,7 +162,7 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
             l += x;
             r += y;
             // The send by itself is what the direct sound is, without its drop.
-            const float undo = std::pow (10.0f, px::Distance::kDropDb * dist[b] / 20.0f);
+            const float undo = std::pow (10.0f, 6.0f * std::log2 (std::pow (p.horizon, dist[b])) / 20.0f);
             sent.left  += own.left  + x * undo * send[b];
             sent.right += own.right + y * undo * send[b];
         }
@@ -185,17 +190,20 @@ static std::vector<Case> cases()
     add ("distance 50",       [&] (P& p) { all (p, 0.5f, 0.0f); });
     add ("distance 100",      [&] (P& p) { all (p, 1.0f, 0.0f); });
     add ("send 70",           [&] (P& p) { all (p, 0.0f, 0.7f); });
-    add ("both, open air",    [&] (P& p) { all (p, 0.4f, 0.6f); p.airHz = 20000.0f; });
+    add ("both, open air",    [&] (P& p) { all (p, 0.4f, 0.6f); p.air = 0.0f; });
     add ("one control",       [&] (P& p) { p.perBand = false; p.dist = 0.6f; p.send = 0.3f; p.distLow = 1.0f; p.sendHigh = 1.0f; });
     add ("one, solo low",     [&] (P& p) { p.perBand = false; p.dist = 0.6f; p.send = 0.3f; p.distLow = 1.0f; p.sendLow = 0.9f; p.solo = px::Solo::Low; });
     add ("one, solo high",    [&] (P& p) { p.perBand = false; p.dist = 0.6f; p.send = 0.3f; p.distHigh = 1.0f; p.sendHigh = 0.9f; p.solo = px::Solo::High; });
     add ("low away",          [&] (P& p) { p.distLow = 0.8f; });
     add ("mid away",          [&] (P& p) { p.dist = 0.8f; });
-    add ("high away",         [&] (P& p) { p.distHigh = 0.8f; p.airHz = 1500.0f; });
+    add ("high away",         [&] (P& p) { p.distHigh = 0.8f; p.air = 3.0f; });
+    add ("horizon near",      [&] (P& p) { all (p, 0.7f, 0.1f); p.horizon = 5.0f; });
+    add ("horizon far",       [&] (P& p) { all (p, 0.7f, 0.1f); p.horizon = 1000.0f; p.space.link = 0.0f; p.space.b = { 0.9f, 3.0f, 14000.0f, 90.0f }; });
+    add ("horizon, bands",    [&] (P& p) { p.dist = 0.6f; p.horizon = 400.0f; });
     add ("low sent",          [&] (P& p) { p.sendLow = 0.9f; });
     add ("mid sent",          [&] (P& p) { p.send = 0.9f; });
     add ("high sent",         [&] (P& p) { p.sendHigh = 0.9f; });
-    add ("everything apart",  [&] (P& p) { p.dist = 0.3f; p.distLow = 0.1f; p.distHigh = 0.9f; p.send = 0.5f; p.sendLow = 0.2f; p.sendHigh = 0.8f; p.airHz = 3000.0f; });
+    add ("everything apart",  [&] (P& p) { p.dist = 0.3f; p.distLow = 0.1f; p.distHigh = 0.9f; p.send = 0.5f; p.sendLow = 0.2f; p.sendHigh = 0.8f; p.air = 2.0f; });
     add ("width and pan",     [&] (P& p) { all (p, 0.5f, 0.2f); p.width = p.widthLow = p.widthHigh = 1.6f; p.pan = p.panLow = p.panHigh = 0.7f; });
     add ("bands apart",       [&] (P& p) { all (p, 0.5f, 0.2f); p.width = 0.2f; p.widthHigh = 1.8f; p.panLow = -0.6f; p.panHigh = 0.9f; p.lowMidHz = 300.0f; p.midHighHz = 2000.0f; });
     add ("trims and mix",     [&] (P& p) { all (p, 0.5f, 0.2f); p.trimIn = 0.5f; p.trimOut = 1.7f; p.mix = 0.6f; });
@@ -216,7 +224,8 @@ static std::vector<Case> cases()
 static px::Params idle()
 {
     px::Params p = base();
-    p.airHz = 1000.0f;
+    p.air = 3.0f;
+    p.horizon = 1000.0f;
     p.space = { { 1.0f, 9.0f, 2000.0f, 100.0f }, { 0.0f, 0.3f, 19000.0f, 3.0f }, 0.3f, 0.5f, 0.5f, 2.0f, 0.7f };
     return p;
 }
@@ -247,13 +256,13 @@ static void atRate (double rate)
     {
         auto p = base();
         p.dist = p.distLow = p.distHigh = 1.0f;
-        p.airHz = 20000.0f;
+        p.air = 0.0f;
         Audio a = silence (rate, 0.1);
         a.l[0] = a.r[0] = 1.0f;
         const Audio o = render (rate, p, a);
         bool gap = true;
         for (std::size_t i = 1; i < std::size_t (0.018 * rate); ++i) gap = gap && o.l[i] == 0.0f && o.r[i] == 0.0f;
-        check (std::fabs (o.l[0] - 0.2511886f) < 1e-5f && gap && peak (o, 1) > 0.0, "direct first, then the pre-delay, then the room" + at);
+        check (std::fabs (o.l[0] - std::pow (10.0f, -6.0f * std::log2 (71.0f) / 20.0f)) < 1e-5f && gap && peak (o, 1) > 0.0, "direct first, then the pre-delay, then the room" + at);
     }
 
     // Let go: the tail is the whole tail, and then it is the null again.
@@ -287,7 +296,7 @@ static void atRate (double rate)
     // room adds on top is no louder than the sound.
     {
         const double own = 0.1 * kTwoPi * 100.0 / rate;
-        for (int k = 0; k < 6; ++k)
+        for (int k = 0; k < 7; ++k)
         {
             auto p = base();
             px::Chain c;
@@ -301,7 +310,8 @@ static void atRate (double rate)
                 if (k == 2) p.distLow = v;
                 if (k == 3) p.send = p.sendLow = p.sendHigh = 0.5f * v;
                 if (k == 4) p.sendLow = 0.5f * v;
-                if (k == 5) { p.dist = p.distLow = p.distHigh = 1.0f; p.width = 1.0f + v; p.airHz = on ? 1000.0f : 20000.0f; }
+                if (k == 5) { p.dist = p.distLow = p.distHigh = 1.0f; p.width = 1.0f + v; p.air = on ? 3.0f : 0.0f; }
+                if (k == 6) { p.dist = p.distLow = p.distHigh = 0.5f; p.horizon = on ? 1000.0f : 5.0f; }
                 c.setParams (p);
             });
             double step = 0.0;
@@ -328,13 +338,32 @@ int main()
     // Which settings use the room, and which split.
     {
         px::Params p;
-        check (p.isNeutral() && ! p.usesRoom() && p.dist == 0.0f && p.send == 0.0f && p.airHz == 6000.0f, "the defaults");
+        check (p.isNeutral() && ! p.usesRoom() && p.dist == 0.0f && p.send == 0.0f && p.air == 1.0f && p.horizon == 71.0f, "the defaults");
         for (float px::Params::* f : { &px::Params::dist, &px::Params::send, &px::Params::distLow, &px::Params::distHigh, &px::Params::sendLow, &px::Params::sendHigh })
         {
             auto q = base();
             q.*f = 0.1f;
             check (q.usesRoom() && ! q.isNeutral() && q.bandsDiffer() && q.splits(), "a band's own setting counts");
         }
+    }
+
+    // The rooms follow the horizon: as they are set at 71 m, and a bad one is ignored.
+    {
+        px::Params p = base();
+        p.space.a = { 0.4f, 1.8f, 6000.0f, 18.0f };
+        const auto here = p.placed();
+        check (here.a.size == p.space.a.size && here.a.decay == p.space.a.decay && here.b.decay == p.space.b.decay, "at 71 m the rooms are as they are set");
+        float last = 0.0f;
+        for (float h : { 5.0f, 20.0f, 71.0f, 300.0f, 1000.0f })
+        {
+            p.horizon = h;
+            check (p.placed().a.decay > last && p.placed().a.damp == 6000.0f && p.placed().a.preMs == 18.0f && p.placed().link == p.space.link, "further is longer");
+            last = p.placed().a.decay;
+        }
+        p.horizon = 1.0e6f;
+        check (p.placed().a.decay == last, "up to 1 km");
+        fill (p.horizon, 0x7fc00000u);
+        check (p.placed().a.decay == p.space.a.decay && p.placed().a.size == p.space.a.size, "a bad horizon moves no room");
     }
 
     // Started from the settings, with no ramp, and cleared by reset and prepare.
@@ -409,7 +438,7 @@ int main()
     {
         auto p = base();
         p.dist = p.distLow = p.distHigh = 1.0f;
-        p.airHz = 1000.0f;
+        p.air = 3.0f;
         p.space.level = 0.0f;                   // the bands alone: the two rooms have not had the same past
         auto q = p;
         q.width = 1.5f;                         // so it splits
@@ -505,12 +534,12 @@ int main()
     {
         auto p = base();
         p.dist = p.distLow = p.distHigh = 1.0f;
-        p.airHz = 1000.0f;
+        p.air = 3.0f;
         p.space.level = 0.0f;
         p.space.a.decay = 0.2f;
         auto rest = base();
         rest.space = p.space;
-        rest.airHz = p.airHz;
+        rest.air = p.air;
         if (k > 0) rest.width = rest.widthLow = rest.widthHigh = 1.2f;
         if (k == 2) rest.width = 1.5f;
         auto far = rest;
@@ -542,7 +571,7 @@ int main()
         p.space.level = 0.0f;
         auto q = p;
         q.dist = q.distLow = q.distHigh = 1.0f;
-        q.airHz = 20000.0f;
+        q.air = 0.0f;
         auto split = q;
         split.widthHigh = 1.5f;
         px::Chain c, d;

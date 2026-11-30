@@ -40,7 +40,7 @@ const std::vector<const char*> kIds {
     "split.solo",
     "dist.low", "dist.mid", "dist.high", "dist.air", "space.send.low", "space.send.mid", "space.send.high",
     "space.size.a", "space.size.b", "space.decay.a", "space.decay.b", "space.damp.a", "space.damp.b",
-    "space.predelay.a", "space.predelay.b", "space.link", "space.morph", "space.pan", "space.width", "space.mix" };
+    "space.predelay.a", "space.predelay.b", "space.link", "space.morph", "space.pan", "space.width", "space.mix", "dist.horizon" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -169,7 +169,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : 5), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : 6), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -179,7 +179,7 @@ void parameters()
                             { "split.midHigh", 3200.0f }, { "pan.low", 0.0f }, { "pan.mid", 0.0f }, { "pan.high", 0.0f },
                             { "pan.lfoDepth.low", 0.0f }, { "pan.lfoDepth.mid", 0.0f }, { "pan.lfoDepth.high", 0.0f },
                             { "pan.lfoRate", 4.0f }, { "pan.lfoHz", 1.0f }, { "pan.lfoShape", 0.0f }, { "pan.lfoSync", 1.0f }, { "split.solo", 0.0f },
-                            { "dist.low", 0.0f }, { "dist.mid", 0.0f }, { "dist.high", 0.0f }, { "dist.air", 6000.0f },
+                            { "dist.low", 0.0f }, { "dist.mid", 0.0f }, { "dist.high", 0.0f }, { "dist.air", 100.0f }, { "dist.horizon", 71.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -287,7 +287,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 5, "projects are saved as version 5");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 6, "projects are saved as version 6");
     }
 
     // Things that are not a project, or only part of one.
@@ -691,7 +691,7 @@ void editor (const char* picture)
     auto ofRoom = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
-        return n.endsWith (" Distance") || n == "Distance Air" || n.endsWith (" Send") || n.endsWith (" A") || n.endsWith (" B")
+        return n.endsWith (" Distance") || n == "Distance Air" || n == "Horizon" || n.endsWith (" Send") || n.endsWith (" A") || n.endsWith (" B")
             || n == "Link" || n == "Morph" || n.startsWith ("Room ");
     };
     std::vector<juce::String> titles, descriptions;
@@ -716,7 +716,7 @@ void editor (const char* picture)
             if (dynamic_cast<BandEditor*> (c) != nullptr || dynamic_cast<FieldDisplay*> (c) != nullptr || dynamic_cast<MeterDisplay*> (c) != nullptr)
                 check (c->isVisible(), "the pictures stay" + on);
     }
-    check (std::count_if (controls.begin(), controls.end(), ofRoom) == 20, "the room page has its twenty controls");
+    check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
@@ -1798,7 +1798,8 @@ void room()
         { "dist.low",         35.5f,   [] (px::Params& q) { q.distLow = 0.355f; } },
         { "dist.mid",         35.5f,   [] (px::Params& q) { q.dist = 0.355f; } },
         { "dist.high",        35.5f,   [] (px::Params& q) { q.distHigh = 0.355f; } },
-        { "dist.air",         2500.0f, [] (px::Params& q) { q.airHz = 2500.0f; } },
+        { "dist.air",         250.0f, [] (px::Params& q) { q.air = 2.5f; } },
+        { "dist.horizon",     400.0f, [] (px::Params& q) { q.horizon = 400.0f; } },
         { "space.send.low",   62.5f,   [] (px::Params& q) { q.sendLow = 0.625f; } },
         { "space.send.mid",   62.5f,   [] (px::Params& q) { q.send = 0.625f; } },
         { "space.send.high",  62.5f,   [] (px::Params& q) { q.sendHigh = 0.625f; } },
@@ -1841,7 +1842,7 @@ void room()
         check (largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-3, std::string (m.id) + " can be heard there");
 
         // And by itself it changes nothing, unless it is one that sends.
-        const bool sends = std::string (m.id).rfind ("dist.", 0) == 0 ? std::string (m.id) != "dist.air" : std::string (m.id).rfind ("space.send", 0) == 0;
+        const bool sends = std::string (m.id).rfind ("dist.", 0) == 0 ? std::string (m.id) != "dist.air" && std::string (m.id) != "dist.horizon" : std::string (m.id).rfind ("space.send", 0) == 0;
         ParalluxProcessor alone;
         set (alone, m.id, m.to);
         prepare (alone, 2, 2, 256);
@@ -1852,7 +1853,7 @@ void room()
     // The ranges, and what the ends read.
     struct R { const char* id; float lo, hi; const char *low, *high; };
     for (const R r : { R { "dist.low", 0, 100, "0.0 %", "100.0 %" }, { "dist.mid", 0, 100, "0.0 %", "100.0 %" }, { "dist.high", 0, 100, "0.0 %", "100.0 %" },
-                       { "dist.air", 1000, 20000, "1000 Hz", "20000 Hz" }, { "space.send.low", 0, 100, "0.0 %", "100.0 %" },
+                       { "dist.air", 0, 300, "0.0 %", "300.0 %" }, { "dist.horizon", 5, 1000, "5 m", "1000 m" }, { "space.send.low", 0, 100, "0.0 %", "100.0 %" },
                        { "space.send.mid", 0, 100, "0.0 %", "100.0 %" }, { "space.send.high", 0, 100, "0.0 %", "100.0 %" },
                        { "space.size.a", 0, 100, "0.0 %", "100.0 %" }, { "space.size.b", 0, 100, "0.0 %", "100.0 %" },
                        { "space.decay.a", 0.2f, 12, "0.20 s", "12.00 s" }, { "space.decay.b", 0.2f, 12, "0.20 s", "12.00 s" },
@@ -1879,7 +1880,7 @@ void room()
         }
         check (sits, std::string ("does not drift: ") + r.id);
     }
-    for (auto [id, middle] : { std::pair { "dist.air", 6000.0f }, { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f },
+    for (auto [id, middle] : { std::pair { "dist.air", 150.0f }, { "dist.horizon", 71.0f }, { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f },
                                { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f }, { "space.predelay.a", 62.5f }, { "space.predelay.b", 62.5f } })
     {
         ParalluxProcessor p;
@@ -1905,6 +1906,8 @@ void room()
         check (std::fabs (p.getTailLengthSeconds() - 16.4) < 0.01, "unlinked, the longer one's");
         set (p, { { "space.send.low", 0.0f }, { "dist.high", 10.0f } });
         check (p.getTailLengthSeconds() > 16.0, "Distance alone has one too");
+        set (p, { { "space.link", 100.0f }, { "dist.horizon", 1000.0f } });
+        check (std::fabs (p.getTailLengthSeconds() - (10.0 * std::pow (1000.0 / 71.0, 0.2) + 0.218)) < 0.02, "a far horizon's is longer");
         // And it is long enough: what is left after it is under -100 dB.
         ParalluxProcessor q;
         set (q, { { "dist.mid", 100.0f }, { "dist.low", 100.0f }, { "dist.high", 100.0f }, { "space.decay.a", 0.5f }, { "space.predelay.a", 250.0f } });
@@ -1939,6 +1942,15 @@ void room()
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
+        {
+            // A version 5 one had a frequency where the air is now.
+            ParalluxProcessor five;
+            set (five, { { "dist.air", 250.0f }, { "dist.horizon", 900.0f } });
+            load (five, blob ("<PARALLUX stateVersion=\"5\"><PARAM id=\"dist.air\" value=\"6000.0\"/><PARAM id=\"dist.mid\" value=\"40.0\"/></PARALLUX>"));
+            check (get (five, "dist.air") == 100.0f && get (five, "dist.mid") == 40.0f && get (five, "dist.horizon") == 71.0f, "a version 5 project's air is dropped");
+            load (five, blob ("<PARALLUX stateVersion=\"6\"><PARAM id=\"dist.air\" value=\"30.0\"/><PARAM id=\"dist.horizon\" value=\"300.0\"/></PARALLUX>"));
+            check (get (five, "dist.air") == 30.0f && get (five, "dist.horizon") == 300.0f, "a version 6 project's is kept");
+        }
         juce::MemoryBlock m;
         juce::AudioProcessor::copyXmlToBinary (*xml, m);
         ParalluxProcessor q;

@@ -52,7 +52,7 @@ private:
 
     Knob axis, width, decorr, widthLow, widthHigh, decorrLow, decorrHigh, lowMid, midHigh, haas,
          panLow, pan, panHigh, depthLow, depth, depthHigh, lfoHz, bassMono, ceiling, inTrim, outTrim, mix;
-    Knob distLow, dist, distHigh, air, sendLow, send, sendHigh, spaceMix,
+    Knob distLow, dist, distHigh, air, horizon, sendLow, send, sendHigh, spaceMix,
          sizeA, decayA, dampA, preA, sizeB, decayB, dampB, preB, link, morph, spacePan, spaceWidth;
     // One page of controls at a time; the pictures, the meters and the Axis stay.
     juce::TextButton fieldPage, roomPage;

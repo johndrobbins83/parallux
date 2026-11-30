@@ -14,7 +14,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 30) - the direction settled, and the horizon page for
+Last session: 2026-11-30 (session 31) - Distance to the horizon in the plugin (D-58): 49
+  parameters, state version 6. Two limits put to John and settled by him.
+Session before: 2026-11-30 (session 30) - the direction settled, and the horizon page for
   Distance, web-proto/horizon.html (D-56, D-57). Nothing in the plugin changed.
 Session before: 2026-11-30 (session 29) - shimmer's DSP (D-55): dsp/engine/shifter.h and
   the loop in dsp/above/space.h, with no parameters, so nothing to install. 129 planted
@@ -132,7 +134,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles Distance's numbers on web-proto/horizon.html (D-57). Then, in order:
+Next step: John listens to the horizon in FL. Then, on his go, in order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -174,7 +176,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 30 of about 49
+Sessions used: 31 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
@@ -217,21 +219,23 @@ Correlation is 0.000 in every band. Not gated; John accepted it by ear 2026-11-2
 CPU at 48 kHz, 64 samples, John's PC: chain 0.09-0.11% of a core, 0.34% split, 0.42-0.51% split and panned, 0.25% with the
 correlation guard working.
 
-## Phase 3 — Distance and Space (D-53)
+## Phase 3 — Distance and Space (D-53, Distance as D-58 has it)
 
-Whole files, defaults otherwise, every band alike; fold against the dry mono.
+Whole files, defaults otherwise (horizon 71 m, air 100%), every band alike; fold against
+the dry mono. The record for rule 5, accepted by John 2026-11-30 ("1 and install").
 `test_room` judges the chain; the room changes the fold on purpose, so the standard
 set's fold checks do not apply to it.
 
-| File | Distance 50%: fold, corr | Distance 100%: fold, corr | Send 100%: fold, corr |
+| File | Distance 50%: fold, corr | Distance 100%: fold, corr, level | Send 100%: fold, corr |
 |---|---|---|---|
-| drum bus | -4.8 dB, +0.53 | -4.3 dB, +0.15 | +3.6 dB, +0.30 |
-| bassline | -4.7, +0.52 | -4.4, +0.01 | +3.0, +0.23 |
-| beat loop | -4.5, +0.67 | -4.3, +0.15 | +3.8, +0.37 |
-| vocal | -5.3, +0.45 | -6.1, +0.10 | +2.7, +0.26 |
-| intro pads | -4.8, +0.76 | -4.2, +0.45 | +3.5, +0.58 |
-| surf guitar | -5.1, +0.59 | -5.5, +0.10 | +2.8, +0.31 |
-| record lead-in | -6.0, +0.30 | -9.7, +0.35 | +0.5, +0.30 |
+| drum bus | -12.4 dB, +0.19 | -18.3 dB, +0.07, -16.2 dB | +3.6 dB, +0.30 |
+| bassline | -12.3, +0.07 | -18.5, -0.10, -15.5 | +3.0, +0.23 |
+| beat loop | -12.3, +0.22 | -18.6, +0.03, -15.7 | +3.8, +0.37 |
+| vocal | -13.6, +0.15 | -20.1, +0.01, -18.2 | +2.7, +0.26 |
+| intro pads | -12.4, +0.49 | -18.1, +0.39, -16.7 | +3.5, +0.58 |
+| surf guitar | -13.5, +0.16 | -19.8, -0.01, -17.1 | +2.8, +0.31 |
+| record lead-in | -17.0, +0.33 | -25.7, +0.48, -26.3 | +0.5, +0.30 |
 
-Never negative. A send at 100% makes a track about 4 to 5 dB louder, so a hot one
-reaches the ceiling.
+Far away is nearly all room, whose two ears have nothing in common. Bass Mono at 120 Hz
+takes the bassline from -0.10 to +0.65 with the same fold. A send at 100% makes a track
+about 4 to 5 dB louder, so a hot one reaches the ceiling.

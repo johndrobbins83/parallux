@@ -57,7 +57,8 @@ struct Params
 
     float dist    = 0.0f;       // dist.<band>, 0-1
     float send    = 0.0f;       // space.send.<band>, 0-1
-    float airHz   = Distance::kAir; // dist.air
+    float air     = 1.0f;       // dist.air, 0-3, 1 as air is
+    float horizon = Distance::kHorizon; // dist.horizon, metres
     SpaceParams space;          // the rest of space.*
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
@@ -94,6 +95,24 @@ struct Params
                 || panLow != pan || panHigh != pan || depthLow != depth || depthHigh != depth
                 || distLow != dist || distHigh != dist || sendLow != send || sendHigh != send
                 || (widthMode == WidthMode::Ultra && (decorrLow != decorr || decorrHigh != decorr)));
+    }
+
+    // The rooms as the horizon has them: a far one is bigger and longer, and at the
+    // default they are as they are set.
+    static Room opened (Room r, const float& horizon)
+    {
+        if (! isFinite (horizon)) return r;
+        const float k = std::pow (std::clamp (horizon, Distance::kNear, Distance::kFar) / Distance::kHorizon, 0.2f);
+        r.size += 0.25f * std::log2 (k);
+        r.decay *= k;
+        return r;
+    }
+    SpaceParams placed() const
+    {
+        SpaceParams s = space;
+        s.a = opened (space.a, horizon);
+        s.b = opened (space.b, horizon);
+        return s;
     }
 
     // Whether any band is pushed away or sent to the room.
@@ -197,8 +216,11 @@ public:
         distHigh_.setDistance (ownOrMid (p.distHigh, p.dist));
         distHigh_.setSend (ownOrMid (p.sendHigh, p.send));
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
-            d->setAir (p.airHz);
-        space_.setParams (p.space);
+        {
+            d->setHorizon (p.horizon);
+            d->setAir (p.air);
+        }
+        space_.setParams (p.placed());
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);

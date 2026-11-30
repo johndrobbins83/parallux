@@ -1,7 +1,8 @@
-// Distance: pushes a band away. One control moves three things together: the
-// direct sound drops, its treble closes, and more of it is sent to the room. The
-// direct sound is never delayed, so there is no latency, and at 0 it passes
-// untouched to the bit (D-48). The room has its own pre-delay (D-51).
+// Distance: where a band is, from 1 metre away (0) to the horizon (1), in equal
+// steps of ratio (D-57, D-58). Three things follow the metres: the direct sound
+// fades 6 dB a doubling, the air takes its treble, and the room takes over, since
+// it fades only a quarter as much. The direct sound is never delayed, so there is
+// no latency, and at 0 it passes untouched to the bit.
 //
 // The room is not here. A send of 0 dB into a room of unit energy is as loud as
 // the input, so the space engine has to keep to that.
@@ -30,9 +31,12 @@ struct StereoFrame { float left = 0.0f, right = 0.0f; };
 class Distance
 {
 public:
-    static constexpr float kDropDb = 12.0f;       // direct, at 100%
-    static constexpr float kSend   = 0.5011872f;  // -6 dB, at 100%
-    static constexpr float kAir    = 6000.0f;     // the default
+    static constexpr float kHorizon = 71.0f;      // the default, in metres
+    static constexpr float kNear = 5.0f, kFar = 1000.0f;
+
+    // How far away that is, in metres, and what the direct sound has lost by there.
+    static float metres (float distance, float horizon) noexcept { return std::pow (horizon, distance); }
+    static float fadeDb (float metres) noexcept { return 6.0f * std::log2 (metres); }
 
     void prepare (double sampleRate)
     {
@@ -63,12 +67,20 @@ public:
         if (v != distance_) { distance_ = v; update(); }
     }
 
-    // dist.air: where the treble has closed to at 100%. 20 kHz is open.
-    void setAir (const float& hz) noexcept
+    // dist.horizon, in metres: where 1 is.
+    void setHorizon (const float& metres) noexcept
     {
-        if (! isFinite (hz)) return;
-        const float v = std::clamp (hz, 1000.0f, 20000.0f);
-        if (v != airHz_) { airHz_ = v; update(); }
+        if (! isFinite (metres)) return;
+        const float v = std::clamp (metres, kNear, kFar);
+        if (v != horizon_) { horizon_ = v; update(); }
+    }
+
+    // dist.air, 0 to 3: how much the air takes. 1 is about what air does, 0 nothing.
+    void setAir (const float& amount) noexcept
+    {
+        if (! isFinite (amount)) return;
+        const float v = std::clamp (amount, 0.0f, 3.0f);
+        if (v != airAmount_) { airAmount_ = v; update(); }
     }
 
     // space.send.<band>, 0 to 1: sent to the room on top of what the distance sends.
@@ -116,24 +128,30 @@ private:
 
     void update() noexcept
     {
-        toGain_ = std::pow (10.0f, -kDropDb * distance_ / 20.0f);
-        toSend_ = kSend * distance_ + extra_;
+        const float m = metres (distance_, horizon_), fade = fadeDb (m);
+        toGain_ = std::pow (10.0f, -fade / 20.0f);
 
-        // Closing in equal steps of pitch from 24 kHz, whatever the sample rate,
-        // so that a project exported at another one sounds alike.
-        const double hz = 24000.0 * std::pow (double (airHz_) / 24000.0, double (distance_));
+        // The room comes in over the first 15% of the way, 10 dB under the sound
+        // close by, and from there on fades a quarter as much as the sound does.
+        const float in = std::min (1.0f, distance_ / 0.15f);
+        toSend_ = in * in * (3.0f - 2.0f * in) * std::pow (10.0f, (-10.0f - 0.25f * fade) / 20.0f) + extra_;
+
+        // Air takes 0.1 dB a metre at 10 kHz and four times that an octave up. This
+        // is where it has taken 6, which is what the filter does at its cutoff.
+        // Never further open than 24 kHz, whatever the sample rate.
+        const double hz = std::min (24000.0, 10000.0 * std::sqrt (60.0 / std::max (1.0e-3, double (m) * double (airAmount_))));
         const double t = std::tan (3.14159265358979 * std::min (hz / sr_, 0.49));
         toAir_ = float (t / (1.0 + t));
 
-        // The filter itself comes in over the first 10% of distance, and goes out
-        // over the last 2 kHz of air, so neither end has a step.
-        toBlend_ = std::min (1.0f, distance_ * 10.0f) * std::min (1.0f, (20000.0f - airHz_) / 2000.0f);
+        // It comes in as the air reaches down from 24 to 14 kHz, so it has no step.
+        // Near to, the air is always over 24.
+        toBlend_ = float (std::clamp ((24000.0 - hz) / 10000.0, 0.0, 1.0));
 
         gain_.setTarget (toGain_); send_.setTarget (toSend_); air_.setTarget (toAir_); blend_.setTarget (toBlend_);
     }
 
     double sr_ = 48000.0;
-    float distance_ = 0.0f, airHz_ = kAir, extra_ = 0.0f;
+    float distance_ = 0.0f, horizon_ = kHorizon, airAmount_ = 1.0f, extra_ = 0.0f;
     float toGain_ = 1.0f, toSend_ = 0.0f, toAir_ = 0.0f, toBlend_ = 0.0f;   // where the ramps are going
     Smooth gain_, send_, air_, blend_;
     float state_[2][2] {};

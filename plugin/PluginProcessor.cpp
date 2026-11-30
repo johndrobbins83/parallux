@@ -14,10 +14,12 @@ namespace {
 //   3  Phase 2: the panner, which older projects get centred and still
 //   4  Phase 2: solo, which older projects get off
 //   5  Phase 3: distance and the room, which older projects send nothing to
-constexpr int kStateVersion = 5;
+//   6  Phase 3: Distance to a horizon. dist.air was a frequency in 5 and is now an
+//      amount, so a 5's is dropped
+constexpr int kStateVersion = 6;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6;
 
 // pan.lfoRate's choices, in bars. Never reordered: projects save the position.
 constexpr double kRateBars[] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1.0, 2.0, 4.0, 8.0 };
@@ -81,6 +83,12 @@ void migrate (juce::ValueTree& tree)
     // Before distance and the room: nothing pushed away and nothing sent.
     for (const auto* i : { &P::distLow, &P::dist, &P::distHigh, &P::sendLow, &P::send, &P::sendHigh })
         add (*i, 0.0f);
+
+    // A frequency would be read as a great deal of air.
+    if (int (tree.getProperty ("stateVersion", 0)) < 6)
+        tree.removeChild (find (P::air.id), nullptr);
+    add (P::air, 100.0f);
+    add (P::horizon, px::Distance::kHorizon);
 }
 }
 
@@ -173,7 +181,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     };
     for (const auto* i : { &P::distLow, &P::dist, &P::distHigh })
         fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kRoom);
-    fl (P::air, range (1000.0f, 20000.0f, 6000.0f), 6000.0f, hz, kRoom);
+    fl (P::air, steps (0.0f, 300.0f, 10), 100.0f, pct, kRoom);
     for (const auto* i : { &P::sendLow, &P::send, &P::sendHigh })
         fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kRoom);
     for (const auto* i : { &P::sizeA, &P::sizeB })
@@ -189,6 +197,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::spacePan,   steps (-100.0f, 100.0f, 10), 0.0f, side, kRoom, fromSide);
     fl (P::spaceWidth, steps (0.0f, 200.0f, 10), 100.0f, pct, kRoom);
     fl (P::spaceMix,   steps (0.0f, 100.0f, 10), 100.0f, pct, kRoom);
+
+    auto metres = [] (float v, int) { return String (roundToInt (v)) + " m"; };
+    fl (P::horizon, range (px::Distance::kNear, px::Distance::kFar, px::Distance::kHorizon), px::Distance::kHorizon, metres, kHorizon);
 
     return l;
 }
@@ -225,6 +236,7 @@ ParalluxProcessor::ParalluxProcessor()
     pPreA = raw (P::preA);       pPreB = raw (P::preB);
     pLink = raw (P::link);       pMorph = raw (P::morph);
     pSpacePan = raw (P::spacePan); pSpaceWidth = raw (P::spaceWidth); pSpaceMix = raw (P::spaceMix);
+    pHorizon = raw (P::horizon);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -314,7 +326,8 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.distLow   = pDistLow->load() / 100.0f;
     p.dist      = pDist->load() / 100.0f;
     p.distHigh  = pDistHigh->load() / 100.0f;
-    p.airHz     = pAir->load();
+    p.air       = pAir->load() / 100.0f;
+    p.horizon   = pHorizon->load();
     p.sendLow   = pSendLow->load() / 100.0f;
     p.send      = pSend->load() / 100.0f;
     p.sendHigh  = pSendHigh->load() / 100.0f;
@@ -335,8 +348,9 @@ double ParalluxProcessor::getTailLengthSeconds() const
 {
     const auto p = readParams();
     if (! p.usesRoom()) return 0.0;
-    const auto& a = p.space.a;
-    const auto& b = p.space.link >= 1.0f ? a : p.space.b;
+    const auto rooms = p.placed();
+    const auto& a = rooms.a;
+    const auto& b = rooms.link >= 1.0f ? a : rooms.b;
     return 2.0 * double (juce::jmax (a.decay, b.decay)) + 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
 }
 

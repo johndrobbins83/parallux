@@ -56,6 +56,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (dist, P::dist, rotary);
     setUp (distHigh, P::distHigh, rotary);
     setUp (air, P::air, rotary);
+    setUp (horizon, P::horizon, rotary);
     setUp (sendLow, P::sendLow, rotary);
     setUp (send, P::send, rotary);
     setUp (sendHigh, P::sendHigh, rotary);
@@ -79,7 +80,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 3 listening build: distance and room",
+    subtitle.setText ("As Above So Below  -  Phase 3 listening build: distance to the horizon",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -98,7 +99,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     axis.label.setText ("Axis (later)", juce::dontSendNotification);
 
     // The Axis stays on both pages. The rest belong to one.
-    for (auto* k : { &distLow, &dist, &distHigh, &air, &sendLow, &send, &sendHigh, &spaceMix, &sizeA, &decayA,
+    for (auto* k : { &distLow, &dist, &distHigh, &air, &horizon, &sendLow, &send, &sendHigh, &spaceMix, &sizeA, &decayA,
                      &dampA, &preA, &sizeB, &decayB, &dampB, &preB, &link, &morph, &spacePan, &spaceWidth })
     {
         roomControls.push_back (&k->slider);
@@ -272,7 +273,7 @@ void ParalluxEditor::resized()
         }
     };
     auto q = r;
-    place (q.removeFromTop (rowH), { &distLow.slider, &dist.slider, &distHigh.slider, &air.slider });
+    place (q.removeFromTop (rowH), { &distLow.slider, &dist.slider, &distHigh.slider, &horizon.slider, &air.slider });
     place (q.removeFromTop (rowH), { &sendLow.slider, &send.slider, &sendHigh.slider, &spaceMix.slider });
     place (q.removeFromTop (rowH), { &sizeA.slider, &decayA.slider, &dampA.slider, &preA.slider });
     place (q.removeFromTop (rowH), { &sizeB.slider, &decayB.slider, &dampB.slider, &preB.slider });

@@ -73,13 +73,15 @@ inline constexpr Info ceiling   { "out.limit",     "Output Ceiling",
 
 // Distance and the space engine. A is the left ear's room and B the right's.
 inline constexpr Info distLow   { "dist.low", "Low Distance",
-    "Pushes the low band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+    "How far away the low band is, from in front of you to the horizon: it fades, dulls, and the room takes over. 0% leaves it untouched." };
 inline constexpr Info dist      { "dist.mid", "Mid Distance",
-    "Pushes the middle band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+    "How far away the middle band is, from in front of you to the horizon: it fades, dulls, and the room takes over. 0% leaves it untouched." };
 inline constexpr Info distHigh  { "dist.high", "High Distance",
-    "Pushes the high band away: quieter, duller, and more of it in the room. 0% leaves it untouched." };
+    "How far away the high band is, from in front of you to the horizon: it fades, dulls, and the room takes over. 0% leaves it untouched." };
 inline constexpr Info air       { "dist.air", "Distance Air",
-    "Where the treble has closed to at full Distance. 20 kHz keeps it open. Does nothing while every Distance is 0%." };
+    "How much treble the air takes on the way. 100% is about what air does, 0% none. Does nothing while every Distance is 0%." };
+inline constexpr Info horizon   { "dist.horizon", "Horizon",
+    "How far away 100% Distance is. Further fades more, and makes the room bigger and longer, so it also changes what a Send sounds like." };
 inline constexpr Info sendLow   { "space.send.low", "Low Send",
     "Sends the low band to the room, on top of what its Distance sends. The direct sound keeps its level." };
 inline constexpr Info send      { "space.send.mid", "Mid Send",
@@ -87,11 +89,11 @@ inline constexpr Info send      { "space.send.mid", "Mid Send",
 inline constexpr Info sendHigh  { "space.send.high", "High Send",
     "Sends the high band to the room, on top of what its Distance sends. The direct sound keeps its level." };
 inline constexpr Info sizeA     { "space.size.a", "Size A",
-    "How big room A is, the left ear's. With Link at 100% it sets both rooms." };
+    "How big room A is, the left ear's, at a Horizon of 71 m. With Link at 100% it sets both rooms." };
 inline constexpr Info sizeB     { "space.size.b", "Size B",
     "How big room B is, the right ear's. Follows A as far as Link says." };
 inline constexpr Info decayA    { "space.decay.a", "Decay A",
-    "How long room A takes to fall 60 dB. With Link at 100% it sets both rooms." };
+    "How long room A takes to fall 60 dB, at a Horizon of 71 m. With Link at 100% it sets both rooms." };
 inline constexpr Info decayB    { "space.decay.b", "Decay B",
     "How long room B takes to fall 60 dB. Follows A as far as Link says." };
 inline constexpr Info dampA     { "space.damp.a", "Damping A",

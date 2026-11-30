@@ -635,3 +635,28 @@ readings). By the law, the whole falls all the way with no step over 0.37 dB at 
 away everything is quiet: -23 dB in all at 71 m. The room is wide, so mono loses 3 dB there.
 Open, by ear: fade per doubling, the room's level and share, air, how much the horizon
 opens the room, and the horizon's default. Replaces D-47 and D-48's law when built.
+
+**D-58 · Distance to the horizon, in the plugin.**
+John, 2026-11-30, on the page of D-57: "recommendations", so its numbers: 6 dB a doubling,
+room -10 dB close by and fading a quarter as much, air 100%, the horizon opening the room
+by half, horizon 71 m. Replaces the law of D-47 and D-48, on the host, per band.
+- `dist.horizon` (5 m to 1 km) is new, the 49th, at the end. `dist.air` is now an amount,
+  0 to 300%. State version 6: a version 5's air was a frequency and is dropped.
+- The horizon makes both rooms bigger and longer, so it changes a plain send too.
+- Air never opens past 24 kHz, and its filter fades in as the air comes from 24 to 14 kHz.
+  The page has no such fade: 16 kHz is up to 1 dB lower here, up to 4 kHz within 0.03.
+- Without distance or a send the chain is as it was to the bit (120 random settings).
+Limits, each put to John before it was touched:
+- A step of 1% was to drop 8 kHz by under 0.5 dB. The new law's are up to 0.57, by itself.
+  John: "1", to apply the 0.5 to what the air adds over the even fade. He was told the
+  air adds 0.2 and that 5 m, 71 m and 1 km would be checked; only 71 m had been
+  measured. At 1 km it adds 0.57. Told, he chose "1" again: 0.5 at 5 and 71 m, and 1 km
+  left to the checks against the law and to falling all the way. That check had caught
+  a real fault on the way, a filter fading in too fast, which was fixed in the code.
+- Rule 5's record: mono and correlation are worse than D-53's on every music file. John:
+  "1 and install", so the table in STATUS is the record now. Two are slightly negative.
+Old numbers in the tests (12 dB, 6 kHz) became the new law's, tolerances kept. Some
+settings and times were re-aimed, so that each check still isolates what it is for.
+Planted bugs: Distance and chain 51, 47 caught; the plugin 30, 28 caught. Two of the
+missed led to a factor that could no longer do anything, removed; two change nothing,
+and two are defaults that JUCE fills in itself.

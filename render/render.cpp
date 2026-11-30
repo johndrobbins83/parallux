@@ -190,7 +190,7 @@ void usage()
         "  --mode classic|180|ultra                --width 0..200 %%\n"
         "  --decorr 0..100 %%   --haas 0..25 ms     --bass-mono 0..300 Hz (under 20 = off)\n"
         "  --guard off|soft|hard                   --limit -3..0 dB\n"
-        "  --dist, --send 0..100 %%  every band     --air 1000..20000 Hz\n"
+        "  --dist, --send 0..100 %%  every band     --air 0..300 %%  --horizon 5..1000 m\n"
         "  --size 0..100 %%     --decay 0.2..12 s   --damp 1000..20000 Hz  --predelay 0..250 ms\n"
         "  --mono-in           fold the input to mono first\n"
         "  --fold file.wav     also write the mono fold of the output\n"
@@ -244,7 +244,8 @@ bool parse (int argc, char** argv, Job& j)
         else if (o == "--limit")     { ok = number (v, -3, 0, x);     j.p.ceiling = gain(); }
         else if (o == "--dist")      { ok = number (v, 0, 100, x);    j.p.dist = float (x / 100); }
         else if (o == "--send")      { ok = number (v, 0, 100, x);    j.p.send = float (x / 100); }
-        else if (o == "--air")       { ok = number (v, 1000, 20000, x); j.p.airHz = float (x); }
+        else if (o == "--air")       { ok = number (v, 0, 300, x);    j.p.air = float (x / 100); }
+        else if (o == "--horizon")   { ok = number (v, 5, 1000, x);   j.p.horizon = float (x); }
         else if (o == "--size")      { ok = number (v, 0, 100, x);    j.p.space.a.size = float (x / 100); }
         else if (o == "--decay")     { ok = number (v, 0.2, 12, x);   j.p.space.a.decay = float (x); }
         else if (o == "--damp")      { ok = number (v, 1000, 20000, x); j.p.space.a.damp = float (x); }

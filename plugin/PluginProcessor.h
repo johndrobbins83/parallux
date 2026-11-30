@@ -94,7 +94,7 @@ private:
                        *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {}, *pSolo {},
                        *pDistLow {}, *pDist {}, *pDistHigh {}, *pAir {}, *pSendLow {}, *pSend {}, *pSendHigh {},
                        *pSizeA {}, *pSizeB {}, *pDecayA {}, *pDecayB {}, *pDampA {}, *pDampB {}, *pPreA {}, *pPreB {},
-                       *pLink {}, *pMorph {}, *pSpacePan {}, *pSpaceWidth {}, *pSpaceMix {};
+                       *pLink {}, *pMorph {}, *pSpacePan {}, *pSpaceWidth {}, *pSpaceMix {}, *pHorizon {};
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 };
