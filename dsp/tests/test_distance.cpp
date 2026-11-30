@@ -302,6 +302,24 @@ int main()
         check (straight && p.process ({}).left == 0.0f, "the pre-delay crossfades over 20 ms");
     }
 
+    // A mono sound stays mono to the bit, moving or still.
+    for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        px::Distance d;
+        d.prepare (rate);
+        Noise n;
+        bool alike = true;
+        for (int i = 0; i < int (rate); ++i)
+        {
+            if (i % 64 == 0) { d.setDistance (0.5f + 0.5f * n.next()); d.setAir (10000.0f + 9000.0f * n.next()); }
+            float l = n.next(), r = l;
+            px::StereoFrame f;
+            run (d, l, r, f);
+            alike = alike && bitsOf (l) == bitsOf (r) && bitsOf (f.left) == bitsOf (f.right);
+        }
+        check (alike, "mono stays mono to the bit at " + num (rate));
+    }
+
     // A second band adds to the send rather than replacing it.
     {
         px::Distance d;

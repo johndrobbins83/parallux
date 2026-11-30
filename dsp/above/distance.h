@@ -14,6 +14,16 @@
 #include <cstddef>
 #include <vector>
 
+// One copy of the code, called for left and for right. Inlined twice, fast-math
+// may round the two apart, and a mono sound would not stay quite mono (D-48).
+#if defined (_MSC_VER)
+  #define PX_ONE_COPY __declspec (noinline)
+#elif defined (__clang__)
+  #define PX_ONE_COPY __attribute__ ((noinline))
+#else
+  #define PX_ONE_COPY __attribute__ ((noinline, noclone))
+#endif
+
 namespace px {
 
 struct StereoFrame { float left = 0.0f, right = 0.0f; };
@@ -37,7 +47,7 @@ public:
 
     void reset() noexcept
     {
-        for (auto& s : state_) s = 0.0f;
+        for (auto& c : state_) for (auto& s : c) s = 0.0f;
         snap();
     }
 
@@ -66,14 +76,9 @@ public:
     // l and r become the direct sound. What goes to the room is added to toRoom.
     void process (float& l, float& r, StereoFrame& toRoom) noexcept PX_NONBLOCKING
     {
-        const float g = gain_.next(), level = send_.next(), a = air_.next(), b = blend_.next();
-        const float x = finiteOrZero (l), y = finiteOrZero (r);
-        const float ax = x + (filter (x, a, 0) - x) * b;
-        const float ay = y + (filter (y, a, 2) - y) * b;
-        l = ax * g;
-        r = ay * g;
-        toRoom.left  += ax * level;
-        toRoom.right += ay * level;
+        const Now now { gain_.next(), send_.next(), air_.next(), blend_.next() };
+        channel (l, toRoom.left,  state_[0], now);
+        channel (r, toRoom.right, state_[1], now);
     }
 
     bool settled() const noexcept
@@ -82,19 +87,25 @@ public:
     }
 
 private:
-    // Two equal one-poles, 12 dB an octave without a corner: -6 dB at the cutoff.
-    float filter (float x, float a, int at) noexcept
+    struct Now { float gain, send, air, blend; };
+
+    PX_ONE_COPY static void channel (float& io, float& toRoom, float (&state)[2], const Now& now) noexcept PX_NONBLOCKING
     {
-        x = std::clamp (x, -1.0e6f, 1.0e6f);      // so that the state cannot overflow
-        for (int i = at; i < at + 2; ++i)
+        const float in = finiteOrZero (io);
+
+        // Two equal one-poles, 12 dB an octave without a corner: -6 dB at the cutoff.
+        float x = std::clamp (in, -1.0e6f, 1.0e6f);      // so that the state cannot overflow
+        for (float& s : state)
         {
-            float& s = state_[i];
-            const float v = (x - s) * a;
+            const float v = (x - s) * now.air;
             x = v + s;
             s = x + v;
             if (std::fabs (s) < 1.0e-20f) s = 0.0f;
         }
-        return x;
+
+        const float y = in + (x - in) * now.blend;
+        io = y * now.gain;
+        toRoom += y * now.send;
     }
 
     void update() noexcept
@@ -119,7 +130,7 @@ private:
     float distance_ = 0.0f, airHz_ = kAir;
     float toGain_ = 1.0f, toSend_ = 0.0f, toAir_ = 0.0f, toBlend_ = 0.0f;   // where the ramps are going
     Smooth gain_, send_, air_, blend_;
-    float state_[4] {};
+    float state_[2][2] {};
 };
 
 // dist.predelay: the gap before the room, on the send of all the bands together.

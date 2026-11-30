@@ -15,7 +15,8 @@ Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   pan law and LFO (session 9) done.
 Last session: 2026-11-29 (session 25) - the space engine's brief and ear prototype,
   web-proto/space.html (D-50). Distance's left and right check is exact again (John:
-  "restore"). It fails on GCC, so CI is red; with John. Nothing in the plugin changed.
+  "restore"). It failed on GCC; the code was
+  changed, not the check. Space settled on the recommendations (D-51). Nothing in the plugin changed.
 Session before: 2026-11-29 (session 24) - D-1, the delay network (D-49):
   dsp/engine/fdn.h, wired into nothing. 113 planted bugs, 107 caught. Two
   faults found and fixed: a moved setting never quite arrived, and a size waiting for
@@ -115,7 +116,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles Space on the page (D-50); then its DSP. Build
+Next step: the space engine's DSP (D-51), on John's go. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in

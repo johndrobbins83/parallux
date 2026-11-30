@@ -439,8 +439,12 @@ output up to 0.17 out from a size not yet in use. Now both wait, and it is exact
 Also without asking, earlier that day, D-48's left and right check went from the bit
 to 0.0001 dB after failing on GCC. John, told after: "restore". It is exact again,
 with both channels measured by one copy of the code.
-That failed on GCC again (560966f; Clang and MSVC pass). With John; the check is
-not touched, and CI stays red until it is settled. From here a limit is put to John before it is touched.
+That failed on GCC again (560966f; Clang and MSVC pass), by under 0.0000001 dB
+where it shows. John, offered a fix to the code or a looser check: "recommendations",
+which was the fix. Distance runs left and right through one copy of the code. Its
+output is the same to the bit on MSVC, for 1.5 ns a frame. The check is untouched,
+and a stricter one is added: a mono sound stays mono to the bit. 95 planted bugs,
+all caught. From here a limit is put to John before it is touched.
 
 **D-50 · The space engine: the brief, with its choices open.**
 `web-proto/space.html` settles them by ear (Stage E, step 2). Its rooms are the
@@ -462,3 +466,10 @@ Open for John:
 - Diffusion (four all-passes ahead of each network) and how far the taps move.
 Found while building: an all-pass with its gain at 0 is a delay. Diffusion by gain
 held the room back 31 ms, so it crossfades instead; the C++ has to do the same.
+
+**D-51 · Space: the choices of D-50, settled.**
+John, 2026-11-29: "recommendations". Return level 100%, width 100%, the room's
+pre-delay only (so `dist.predelay` is dropped, before it ever had an ID), and the
+middle to both rooms. Diffusion 70% and movement 100% had been left to John's ear
+with no recommendation; they stay at the page's defaults until John says otherwise.
+The width differs from the plan's 140%, and the return level from its 0%.
