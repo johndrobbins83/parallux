@@ -581,7 +581,7 @@ be heard or cannot happen. One can matter: a counter that never stopped would ov
 after hours, which no test plays. The code stops it.
 No limit was moved.
 
-**D-56 · John's direction for Distance, Space and the whole plugin. OPEN.**
+**D-56 · John's direction for Distance, Space and the whole plugin. Settled in D-57.**
 John, 2026-11-30, asked how Distance and Space sound in FL, in full: "SO Distance
 should be 3 things: volume fade with respect to distance back, reverb with respect to
 how far away the horizon sits, and filtering to adjust for how the frequebncies travel.
@@ -612,3 +612,26 @@ Proposed, none of it settled:
 - Order: Distance, ping-pong delay, L/R/C with reverb, delay and shimmer together,
   Subterranean, then the places. Shimmer goes to the host with L/R/C.
 IDs: the 20 of D-53 are only on John's PC as far as is known; if so, they can still change.
+
+**D-57 · The direction settled, and Distance to a horizon: the brief.**
+John, 2026-11-30, to the five questions of D-56: "1. yes 2. yes. 3. two 4. yes land
+should be mostly dry signal unless the user adds basic width (classic) 5. nobody has
+anything". So: Distance and L/R/C as proposed there; Underground and Underwater are two
+places; Land is 0 on the Axis and nulls until something is set, width above all; and the
+20 IDs of D-53 have not been shared, so they may still change.
+`web-proto/horizon.html` settles Distance by ear (Stage E, step 2). As built there:
+- 0% is 1 m away and 100% is the horizon (5 m to 1 km), in equal steps of ratio, so every
+  step of the knob fades as much. 6 dB a doubling: -14 dB at 5 m, -37 at 71, -60 at 1 km.
+- Air: 0.1 dB a metre at 10 kHz and four times that an octave up, as the filter of D-48
+  (12 dB an octave) at the place where 6 dB has gone. Textbook size, rounded; not
+  measured by us. It is hardly heard under 50 m, hence an amount to choose.
+- The room comes in over the first 15% of the way and then fades by a share of what the
+  sound does (25%). A far horizon also makes it bigger and longer. At 100%, on noise, it
+  is level with the direct sound at 5 m, 19 dB over it at 71 m and 38 at 1 km.
+- The direct sound is not delayed (rule 10).
+- Full band there. In the plugin it stays per band, with one horizon.
+0% is the input to the bit; the direct sound follows the law within 0.001 dB (60
+readings). By the law, the whole falls all the way with no step over 0.37 dB at 71 m. Far
+away everything is quiet: -23 dB in all at 71 m. The room is wide, so mono loses 3 dB there.
+Open, by ear: fade per doubling, the room's level and share, air, how much the horizon
+opens the room, and the horizon's default. Replaces D-47 and D-48's law when built.
