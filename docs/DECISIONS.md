@@ -745,3 +745,22 @@ correlation 0.6, effects fold 2.9 to 3.0 dB down, side echoes 1.0.
 Open, for John: how the sides are told apart (recommended: what they do not share);
 shimmer's room (recommended: its own, if it can be heard); the nine's defaults; and
 Amount, again. Defaults proposed: Reverb 100/100/100, Delay and Shimmer 0.
+
+**D-62 · Shimmer leans to one ear. OPEN.**
+John, 2026-11-30, on the L/C/R page: "im hearing the shimmer in the left channel more than
+the right all the time is there a reason for that?" and "Otherwise this sounds amazing".
+There is. Each ear's room rings on notes of its own, and shimmer goes round it again.
+Mono, shimmer alone, left over right: 17 notes from MIDI 36 to 84 lean 4.9 dB left on average, 7.6
+typically (RMS), 15.6 at worst; the reverb alone 2.6, 4.4, 9.2, in the 11:04 build as well
+(D-49 was checked on noise, where the rooms are level to 0.0). John's files, folded: pads
+5.0 right, beat loop 1.6 right, the others left, up to 3.6. Delay alone, on the page's test
+sound: 13 left, its first echo being there (D-60).
+On noise shimmer leans 0.8 at the defaults, but from -0.2 to 1.1 over 35 settings, so no
+fixed trim corrects it. John was told it would be corrected; it was not, for that reason.
+Tried on the page as Evenness, "as it is" being the default and unchanged:
+- Taps moving 4 times as far: notes 2.8 typical, 6.4 worst; reverb 2.9 and 6.0. Files 2.7
+  against 2.4, so no better there. Changes a room John approved. 10 times was no better.
+- Shimmer back to both rooms: notes 3.6, 7.7; files 1.7 against 2.4. Reverb as it was. But
+  a left sound then shimmers in both ears.
+- Both: notes 1.7, 4.0; files 2.4.
+Waiting on John's ears.

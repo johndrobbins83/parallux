@@ -48,6 +48,8 @@
   <h2>For you to choose by ear</h2>
   <div class="row"><label for="own">Shimmer's room</label>
     <select id="own"><option value="own">Its own: left, centre and right</option><option value="shared">The reverb's: left and right only</option></select><span></span></div>
+  <div class="row"><label for="even">Evenness, left and right</label>
+    <select id="even"><option value="asis">As it is</option><option value="drift">The rooms drift 4 times as much</option><option value="both">Shimmer goes back to both rooms</option><option value="driftboth">Both of those</option></select><span></span></div>
   <div class="row"><label for="split">Left and right are</label>
     <select id="split"><option value="alike">What the two sides do not share</option><option value="side">What differs from the centre (one is the other, inverted)</option><option value="whole">The whole channel</option></select><span></span></div>
   <h2>Reverb</h2><div id="a"></div>
@@ -96,7 +98,7 @@ const CONTROLS = [
   ['tone',   'Shimmer tone', 1000, 16000, 100, 6000, ' Hz', 'shim'],
   ['blur',   'Blur',           40, 200, 1, 90, ' ms', 'shim'],
 ];
-const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { interval: '12', own: 'own', split: 'alike', note: '0.5', mono: false, bypass: false, wetOnly: false });
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { interval: '12', own: 'own', even: 'asis', split: 'alike', note: '0.5', mono: false, bypass: false, wetOnly: false });
 
 // What runs in the audio thread. The Fdn is dsp/engine/fdn.h, line for line.
 const WORKLET = `
@@ -320,9 +322,12 @@ class Rooms {
     this.diff = [new Diffuser (sampleRate, 0), new Diffuser (sampleRate, 1)];
     this.pre = [new Delay (sampleRate), new Delay (sampleRate)];
     this.shift = [new Shifter (sampleRate), new Shifter (sampleRate)];
-    this.up = [0, 0]; this.out = [0, 0];
+    this.up = [0, 0]; this.out = [0, 0]; this.cross = 0; this.toCross = 0; this.wide = 1; this.toWide = 1;
   }
   set (s, snap) {
+    this.toCross = s.even === 'both' || s.even === 'driftboth' ? Math.SQRT1_2 : 0;
+    this.toWide = s.even === 'drift' || s.even === 'driftboth' ? 4 : 1;
+    if (snap) { this.cross = this.toCross; this.wide = this.toWide; }
     for (const k of [0, 1]) {
       this.fdn[k].set (s.sizeA / 100, s.decayA, s.dampA, snap);
       this.diff[k].to = 0.7;
@@ -334,10 +339,15 @@ class Rooms {
     }
   }
   process (x0, x1, back0, back1, again) {
-    const top = 0.92 * Math.sqrt (1 - again * again);
+    const top = 0.92 * Math.sqrt (1 - again * again), u0 = this.up[0], u1 = this.up[1];
+    // Slowly, since moving the taps bends the pitch a little.
+    this.wide += (this.toWide - this.wide) / (0.5 * sampleRate);
+    this.cross += (this.toCross - this.cross) / (0.02 * sampleRate);
+    const mine = Math.sqrt (1 - this.cross * this.cross);
     for (let k = 0; k < 2; ++k) {
       const back = Math.min (k ? back1 : back0, top);
-      this.out[k] = this.fdn[k].process (this.diff[k].process (this.pre[k].process (k ? x1 : x0)) + this.up[k] * back / this.fdn[k].hot);
+      this.out[k] = this.fdn[k].process (this.diff[k].process (this.pre[k].process (k ? x1 : x0)) + (mine * (k ? u1 : u0) + this.cross * (k ? u0 : u1)) * back / this.fdn[k].hot);
+      this.fdn[k].depth = this.fdn[k].depth0 * this.wide;
       this.up[k] = held (this.shift[k].process (this.out[k] + again * this.up[k]));
     }
     return this.out;
@@ -472,7 +482,7 @@ for (const c of CONTROLS.filter (c => c[7] !== 'grid')) {
   $(c[7]).append (row);
   $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
 }
-for (const id of ['interval', 'own', 'split', 'note']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['interval', 'own', 'even', 'split', 'note']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
 for (const id of ['bypass', 'mono', 'wetOnly']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
 $('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
 
@@ -482,11 +492,11 @@ function refresh () {
     $(c[0] + 'V').textContent = show (c, state[c[0]]);
     $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
   }
-  for (const id of ['interval', 'own', 'split', 'note']) $(id).value = state[id];
+  for (const id of ['interval', 'own', 'even', 'split', 'note']) $(id).value = state[id];
   $('noteV').textContent = Math.round (state.note * 60000 / state.bpm) + ' ms';
   $('sC').disabled = state.own === 'shared';
   for (const id of ['bypass', 'mono', 'wetOnly']) $(id).setAttribute ('aria-pressed', state[id]);
-  $('settings').value = 'L/C/R: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Interval ' + state.interval + ', Shimmer room ' + state.own + ', Sides ' + state.split;
+  $('settings').value = 'L/C/R: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Interval ' + state.interval + ', Shimmer room ' + state.own + ', Evenness ' + state.even + ', Sides ' + state.split;
   if (graph) graph.set (state, false);
 }
 
