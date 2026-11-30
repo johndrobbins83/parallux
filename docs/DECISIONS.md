@@ -859,3 +859,11 @@ Limits and checks, each put to John:
   different stretches of sound.
 122 planted bugs, 103 caught at first, 111 after new checks, against the tests as they are.
 The other eleven are backed up by something else or are believed not to be heard.
+Its first push (2b80527) passed on Windows and failed on GCC and Clang. One was a real
+fault: with the delay's input split out, the limit came after the two channels are added,
+and fast-math added first, overflowed, and lost the sound. Each is limited before they
+are added now, in the delay and the room. The other is shimmer's loop against the plain
+one, two of its six cases at -66 and -73 dB on GCC against -80. Reproduced on Windows by
+nudging: the start of a note, as above, made it less steady (5 of 192 nudges over -80,
+none before it, worst -66 against -85). Kept off an exact tie, 2 of 192. Without that rule
+it is steady, but a note starts anywhere. Open, for John; no limit has been touched.

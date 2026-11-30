@@ -230,7 +230,7 @@ private:
         {
             const double a = std::log (double (power_[std::size_t (k - 1)]) + 1.0e-30), b = std::log (double (power_[std::size_t (k)]) + 1.0e-30),
                          c = std::log (double (power_[std::size_t (k + 1)]) + 1.0e-30), bend = a - 2.0 * b + c;
-            if (bend < 0.0) f += std::clamp (0.5 * (a - c) / bend, -0.5, 0.5);
+            if (bend < 0.0) f += std::clamp (0.5 * (a - c) / bend, -0.45, 0.45);   // half is a tie, which rounding settles
         }
         else
         {

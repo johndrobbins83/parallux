@@ -98,8 +98,9 @@ public:
 
     StereoFrame process (const StereoFrame& in) noexcept PX_NONBLOCKING
     {
-        // Halved before they are added, so that two huge numbers stay a number.
-        const float mid = 0.5f * finiteOrZero (in.left) + 0.5f * finiteOrZero (in.right);
+        // Held before they are added: fast-math may add first and halve after, and two
+        // huge numbers would come to no number at all, and then to nothing.
+        const float mid = 0.5f * std::clamp (finiteOrZero (in.left), -1.0e6f, 1.0e6f) + 0.5f * std::clamp (finiteOrZero (in.right), -1.0e6f, 1.0e6f);
         return process (mid, 0.0f, 0.0f);
     }
 
