@@ -14,7 +14,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 31) - Distance to the horizon in the plugin (D-58): 49
+Last session: 2026-11-30 (session 32) - the ping-pong delay: brief and ear prototype,
+  web-proto/delay.html (D-59). Nothing in the plugin changed. Installed: the 11:04 build
+  (c4b8a3d), not signed off.
+Session before: 2026-11-30 (session 31) - Distance to the horizon in the plugin (D-58): 49
   parameters, state version 6. Two limits put to John and settled by him.
 Session before: 2026-11-30 (session 30) - the direction settled, and the horizon page for
   Distance, web-proto/horizon.html (D-56, D-57). Nothing in the plugin changed.
@@ -134,7 +137,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to the horizon in FL. Then, on his go, in order:
+Next step: John settles the delay on web-proto/delay.html (D-59); then its DSP. The order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -148,6 +151,7 @@ Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
   web-proto\distance.html      Phase 3: Distance, with a stand-in room
   web-proto\space.html         Phase 3: Space, with the real network
+  web-proto\delay.html         Phase 3: the ping-pong delay, by itself (D-59)
   web-proto\horizon.html       Phase 3: Distance, from 1 m to the horizon (D-57)
   web-proto\shimmer.html       Phase 3: Shimmer, in the real rooms
   web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
@@ -176,7 +180,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 31 of about 49
+Sessions used: 32 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

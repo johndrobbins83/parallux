@@ -660,3 +660,33 @@ settings and times were re-aimed, so that each check still isolates what it is f
 Planted bugs: Distance and chain 51, 47 caught; the plugin 30, 28 caught. Two of the
 missed led to a factor that could no longer do anything, removed; two change nothing,
 and two are defaults that JUCE fills in itself.
+
+**D-59 · The ping-pong delay: the brief, with its choices open.**
+John, 2026-11-30, on the 11:04 build with Distance to the horizon: "go". Nothing was said
+of how it sounds, so that is not a sign-off. `web-proto/delay.html` settles the delay by
+ear (Stage E, step 2). Its own bus, beside the room and not through it, as the plan has
+it. No parameter IDs yet. As built there:
+- Two lines of the same length. Feedback goes back to its own line, or crosses to the
+  other by the ping-pong amount; at 50% half does, and the echoes meet in the middle. The
+  first echo is on one side at 100%, at equal power. Fed by the middle, until L/C/R.
+- In the loop: the tone (12 dB an octave) and a low cut (6), so each echo is darker and
+  thinner than the last, and a hold at 2 for what is fed back. Full-scale noise for 8 s
+  at 95% feedback, at 44.1 to 192 kHz, 1 ms and 1/8, three ping-pongs (24 runs): never
+  over 3.13, and it dies away.
+- Times from 1/32 to 2 bars with dotted and triplet, or 1 to 2000 ms. Echoes land on the
+  sample, at 44.1, 48 and 96 kHz.
+- Moving a setting makes no step larger than 1.16 times what the sound makes by itself.
+  Gliding the time makes up to 2.07, which is the bend itself.
+Open, for John, with what is recommended:
+- When the time moves: a crossfade, or a glide that bends the pitch. Recommended: crossfade.
+- Width. The plan's 140% measures a correlation of -0.52 and folds 4.7 dB down at 100%
+  ping-pong; 100% is 0.00 and -3.0. Recommended: 100%.
+- Return level: 100%, as for the room (D-51), since nothing is sent at the defaults. Plan: 0%.
+- Feedback 25%, tone 8 kHz, 1/8, sync on: the plan's. Ping-pong: the plan's is 0%, the page
+  opens at 100%. Recommended: 100%, since it is what this delay is for (D-56).
+- The low cut, not in the plan: 100 Hz. Recommended: a fixed number, not a control.
+- First echo: left. Recommended: left, no control. It leans: at 100% ping-pong and 40%
+  feedback the left is 10 dB louder over the whole tail.
+Found while building: it was a sample late; and the page's slider shared its name with a
+button, so it did nothing, which the first test of the page passed.
+For the C++: 2 bars at a slow tempo needs a long line (8 s at 60 bpm), so a limit is needed.

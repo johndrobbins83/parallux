@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - Delay ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:820px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:20px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:160px 1fr 90px; gap:14px; align-items:center; margin:7px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:18px; }
+  .num { font-size:22px; font-variant-numeric:tabular-nums; }
+  textarea { width:100%; height:84px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 3 ear prototype: the ping-pong delay, by itself. It has its own bus, beside the room and not through it.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+    <button id="ping">Single hit</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="wetOnly" aria-pressed="false">Delay only</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>Delay</h2><div id="main"></div>
+  <div class="row"><label for="note">Time</label>
+    <select id="note">
+      <option value="0.125">1/32</option><option value="0.1666666667">1/16 triplet</option><option value="0.25">1/16</option>
+      <option value="0.3333333333">1/8 triplet</option><option value="0.375">1/16 dotted</option><option value="0.5">1/8</option>
+      <option value="0.6666666667">1/4 triplet</option><option value="0.75">1/8 dotted</option><option value="1">1/4</option>
+      <option value="1.5">1/4 dotted</option><option value="2">1/2</option><option value="4">1 bar</option><option value="8">2 bars</option>
+      <option value="ms">Free, in ms</option>
+    </select><span class="val" id="noteV"></span></div>
+  <h2>For you to choose by ear</h2><div id="choose"></div>
+  <div class="row"><label for="move">When the time moves</label>
+    <select id="move"><option value="fade">Crossfade (no pitch)</option><option value="tape">Glide (bends, like tape)</option></select><span></span></div>
+  <div class="row"><label for="first">First echo</label>
+    <select id="first"><option value="left">Left</option><option value="right">Right</option></select><span></span></div>
+
+  <h2>Meters</h2>
+  <div class="meters">
+    <div>Against dry<div class="num" id="mOut">-</div></div>
+    <div>Delay against direct<div class="num" id="mWet">-</div></div>
+    <div>Delay, folded to mono<div class="num" id="mFold">-</div></div>
+    <div>Delay correlation<div class="num" id="mCorr">-</div></div>
+  </div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+const CONTROLS = [
+  // id, label, min, max, step, default, unit, section
+  ['send',   'Send',            0, 100, 1, 50, '%', 'main'],
+  ['bpm',    'Tempo',          40, 220, 1, 120, ' bpm', 'main'],
+  ['ms',     'Free time',       1, 2000, 1, 250, ' ms', 'main'],
+  ['fb',     'Feedback',        0, 95, 1, 25, '%', 'main'],
+  ['cross',  'Ping-pong',       0, 100, 1, 100, '%', 'main'],
+  ['tone',   'Tone',         1000, 20000, 100, 8000, ' Hz', 'main'],
+  ['width',  'Width',           0, 200, 1, 100, '%', 'main'],
+  ['pan',    'Return pan',   -100, 100, 1, 0, '', 'main'],
+  ['low',    'Lows cut under', 20, 400, 10, 100, ' Hz', 'choose'],
+];
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { note: '0.5', move: 'fade', first: 'left', mono: false, bypass: false, wetOnly: false });
+
+// What runs in the audio thread: two lines, each feeding itself, the other, or some
+// of both. Every pass loses to the tone, the low cut and the feedback, and the way
+// back is held, so it cannot run away (session rule 6).
+const WORKLET = `
+const TAU = 2 * Math.PI;
+const held = v => { const a = Math.abs (v); return a <= 1 ? v : Math.sign (v) * (1 + Math.tanh (a - 1)); };
+class Delay extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    let n = 16; while (n < 13 * sampleRate) n *= 2;
+    this.x = [new Float32Array (n), new Float32Array (n)]; this.mask = n - 1; this.at = 0;
+    this.lp = new Float64Array (4); this.hp = new Float64Array (2);
+    this.g = new Float64Array (10); this.aim = new Float64Array (10);
+    this.fade = 0; this.len = Math.floor (0.03 * sampleRate); this.from = this.to = 0;
+    this.set (o.processorOptions, true);
+    this.port.onmessage = e => this.set (e.data, false);
+  }
+  set (s, snap) {
+    const beat = 60 / s.bpm, sec = s.note === 'ms' ? s.ms / 1000 : s.note * beat;
+    this.want = Math.max (1, Math.min (12.5 * sampleRate, Math.round (sec * sampleRate)));
+    this.tape = s.move === 'tape';
+    const p = s.cross / 100, q = (1 - p) * Math.PI / 4, big = Math.SQRT2 * Math.cos (q), small = Math.SQRT2 * Math.sin (q), left = s.first === 'left';
+    const a = (s.pan / 100 + 1) * Math.PI / 4, zero = s.pan === 0;
+    // Feedback at most 0.95, shared between itself and the other side: at 100% all of
+    // it crosses, at 50% half does and the echoes come out of the middle.
+    this.aim.set ([left ? big : small, left ? small : big, s.fb / 100 * (1 - p), s.fb / 100 * p, 1 - Math.exp (-TAU * Math.min (s.tone, 0.45 * sampleRate) / sampleRate), 1 - Math.exp (-TAU * s.low / sampleRate), s.width / 100, zero ? 1 : Math.SQRT2 * Math.cos (a), zero ? 1 : Math.SQRT2 * Math.sin (a), 0]);
+    if (snap) { this.g.set (this.aim); this.from = this.to = this.want; this.now = this.want; }
+  }
+  tap (k, d) {
+    // The newest sample in the line is already one old.
+    const n = Math.floor (d) - 1, f = d - Math.floor (d), x = this.x[k], m = this.mask, i = this.at - n;
+    if (f === 0) return x[i & m];
+    const a = x[(i + 1) & m], b = x[i & m], c = x[(i - 1) & m], e = x[(i - 2) & m];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)));
+  }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], g = this.g, keep = 1 / (0.02 * sampleRate), out = [0, 0];
+    for (let n = 0; n < o[0].length; ++n) {
+      for (let k = 0; k < 9; ++k) g[k] += (this.aim[k] - g[k]) * keep;
+      const L = i.length ? i[0][n] : 0, R = i.length ? (i[1] || i[0])[n] : 0, mid = 0.5 * (L + R);
+      if (this.tape) {
+        if (this.fade > 0) { this.fade = 0; this.from = this.to; }
+        const gap = this.want - this.now;
+        this.now += Math.abs (gap) < 0.01 ? gap : Math.max (-0.5, Math.min (0.5, gap / (0.15 * sampleRate)));
+        this.to = this.from = this.want;
+        out[0] = this.tap (0, Math.max (2, this.now)); out[1] = this.tap (1, Math.max (2, this.now));
+      } else {
+        if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.len; }
+        this.now = this.to;
+        for (const k of [0, 1]) { out[k] = this.tap (k, this.to); if (this.fade > 0) out[k] += (this.tap (k, this.from) - out[k]) * this.fade / this.len; }
+        if (this.fade > 0 && --this.fade === 0) this.from = this.to;
+      }
+      // The tone, twice, and the low cut, on what comes out: so the first echo has had
+      // them once and each one after has had them again.
+      const y = out.map ((v, k) => { for (const z of [k, k + 2]) { this.lp[z] += (v - this.lp[z]) * g[4]; v = this.lp[z]; } this.hp[k] += (v - this.hp[k]) * g[5]; v -= this.hp[k]; return Math.abs (v) < 1e-20 ? 0 : v; });
+      this.at = (this.at + 1) & this.mask;
+      this.x[0][this.at] = mid * g[0] + held (y[0] * g[2] + y[1] * g[3]);
+      this.x[1][this.at] = mid * g[1] + held (y[1] * g[2] + y[0] * g[3]);
+      let m = 0.5 * (y[0] + y[1]), s = 0.5 * (y[0] - y[1]) * g[6];
+      s = Math.min (g[7], g[8]) * s + 0.5 * (g[7] - g[8]) * m;
+      m *= 0.5 * (g[7] + g[8]);
+      o[0][n] = m + s; o[1][n] = m - s;
+    }
+    return true;
+  }
+}
+registerProcessor ('delay', Delay);
+`;
+
+function toWorklet (s) { return Object.assign ({}, s); }
+function law (s) { return { direct: 1, send: s.send / 100 }; }
+
+async function load (ctx) {
+  // A data address: opened from disk, a page may not load a blob here.
+  await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const stereo = n => { n.channelCount = 2; n.channelCountMode = 'explicit'; return n; };
+  const input = stereo (gain (1)), direct = stereo (gain (1)), send = stereo (gain (0)), wet = stereo (gain (1));
+  const room = new AudioWorkletNode (ctx, 'delay', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: toWorklet (s) });
+  const directOut = gain (1), processed = stereo (gain (1)), bypassed = gain (0), sum = stereo (gain (1));
+  input.connect (direct); input.connect (send); send.connect (room); room.connect (wet);
+  direct.connect (directOut); directOut.connect (processed); wet.connect (processed); processed.connect (sum);
+  input.connect (bypassed); bypassed.connect (sum);
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2), straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.connect (split);
+  for (const c of [0, 1]) { split.connect (straight[c], c); straight[c].connect (merge, 0, c); split.connect (cross[c], c); cross[c].connect (merge, 0, 1 - c); }
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02), l = law (s, ctx.sampleRate);
+    to (direct.gain, l.direct); to (send.gain, l.send); 
+    to (directOut.gain, s.wetOnly ? 0 : 1); to (processed.gain, s.bypass ? 0 : 1); to (bypassed.gain, s.bypass ? 1 : 0);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    if (! now) room.port.postMessage (toWorklet (s));
+  }
+  set (s, true);
+  return { input, direct, send, room, wet, processed, out: merge, set };
+}
+
+function testSound (ctx, once) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  if (once) for (let i = 0; i < sr * 0.2; ++i) L[i] = 0.5 * rnd() * Math.exp (-i / sr * 250);
+  else [110, 165, 220, 147].forEach ((f, k) => {
+    for (let i = 0; i < sr * 0.9; ++i) {
+      const t = i / sr;
+      let v = 0;
+      for (let h = 1; h <= 24; ++h) v += Math.sin (2 * Math.PI * f * h * t) / h * Math.exp (-t * (3 + h * 0.5));
+      L[k * sr + i] = 0.2 * v * Math.min (1, t / 0.003) * Math.min (1, (0.9 - t) / 0.02) + 0.15 * rnd() * Math.exp (-t * 90);
+    }
+  });
+  b.getChannelData (1).set (L);
+  return b;
+}
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, opening = null, buffer = null, source = null, taps = null;
+const show = (c, v) => c[6] === '%' || c[6] === ' Hz' || c[6] === ' ms' || c[6] === '' || c[6] === ' bpm' ? Math.round (v) + c[6] : v.toFixed (1) + c[6];
+const nameOf = c => ('') + c[1];
+for (const c of CONTROLS) {
+  const row = document.createElement ('div');
+  row.className = 'row';
+  row.innerHTML = `<label for="${c[0]}">${c[1]}</label><input type="range" id="${c[0]}" aria-label="${nameOf (c)}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+  $(c[7]).append (row);
+  $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
+}
+for (const id of ['note', 'move', 'first']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['bypass', 'mono', 'wetOnly']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
+
+function refresh () {
+  for (const c of CONTROLS) {
+    $(c[0]).value = state[c[0]];
+    $(c[0] + 'V').textContent = show (c, state[c[0]]);
+    $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
+  }
+  for (const id of ['note', 'move', 'first']) $(id).value = state[id];
+  $('noteV').textContent = Math.round (state.note === 'ms' ? state.ms : state.note * 60000 / state.bpm) + ' ms';
+  for (const id of ['bypass', 'mono', 'wetOnly']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('settings').value = 'Delay: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Moves by ' + state.move + ', First ' + state.first;
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    await load (c);
+    ctx = c;
+    graph = build (c, state);
+    graph.out.connect (c.destination);
+    const join = c.createChannelMerger (8);
+    ['input', 'direct', 'wet', 'processed'].forEach ((k, i) => {
+      const two = c.createGain(), s = c.createChannelSplitter (2);
+      two.channelCount = 2; two.channelCountMode = 'explicit';
+      graph[k].connect (two); two.connect (s);
+      for (const n of [0, 1]) s.connect (join, n, 2 * i + n);
+    });
+    taps = c.createScriptProcessor (4096, 8, 1);
+    join.connect (taps); taps.connect (c.destination);
+    taps.onaudioprocess = e => measure (n => e.inputBuffer.getChannelData (n));
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = async () => { buffer = null; await start(); };
+$('ping').onclick = async () => {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  const one = ctx.createBufferSource();
+  one.buffer = testSound (ctx, true); one.connect (graph.input); one.start();
+};
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    await open();
+    buffer = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    await start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+
+const avg = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+function measure (channel) {
+  const now = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+  ['dry', 'direct', 'wet', 'out'].forEach ((k, i) => { for (const n of [0, 1]) for (const v of channel (2 * i + n)) now[k] += v * v; });
+  const l = channel (4), r = channel (5);
+  for (let i = 0; i < l.length; ++i) { now.ll += l[i] * l[i]; now.rr += r[i] * r[i]; now.lr += l[i] * r[i]; now.fold += (l[i] + r[i]) * (l[i] + r[i]) / 2; }
+  for (const k in avg) avg[k] += (now[k] - avg[k]) * 0.05;
+  const db = (a, b) => a > 1e-5 && b > 1e-5 ? (10 * Math.log10 (a / b)).toFixed (1) + ' dB' : '-';
+  $('mOut').textContent = db (avg.out, avg.dry);
+  $('mWet').textContent = db (avg.wet, avg.direct);
+  $('mFold').textContent = db (avg.fold, avg.wet);
+  const n = Math.sqrt (avg.ll * avg.rr);
+  $('mCorr').textContent = n > 1e-5 ? (avg.lr / n).toFixed (2) : '-';
+}
+refresh();
+</script>
+</html>
