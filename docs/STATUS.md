@@ -14,8 +14,9 @@ Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-11-29 (session 24) - D-1, the delay network (D-49):
-  dsp/engine/fdn.h, wired into nothing. 107 planted bugs, 102 caught. A moved
-  setting never quite arrived; fixed. Nothing to install.
+  dsp/engine/fdn.h, wired into nothing. 113 planted bugs, 107 caught. Two
+  faults found and fixed: a moved setting never quite arrived, and a size waiting for
+  a fade already changed the losses (found by CI). Nothing to install.
 Session before: 2026-11-29 (session 23) - the Distance DSP (D-48): dsp/above/distance.h,
   wired into nothing, so nothing to install. John on the page: "This sounds amazing.
   Love it". 92 planted bugs: 84 caught at first, all 92 after new checks. A first

@@ -47,7 +47,6 @@ public:
             loss_[k] = interpolatorPower (std::min (w, 0.5 * kTwoPi));
         }
         setLengths();
-        update();
         reset();
     }
 
@@ -70,6 +69,7 @@ public:
     {
         from_ = to_ = want_;
         fade_ = 0;
+        update();
         gainLeft_ = {};
         poleLeft_ = {};
         normLeft_ = 0.0f;
@@ -80,7 +80,7 @@ public:
     {
         if (! isFinite (s)) return;
         const float v = std::clamp (s, 0.0f, 1.0f);
-        if (v != size01_) { size01_ = v; setLengths(); update(); }
+        if (v != size01_) { size01_ = v; setLengths(); }
     }
 
     // Seconds to fall 60 dB.
@@ -107,8 +107,9 @@ public:
         const float in = std::clamp (finiteOrZero (input), -1.0e6f, 1.0e6f);
 
         // A changed size crossfades: sliding the lines would bend the pitch. A
-        // change that arrives during a fade waits for it to finish.
-        if (fade_ == 0 && to_ != want_) { to_ = want_; fade_ = fadeLen_; }
+        // change that arrives during a fade waits for it to finish, and until
+        // then nothing moves: what each line loses goes with its length.
+        if (fade_ == 0 && to_ != want_) { to_ = want_; fade_ = fadeLen_; update(); }
 
         float v[kLines];
         float out = 0.0f;
@@ -237,11 +238,12 @@ private:
 
     void update() noexcept
     {
+        if (line_.empty()) return;        // prepare() will
         std::array<double, kLines> square {}, pole {};
         const double cosDamp = std::cos (kTwoPi * std::min (double (damp_) / sr_, 0.5));
         for (std::size_t i = 0; i < std::size_t (kLines); ++i)
         {
-            const double seconds = (double (want_[i]) + depth_) / sr_;
+            const double seconds = (double (to_[i]) + depth_) / sr_;
             const double g = std::pow (10.0, -3.0 * seconds / double (decay_));
             square[i] = g * g;
 

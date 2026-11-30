@@ -405,6 +405,14 @@ int main()
         check (same (a, b, 20000), "a damping change arrives, to the bit");
     }
 
+    // Nor does a decay change need one.
+    {
+        px::Fdn a = made (48000.0, Side::A, 0.4f, 1.8f, 6000.0f), b = made (48000.0, Side::A, 0.4f, 5.0f, 6000.0f);
+        a.setDecay (5.0f);
+        for (int i = 0; i < 48000 * 2; ++i) { (void) run (a, 0.0f); (void) run (b, 0.0f); }
+        check (same (a, b, 20000), "a decay change arrives, to the bit");
+    }
+
     // Sizes changed faster than the fade: still no click.
     {
         px::Fdn f = made (48000.0, Side::A, 0.4f, 1.8f, 6000.0f);
@@ -482,6 +490,27 @@ int main()
             apart = std::max (apart, double (std::fabs (run (a, x) - run (b, x))));
         }
         check (apart == 0.0, "a change during a fade waits: " + num (apart));
+    }
+
+    // And left changed: not a bit differs until the fade that is running ends, and
+    // then it goes.
+    {
+        px::Fdn a = made (48000.0, Side::A, 0.2f, 1.8f, 6000.0f), b = a;
+        Noise n;
+        for (int i = 0; i < 9600; ++i) { const float x = n.next(); (void) run (a, x); (void) run (b, x); }
+        a.setSize (0.8f);
+        b.setSize (0.8f);
+        double before = 0.0, after = 0.0;
+        for (int i = 0; i < 6000; ++i)
+        {
+            if (i == 900) a.setSize (0.5f);
+            if (i == 1000) { a.setDecay (3.0f); b.setDecay (3.0f); }
+            const float x = n.next();
+            const double d = std::fabs (run (a, x) - run (b, x));
+            (i < 1920 ? before : after) = std::max (i < 1920 ? before : after, d);
+        }
+        check (before == 0.0, "a size asked for during a fade changes nothing yet: " + num (before * 1.0e6) + "e-6");
+        check (after > 0.01, "and then it does: " + num (after));
     }
 
     // Reset leaves nothing behind and starts the same every time.
