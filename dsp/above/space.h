@@ -2,19 +2,19 @@
 // its own size, decay, damping and pre-delay (D-50, D-51). Wet only, so nothing
 // sent is nothing heard, to the bit. Both are fed by the middle of what arrives.
 //
-// Shimmer (D-54, D-55) pitches each room's tail and puts it back in, after the
-// pre-delay and the diffuser, so it climbs as it decays. At 0 it is not there at
-// all. Bounded by itself (session rule 6): see shimmer() below.
+// Shimmer (D-54, D-63, D-64) pitches each room's tail, in tune, and puts half of it
+// back into each room, after the pre-delay and the diffuser, so it climbs as it
+// decays. At 0 it is not there at all. Bounded by itself (session rule 6): see shimmer() below.
 //
 // Not here yet: Morph's own LFO.
 #pragma once
 #include "above/distance.h"
 #include "engine/fdn.h"
 #include "engine/finite.h"
+#include "engine/harmonic.h"
 #include "engine/ms.h"
 #include "engine/pan.h"
 #include "engine/realtime.h"
-#include "engine/shifter.h"
 #include "engine/smooth.h"
 #include <algorithm>
 #include <cmath>
@@ -37,7 +37,6 @@ struct ShimmerParams
     int   interval = 12;        // shimmer.interval, semitones
     float feedback = 0.4f;      // shimmer.feedback, 0-0.9
     float tone     = 6000.0f;   // shimmer.tone, Hz
-    float blur     = 90.0f;     // shimmer.blur, ms
 };
 
 struct SpaceParams
@@ -181,7 +180,8 @@ public:
             diffuser_[k].prepare (sampleRate, side);
             net_[k].prepare (sampleRate, side);
         }
-        for (auto& s : shift_) s.prepare (sampleRate);
+        // Not looked at on the same sample, so that the work is spread.
+        for (int k : { 0, 1 }) shift_[k].prepare (sampleRate, 0.5 + 0.25 * k);
         for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_, &amount_, &feedback_ })
             s->prepare (sampleRate, 20.0f);
         aim();
@@ -231,8 +231,7 @@ public:
         take (p.shimmer.amount,   p_.shimmer.amount,   0.0f, 1.0f);
         take (p.shimmer.feedback, p_.shimmer.feedback, 0.0f, 0.9f);
         take (p.shimmer.tone,     p_.shimmer.tone,     1000.0f, 16000.0f);
-        take (p.shimmer.blur,     p_.shimmer.blur,     40.0f, 200.0f);
-        p_.shimmer.interval = std::clamp (p.shimmer.interval, Shifter::kLowest, Shifter::kHighest);
+        p_.shimmer.interval = std::clamp (p.shimmer.interval, Harmonic::kLowest, Harmonic::kHighest);
         aim();
     }
 
@@ -249,8 +248,10 @@ public:
         if (shimmering)
         {
             const float back = std::min (kTop * amount, 0.92f * std::sqrt (1.0f - feedback * feedback));
-            inA += back * calmA * up_[0];
-            inB += back * calmB * up_[1];
+            // To both rooms: each rings on notes of its own, and this evens them (D-62).
+            const float shared = kRootHalf * (up_[0] + up_[1]);
+            inA += back * calmA * shared;
+            inB += back * calmB * shared;
         }
         else if (shimmered_)
             startShimmer();
@@ -333,7 +334,6 @@ private:
         {
             s.setInterval (p_.shimmer.interval);
             s.setTone (p_.shimmer.tone);
-            s.setBlur (p_.shimmer.blur);
         }
     }
 
@@ -363,7 +363,8 @@ private:
 
     static constexpr float kTop = 0.7f;         // what comes back at 100%
     SpaceParams p_;
-    Shifter shift_[2];
+    static constexpr float kRootHalf = 0.70710678f;
+    Harmonic shift_[2];
     Smooth amount_, feedback_;
     float up_[2] {};                            // what each shifter gave last
     bool shimmered_ = false;

@@ -26,7 +26,7 @@ using F = px::StereoFrame;
 using P = px::SpaceParams;
 PX_ONE_COPY static F run (px::Space& s, const F& in) { return s.process (in); }
 PX_ONE_COPY static float net (px::Fdn& f, const float& x) { return f.process (x); }
-PX_ONE_COPY static float shift (px::Shifter& s, const float& x) { return s.process (x); }
+PX_ONE_COPY static float shift (px::Harmonic& s, const float& x) { return s.process (x); }
 
 struct Noise
 {
@@ -72,10 +72,10 @@ static double worst (const std::vector<double>& a, const std::vector<double>& b)
 }
 static double worst (const Pair& a, const Pair& b) { return std::max (worst (a.l, b.l), worst (a.r, b.r)); }
 
-static P shimmering (float amount, int interval = 12, float feedback = 0.4f, float tone = 6000.0f, float blur = 90.0f)
+static P shimmering (float amount, int interval = 12, float feedback = 0.4f, float tone = 6000.0f)
 {
     P p;
-    p.shimmer = { amount, interval, feedback, tone, blur };
+    p.shimmer = { amount, interval, feedback, tone };
     return p;
 }
 
@@ -106,42 +106,59 @@ static double loudest (double rate, const px::Room& r, px::Fdn::Side side)
     return most * 20 / total;
 }
 
-// The same parts, plainly, for settings that do not move. Linked rooms only.
+// The same parts, plainly, for settings that do not move. Unlinked or fully linked.
 static Pair plain (double rate, const P& p, const std::vector<float>& in)
 {
     Pair o;
     o.l.resize (in.size());
     o.r.resize (in.size());
+    px::RoomDelay pre[2];
+    px::Diffuser d[2];
+    px::Fdn f[2];
+    px::Harmonic s[2];
+    double up[2] {}, calm[2] {};
     for (int k : { 0, 1 })
     {
         const auto side = k == 0 ? px::Fdn::Side::A : px::Fdn::Side::B;
         const px::Room room = k == 0 || p.link >= 1.0f ? p.a : p.b;
-        px::RoomDelay pre;
-        pre.prepare (rate);
-        pre.setMs (room.preMs);
-        pre.snap();
-        px::Diffuser d;
-        d.prepare (rate, side);
-        px::Fdn f;
-        f.prepare (rate, side);
-        f.setSize (room.size); f.setDecay (room.decay); f.setDamp (room.damp);
-        f.snap();
-        px::Shifter s;
-        s.setInterval (p.shimmer.interval); s.setTone (p.shimmer.tone); s.setBlur (p.shimmer.blur);
-        s.prepare (rate);
-        const double top = std::min (0.7 * double (p.shimmer.amount), 0.92 * std::sqrt (1.0 - double (p.shimmer.feedback) * p.shimmer.feedback));
-        const double calm = double (f.calm());
-        double up = 0.0;
-        for (std::size_t i = 0; i < in.size(); ++i)
+        pre[k].prepare (rate);
+        pre[k].setMs (room.preMs);
+        pre[k].snap();
+        d[k].prepare (rate, side);
+        f[k].prepare (rate, side);
+        f[k].setSize (room.size); f[k].setDecay (room.decay); f[k].setDamp (room.damp);
+        f[k].snap();
+        s[k].setInterval (p.shimmer.interval); s[k].setTone (p.shimmer.tone);
+        s[k].prepare (rate, k == 0 ? 0.5 : 0.75);
+        calm[k] = double (f[k].calm());
+    }
+    const double back = std::min (0.7 * double (p.shimmer.amount), 0.92 * std::sqrt (1.0 - double (p.shimmer.feedback) * p.shimmer.feedback));
+    for (std::size_t i = 0; i < in.size(); ++i)
+    {
+        const double shared = (up[0] + up[1]) * std::sqrt (0.5);
+        double was[2] { up[0], up[1] };
+        for (int k : { 0, 1 })
         {
-            const double x = double (d.process (pre.process (in[i]))) + top * calm * up;
-            const double y = net (f, float (x));
-            up = shift (s, float (y + double (p.shimmer.feedback) * up));
-            if (std::fabs (up) > 1.0) up = (up > 0 ? 1.0 : -1.0) * (1.0 + std::tanh (std::fabs (up) - 1.0));
+            const double y = net (f[k], float (double (d[k].process (pre[k].process (in[i]))) + back * calm[k] * shared));
+            up[k] = shift (s[k], float (y + double (p.shimmer.feedback) * was[k]));
+            if (std::fabs (up[k]) > 1.0) up[k] = (up[k] > 0 ? 1.0 : -1.0) * (1.0 + std::tanh (std::fabs (up[k]) - 1.0));
             (k == 0 ? o.l : o.r)[i] = y;
         }
     }
     return o;
+}
+
+// A chord held for a while, on harmonics that fall away, as an instrument's do.
+static std::vector<float> chord (double rate, double seconds)
+{
+    std::vector<float> x;
+    for (int i = 0; i < int (rate * seconds); ++i)
+    {
+        double v = 0;
+        for (double f : { 261.6256, 329.6276, 391.9954 }) for (int h = 1; h <= 4; ++h) v += std::sin (kTwoPi * f * h * i / rate) / h;
+        x.push_back (float (0.06 * v));
+    }
+    return x;
 }
 
 int main()
@@ -151,7 +168,7 @@ int main()
     // The defaults, and which are the plan's.
     {
         const px::ShimmerParams d;
-        check (d.amount == 0.0f && d.interval == 12 && d.feedback == 0.4f && d.tone == 6000.0f && d.blur == 90.0f, "the defaults");
+        check (d.amount == 0.0f && d.interval == 12 && d.feedback == 0.4f && d.tone == 6000.0f, "the defaults");
         px::Space s = made (48000.0, shimmering (0.5f)), t;
         t.prepare (48000.0);
         P p;
@@ -166,7 +183,7 @@ int main()
     for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
     {
         const auto in = noise (rate, 0.5);
-        px::Space a = made (rate, P()), b = made (rate, shimmering (0.0f, -5, 0.9f, 16000.0f, 200.0f));
+        px::Space a = made (rate, P()), b = made (rate, shimmering (0.0f, -5, 0.9f, 16000.0f));
         check (worst (play (a, in), play (b, in)) == 0.0, "nothing at 0 at " + num (rate));
     }
 
@@ -174,15 +191,69 @@ int main()
         for (int k = 0; k < 9; ++k)
         {
             if (rate != 48000.0 && k % 3 != 0) continue;
-            P p = shimmering (0.15f + 0.1f * float (k), steps[k % 6], 0.1f * float (k + 1), 1000.0f + 1800.0f * float (k), 40.0f + 19.0f * float (k));
+            P p = shimmering (0.15f + 0.1f * float (k), steps[k % 6], 0.1f * float (k + 1), 1000.0f + 1800.0f * float (k));
             if (k % 2) { p.link = 0.0f; p.a = { 0.2f, 3.0f, 2000.0f, 5.0f }; p.b = { 0.7f, 1.0f, 12000.0f, 40.0f }; }
             px::Space s = made (rate, p);
-            const auto in = noise (rate, 0.9, 1e9, k == 4 ? 4.0f : 0.5f);
+            // A chord: on noise, which peak is which hangs by a hair (D-64).
+            auto in = chord (rate, 0.9);
+            if (k == 4) for (float& x : in) x *= 8.0f;
             const Pair got = play (s, in), want = plain (rate, p, in);
             double d = 0;
             for (std::size_t i = 0; i < in.size(); ++i) d += std::pow (got.l[i] - want.l[i], 2) + std::pow (got.r[i] - want.r[i], 2);
             const double off = dB (d / double (in.size()) / (power (want.l) + power (want.r)));
+            if (k >= 6)
+            {
+                // Round and round at high feedback, these differ from themselves by -62 to
+                // -78 dB for an input changed in its last bit. So how loud it is is held
+                // instead. Not how in tune: stacked fourths, and octaves down at high
+                // feedback, come closer together than the window can tell (John, D-64).
+                const double level = dB ((power (got.l) + power (got.r)) / (power (want.l) + power (want.r)));
+                check (std::fabs (level) < 0.5, "as loud as the plain one, case " + std::to_string (k) + " at " + num (rate) + ": " + num (level) + " dB");
+
+                continue;
+            }
             check (off < -80.0, "as the plain one, case " + std::to_string (k) + " at " + num (rate) + ": " + num (off) + " dB");
+        }
+
+    // The cap on the power round the loop, where it acts: full amount, most feedback. An
+    // interval that soon leaves by the top, so that rounding has no time to grow.
+    for (int which : { 0, 1 })
+    {
+        const P p = shimmering (1.0f, 19, which ? 0.9f : 0.75f, 16000.0f);
+        px::Space s = made (48000.0, p);
+        const auto in = chord (48000.0, 0.6);
+        const Pair got = play (s, in), want = plain (48000.0, p, in);
+        double d = 0;
+        for (std::size_t i = 0; i < in.size(); ++i) d += std::pow (got.l[i] - want.l[i], 2) + std::pow (got.r[i] - want.r[i], 2);
+        const double off = dB (d / double (in.size()) / (power (want.l) + power (want.r)));
+        check (off < -80.0, "capped as the plain one is, " + std::to_string (which) + ": " + num (off) + " dB");
+    }
+
+    // In harmony: a held chord, and what shimmer adds to it, within 5 cents of the
+    // chord and its octaves. The rooms stand still here, and so does the pitch (D-63).
+    for (float feedback : { 0.0f, 0.4f, 0.8f })
+        for (float amount : { 0.5f, 1.0f })
+        {
+            const auto in = chord (48000.0, 5.0);
+            px::Space s = made (48000.0, shimmering (amount, 12, feedback)), z = made (48000.0, P());
+            const Pair a = play (s, in), b = play (z, in);
+            const int n = 131072, from = int (a.l.size()) - n;
+            double all = 0, hit = 0;
+            // By Goertzel over every half Hz would take long; every 0.366 Hz to 3 kHz.
+            std::vector<double> x;
+            for (int i = 0; i < n; ++i) x.push_back ((a.l[std::size_t (from + i)] - b.l[std::size_t (from + i)]) * (0.5 - 0.5 * std::cos (kTwoPi * i / n)));
+            for (int k = int (80 / (48000.0 / n)); k < int (2200 / (48000.0 / n)); ++k)
+            {
+                const double w = kTwoPi * k / n, c = 2 * std::cos (w), hz = k * 48000.0 / n;
+                double s1 = 0, s2 = 0;
+                for (double v : x) { const double s0 = v + c * s1 - s2; s2 = s1; s1 = s0; }
+                const double e = s1 * s1 + s2 * s2 - c * s1 * s2;
+                all += e;
+                bool in5 = false;
+                for (double f : { 261.6256, 329.6276, 391.9954 }) for (int h = 1; h <= 4; ++h) for (int o = 0; o < 5; ++o) in5 = in5 || std::fabs (hz - f * h * (1 << o)) < f * h * (1 << o) * 0.0029 + 1.1;
+                if (in5) hit += e;
+            }
+            check (hit / all > 0.95 && all > 0, "in harmony, amount " + num (amount) + ", feedback " + num (feedback) + ": " + num (100 * hit / all) + "% within 5 cents");
         }
 
     // It climbs: a burst of 220 Hz has its octaves in the tail, more with more of
@@ -225,7 +296,7 @@ int main()
         q.b = { 1.0f, 9.0f, 15000.0f, 100.0f };
         px::Space s = made (48000.0, p), t = made (48000.0, q);
         const Pair a = play (s, noise (48000.0, 1.0)), b = play (t, noise (48000.0, 1.0));
-        check (worst (a.l, b.l) == 0.0 && worst (a.r, b.r) > 0.01, "nothing of one room's goes back to the other");
+        check (worst (a.l, b.l) > 0.01 && worst (a.r, b.r) > 0.01, "what either room shimmers goes back to both");
     }
 
     // Calm is what it says: the loudest frequency over the average.
@@ -245,7 +316,7 @@ int main()
             for (float damp : { 1000.0f, 20000.0f })
             {
                 if (rate != 48000.0 && semi != -5 && semi != 12) continue;
-                P p = shimmering (1.0f, semi, 0.9f, 16000.0f, 200.0f);
+                P p = shimmering (1.0f, semi, 0.9f, 16000.0f);
                 p.a = { 0.0f, 2.0f, damp, 0.0f };
                 px::Space s = made (rate, p);
                 const Pair o = play (s, noise (rate, 9.0, 3.0, 1.0f));
@@ -265,7 +336,7 @@ int main()
             if (i % 128 == 0)
             {
                 p.a = { 0.5f + 0.5f * n.next(), 6.0f + 5.8f * n.next(), 10000.0f + 9000.0f * n.next(), 100.0f };
-                p.shimmer = { 0.5f + 0.5f * n.next(), steps[(i / 128) % 6], 0.45f + 0.45f * n.next(), 8500.0f + 7500.0f * n.next(), 120.0f + 80.0f * n.next() };
+                p.shimmer = { 0.5f + 0.5f * n.next(), steps[(i / 128) % 6], 0.45f + 0.45f * n.next(), 8500.0f + 7500.0f * n.next() };
                 s.setParams (p);
             }
             const float x = n.next();
@@ -286,7 +357,7 @@ int main()
                 if (which == 0) p.shimmer.amount = up ? 1.0f : 0.0f;
                 if (which == 1) p.shimmer.feedback = up ? 0.9f : 0.0f;
                 if (which == 2) p.shimmer.tone = up ? 16000.0f : 1000.0f;
-                if (which == 3) p.shimmer.blur = up ? 200.0f : 40.0f;
+                if (which == 3) p.shimmer.interval = up ? 19 : -12;
                 if (which == 4) p.shimmer.interval = up ? 12 : 5;
                 if (which == 5) { p.a.damp = up ? 18000.0f : 1000.0f; p.a.decay = up ? 0.5f : 6.0f; }
                 return p;
@@ -327,7 +398,7 @@ int main()
         px::Space t = s;
         // Whatever the settings of what is not there.
         P other = off;
-        other.shimmer = { 0.0f, -12, 0.9f, 16000.0f, 200.0f };
+        other.shimmer = { 0.0f, -12, 0.9f, 16000.0f };
         t.setParams (other);
         const auto in = noise (48000.0, 0.5);
         check (worst (play (s, in), play (t, in)) == 0.0, "closed, it is not there at all");
@@ -347,7 +418,7 @@ int main()
 
     // Closed, left until the room is dead, and opened: nothing of the last time.
     {
-        P off, on = shimmering (1.0f, 12, 0.9f, 16000.0f, 200.0f);
+        P off, on = shimmering (1.0f, 12, 0.9f, 16000.0f);
         off.a.decay = on.a.decay = 0.2f;
         px::Space a = made (48000.0, on), b = made (48000.0, off);
         (void) play (a, noise (48000.0, 1.0));
@@ -383,7 +454,7 @@ int main()
     // Either room's shifter counts as ringing.
     for (int k : { 0, 1 })
     {
-        P p = shimmering (1.0f, 12, 0.9f, 16000.0f, 200.0f);
+        P p = shimmering (1.0f, 12, 0.9f, 16000.0f);
         p.link = 0.0f;
         p.a = { 0.5f, k == 0 ? 8.0f : 0.2f, 20000.0f, 0.0f };
         p.b = { 0.5f, k == 1 ? 8.0f : 0.2f, 20000.0f, 0.0f };
@@ -408,8 +479,8 @@ int main()
 
     // Opening it slowly or at once comes to the same thing in the end.
     {
-        px::Space a = made (48000.0, shimmering (0.0f, 5, 0.1f, 2000.0f, 60.0f)), b = made (48000.0, shimmering (0.6f, 5, 0.1f, 2000.0f, 60.0f));
-        a.setParams (shimmering (0.6f, 5, 0.1f, 2000.0f, 60.0f));
+        px::Space a = made (48000.0, shimmering (0.0f, 5, 0.1f, 2000.0f)), b = made (48000.0, shimmering (0.6f, 5, 0.1f, 2000.0f));
+        a.setParams (shimmering (0.6f, 5, 0.1f, 2000.0f));
         const auto in = noise (48000.0, 4.0);
         const Pair x = play (a, in), y = play (b, in);
         const double d = dB (power (x.l, 96000) / power (y.l, 96000));
@@ -418,8 +489,8 @@ int main()
 
     // Held to the range; bad settings, bad samples.
     {
-        P high = shimmering (9.0f, 99, 9.0f, 1.0e6f, 9000.0f), top = shimmering (1.0f, 19, 0.9f, 16000.0f, 200.0f);
-        P low = shimmering (0.5f, -99, -9.0f, -9.0f, -9.0f), bottom = shimmering (0.5f, -12, 0.0f, 1000.0f, 40.0f);
+        P high = shimmering (9.0f, 99, 9.0f, 1.0e6f), top = shimmering (1.0f, 19, 0.9f, 16000.0f);
+        P low = shimmering (0.5f, -99, -9.0f, -9.0f), bottom = shimmering (0.5f, -12, 0.0f, 1000.0f);
         P under = shimmering (-9.0f), none = shimmering (0.0f);
         const auto in = noise (48000.0, 0.8);
         P over = shimmering (9.0f, 12, 0.0f), full = shimmering (1.0f, 12, 0.0f);
@@ -431,10 +502,10 @@ int main()
         }
         for (std::uint32_t bits : { 0x7fc00000u, 0xffc00000u, 0x7f800000u, 0xff800000u })
         {
-            for (int k = 0; k < 4; ++k)
+            for (int k = 0; k < 3; ++k)
             {
-                P p = shimmering (0.7f, 7, 0.5f, 3000.0f, 70.0f), q = p;
-                float* f[4] { &q.shimmer.amount, &q.shimmer.feedback, &q.shimmer.tone, &q.shimmer.blur };
+                P p = shimmering (0.7f, 7, 0.5f, 3000.0f), q = p;
+                float* f[3] { &q.shimmer.amount, &q.shimmer.feedback, &q.shimmer.tone };
                 fill (*f[k], bits);
                 px::Space a = made (48000.0, p), b = made (48000.0, p);
                 a.setParams (q);
@@ -453,7 +524,7 @@ int main()
         }
         float huge = 0.0f;
         fill (huge, 0x7f61b1e6u);
-        P p = shimmering (1.0f, -12, 0.9f, 16000.0f, 200.0f);
+        P p = shimmering (1.0f, -12, 0.9f, 16000.0f);
         p.a.decay = 0.2f;
         px::Space s = made (48000.0, p);
         bool finite = true;
@@ -465,7 +536,7 @@ int main()
 
     // What the chain goes by to stop the room counts what is in the shifter.
     {
-        P p = shimmering (1.0f, 12, 0.9f, 16000.0f, 200.0f);
+        P p = shimmering (1.0f, 12, 0.9f, 16000.0f);
         px::Space s = made (48000.0, p);
         px::Space z = made (48000.0, P());
         (void) run (s, { 1.0f, 1.0f });

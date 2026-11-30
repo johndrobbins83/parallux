@@ -792,3 +792,38 @@ Measured too: 24 worst cases with a still room, never over 6.54. Every slider mo
 it says and nothing else.
 Open: whether harmonic is it; shimmer's room still or drifting; back to both rooms or not;
 and of D-61, Amount and the nine's defaults, which John has not answered.
+
+**D-64 · Shimmer's DSP again, in tune.**
+John, 2026-11-30, on the page of D-63: "recommendations": harmonic, shimmer's room still,
+back to both rooms, Amount Medium (0.7) and 50%, and the nine at Reverb 100, the rest 0.
+`dsp/engine/harmonic.h` takes the place of shifter.h in the space engine, and what each
+room shimmers goes back to both. Blur is gone. Its own room, the drift and the nine are
+the L/C/R step's. No parameter IDs, not on the host. shifter.h is used by nothing and is
+kept: John said it is cool to be able to do, and did not say to delete it.
+- 4096 at 44.1 or 48 kHz, a look every quarter. At 88.2 and over it runs at the base rate
+  between two filters, so it sounds and costs the same.
+- Found by its test: shifted down, the regions of two partials overlap, and one lost the
+  other's phase. An octave down was 65 to 78% in tune on a chord, where D-63 says chords
+  are 100% (only two intervals had been tried; the page has that fault). Each place now
+  keeps the phase of the partial nearest it.
+- Off by 0.34 cents at most, all six intervals, seven notes, four rates. A C major chord
+  through the shifter: 99.99% within 10 cents. Through the room, octave up: 97 to 99%
+  within 5 in the test, 96 over a longer measurement at 80% feedback and full amount.
+- What it does not do: stacked by fourths or fifths a chord gets closer than 85 ms can tell
+  apart. Within 5 cents: fifth up at 80% feedback 79%, fourths at 40% about 80, fourth down
+  at 80% 65. 170 ms mends most (96, 95, 93, 85) but blooms later and softens hits. John:
+  "A A", to keep 85. The interval's description is to say which are harmonious.
+- It costs: shimmer adds 1.2% of a core at 48 kHz, 3.5% at 192. Bursts of about 110 us.
+- 96 worst cases (full-scale noise, the most of everything, 44.1 to 192 kHz): never over
+  3.18, -199 dB after 48 s. With shimmer off the room is the same to the bit (120 settings).
+Limits, put to John before they were touched:
+- The loop against the plain one, -80 dB. On noise no two runs agree: changed in its last
+  bit the same code differs from itself by as much. So it listens to a chord. Three of
+  nine cases, at 70% feedback and over, still differ from themselves by -62 to -78. John,
+  "1": -80 for the six others and for two new ones at full amount, and loudness within 0.5
+  dB and tuning for the three. Tuning then missed (73 to 95% against 95), was brought back
+  and John, "A A", left it out for those three. Loudness agrees within 0.0001 dB.
+- D-55's check that nothing of one room's goes back to the other says the opposite now.
+108 planted bugs, 94 caught at first, 99 after new checks, with the three cases left out of
+the copies. Of the nine missed, two decide which tiny peaks count, which notes do not
+reach; the others are believed to change nothing that is heard.

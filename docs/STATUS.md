@@ -14,7 +14,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 34) - L/C/R: brief and ear prototype, web-proto/lcr.html
+Last session: 2026-11-30 (session 35) - shimmer's DSP again, in tune (D-64):
+  dsp/engine/harmonic.h, and back to both rooms. No parameters, so nothing to install.
+Session before: 2026-11-30 (session 34) - L/C/R: brief and ear prototype, web-proto/lcr.html
   (D-61). Found: the shimmer page's Amount slider did nothing and others moved it, so
   John's choice there has to be heard again; and D-56's left and right were one signal.
 Session before: 2026-11-30 (session 33) - the ping-pong delay's DSP (D-60):
@@ -143,7 +145,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles shimmer's harmony (D-63; the grain shifter is out of tune), and shimmer Amount again, on web-proto/lcr.html (D-61). The order:
+Next step: L/C/R's DSP and the host (D-61 to D-64: alike, drift 4x for the reverb, shimmer's
+  own still room), on John's go. The order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -187,7 +190,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 34 of about 49
+Sessions used: 35 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
