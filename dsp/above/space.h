@@ -2,7 +2,11 @@
 // its own size, decay, damping and pre-delay (D-50, D-51). Wet only, so nothing
 // sent is nothing heard, to the bit. Both are fed by the middle of what arrives.
 //
-// Not here yet: shimmer, and Morph's own LFO.
+// Shimmer (D-54, D-55) pitches each room's tail and puts it back in, after the
+// pre-delay and the diffuser, so it climbs as it decays. At 0 it is not there at
+// all. Bounded by itself (session rule 6): see shimmer() below.
+//
+// Not here yet: Morph's own LFO.
 #pragma once
 #include "above/distance.h"
 #include "engine/fdn.h"
@@ -10,6 +14,7 @@
 #include "engine/ms.h"
 #include "engine/pan.h"
 #include "engine/realtime.h"
+#include "engine/shifter.h"
 #include "engine/smooth.h"
 #include <algorithm>
 #include <cmath>
@@ -26,6 +31,15 @@ struct Room
     float preMs = 18.0f;        // space.predelay.<side>
 };
 
+struct ShimmerParams
+{
+    float amount   = 0.0f;      // shimmer.amount
+    int   interval = 12;        // shimmer.interval, semitones
+    float feedback = 0.4f;      // shimmer.feedback, 0-0.9
+    float tone     = 6000.0f;   // shimmer.tone, Hz
+    float blur     = 90.0f;     // shimmer.blur, ms
+};
+
 struct SpaceParams
 {
     Room a, b;
@@ -34,6 +48,7 @@ struct SpaceParams
     float pan   = 0.0f;         // space.pan, the return alone
     float width = 1.0f;         // space.width, 0-2
     float level = 1.0f;         // space.mix
+    ShimmerParams shimmer {};
 };
 
 // Four all-passes ahead of a network. They thicken its first echoes and change no
@@ -166,7 +181,8 @@ public:
             diffuser_[k].prepare (sampleRate, side);
             net_[k].prepare (sampleRate, side);
         }
-        for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_ })
+        for (auto& s : shift_) s.prepare (sampleRate);
+        for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_, &amount_, &feedback_ })
             s->prepare (sampleRate, 20.0f);
         aim();
         reset();
@@ -178,6 +194,7 @@ public:
         for (auto& d : diffuser_) d.reset();
         for (auto& n : net_) n.reset();
         ringing_ = 0.0f;
+        startShimmer();
         snap();
     }
 
@@ -186,7 +203,7 @@ public:
     {
         for (auto& p : pre_) p.snap();
         for (auto& n : net_) n.snap();
-        for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_ })
+        for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_, &amount_, &feedback_ })
             s->snap (s->target());
     }
 
@@ -194,6 +211,7 @@ public:
     void restart() noexcept
     {
         for (auto& n : net_) n.restart();
+        startShimmer();
         snap();
     }
 
@@ -210,6 +228,11 @@ public:
         take (p.pan,   p_.pan,   -1.0f, 1.0f);
         take (p.width, p_.width, 0.0f, 2.0f);
         take (p.level, p_.level, 0.0f, 1.0f);
+        take (p.shimmer.amount,   p_.shimmer.amount,   0.0f, 1.0f);
+        take (p.shimmer.feedback, p_.shimmer.feedback, 0.0f, 0.9f);
+        take (p.shimmer.tone,     p_.shimmer.tone,     1000.0f, 16000.0f);
+        take (p.shimmer.blur,     p_.shimmer.blur,     40.0f, 200.0f);
+        p_.shimmer.interval = std::clamp (p.shimmer.interval, Shifter::kLowest, Shifter::kHighest);
         aim();
     }
 
@@ -218,9 +241,29 @@ public:
         // Halved before they are added, so that two huge numbers stay a number.
         const float mid = 0.5f * finiteOrZero (in.left) + 0.5f * finiteOrZero (in.right);
         const float x = std::clamp (mid, -1.0e6f, 1.0e6f);
-        const float a = net_[0].process (diffuser_[0].process (pre_[0].process (x)));
-        const float b = net_[1].process (diffuser_[1].process (pre_[1].process (x)));
-        ringing_ = std::max (std::fabs (a), std::fabs (b));
+        float inA = diffuser_[0].process (pre_[0].process (x));
+        float inB = diffuser_[1].process (pre_[1].process (x));
+        const float amount = amount_.next(), feedback = feedback_.next();
+        const float calmA = net_[0].calm(), calmB = net_[1].calm();
+        const bool shimmering = amount != 0.0f || amount_.target() != 0.0f;
+        if (shimmering)
+        {
+            const float back = std::min (kTop * amount, 0.92f * std::sqrt (1.0f - feedback * feedback));
+            inA += back * calmA * up_[0];
+            inB += back * calmB * up_[1];
+        }
+        else if (shimmered_)
+            startShimmer();
+        shimmered_ = shimmering;
+
+        const float a = net_[0].process (inA);
+        const float b = net_[1].process (inB);
+        if (shimmering)
+        {
+            up_[0] = held (shift_[0].process (a + feedback * up_[0]));
+            up_[1] = held (shift_[1].process (b + feedback * up_[1]));
+        }
+        ringing_ = std::max ({ std::fabs (a), std::fabs (b), std::fabs (up_[0]), std::fabs (up_[1]) });
 
         const float width = width_.next(), pan = pan_.next(), level = level_.next();
         StereoFrame wet { ownA_.next() * a + otherA_.next() * b,
@@ -284,6 +327,31 @@ private:
         pan_.setTarget (p_.pan);
         width_.setTarget (p_.width);
         level_.setTarget (p_.level);
+        amount_.setTarget (p_.shimmer.amount);
+        feedback_.setTarget (p_.shimmer.feedback);
+        for (auto& s : shift_)
+        {
+            s.setInterval (p_.shimmer.interval);
+            s.setTone (p_.shimmer.tone);
+            s.setBlur (p_.shimmer.blur);
+        }
+    }
+
+    // Ready to begin, with nothing in it.
+    void startShimmer() noexcept
+    {
+        for (auto& s : shift_) s.restart();
+        up_[0] = up_[1] = 0.0f;
+        shimmered_ = false;
+    }
+
+    // As it is up to 1, and never over 2. Three things bound the loop: this; calm(),
+    // for the room's loudest frequency; and the power round the whole of it, which
+    // is kept under 0.85 however amount and feedback are set.
+    static float held (const float& v) noexcept
+    {
+        const float a = std::fabs (v);
+        return a <= 1.0f ? v : std::copysign (1.0f + std::tanh (a - 1.0f), v);
     }
 
     static void turn (float amount, Smooth& own, Smooth& other) noexcept
@@ -293,7 +361,12 @@ private:
         other.setTarget (amount <= 0.0f ? 0.0f : (amount >= 1.0f ? 1.0f : std::sin (amount * kHalfPi)));
     }
 
+    static constexpr float kTop = 0.7f;         // what comes back at 100%
     SpaceParams p_;
+    Shifter shift_[2];
+    Smooth amount_, feedback_;
+    float up_[2] {};                            // what each shifter gave last
+    bool shimmered_ = false;
     float ringing_ = 0.0f;
     RoomDelay pre_[2];
     Diffuser diffuser_[2];

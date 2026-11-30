@@ -11,10 +11,13 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
 Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
-  not signed off. Shimmer, step 2 of 7 (ear prototype), with John (D-54).
+  not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 28) - shimmer: the brief and the ear prototype,
+Last session: 2026-11-30 (session 29) - shimmer's DSP (D-55): dsp/engine/shifter.h and
+  the loop in dsp/above/space.h, with no parameters, so nothing to install. 129 planted
+  bugs, 121 caught.
+Session before: 2026-11-30 (session 28) - shimmer: the brief and the ear prototype,
   web-proto/shimmer.html (D-54). Measured in Node with the page's own code and run live
   in Edge. Found and fixed: Feedback at 90% made it weaker, and two controls clicked
   when moved. Nothing in the plugin changed.
@@ -127,7 +130,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John settles shimmer on the page; then its DSP (step 3). Build
+Next step: shimmer on the host, on John's go. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -167,7 +170,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 28 of about 49
+Sessions used: 29 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

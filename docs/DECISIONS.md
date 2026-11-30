@@ -554,3 +554,26 @@ Open for John:
 - The plan's defaults: octave up, feedback 40%, tone 6 kHz, blur 90 ms.
 For the C++: a large change of Blur bends the wave slightly (no jump), where a grain
 in flight runs out of delay.
+
+**D-55 · Shimmer's DSP.**
+John, 2026-11-30: "recommendations": back to its own room, Amount Medium (0.7 at
+100%), and the plan's defaults (octave up, feedback 40%, tone 6 kHz, blur 90 ms).
+`dsp/engine/shifter.h` and, in `dsp/above/space.h`, `ShimmerParams`. No parameter IDs and
+not on the host: the plugin leaves the amount at 0, where the room is as it was to
+the bit (120 random settings of the chain, and the room at four rates).
+- A grain knows its whole length before it starts (this half and the next), so a moved
+  Blur never bends the wave. The page's did. A change of blur takes up to one grain.
+- A grain's place is kept in double. In float it drifted, by samples at 192 kHz; found
+  by the plain version in the test, whose limit was kept.
+- Nothing is cleared in the audio thread: what was there before is never read.
+- Against the plain version: -99 dB (shifter), -132 dB (the loop). Against the page
+  John heard: -79 dB, once its grains are lined up; at some blurs rounding there starts
+  each grain a sample earlier.
+- Full-scale noise for 10 s at the worst settings, every interval, dark and bright,
+  smallest and largest room, at 44.1, 48, 96 and 192 kHz (96 runs, not in ctest, which
+  has shorter ones): never over 3.49, -190 dB after 48 s.
+- 0.2% of a core more at 48 kHz, nothing when off.
+129 planted bugs, 113 caught at first, 121 after new checks. Seven of the rest cannot
+be heard or cannot happen. One can matter: a counter that never stopped would overflow
+after hours, which no test plays. The code stops it.
+No limit was moved.

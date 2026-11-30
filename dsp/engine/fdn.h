@@ -80,6 +80,7 @@ public:
         gainLeft_ = {};
         poleLeft_ = {};
         normLeft_ = 0.0f;
+        calmLeft_ = 0.0f;
     }
 
     // 0 to 1: the mean line is 15 ms at 0 and 100 ms at 1.
@@ -105,6 +106,11 @@ public:
         const float v = std::clamp (hz, 1000.0f, 20000.0f);
         if (v != damp_) { damp_ = v; update(); }
     }
+
+    // What a loop round the whole network has to be turned down by, so that its
+    // loudest frequency comes back no louder than it went in. 1 or less. Moves over
+    // the same ramp as the rest; once a sample, as process is.
+    float calm() noexcept { return calm_ + fade (calmLeft_); }
 
     // The lines, in samples, as last asked for.
     const std::array<int, kLines>& lengths() const noexcept { return want_; }
@@ -263,14 +269,17 @@ private:
 
         // What an impulse puts out in all: an eighth of what circulates, every
         // pass, with the lines mixed evenly by the matrix each time.
-        double energy = 0.0;
+        double energy = 0.0, loudest = 0.0;
         for (int k = 0; k < kPoints; ++k)
         {
             double pass = 0.0;
             for (std::size_t i = 0; i < std::size_t (kLines); ++i)
                 pass += square[i] * (1.0 - pole[i]) * (1.0 - pole[i]) / (1.0 - 2.0 * pole[i] * cos_[k] + pole[i] * pole[i]);
-            energy += 0.125 * loss_[k] / (1.0 - loss_[k] * pass / kLines);
+            const double here = 0.125 * loss_[k] / (1.0 - loss_[k] * pass / kLines);
+            energy += here;
+            loudest = std::max (loudest, here);
         }
+        aim (calm_, calmLeft_, std::sqrt (energy / kPoints / loudest));
         aim (norm_, normLeft_, 1.0 / std::sqrt (energy / kPoints));
     }
 
@@ -283,7 +292,7 @@ private:
     std::array<int, kLines> want_ {}, from_ {}, to_ {};
     int fade_ = 0, fadeLen_ = 1;
     std::array<float, kLines> gain_ {}, gainLeft_ {}, pole_ {}, poleLeft_ {};
-    float norm_ = 1.0f, normLeft_ = 0.0f, keep_ = 0.0f, depth_ = 0.0f;
+    float norm_ = 1.0f, normLeft_ = 0.0f, calm_ = 1.0f, calmLeft_ = 0.0f, keep_ = 0.0f, depth_ = 0.0f;
     float low_[kLines] {}, lfoSin_[kLines] {}, lfoCos_[kLines] {}, turnSin_[kLines] {}, turnCos_[kLines] {};
     double cos_[kPoints] {}, loss_[kPoints] {};
 };
