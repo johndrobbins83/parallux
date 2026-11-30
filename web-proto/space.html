@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - Space ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:820px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:20px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:160px 1fr 90px; gap:14px; align-items:center; margin:7px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:18px; }
+  .num { font-size:22px; font-variant-numeric:tabular-nums; }
+  textarea { width:100%; height:84px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 3 ear prototype: Space, with Distance in front of it. The rooms are the plugin's own delay network. Shimmer comes later.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+    <button id="ping">Single hit</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="wetOnly" aria-pressed="false">Room only</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>How much room</h2><div id="amount"></div>
+  <h2>Room A (left)</h2><div id="a"></div>
+  <h2>Room B (right)</h2><p class="note">Heard only when Link is under 100%.</p><div id="b"></div>
+  <h2>The two together</h2><div id="both"></div>
+  <h2>For you to choose</h2><div id="choose"></div>
+  <div class="row"><label for="feed">Fed by</label>
+    <select id="feed">
+      <option value="mid">The middle, to both rooms</option>
+      <option value="own">Left to A, right to B</option>
+      <option value="half">Half and half</option>
+    </select><span></span></div>
+  <div class="row"><label for="preMode">Pre-delay</label>
+    <select id="preMode">
+      <option value="room">The room's only</option>
+      <option value="both">Distance's and the room's, added</option>
+      <option value="dist">Distance's only</option>
+    </select><span></span></div>
+
+  <h2>Meters</h2>
+  <div class="meters">
+    <div>Against dry<div class="num" id="mOut">-</div></div>
+    <div>Room against direct<div class="num" id="mWet">-</div></div>
+    <div>Room, folded to mono<div class="num" id="mFold">-</div></div>
+    <div>Room correlation<div class="num" id="mCorr">-</div></div>
+  </div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+const CONTROLS = [
+  // id, label, min, max, step, default, unit, section
+  ['dist',   'Distance',        0, 100, 1, 50, '%', 'amount'],
+  ['send',   'Send',            0, 100, 1, 0, '%', 'amount'],
+  ['ret',    'Return level',    0, 100, 1, 100, '%', 'amount'],
+  ['sizeA',  'Size',            0, 100, 1, 40, '%', 'a'],
+  ['decayA', 'Decay',         0.2, 12, 0.1, 1.8, ' s', 'a'],
+  ['dampA',  'Damping',      1000, 20000, 100, 6000, ' Hz', 'a'],
+  ['preA',   'Pre-delay',       0, 250, 1, 18, ' ms', 'a'],
+  ['sizeB',  'Size',            0, 100, 1, 80, '%', 'b'],
+  ['decayB', 'Decay',         0.2, 12, 0.1, 5, ' s', 'b'],
+  ['dampB',  'Damping',      1000, 20000, 100, 3000, ' Hz', 'b'],
+  ['preB',   'Pre-delay',       0, 250, 1, 60, ' ms', 'b'],
+  ['link',   'Link',            0, 100, 1, 100, '%', 'both'],
+  ['morph',  'Morph',        -100, 100, 1, 0, '', 'both'],
+  ['pan',    'Return pan',   -100, 100, 1, 0, '', 'both'],
+  ['width',  'Width',           0, 200, 1, 140, '%', 'both'],
+  ['diff',   'Diffusion',       0, 100, 1, 70, '%', 'choose'],
+  ['move',   'Movement',        0, 300, 5, 100, '%', 'choose'],
+];
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { feed: 'mid', preMode: 'room', mono: false, bypass: false, wetOnly: false });
+
+// What runs in the audio thread. The Fdn is dsp/engine/fdn.h, line for line.
+const WORKLET = `
+const TAU = 2 * Math.PI, N = 8, POINTS = 128, R = Math.fround (0.35355339);
+const RATIOS = [[0.513, 0.632, 0.749, 0.887, 1.041, 1.213, 1.397, 1.568], [0.551, 0.671, 0.808, 0.941, 1.103, 1.267, 1.438, 1.621]];
+const RATES = [0.31, 0.43, 0.59, 0.37, 0.71, 0.53, 0.83, 0.67];
+const IN = [1, 1, -1, 1, -1, 1, 1, 1].map (v => v * R), OUT = [1, -1, 1, 1, 1, 1, -1, -1].map (v => v * R);
+const prime = n => { for (let d = 2; d * d <= n; ++d) if (n % d === 0) return false; return n > 1; };
+
+class Fdn {
+  constructor (rate, side) {
+    Object.assign (this, { rate, side, depth0: 0.00015 * rate, depth: 0.00015 * rate, size: -1, decay: 1.8, damp: 6000, write: 0, fade: 0, fadeLen: Math.floor (0.04 * rate) });
+    let n = 16; while (n < 0.1785 * rate + 4 * this.depth0 + 64) n *= 2;
+    this.mask = n - 1;
+    this.line = Array.from ({ length: N }, () => new Float32Array (n));
+    this.low = new Float64Array (N); this.gain = new Float64Array (N); this.pole = new Float64Array (N);
+    this.gainLeft = new Float64Array (N); this.poleLeft = new Float64Array (N);
+    this.norm = 1; this.normLeft = 0; this.keep = Math.exp (-1 / (0.02 * rate));
+    this.s = new Float64Array (N); this.c = new Float64Array (N); this.ts = new Float64Array (N); this.tc = new Float64Array (N); this.v = new Float64Array (N);
+    for (let i = 0; i < N; ++i) {
+      const w = TAU * RATES[i] * (side ? 1.07 : 1) / rate;
+      this.s[i] = Math.sin (TAU * i / N); this.c[i] = Math.cos (TAU * i / N); this.ts[i] = Math.sin (w); this.tc[i] = Math.cos (w);
+    }
+    this.cos = []; this.loss = [];
+    for (let k = 0; k < POINTS; ++k) {
+      const w = Math.min (TAU * 20000 * (k + 0.5) / POINTS / rate, Math.PI);
+      this.cos.push (Math.cos (w));
+      let sum = 0;
+      for (let j = 0; j < 8; ++j) {
+        const f = (j + 0.5) / 8, c = [0.5 * f * (-1 + f * (2 - f)), 1 + f * f * (-2.5 + 1.5 * f), 0.5 * f * (1 + f * (4 - 3 * f)), 0.5 * f * f * (f - 1)];
+        let re = 0, im = 0;
+        c.forEach ((x, n) => { re += x * Math.cos (n * w); im += x * Math.sin (n * w); });
+        sum += re * re + im * im;
+      }
+      this.loss.push (sum / 8);
+    }
+    this.want = new Array (N).fill (0); this.to = this.want; this.from = this.want;
+  }
+  set (size, decay, damp, snap) {
+    const moved = decay !== this.decay || damp !== this.damp;
+    this.decay = decay; this.damp = damp;
+    if (size !== this.size) {
+      this.size = size;
+      const mean = 0.015 * Math.pow (0.1 / 0.015, size), w = [];
+      let last = 0;
+      for (let i = 0; i < N; ++i) { let n = Math.max (last + 1, Math.floor (mean * RATIOS[this.side][i] * this.rate)); while (! prime (n)) ++n; w.push (last = n); }
+      this.want = w;
+    }
+    if (snap) { this.from = this.to = this.want; this.fade = 0; this.update(); this.gainLeft.fill (0); this.poleLeft.fill (0); this.normLeft = 0; }
+    else if (moved) this.update();
+  }
+  update () {
+    const sq = [], po = [], cd = Math.cos (TAU * Math.min (this.damp / this.rate, 0.5));
+    for (let i = 0; i < N; ++i) {
+      const g = Math.pow (10, -3 * (this.to[i] + this.depth0) / this.rate / this.decay);
+      sq.push (g * g);
+      const b = (1 - g * g * cd) / (1 - g * g), p = b - Math.sqrt (Math.max (0, b * b - 1));
+      po.push (p);
+      this.gainLeft[i] += this.gain[i] - g; this.gain[i] = g;
+      this.poleLeft[i] += this.pole[i] - p; this.pole[i] = p;
+    }
+    let e = 0;
+    for (let k = 0; k < POINTS; ++k) {
+      let pass = 0;
+      for (let i = 0; i < N; ++i) pass += sq[i] * (1 - po[i]) * (1 - po[i]) / (1 - 2 * po[i] * this.cos[k] + po[i] * po[i]);
+      e += 0.125 * this.loss[k] / (1 - this.loss[k] * pass / N);
+    }
+    const norm = 1 / Math.sqrt (e / POINTS);
+    this.normLeft += this.norm - norm; this.norm = norm;
+  }
+  read (i, d) {
+    const n = Math.floor (d), f = d - n, l = this.line[i], at = this.write - n, m = this.mask;
+    const a = l[(at + 1) & m], b = l[at & m], c = l[(at - 1) & m], e = l[(at - 2) & m];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)));
+  }
+  process (x) {
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.fadeLen; this.update(); }
+    const v = this.v, k = this.fade / this.fadeLen;
+    let out = 0;
+    for (let i = 0; i < N; ++i) {
+      const nc = this.c[i] * this.tc[i] - this.s[i] * this.ts[i], ns = this.s[i] * this.tc[i] + this.c[i] * this.ts[i];
+      const hold = 1.5 - 0.5 * (nc * nc + ns * ns);
+      this.c[i] = nc * hold; this.s[i] = ns * hold;
+      const move = this.depth * (1 + this.s[i]);
+      let y = this.read (i, this.to[i] + move);
+      if (this.fade > 0) y += (this.read (i, this.from[i] + move) - y) * k;
+      out += y * OUT[i];
+      const g = this.gain[i] + (this.gainLeft[i] *= this.keep), p = this.pole[i] + (this.poleLeft[i] *= this.keep);
+      this.low[i] = y + (this.low[i] - y) * p;
+      if (Math.abs (this.low[i]) < 1e-20) this.low[i] = 0;
+      v[i] = this.low[i] * g;
+    }
+    if (this.fade > 0 && --this.fade === 0) this.from = this.to;
+    for (let st = 1; st < N; st *= 2) for (let i = 0; i < N; i += 2 * st) for (let j = i; j < i + st; ++j) { const a = v[j], b = v[j + st]; v[j] = a + b; v[j + st] = a - b; }
+    for (let i = 0; i < N; ++i) this.line[i][this.write] = v[i] * R + x * IN[i];
+    this.write = (this.write + 1) & this.mask;
+    return out * (this.norm + (this.normLeft *= this.keep));
+  }
+}
+
+// Schroeder all-passes: they thicken the first echoes and change no level. The
+// amount crossfades with the plain feed. Turning their gain down instead would
+// leave them as delays, and hold the room back by 31 ms.
+class Diffuser {
+  constructor (rate, side) {
+    this.amount = 0; this.to = 0;
+    this.lines = (side ? [3.43, 5.71, 9.13, 13.31] : [3.07, 5.23, 8.53, 14.11]).map (ms => { let n = Math.floor (ms * rate / 1000); while (! prime (n)) ++n; return { x: new Float32Array (n), at: 0 }; });
+  }
+  process (x) {
+    this.amount += (this.to - this.amount) * 0.001;
+    if (Math.abs (this.to - this.amount) < 1e-6) this.amount = this.to;
+    const plain = x, G = 0.7;
+    for (const l of this.lines) { const d = l.x[l.at], w = x + G * d; x = d - G * w; l.x[l.at] = w; l.at = (l.at + 1) % l.x.length; }
+    // G to the fourth of the plain feed comes straight through, so the two are a little alike.
+    const a = Math.cos (this.amount * Math.PI / 2), b = Math.sin (this.amount * Math.PI / 2);
+    return this.amount <= 0 ? plain : (a * plain + b * x) / Math.sqrt (1 + 2 * a * b * G * G * G * G);
+  }
+}
+
+// A delay that crossfades when it is moved, as in D-30.
+class Delay {
+  constructor (rate) { this.x = new Float32Array (Math.ceil (rate * 0.4)); this.at = 0; this.want = this.to = this.from = 0; this.fade = 0; this.len = Math.floor (rate * 0.02); }
+  process (v) {
+    this.x[this.at] = v;
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.len; }
+    const n = this.x.length, tap = d => this.x[(this.at - d + n) % n];
+    let y = tap (this.to);
+    if (this.fade > 0) { y += (tap (this.from) - y) * this.fade / this.len; if (--this.fade === 0) this.from = this.to; }
+    this.at = (this.at + 1) % n;
+    return y;
+  }
+}
+
+const mixes = (s) => {
+  const link = s.link / 100, blend = (a, b) => b + (a - b) * link;
+  return { B: { size: blend (s.sizeA, s.sizeB) / 100, decay: s.decayB * Math.pow (s.decayA / s.decayB, link), damp: s.dampB * Math.pow (s.dampA / s.dampB, link), pre: blend (s.preA, s.preB) } };
+};
+
+class Space extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.fdn = [new Fdn (sampleRate, 0), new Fdn (sampleRate, 1)];
+    this.diff = [new Diffuser (sampleRate, 0), new Diffuser (sampleRate, 1)];
+    this.pre = [new Delay (sampleRate), new Delay (sampleRate)];
+    this.g = new Float64Array (6); this.aim = new Float64Array (6);
+    this.set (o.processorOptions, true);
+    this.port.onmessage = e => this.set (e.data, false);
+  }
+  set (s, snap) {
+    const B = mixes (s).B, pre = s.preMode === 'dist' ? [s.distPre, s.distPre] : [s.preA, B.pre].map (v => v + (s.preMode === 'both' ? s.distPre : 0));
+    this.fdn[0].set (s.sizeA / 100, s.decayA, s.dampA, snap);
+    this.fdn[1].set (B.size, B.decay, B.damp, snap);
+    for (const k of [0, 1]) {
+      this.fdn[k].depth = this.fdn[k].depth0 * s.move / 100;
+      this.diff[k].to = s.diff / 100;
+      this.pre[k].want = Math.round (pre[k] * sampleRate / 1000);
+    }
+    // Which rooms each ear hears. Equal power, and each its own at 0.
+    const m = s.morph / 100, l = Math.max (0, m) * Math.PI / 2, r = Math.max (0, -m) * Math.PI / 2;
+    const own = s.feed === 'own' ? 1 : s.feed === 'half' ? 0.5 : 0;
+    const p = s.pan / 100;
+    const a = (p + 1) * Math.PI / 4, pl = p === 0 ? 1 : Math.SQRT2 * Math.cos (a), pr = p === 0 ? 1 : Math.SQRT2 * Math.sin (a);
+    this.aim.set ([l, r, own, s.width / 100, pl, pr]);
+    if (snap) { this.g.set (this.aim); for (const k of [0, 1]) { this.diff[k].amount = this.diff[k].to; this.pre[k].to = this.pre[k].from = this.pre[k].want; } }
+  }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], g = this.g, keep = 1 / (0.02 * sampleRate);
+    for (let n = 0; n < o[0].length; ++n) {
+      for (let k = 0; k < 6; ++k) g[k] += (this.aim[k] - g[k]) * keep;
+      const L = i.length ? i[0][n] : 0, Rt = i.length ? (i[1] || i[0])[n] : 0, mid = 0.5 * (L + Rt);
+      const a = this.fdn[0].process (this.diff[0].process (this.pre[0].process (mid + (L - mid) * g[2])));
+      const b = this.fdn[1].process (this.diff[1].process (this.pre[1].process (mid + (Rt - mid) * g[2])));
+      const x = Math.cos (g[0]) * a + Math.sin (g[0]) * b, y = Math.cos (g[1]) * b + Math.sin (g[1]) * a;
+      let m = 0.5 * (x + y), s = 0.5 * (x - y) * g[3];
+      // panned(), from dsp/engine/pan.h: the side narrows as it leaves the centre.
+      s = Math.min (g[4], g[5]) * s + 0.5 * (g[4] - g[5]) * m;
+      m *= 0.5 * (g[4] + g[5]);
+      o[0][n] = m + s; o[1][n] = m - s;
+    }
+    return true;
+  }
+}
+registerProcessor ('space', Space);
+`;
+
+const DIST_PRE = 18;
+function toWorklet (s) { return Object.assign ({}, s, { distPre: DIST_PRE }); }
+
+// Distance, as D-48 has it: full band here, since the bands are not what this is for.
+function law (s, rate) {
+  const d = s.dist / 100, top = Math.min (24000, rate / 2);
+  return { direct: Math.pow (10, -12 * d / 20), send: 0.5011872 * d + s.send / 100, air: Math.min (24000 * Math.pow (6000 / 24000, d), top) };
+}
+
+async function load (ctx) {
+  // A data address: opened from disk, a page may not load a blob here.
+  await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const stereo = n => { n.channelCount = 2; n.channelCountMode = 'explicit'; return n; };
+  const input = stereo (gain (1)), air = ctx.createBiquadFilter(), direct = stereo (gain (1)), send = stereo (gain (0)), wet = stereo (gain (1));
+  air.type = 'lowpass'; air.Q.value = 20 * Math.log10 (0.5);
+  const room = new AudioWorkletNode (ctx, 'space', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: toWorklet (s) });
+  const directOut = gain (1), processed = stereo (gain (1)), bypassed = gain (0), sum = stereo (gain (1));
+  input.connect (air); air.connect (direct); air.connect (send); send.connect (room); room.connect (wet);
+  direct.connect (directOut); directOut.connect (processed); wet.connect (processed); processed.connect (sum);
+  input.connect (bypassed); bypassed.connect (sum);
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2), straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.connect (split);
+  for (const c of [0, 1]) { split.connect (straight[c], c); straight[c].connect (merge, 0, c); split.connect (cross[c], c); cross[c].connect (merge, 0, 1 - c); }
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02), l = law (s, ctx.sampleRate);
+    to (direct.gain, l.direct); to (send.gain, l.send); to (air.frequency, l.air); to (wet.gain, s.ret / 100);
+    to (directOut.gain, s.wetOnly ? 0 : 1); to (processed.gain, s.bypass ? 0 : 1); to (bypassed.gain, s.bypass ? 1 : 0);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    if (! now) room.port.postMessage (toWorklet (s));
+  }
+  set (s, true);
+  return { input, direct, send, room, wet, processed, out: merge, set };
+}
+
+function testSound (ctx, once) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  if (once) for (let i = 0; i < sr * 0.2; ++i) L[i] = 0.5 * rnd() * Math.exp (-i / sr * 250);
+  else [110, 165, 220, 147].forEach ((f, k) => {
+    for (let i = 0; i < sr * 0.9; ++i) {
+      const t = i / sr;
+      let v = 0;
+      for (let h = 1; h <= 24; ++h) v += Math.sin (2 * Math.PI * f * h * t) / h * Math.exp (-t * (3 + h * 0.5));
+      L[k * sr + i] = 0.2 * v * Math.min (1, t / 0.003) * Math.min (1, (0.9 - t) / 0.02) + 0.15 * rnd() * Math.exp (-t * 90);
+    }
+  });
+  b.getChannelData (1).set (L);
+  return b;
+}
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, opening = null, buffer = null, source = null, taps = null;
+const show = (c, v) => c[6] === '%' || c[6] === ' Hz' || c[6] === ' ms' || c[6] === '' ? Math.round (v) + c[6] : v.toFixed (1) + c[6];
+const nameOf = c => ({ a: 'Room A ', b: 'Room B ' }[c[7]] || '') + c[1];
+for (const c of CONTROLS) {
+  const row = document.createElement ('div');
+  row.className = 'row';
+  row.innerHTML = `<label for="${c[0]}">${c[1]}</label><input type="range" id="${c[0]}" aria-label="${nameOf (c)}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+  $(c[7]).append (row);
+  $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
+}
+for (const id of ['feed', 'preMode']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['bypass', 'mono', 'wetOnly']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
+
+function refresh () {
+  for (const c of CONTROLS) {
+    $(c[0]).value = state[c[0]];
+    $(c[0] + 'V').textContent = show (c, state[c[0]]);
+    $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
+  }
+  for (const id of ['feed', 'preMode']) $(id).value = state[id];
+  for (const id of ['bypass', 'mono', 'wetOnly']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('settings').value = 'Space: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ')
+    + ', Fed by ' + $('feed').selectedOptions[0].textContent.toLowerCase() + ', Pre-delay ' + $('preMode').selectedOptions[0].textContent.toLowerCase();
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    await load (c);
+    ctx = c;
+    graph = build (c, state);
+    graph.out.connect (c.destination);
+    const join = c.createChannelMerger (8);
+    ['input', 'direct', 'wet', 'processed'].forEach ((k, i) => {
+      const two = c.createGain(), s = c.createChannelSplitter (2);
+      two.channelCount = 2; two.channelCountMode = 'explicit';
+      graph[k].connect (two); two.connect (s);
+      for (const n of [0, 1]) s.connect (join, n, 2 * i + n);
+    });
+    taps = c.createScriptProcessor (4096, 8, 1);
+    join.connect (taps); taps.connect (c.destination);
+    taps.onaudioprocess = e => measure (n => e.inputBuffer.getChannelData (n));
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = async () => { buffer = null; await start(); };
+$('ping').onclick = async () => {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  const one = ctx.createBufferSource();
+  one.buffer = testSound (ctx, true); one.connect (graph.input); one.start();
+};
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    await open();
+    buffer = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    await start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+
+const avg = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+function measure (channel) {
+  const now = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+  ['dry', 'direct', 'wet', 'out'].forEach ((k, i) => { for (const n of [0, 1]) for (const v of channel (2 * i + n)) now[k] += v * v; });
+  const l = channel (4), r = channel (5);
+  for (let i = 0; i < l.length; ++i) { now.ll += l[i] * l[i]; now.rr += r[i] * r[i]; now.lr += l[i] * r[i]; now.fold += (l[i] + r[i]) * (l[i] + r[i]) / 2; }
+  for (const k in avg) avg[k] += (now[k] - avg[k]) * 0.05;
+  const db = (a, b) => a > 1e-5 && b > 1e-5 ? (10 * Math.log10 (a / b)).toFixed (1) + ' dB' : '-';
+  $('mOut').textContent = db (avg.out, avg.dry);
+  $('mWet').textContent = db (avg.wet, avg.direct);
+  $('mFold').textContent = db (avg.fold, avg.wet);
+  const n = Math.sqrt (avg.ll * avg.rr);
+  $('mCorr').textContent = n > 1e-5 ? (avg.lr / n).toFixed (2) : '-';
+}
+refresh();
+</script>
+</html>

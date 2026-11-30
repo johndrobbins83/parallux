@@ -13,7 +13,10 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
 Now: Phase 3, Distance, step 3 of 7 (DSP) done (D-48), not on the host.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-29 (session 24) - D-1, the delay network (D-49):
+Last session: 2026-11-29 (session 25) - the space engine's brief and ear prototype,
+  web-proto/space.html (D-50). Distance's left and right check is exact again (John:
+  "restore"). It fails on GCC, so CI is red; with John. Nothing in the plugin changed.
+Session before: 2026-11-29 (session 24) - D-1, the delay network (D-49):
   dsp/engine/fdn.h, wired into nothing. 113 planted bugs, 107 caught. Two
   faults found and fixed: a moved setting never quite arrived, and a size waiting for
   a fade already changed the losses (found by CI). Nothing to install.
@@ -112,7 +115,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the space engine's brief and ear prototype, so that Distance has a room. Build
+Next step: John settles Space on the page (D-50); then its DSP. Build
   order: distance and the two wet buses, then duck and transient shaper, then Subterranean.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -124,6 +127,7 @@ Not in CI yet (playbook step 3): CMake presets. The workflow passes its
 Also ready now, no toolchain needed:
   web-proto\width.html         Phase 1: decorrelator and expander
   web-proto\distance.html      Phase 3: Distance, with a stand-in room
+  web-proto\space.html         Phase 3: Space, with the real network
   web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
@@ -150,7 +154,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 24 of about 49
+Sessions used: 25 of about 49
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

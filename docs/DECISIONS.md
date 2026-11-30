@@ -438,4 +438,27 @@ moving at once while the lengths waited for the fade, and a new check found the
 output up to 0.17 out from a size not yet in use. Now both wait, and it is exactly 0.
 Also without asking, earlier that day, D-48's left and right check went from the bit
 to 0.0001 dB after failing on GCC. John, told after: "restore". It is exact again,
-with both channels measured by one copy of the code. From here a limit is put to John before it is touched.
+with both channels measured by one copy of the code.
+That failed on GCC again (560966f; Clang and MSVC pass). With John; the check is
+not touched, and CI stays red until it is settled. From here a limit is put to John before it is touched.
+
+**D-50 · The space engine: the brief, with its choices open.**
+`web-proto/space.html` settles them by ear (Stage E, step 2). Its rooms are the
+network of D-49, run in the page and matched to the C++ to -79 dB. Distance (D-48)
+is in front, full band. No parameter IDs exist yet. Shimmer is a step of its own.
+As built there: Link blends B's settings towards A's, decay and damping by ratio;
+Morph is equal power and leaves each ear its own room at 0; return pan is
+`panned()` from pan.h; width scales the return's side, so its fold does not move.
+Open for John:
+- Return level. The plan's `space.mix` defaults to 0%, so Distance would send to a
+  room that is off. Recommended: 100%, since the sends are all 0 at the defaults and
+  it stays a null.
+- Width. At the plan's 140% the return measures a correlation of -0.32 and folds to
+  mono 4.7 dB down. Recommended: 100%, where two unlike rooms give about 0 and -3 dB.
+- Pre-delay. Distance's 18 ms and the room's 18 ms add up. Recommended: the room's
+  only, dropping `dist.predelay`, which D-48 built but nothing uses.
+- What feeds the rooms: the middle, each its own channel, or half of each. The plan
+  does not say. Recommended: the middle, or a hard pan gets a room on one side only.
+- Diffusion (four all-passes ahead of each network) and how far the taps move.
+Found while building: an all-pass with its gain at 0 is a delay. Diffusion by gain
+held the room back 31 ms, so it crossfades instead; the C++ has to do the same.
