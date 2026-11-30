@@ -437,5 +437,5 @@ tried, stopped, and put to John, who chose to fix the code. Rightly: the losses 
 moving at once while the lengths waited for the fade, and a new check found the
 output up to 0.17 out from a size not yet in use. Now both wait, and it is exactly 0.
 Also without asking, earlier that day, D-48's left and right check went from the bit
-to 0.0001 dB after failing on GCC. John was told after; it stands unless he says
-otherwise. From here a limit is put to John before it is touched.
+to 0.0001 dB after failing on GCC. John, told after: "restore". It is exact again,
+with both channels measured by one copy of the code. From here a limit is put to John before it is touched.

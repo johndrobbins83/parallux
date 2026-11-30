@@ -33,7 +33,16 @@ struct Noise
 // Level of a sine through one of these, direct and sent, in dB. A whole number of
 // cycles of anything that is a multiple of 10 Hz.
 struct Level { double direct, send; };
-static Level through (px::Distance& d, double rate, double hz, int ch)
+// One copy of the code for both channels: inlined in two places, fast-math may
+// round them apart.
+#if defined (_MSC_VER)
+#define ONE_COPY __declspec (noinline)
+#else
+#define ONE_COPY __attribute__ ((noinline))
+#endif
+ONE_COPY static void run (px::Distance& d, float& l, float& r, px::StereoFrame& f) { d.process (l, r, f); }
+
+ONE_COPY static Level through (px::Distance& d, double rate, double hz, int ch)
 {
     const int n = int (rate * 0.5), skip = int (rate * 0.1);
     double c[2] {}, s[2] {};
@@ -43,7 +52,7 @@ static Level through (px::Distance& d, double rate, double hz, int ch)
         float x[2] { 0.0f, 0.0f };
         x[ch] = float (0.5 * std::sin (p));
         px::StereoFrame f;
-        d.process (x[0], x[1], f);
+        run (d, x[0], x[1], f);
         if (i < skip) continue;
         const float out[2] { x[ch], ch == 0 ? f.left : f.right };
         for (int k : { 0, 1 }) { c[k] += out[k] * std::cos (p); s[k] += out[k] * std::sin (p); }
@@ -128,10 +137,9 @@ static void atRate (double rate)
                 const double cutoff = std::min (24000.0 * std::pow (air / 24000.0, double (d)), 0.49 * rate);
                 const double want = airDb (rate, hz, cutoff);
                 const Level v = level (rate, hz, d, air, 1), u = level (rate, hz, d, air, 0);
-                // Each against the reference, and alike: GCC's fast-math rounds the two
-                // measurements apart in their last digits, so not to the bit.
+                // Each against the reference, and alike to the bit.
                 const double apart = std::max (std::fabs (u.direct - v.direct), std::fabs (u.send - v.send));
-                bool ok = apart < 1.0e-4;
+                bool ok = u.direct == v.direct && u.send == v.send;
                 for (const Level& e : { u, v })
                     ok = ok && std::fabs (e.direct + 12.0 * d - want) < 0.05 && std::fabs (e.send - dB (0.5011872 * d) - want) < 0.05;
                 check (ok,
