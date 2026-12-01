@@ -13,7 +13,8 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
 Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
-  now". Shimmer, delay and L/C/R are in the chain (D-65), with no controls yet.
+  now". Shimmer, delay and L/C/R are on the host (D-66) and installed (20:11 build,
+  b6e8c7a), not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-11-30 (session 37) - reverb, delay and shimmer by left, centre and

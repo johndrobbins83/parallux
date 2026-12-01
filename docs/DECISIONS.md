@@ -891,3 +891,6 @@ at the end; state version 7. A third page in the window, Left Centre Right.
   shimmer, and for the delay the echoes down to -120 dB.
 - In the tests that were there: the counts follow (IDs, version 7), the editor's checks go
   through three pages, and the version 4 fixture leaves out what came later. No limit moved.
+99 planted bugs on the wrapper, 97 caught; the other two are defaults that JUCE fills in by
+itself. Installed on John's PC (20:11 build, b6e8c7a), CI green, and played through there:
+at the defaults, and with amounts up and nothing sent, it changes nothing.
