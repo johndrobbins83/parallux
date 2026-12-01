@@ -16,8 +16,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   now". Shimmer, delay and L/C/R are on the host (D-66) and installed (20:11 build,
   b6e8c7a). Underground and Underwater (D-69, D-71) were installed over it (10:19
   build, 3a2a909): John, 2026-12-01, "sounds pretty good", with hot spots and distortion, which
-  D-73 is for. Installed now: the 13:57 build, 2026-12-01, of 267644b, CI green, sha256 checked,
-  run from there; not listened to yet.
+  D-73 is for. The 13:57 build (267644b, D-73) was installed, and not spoken of.
+  Installed now: the 14:39 build, 2026-12-01, of 26c0207 (D-74), CI green, sha256 checked, run
+  from there; not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-01 (session 45) - softer attacks, the leak and the breath in the DSP
