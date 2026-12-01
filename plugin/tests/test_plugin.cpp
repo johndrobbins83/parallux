@@ -45,7 +45,8 @@ const std::vector<const char*> kIds {
     "delay.time", "delay.ms", "delay.sync", "delay.feedback", "delay.pingpong", "delay.tone", "delay.width", "delay.pan",
     "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone",
     "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone",
-    "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate" };
+    "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate",
+    "below.soft", "below.leak", "below.breathe", "below.breatheRate" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -174,7 +175,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : 8), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : 9), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -190,7 +191,7 @@ void parameters()
                             { "delay.ms", 250.0f }, { "delay.sync", 1.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "delay.tone", 8000.0f },
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
-                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f },
+                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -304,7 +305,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 8, "projects are saved as version 8");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 9, "projects are saved as version 9");
     }
 
     // Things that are not a project, or only part of one.
@@ -742,7 +743,7 @@ void editor (const char* picture)
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 21, "and the third its twenty-one");
-    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 25, "and the fourth its twenty-five");
+    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and the fourth its twenty-nine");
     for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, belowPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
@@ -2356,6 +2357,10 @@ void below()
         { "below.vastTime", 1.0f, [] (px::Params& q) { q.below.vastTime = 1; } },
         { "below.drift", 50.0f, [] (px::Params& q) { q.below.drift = 0.5f; } },
         { "below.driftRate", 1.0f, [] (px::Params& q) { q.below.driftRate = 1; } },
+        { "below.soft", 50.0f, [] (px::Params& q) { q.below.soft = 0.5f; } },
+        { "below.leak", 50.0f, [] (px::Params& q) { q.below.leak = 0.5f; } },
+        { "below.breathe", 50.0f, [] (px::Params& q) { q.below.breathe = 0.5f; } },
+        { "below.breatheRate", 2.0f, [] (px::Params& q) { q.below.breatheRate = 2; } },
     };
     for (bool water : { false, true })
     {
@@ -2367,6 +2372,8 @@ void below()
         base.below.amount = 0.8f;
         base.below.warble = 0.1f;
         base.below.chorus = base.below.vast = base.below.drift = 0.1f;
+        start.push_back ({ "below.breathe", 10.0f });
+        base.below.breathe = 0.1f;
         base.below.place = water ? px::Place::Underwater : px::Place::Underground;
         if (water) { start.push_back ({ "below.weight", 6.0f }); start.push_back ({ "below.drive", 50.0f }); base.below.weight = 6; base.below.drive = 0.5f; }
         const Audio was = through (base);
@@ -2400,7 +2407,8 @@ void below()
                        { "below.combTune", -2, 2, "-2.00 oct", "+2.00 oct" }, { "below.warble", -100, 100, "-100.0 %", "+100.0 %" }, { "below.warbleRate", -3, 4, "-3.00 oct", "+4.00 oct" },
                        { "below.diffuse", -100, 100, "-100.0 %", "+100.0 %" }, { "below.room", -100, 100, "-100.0 %", "+100.0 %" }, { "below.drive", -100, 100, "-100.0 %", "+100.0 %" },
                        { "below.edge", 0, 100, "0.0 %", "100.0 %" }, { "below.tone", -1.5f, 3, "-1.50 oct", "+3.00 oct" },
-                       { "below.press", -100, 100, "-100.0 %", "+100.0 %" }, { "below.wide", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorus", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorusRate", -4, 1.4f, "-4.00 oct", "+1.40 oct" }, { "below.vast", -100, 100, "-100.0 %", "+100.0 %" }, { "below.vastTime", -2, 1.2f, "-2.00 oct", "+1.20 oct" }, { "below.drift", -100, 100, "-100.0 %", "+100.0 %" }, { "below.driftRate", -2, 2, "-2.00 oct", "+2.00 oct" } })
+                       { "below.press", -100, 100, "-100.0 %", "+100.0 %" }, { "below.wide", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorus", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorusRate", -4, 1.4f, "-4.00 oct", "+1.40 oct" }, { "below.vast", -100, 100, "-100.0 %", "+100.0 %" }, { "below.vastTime", -2, 1.2f, "-2.00 oct", "+1.20 oct" }, { "below.drift", -100, 100, "-100.0 %", "+100.0 %" }, { "below.driftRate", -2, 2, "-2.00 oct", "+2.00 oct" },
+                       { "below.soft", -100, 100, "-100.0 %", "+100.0 %" }, { "below.leak", -100, 100, "-100.0 %", "+100.0 %" }, { "below.breathe", -100, 100, "-100.0 %", "+100.0 %" }, { "below.breatheRate", -2.8f, 2.7f, "-2.80 oct", "+2.70 oct" } })
     {
         ParalluxProcessor p;
         auto* q = p.state().getParameter (r.id);
@@ -2503,7 +2511,8 @@ void below()
     }
     // What is added, says so; and the two that need saying.
     for (const auto* i : { &px::param::belowReso, &px::param::belowWeight, &px::param::belowNarrow, &px::param::belowRing, &px::param::belowWarble, &px::param::belowSmear, &px::param::belowRoom, &px::param::belowDrive,
-                           &px::param::belowPress, &px::param::belowWide, &px::param::belowChorus, &px::param::belowVast, &px::param::belowDrift })
+                           &px::param::belowPress, &px::param::belowWide, &px::param::belowChorus, &px::param::belowVast, &px::param::belowDrift,
+                           &px::param::belowSoft, &px::param::belowLeak, &px::param::belowBreathe })
         check (juce::String (i->description).startsWith ("Added to"), std::string (i->name) + " says it is added");
     check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB in both"), "the drive and the slope say what the places have");
 }

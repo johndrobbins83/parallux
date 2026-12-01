@@ -126,16 +126,31 @@ static Pair plain (double rate, const P& p, const In& in)
     const double gl = std::tan (kTwoPi / 2 * std::min (20000 * std::pow (p.lastHz / 20000.0, std::min (1.0, 2 * d)), 0.45 * rate) / rate);
     const double wide = 1 - p.narrow * d, w = std::pow (10.0, p.weight * d / 20) - 1, gw = std::tan (kTwoPi / 2 * p.weightHz / rate), ring = p.ring * d, mix = std::min (1.0, 5 * d);
     std::vector<double> v[2] { std::vector<double> (in.size()), std::vector<double> (in.size()) };
+    auto breathing = [&] (std::size_t i)
+    {
+        const double t = kTwoPi * p.breatheHz * double (i + 1) / rate;
+        return p.breathe * d > 0 ? std::min (12.0, g * std::exp2 (0.75 * p.breathe * d * (0.5 * std::sin (t) + 0.3 * std::sin (1.618 * t) + 0.2 * std::sin (2.414 * t)))) : g;
+    };
+    for (int c : { 0, 1 }) { const double sign = c ? -1 : 1; for (std::size_t i = 0; i < in.size(); ++i) v[c][i] = 0.5 * (double (in[i].left) + in[i].right) + sign * 0.5 * (double (in[i].left) - in[i].right) * wide; }
+    {
+        double quick = 0, slow = 0, gain = 1; const double amt = p.soft * d;
+        for (std::size_t i = 0; i < in.size(); ++i)
+        {
+            const double a = std::max (std::fabs (v[0][i]), std::fabs (v[1][i]));
+            quick = std::max (a, quick * (1 - 1 / (0.03 * rate))); slow += (quick - slow) / ((quick > slow ? 0.05 : 0.03) * rate);
+            const double part = std::min (1.0, (1.15 * slow + 1e-9) / (quick + 1e-9)), want = std::max (std::pow (part, amt), std::pow (10, -0.5 * amt));
+            gain += (want - gain) * (1 - std::exp (-1 / ((want < gain ? 0.0005 : 0.06) * rate)));
+            v[0][i] *= gain; v[1][i] *= gain;
+        }
+    }
     for (int c : { 0, 1 })
     {
         auto& x = v[c];
-        const double sign = c ? -1 : 1;
-        for (std::size_t i = 0; i < in.size(); ++i) x[i] = 0.5 * (double (in[i].left) + in[i].right) + sign * 0.5 * (double (in[i].left) - in[i].right) * wide;
         for (int k = 0; k < p.slope; ++k)
         {
             double damp = 2 * std::sin (kTwoPi / 2 * (2 * (p.slope - k) - 1) / (4.0 * p.slope));
             if (k == p.slope - 1) damp *= 1 - 0.85 * p.reso * d;
-            Svf f; for (auto& y : x) y += mix * (f.go (y, g, damp) - y);
+            Svf f; for (std::size_t i = 0; i < x.size(); ++i) x[i] += mix * (f.go (x[i], breathing (i), damp) - x[i]);
         }
         double h = 0; for (auto& y : x) { h += (y - h) * (1 - std::exp (-kTwoPi * 20 / rate)); y -= mix * h; }
         { Svf f; for (auto& y : x) y += w * f.go (y, gw, 1.6); }
@@ -188,7 +203,8 @@ static Pair plain (double rate, const P& p, const In& in)
         }
         const double cut = 1 - std::exp (-kTwoPi * 80 / rate);
         auto old = [&] (int c, int i, double ms) { const int k = i - int (ms * 0.001 * rate); return k >= 0 ? quad[c][std::size_t (k)] : 0.0; };
-        double h0 = 0, h1 = 0, hv[2] { 0, 0 };
+        double h0 = 0, h1 = 0, hv[2] { 0, 0 }, body = 0, of = 0, bodyOf = 0;
+        Svf crack[4];
         px::Fdn net[2];
         for (int c : { 0, 1 }) { net[c].prepare (rate, c ? px::Fdn::Side::B : px::Fdn::Side::A); net[c].setSize (0.75f); net[c].setDecay (q.vastSeconds); net[c].setDamp (1100.0f); net[c].snap(); }
         for (int i = 0; i < n; ++i)
@@ -205,7 +221,16 @@ static Pair plain (double rate, const P& p, const In& in)
                 const double big = q.vast > 0 ? double (net[c].process (float (x - hv[c]))) : 0.0;
                 const double y = wet[c][std::size_t (i)] + (c ? -moved : moved) + 1.1 * q.vast * d * big;
                 (c ? o.r : o.l).push_back (y + mix * (f[c].go (y, gl, std::sqrt (2.0)) - y));
+                body += 0.5 * y;
             }
+            // The leak: the same band, so far under what there is of the body.
+            double x = 0.5 * (double (in[std::size_t (i)].left) + in[std::size_t (i)].right);
+            for (int k : { 0, 1 }) { const double gc = std::tan (kTwoPi / 2 * 2000 / rate), band = (crack[k].a + gc * (x - crack[k].b)) / (1 + gc * (gc + std::sqrt (2.0))), low = crack[k].go (x, gc, std::sqrt (2.0)); x = x - std::sqrt (2.0) * band - low; }
+            for (int k : { 2, 3 }) x = crack[k].go (x, std::tan (kTwoPi / 2 * 4000 / rate), std::sqrt (2.0));
+            of += (x * x - of) / (0.8 * rate); bodyOf += (body * body - bodyOf) / (0.8 * rate);
+            const double level = std::pow (10, (30 * p.leak - 48) / 20) * std::min (1.0, 10.0 * p.leak) * d, whisper = level > 0 ? x * std::min (1.0, level * std::sqrt ((bodyOf + 1e-14) / (of + 1e-12))) : 0.0;
+            o.l.back() += whisper; o.r.back() += whisper;
+            body = 0;
         }
     }
     return o;
@@ -222,10 +247,10 @@ int main()
     {
         const P g = P::underground(), w = P::underwater();
         check (g.amount == 0 && g.cutoff == 180 && g.slope == 4 && g.reso == 0.05f && g.weight == 4 && g.weightHz == 40 && g.narrow == 1 && g.ring == 0.15f && g.ringHz == 120
-               && g.warble == 0 && g.smear == 0.10f && g.room == 0.25f && g.drive == 0.05f && g.edge == 1 && g.lastHz == 1500 && g.press == 0.60f
+               && g.warble == 0 && g.smear == 0.10f && g.room == 0.25f && g.drive == 0.05f && g.edge == 1 && g.lastHz == 1500 && g.press == 0.60f && g.soft == 0.50f && g.leak == 0.50f && g.breathe == 0
                && g.water.wide == 0 && g.water.chorus == 0 && g.water.vast == 0 && g.water.drift == 0, "underground is as settled");
         check (w.amount == 0 && w.cutoff == 245 && w.slope == 4 && w.reso == 0.15f && w.weight == 0 && w.narrow == 0.92f && w.ring == 0.35f && w.ringHz == 300
-               && w.warble == 0.25f && w.warbleHz == 0.4f && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000 && w.press == 0
+               && w.warble == 0.25f && w.warbleHz == 0.4f && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000 && w.press == 0 && w.soft == 0.40f && w.leak == 0 && w.breathe == 0.40f && w.breatheHz == 0.15f
                && w.water.wide == 0.40f && w.water.chorus == 0.50f && w.water.vast == 0.22f && w.water.drift == 0.15f && w.water.chorusHz == 2.2f && w.water.driftHz == 0.12f && w.water.vastSeconds == 3.5f, "underwater is as settled");
     }
 
@@ -529,7 +554,7 @@ int main()
         const In quiet (48000 * 20); const Pair t = play (s, quiet);
         check (top (t.l, 0.95) < 1e-3, "and it recovers (" + num (top (t.l, 0.95)) + ")");
         S a = made (48000, down (modes[0].p)), b = made (48000, down (modes[0].p));
-        for (float bad : { inf, nan }) { P p; p.amount = p.cutoff = p.reso = p.weight = p.weightHz = p.narrow = p.ring = p.ringHz = p.warble = p.warbleHz = p.smear = p.room = p.drive = p.edge = p.lastHz = p.press = p.water.wide = p.water.chorus = p.water.vast = p.water.drift = p.water.chorusHz = p.water.driftHz = p.water.vastSeconds = bad; p.slope = 4; b.setParams (p); }
+        for (float bad : { inf, nan }) { P p; p.amount = p.cutoff = p.reso = p.weight = p.weightHz = p.narrow = p.ring = p.ringHz = p.warble = p.warbleHz = p.smear = p.room = p.drive = p.edge = p.lastHz = p.press = p.soft = p.leak = p.breathe = p.breatheHz = p.water.wide = p.water.chorus = p.water.vast = p.water.drift = p.water.chorusHz = p.water.driftHz = p.water.vastSeconds = bad; p.slope = 4; b.setParams (p); }
         const In x = hits (48000, 1);
         check (worst (play (a, x), play (b, x)) == 0, "a bad setting leaves it as it was");
         P low, high; low.amount = 1; high.amount = 1;

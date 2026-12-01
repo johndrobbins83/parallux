@@ -121,6 +121,10 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (belowVastTime, P::belowVastTime, rotary);
     setUp (belowDrift, P::belowDrift, rotary);
     setUp (belowDriftRate, P::belowDriftRate, rotary);
+    setUp (belowSoft, P::belowSoft, rotary);
+    setUp (belowLeak, P::belowLeak, rotary);
+    setUp (belowBreathe, P::belowBreathe, rotary);
+    setUp (belowBreatheRate, P::belowBreatheRate, rotary);
 
     title.setText ("PARALLUX", juce::dontSendNotification);
     title.setJustificationType (juce::Justification::centredLeft);
@@ -164,7 +168,8 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         mixControls.push_back (&m->label);
     }
     for (auto* k : { &belowAmount, &belowCutoff, &belowReso, &belowWeight, &belowWeightAt, &belowNarrow, &belowRing, &belowRingAt, &belowWarble, &belowWarbleRate, &belowSmear, &belowRoom, &belowDrive, &belowEdge, &belowTone,
-                     &belowPress, &belowWide, &belowChorus, &belowChorusRate, &belowVast, &belowVastTime, &belowDrift, &belowDriftRate })
+                     &belowPress, &belowWide, &belowChorus, &belowChorusRate, &belowVast, &belowVastTime, &belowDrift, &belowDriftRate,
+                     &belowSoft, &belowLeak, &belowBreathe, &belowBreatheRate })
     {
         belowControls.push_back (&k->slider);
         belowControls.push_back (&k->label);
@@ -380,8 +385,10 @@ void ParalluxEditor::resized()
     // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
     place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });
-    place (q.removeFromTop (rowH), { &belowCutoff.slider, &belowSlope.box, &belowReso.slider, &belowNarrow.slider });
-    place (q.removeFromTop (rowH), { &belowWeight.slider, &belowWeightAt.slider, &belowRing.slider, &belowRingAt.slider });
+    place (q.removeFromTop (rowH), { &belowCutoff.slider, &belowSlope.box, &belowReso.slider, &belowNarrow.slider,
+                                     &belowBreathe.slider, &belowBreatheRate.slider });
+    place (q.removeFromTop (rowH), { &belowWeight.slider, &belowWeightAt.slider, &belowRing.slider, &belowRingAt.slider,
+                                     &belowSoft.slider, &belowLeak.slider });
     place (q.removeFromTop (rowH), { &belowWarble.slider, &belowWarbleRate.slider, &belowSmear.slider, &belowRoom.slider, &belowWide.slider });
     place (q,                      { &belowDrift.slider, &belowDriftRate.slider, &belowChorus.slider, &belowChorusRate.slider,
                                      &belowVast.slider, &belowVastTime.slider });

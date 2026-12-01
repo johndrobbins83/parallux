@@ -1092,3 +1092,22 @@ lp filter is distorting when i turn below down". Then "yes to both then install"
 - The same ceiling still cuts a hot sound when other controls are in use: in LATER.
 Planted bugs: 45, 40 caught. One that is left moves the Axis's start (the room's), one lets the
 ease work outside below where it was already at work, the others change nothing.
+
+**D-74 · Softer attacks, the leak and the breath: the DSP and the host.**
+John, 2026-12-01, on D-72's page and the recommendation of all three, Leak's exception to rule 8
+named in it: "can I go with your recommendations?", taken as a go; then "yes to both".
+- Underground: soften 50%, leak 50%. Underwater: soften 40%, breathe 40% at 0.15 a second. In the
+  presets, so both places have changed since the 13:57 build.
+- dsp/below/soft.h: Soften (before the low-pass, 10 dB at most, only down) and Leak (2 to 4 kHz of
+  the middle, 48 to 18 dB under the body, never more than there was). The breath is in the stage.
+- Leak adds, so it is an exception to rule 8, by John's yes, as Press is one by D-71. CLAUDE.md's
+  rule 8 still names only the drive; it is John's to edit.
+- On the host: below.soft, leak, breathe, breatheRate, at the end: 99 parameters, state version 9.
+  An 8 opens with the new presets; -50, -50 and -40% are the old ones.
+- Limits John settled: Breathe moves a tone over the low-pass under 4 dB in a tenth of a second
+  at 40% (1.9) and under 6 at 100% (4.9), where it was 4 at 100%. The record of Underwater is
+  0.75 and -0.60 dB, from 0.76 and -0.56. The Axis's limit was kept: 0.80 and 0.99 dB.
+Measured: against a plain version -93 dB; the page's tone, 1 and 3.6 dB lower evenly by D-73;
+nothing over the ceiling on four loud tracks moving; CPU 1.9% and 3.1% at 48 kHz.
+Planted bugs: 79 in the DSP, 72 caught, and the wrapper's 25, all. One that had no check, the
+slowest breath, has one. The seven left change nothing that is known to be heard.

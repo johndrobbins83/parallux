@@ -212,6 +212,15 @@ inline constexpr Info belowDrift  { "below.drift", "Below Drift",
 inline constexpr Info belowDriftRate { "below.driftRate", "Below Drift Speed",
     "Makes the drift and the width turn slower or faster, in octaves." };
 
+inline constexpr Info belowSoft   { "below.soft", "Below Soften",
+    "Added to how far the place holds back the attacks, before the low-pass. Nothing is turned up." };
+inline constexpr Info belowLeak   { "below.leak", "Below Leak",
+    "Added to the whisper of the source at 2 to 4 kHz that gets through. Underground has some, Underwater none." };
+inline constexpr Info belowBreathe { "below.breathe", "Below Breathe",
+    "Added to how far the place's low-pass drifts by itself. Underwater has some, Underground none." };
+inline constexpr Info belowBreatheRate { "below.breatheRate", "Below Breathe Speed",
+    "Makes the breathing slower or faster, in octaves." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };

@@ -9,6 +9,7 @@
 #pragma once
 #include "above/distance.h"
 #include "below/press.h"
+#include "below/soft.h"
 #include "below/water.h"
 #include "engine/fdn.h"
 #include "engine/finite.h"
@@ -41,14 +42,19 @@ struct SubterraneanParams
     float edge     = 1.0f;      // 1 hard, 0 soft
     float lastHz   = 6000.0f;
     float press    = 0.0f;      // below.press, 0-1
+    float soft     = 0.0f;      // below.soft, 0-1
+    float leak     = 0.0f;      // below.leak, 0-1: 48 to 18 dB under the body
+    float breathe  = 0.0f;      // below.breathe, 0-1: three quarters of an octave at 1
+    float breatheHz = 0.15f;    // below.breatheRate
     WaterParams water;          // below.wide, chorus, vast and drift
 
-    // John's choice (D-71). The amount is left at 0.
+    // John's choice (D-71, D-74). The amount is left at 0.
     static SubterraneanParams underground() noexcept
     {
         SubterraneanParams p;
         p.cutoff = 180.0f; p.slope = 4; p.reso = 0.05f; p.weight = 4.0f;
         p.drive = 0.05f; p.lastHz = 1500.0f; p.press = 0.60f;
+        p.soft = 0.50f; p.leak = 0.50f;
         return p;
     }
     static SubterraneanParams underwater() noexcept
@@ -57,6 +63,7 @@ struct SubterraneanParams
         p.cutoff = 245.0f; p.slope = 4; p.reso = 0.15f; p.weight = 0.0f; p.narrow = 0.92f;
         p.ring = 0.35f; p.ringHz = 300.0f; p.warble = 0.25f; p.warbleHz = 0.4f;
         p.smear = 0.70f; p.room = 0.40f; p.drive = 0.0f;
+        p.soft = 0.40f; p.breathe = 0.40f;
         p.water = { 0.40f, 0.50f, 0.22f, 0.15f, 2.2f, 0.12f, 3.5f };
         return p;
     }
@@ -124,6 +131,8 @@ public:
             room_[c].snap();
         }
         press_.prepare (sampleRate);
+        soften_.prepare (sampleRate);
+        leak_.prepare (sampleRate);
         water_.prepare (sampleRate);
         cut_ = float (1.0 - std::exp (-kTwoPi * 20.0 / sampleRate));
         ringDamp_ = float (1.0 - std::pow (0.75, 48000.0 / sampleRate));
@@ -155,6 +164,9 @@ public:
         for (auto& r : room_) r.reset();
         clip_.reset();
         press_.reset();
+        soften_.reset();
+        leak_.reset();
+        breath_ = {};
         water_.reset();
         at_ = fresh_ = 0;
         phase_ = peak_ = before_ = after_ = 0.0;
@@ -194,6 +206,10 @@ public:
         take (p.edge, p_.edge, 0.0f, 1.0f);
         take (p.lastHz, p_.lastHz, 500.0f, 16000.0f);
         take (p.press, p_.press, 0.0f, 1.0f);
+        take (p.soft, p_.soft, 0.0f, 1.0f);
+        take (p.leak, p_.leak, 0.0f, 1.0f);
+        take (p.breathe, p_.breathe, 0.0f, 1.0f);
+        take (p.breatheHz, p_.breatheHz, 0.02f, 1.0f);
         take (p.water.wide, p_.water.wide, 0.0f, 1.0f);
         take (p.water.chorus, p_.water.chorus, 0.0f, 1.0f);
         take (p.water.vast, p_.water.vast, 0.0f, 1.0f);
@@ -229,6 +245,12 @@ public:
         const float wide = 1.0f - narrow_.next();
         const float mid = 0.5f * l + 0.5f * r, apart = (0.5f * l - 0.5f * r) * wide;
         float v[2] { mid + apart, mid - apart };
+        leak_.listen (double (mid));
+        {
+            const float held = soften_.gain (v[0], v[1], soft01_.next());
+            v[0] *= held;
+            v[1] *= held;
+        }
 
         // A changed slope: down, changed while nothing of it is heard, and up again.
         if (slope_ != p_.slope)
@@ -243,7 +265,19 @@ public:
         }
         else if (duck_ < 1.0f) duck_ = std::min (1.0f, duck_ + duckUp_);
 
-        const float g = tangent (cutoff_), open = reso_.next();
+        // The low-pass breathes: three slow swings that never line up.
+        const float breathe = breathe_.next(), pace = breatheHz_.next();
+        static constexpr double kPaces[3] { 1.0, 1.618, 2.414 }, kShares[3] { 0.5, 0.3, 0.2 };
+        float g = tangent (cutoff_);
+        double swing = 0.0;
+        for (std::size_t k = 0; k < 3; ++k)
+        {
+            breath_[k] += kPaces[k] * double (pace) / sr_;
+            if (breath_[k] >= 1.0) breath_[k] -= 1.0;
+            if (breathe > 0.0f) swing += kShares[k] * std::sin (kTwoPi * breath_[k]);
+        }
+        if (breathe > 0.0f) g = std::min (12.0f, g * float (std::exp2 (0.75 * double (breathe) * swing)));
+        const float open = reso_.next();
         const float weight = weight_.next(), weightAt = weightAt_.next();
         const float ring = ring_.next(), length = std::clamp (ringLength_.next(), 2.0f, float (mask_ - 2));
         const float smear = smear_.next(), across = 1.0f / (1.0f + std::min (1.0f, 3.0f * smear) * (std::cos (smear * kQuarter) + std::sin (smear * kQuarter) - 1.0f));
@@ -333,8 +367,9 @@ public:
         float l0 = (dm + side) * up, r0 = (dm - side) * up;
         water_.process (l0, r0, gate);
         const float yl = side_[0].last.process (l0, last, kRoot2), yr = side_[1].last.process (r0, last, kRoot2);
+        const float whisper = leak_.process (0.5 * (double (l0) + double (r0)), leak01_.next());
         if (mix <= 0.0f) return in;
-        return { l0 + (yl - l0) * mix, r0 + (yr - r0) * mix };
+        return { l0 + (yl - l0) * mix + whisper, r0 + (yr - r0) * mix + whisper };
     }
 
 private:
@@ -381,10 +416,10 @@ private:
         int at[kSmears] {};
     };
 
-    std::array<Smooth*, 16> all() noexcept
+    std::array<Smooth*, 20> all() noexcept
     {
         return { &mix_, &gate_, &cutoff_.log, &reso_, &weight_, &weightAt_, &narrow_, &ring_, &warble_,
-                 &rate_, &smear_, &room01_, &drive_, &soft_, &press01_, &last_.log };
+                 &rate_, &smear_, &room01_, &drive_, &soft_, &press01_, &soft01_, &leak01_, &breathe_, &breatheHz_, &last_.log };
     }
 
     // A low-pass that moves, moves in octaves: in hertz it would cross most of them at once.
@@ -419,6 +454,10 @@ private:
         drive_.setTarget (p_.drive * d);
         soft_.setTarget (1.0f - p_.edge);
         press01_.setTarget (p_.press * d);
+        soft01_.setTarget (p_.soft * d);
+        leak01_.setTarget (std::pow (10.0f, 0.05f * (30.0f * p_.leak - 48.0f)) * std::min (1.0f, 10.0f * p_.leak) * d);
+        breathe_.setTarget (p_.breathe * d);
+        breatheHz_.setTarget (p_.breatheHz);
         WaterParams w = p_.water;
         w.wide *= d;
         w.chorus *= d;
@@ -437,11 +476,14 @@ private:
     Fdn room_[2];
     Clip clip_;
     Press press_;
+    Soften soften_;
+    Leak leak_;
+    std::array<double, 3> breath_ {};
     Water water_;
     int mask_ = 0, at_ = 0, slope_ = 3, rest_ = 1, quiet_ = 1, roomQuiet_ = 1, fresh_ = 0;
     float cut_ = 0.0f, ringDamp_ = 0.25f, duck_ = 1.0f, duckDown_ = 0.0f, duckUp_ = 0.0f;
     double phase_ = 0.0, peak_ = 0.0, peakKeep_ = 1.0, before_ = 0.0, after_ = 0.0, power_ = 0.0, gain_ = 1.0, follow_ = 0.0;
-    Smooth mix_, gate_, reso_, weight_, weightAt_, narrow_, ring_, ringLength_, warble_, rate_, smear_, room01_, drive_, soft_, press01_;
+    Smooth mix_, gate_, reso_, weight_, weightAt_, narrow_, ring_, ringLength_, warble_, rate_, smear_, room01_, drive_, soft_, press01_, soft01_, leak01_, breathe_, breatheHz_;
     Moving cutoff_, last_;
 };
 

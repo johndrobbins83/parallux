@@ -109,7 +109,7 @@ int main()
             return p.amount == q.amount && p.cutoff == q.cutoff && p.slope == q.slope && p.reso == q.reso && p.weight == q.weight && p.weightHz == q.weightHz
                 && p.narrow == q.narrow && p.ring == q.ring && p.ringHz == q.ringHz && p.warble == q.warble && p.warbleHz == q.warbleHz && p.smear == q.smear
                 && p.room == q.room && p.drive == q.drive && p.edge == q.edge && p.lastHz == q.lastHz
-                && p.press == q.press && p.water.wide == q.water.wide && p.water.chorus == q.water.chorus && p.water.vast == q.water.vast && p.water.drift == q.water.drift
+                && p.soft == q.soft && p.leak == q.leak && p.breathe == q.breathe && p.breatheHz == q.breatheHz && p.press == q.press && p.water.wide == q.water.wide && p.water.chorus == q.water.chorus && p.water.vast == q.water.vast && p.water.drift == q.water.drift
                 && p.water.chorusHz == q.water.chorusHz && p.water.driftHz == q.water.driftHz && p.water.vastSeconds == q.water.vastSeconds;
         };
         S want = own;
@@ -135,6 +135,10 @@ int main()
             { "drive", [] (B& q) { q.drive = 0.5f; }, [] (S& s) { s.drive += 0.5f; } },
             { "edge", [] (B& q) { q.edge = 0.25f; q.drive = 0.5f; }, [] (S& s) { s.edge = 0.25f; s.drive += 0.5f; } },
             { "tone", [] (B& q) { q.tone = -1; }, [] (S& s) { s.lastHz *= 0.5f; } },
+            { "soft", [] (B& q) { q.soft = 0.25f; }, [] (S& s) { s.soft += 0.25f; } },
+            { "leak", [] (B& q) { q.leak = 0.25f; }, [] (S& s) { s.leak += 0.25f; } },
+            { "breathe", [] (B& q) { q.breathe = 0.25f; }, [] (S& s) { s.breathe += 0.25f; } },
+            { "breathe rate", [] (B& q) { q.breatheRate = 2; q.breathe = 0.5f; }, [] (S& s) { s.breatheHz *= 4; s.breathe += 0.5f; } },
             { "press", [] (B& q) { q.press = 0.25f; }, [] (S& s) { s.press += 0.25f; } },
             { "wide", [] (B& q) { q.wide = 0.25f; }, [] (S& s) { s.water.wide += 0.25f; } },
             { "chorus", [] (B& q) { q.chorus = 0.25f; }, [] (S& s) { s.water.chorus += 0.25f; } },

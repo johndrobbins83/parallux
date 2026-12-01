@@ -19,6 +19,8 @@ struct Below
     float edge   = 1.0f;                    // below.edge, 0-1
     float tone = 0.0f;                      // below.tone, octaves
     float press = 0.0f, wide = 0.0f, chorus = 0.0f, vast = 0.0f, drift = 0.0f;
+    float soft = 0.0f, leak = 0.0f, breathe = 0.0f;
+    float breatheRate = 0.0f;               // octaves
     float chorusRate = 0.0f, vastTime = 0.0f, driftRate = 0.0f;     // octaves
 
     // The sum is held to its range by the stage itself, which also ignores bad numbers.
@@ -42,6 +44,10 @@ struct Below
         s.edge = edge;
         s.lastHz *= std::exp2 (tone);
         s.press += press;
+        s.soft += soft;
+        s.leak += leak;
+        s.breathe += breathe;
+        s.breatheHz *= std::exp2 (breatheRate);
         s.water.wide += wide;
         s.water.chorus += chorus;
         s.water.vast += vast;

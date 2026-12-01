@@ -19,10 +19,12 @@ namespace {
 //   7  Phase 3: left, centre and right; the delay and the shimmer, which older
 //      projects send nothing to
 //   8  Phase 3: Underground and Underwater, which older projects are not in
-constexpr int kStateVersion = 8;
+//   9  Phase 3: softer attacks, the leak and the breath (D-74), which the places have
+//      and an 8 gets with them
+constexpr int kStateVersion = 9;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -274,6 +276,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::belowVastTime, about (-2.0f, 1.2f), 0.0f, octaves, kBelow);
     fl (P::belowDrift, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
     fl (P::belowDriftRate, about (-2.0f, 2.0f), 0.0f, octaves, kBelow);
+    fl (P::belowSoft, steps (-100.0f, 100.0f, 10), 0.0f, more, kBreath);
+    fl (P::belowLeak, steps (-100.0f, 100.0f, 10), 0.0f, more, kBreath);
+    fl (P::belowBreathe, steps (-100.0f, 100.0f, 10), 0.0f, more, kBreath);
+    fl (P::belowBreatheRate, about (-2.8f, 2.7f), 0.0f, octaves, kBreath);
 
     return l;
 }
@@ -319,7 +325,8 @@ ParalluxProcessor::ParalluxProcessor()
     pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
     pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
-                                      &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate };
+                                      &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
+                                      &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate };
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
 }
 
@@ -467,6 +474,10 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.below.vastTime   = below (22);
     p.below.drift      = below (23) / 100.0f;
     p.below.driftRate  = below (24);
+    p.below.soft       = below (25) / 100.0f;
+    p.below.leak       = below (26) / 100.0f;
+    p.below.breathe    = below (27) / 100.0f;
+    p.below.breatheRate = below (28);
     return p;
 }
 

@@ -20,7 +20,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   run from there; not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 44) - below no longer clips a hot sound, and its hot spots
+Last session: 2026-12-01 (session 45) - softer attacks, the leak and the breath in the DSP
+  and on the host (D-74): dsp/below/soft.h, 99 parameters, state version 9. 79 planted bugs
+  in the DSP, 72 caught; the wrapper, 25, 25 caught.
+Session before: 2026-12-01 (session 44) - below no longer clips a hot sound, and its hot spots
   are down (D-73): dsp/output/ease.h. John on the 10:19 build in FL: "sounds pretty good".
   45 planted bugs, 40 caught. CI's pluginval step failed once, on 833a184, whose plugin code
   is 3a2a909's, after 1 s; 400 runs here pass. Not explained; a failed download is likely.
@@ -222,10 +225,10 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 44 of about 49
-Underground and Underwater, the record for rule 5 (D-71, by test_below): Underground is mono
-  to the bit. Underwater, uncorrelated noise in: correlation 0.76, mono fold -0.56 dB (John,
-  D-70: wider; it was 0.997 and -0.007). A hundredth of the Axis moves at most 0.80 dB in
+Sessions used: 45 of about 49
+Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
+  to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
+  D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in
   Underground and 0.98 in Underwater.
 
 ## Phase 1 — Above, core (signed off 2026-11-28)

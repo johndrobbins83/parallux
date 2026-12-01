@@ -70,7 +70,7 @@ IN (mono or stereo)
   +-- 13 Field envelopes .... one ADSR per field
   |
   |   ===== BELOW (Subterranean) =======================================
-  +-- 15 Subterranean stage . narrow -> low-pass -> weight -> comb body -> warble
+  +-- 15 Subterranean stage . narrow -> soften -> low-pass (breathing) -> weight -> comb body -> warble
   |                           -> diffuser -> sealed space -> narrow -> press -> saturation
   |                           -> water (chorus, wide, drift, vast) -> last low-pass (D-71)
   |                           modes: Underground | Underwater | Through the wall
@@ -228,6 +228,9 @@ What each mode sets at full Axis-down, before Phase 3 tuning. These are the numb
 | `below.chorus` | 0% | 50% at 2.2 /s | — |
 | `below.vast` | 0% | 22%, 3.5 s | — |
 | `below.drift` | 0% | 15% at 0.12 /s | — |
+| `below.soft` | 50% | 40% | — |
+| `below.leak` | 50% | 0% | — |
+| `below.breathe` | 0% | 40% at 0.15 /s | — |
 
 Underground and Underwater above are settled by John and built (D-67, D-68, D-71: Underwater is wide, drifting and wet, where this plan had it narrow and no chorus); the third column is the first draft. On the host (D-69) the place holds these numbers, and the cutoff, resonance, weight, narrow, comb, warble, diffuse, room and drive controls are added to them: 0 is the preset. `below.weightFreq`, `below.edge` and `below.tone` are new; `below.bubble`, `below.occlude`, `below.tilt` and `below.rumble` do not exist.
 
