@@ -14,7 +14,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
   now". Shimmer, delay and L/C/R are on the host (D-66) and installed (20:11 build,
-  b6e8c7a), not listened to yet.
+  b6e8c7a). Underground and Underwater (D-69, D-71) are installed over it: the 10:19 build,
+  2026-12-01, of 3a2a909, CI green, sha256 checked, run from there. None of these listened to
+  in FL yet, as far as John has said.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-01 (session 43) - leak, breath and softer attacks: the ear prototype,
