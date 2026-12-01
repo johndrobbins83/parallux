@@ -41,7 +41,7 @@
     <button id="reset">Reset</button>
   </div>
 
-  <div class="controls" id="modes"><button data-mode="clean">Underground, cleaner</button><button data-mode="ground">Underground as built</button><button data-mode="wet">Underwater, wider</button><button data-mode="water">Underwater as built</button></div>
+  <div class="controls" id="modes"><button data-mode="clean">Underground, compacted</button><button data-mode="ground">Underground as built</button><button data-mode="wet">Underwater, wider</button><button data-mode="water">Underwater as built</button></div>
   <h2>How far down</h2><div id="main"></div>
   <h2>Earth and water</h2><div id="filt"></div>
   <div class="row"><label for="slope">Slope</label><select id="slope"><option value="1">12 dB an octave</option><option value="2">24 dB an octave</option><option value="3">36 dB an octave</option><option value="4">48 dB an octave</option></select><span></span></div>
@@ -80,8 +80,12 @@ const CONTROLS = [
   ['room',   'Sealed space',    0, 100, 1, 25, '%', 'body'],
   ['wide',   'Wide',            0, 100, 1, 0, '%', 'wat'],
   ['chorus', 'Chorus',          0, 100, 1, 0, '%', 'wat'],
+  ['cspeed', 'Chorus speed', 0.1, 6, 0.1, 0.5, ' /s', 'wat'],
+  ['vast',   'Vastness',        0, 100, 1, 0, '%', 'wat'],
+  ['vsize',  'Vast length',   0.5, 8, 0.1, 3.5, ' s', 'wat'],
   ['drift',  'Drift',           0, 100, 1, 0, '%', 'wat'],
   ['dspeed', 'Drift speed',  0.02, 0.5, 0.01, 0.12, ' /s', 'wat'],
+  ['press',  'Press',           0, 100, 1, 0, '%', 'drv'],
   ['drive',  'Drive',           0, 100, 1, 32, '%', 'drv'],
   ['edge',   'Edge',            0, 100, 1, 100, '%', 'drv'],
   ['last',   'Last low-pass', 500, 16000, 100, 6000, ' Hz', 'drv'],
@@ -89,10 +93,10 @@ const CONTROLS = [
 const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { slope: '3', refOn: false, match: true, mono: false, bypass: false });
 
 const MODES = {
-  ground: { cutoff: 250, slope: '3', reso: 10, weight: 9, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 32, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
-  clean:  { cutoff: 250, slope: '3', reso: 10, weight: 6, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 15, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
-  water:  { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
-  wet:    { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 40, chorus: 25, drift: 15, dspeed: 0.12 },
+  ground: { cutoff: 250, slope: '3', reso: 10, weight: 9, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 32, edge: 100, last: 6000, wide: 0, chorus: 0, cspeed: 0.5, vast: 0, vsize: 3.5, press: 0, drift: 0, dspeed: 0.08 },
+  clean: { cutoff: 180, slope: '4', reso: 5, weight: 4, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 5, edge: 100, last: 1500, wide: 0, chorus: 0, cspeed: 0.5, vast: 0, vsize: 3.5, press: 60, drift: 0, dspeed: 0.08 },
+  water:  { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 0, chorus: 0, cspeed: 0.5, vast: 0, vsize: 3.5, press: 0, drift: 0, dspeed: 0.08 },
+  wet: { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 40, chorus: 50, cspeed: 2.2, vast: 22, vsize: 3.5, press: 0, drift: 15, dspeed: 0.12 },
 };
 // What runs in the audio thread, in the order that John's renders say: low-pass, weight,
 // body, and the drive after them, then a last low-pass. All of it fades in with Down, and
@@ -232,7 +236,7 @@ class Below extends AudioWorkletProcessor {
     this.room = two (k => { const f = new Fdn (sampleRate, k); f.set (0, 0.2, 2500, true); return f; });
     this.late = two (() => new Float64Array (64)); this.li = 0;
     this.deep = two (() => new Float32Array (sampleRate > 100000 ? 16384 : sampleRate > 60000 ? 8192 : 4096)); this.di = 0; this.lfo = new Float64Array (5); this.spin = o.processorOptions.wide > 0 ? 1 : 0; this.late1 = 0; this.qx = new Float64Array (32); this.dq = two (() => new Float32Array (this.deep[0].length)); this.turns = [0, 0.37, 0.25]; this.peak = 0; this.hp = [0, 0, 0, 0]; this.duck = 1; this.next = null; this.before = 0; this.after = 0; this.gain = 1;
-    this.g = new Float64Array (18); this.aim = new Float64Array (18);
+    this.g = new Float64Array (22); this.aim = new Float64Array (22); this.big = two (k => new Fdn (sampleRate, k)); this.env = 0; this.ref = 0; this.held = 1; this.sub = new Float64Array (4);
     this.set (o.processorOptions, true);
     this.port.onmessage = e => this.set (e.data, false);
   }
@@ -246,7 +250,7 @@ class Below extends AudioWorkletProcessor {
     const d = s.down / 100; if (snap) this.slope = +s.slope; this.next = +s.slope;
     const hz = Math.exp (Math.log (20000) + (Math.log (s.cutoff) - Math.log (20000)) * d);
     // 0 how much of it, 1 cutoff, 2 reso, 3 weight, 4 its place, 5 narrow, 6 ring, 7 warble, 8 speed, 9 smear, 10 room, 11 drive, 12 knee, 13 last
-    this.aim.set ([Math.min (1, d * 20), Math.tan (Math.PI * Math.min (hz, 0.45 * sampleRate) / sampleRate), s.reso / 100 * d, Math.pow (10, s.weight * d / 20) - 1, Math.tan (Math.PI * s.whz / sampleRate), s.narrow / 100 * d, s.comb / 100 * d, s.warble / 100 * d, s.rate, s.blurD / 100 * d, s.room / 100 * d, s.drive / 100 * d, s.edge >= 100 ? 64 : 1.5 + 14 * Math.pow (s.edge / 100, 2), Math.tan (Math.PI * Math.min (Math.exp (Math.log (20000) + (Math.log (s.last) - Math.log (20000)) * Math.min (1, 2 * d)), 0.45 * sampleRate) / sampleRate), s.wide / 100 * d, s.chorus / 100 * d, s.drift / 100 * d, s.dspeed]);
+    this.aim.set ([Math.min (1, d * 20), Math.tan (Math.PI * Math.min (hz, 0.45 * sampleRate) / sampleRate), s.reso / 100 * d, Math.pow (10, s.weight * d / 20) - 1, Math.tan (Math.PI * s.whz / sampleRate), s.narrow / 100 * d, s.comb / 100 * d, s.warble / 100 * d, s.rate, s.blurD / 100 * d, s.room / 100 * d, s.drive / 100 * d, s.edge >= 100 ? 64 : 1.5 + 14 * Math.pow (s.edge / 100, 2), Math.tan (Math.PI * Math.min (Math.exp (Math.log (20000) + (Math.log (s.last) - Math.log (20000)) * Math.min (1, 2 * d)), 0.45 * sampleRate) / sampleRate), s.wide / 100 * d, s.chorus / 100 * d, s.drift / 100 * d, s.dspeed, s.cspeed, s.vast / 100 * d, s.press / 100 * d, s.vast > 0 && d > 0 ? 1 : 0]); for (const f of this.big) f.set (0.75, s.vsize, 1100, snap);
     this.tune = Math.round (sampleRate / s.tune);
     if (snap) { this.g.set (this.aim); this.at = this.tune; }
   }
@@ -254,7 +258,7 @@ class Below extends AudioWorkletProcessor {
     const i = inputs[0], o = outputs[0], g = this.g, keep = 1 / (0.02 * sampleRate), Q = [[0], [1.41421356], [1.84775907, 0.76536686], [1.93185165, 1.41421356, 0.51763809], [1.96157056, 1.66293922, 1.11114047, 0.39018064]];
     for (let n = 0; n < o[0].length; ++n) {
       this.at += (this.tune - this.at) / (0.08 * sampleRate);
-      for (let k = 0; k < 18; ++k) g[k] += (this.aim[k] - g[k]) * keep;
+      for (let k = 0; k < 22; ++k) g[k] += (this.aim[k] - g[k]) * keep;
       // A changed slope: down, changed while it cannot be heard, and up again.
       if (this.next !== this.slope) { this.duck -= 1 / (0.015 * sampleRate); if (this.duck <= 0) { this.duck = 0; this.slope = this.next; for (const c of this.lp) for (const f of c) { f.a = f.b = 0; } } }
       else if (this.duck < 1) this.duck = Math.min (1, this.duck + 1 / (0.03 * sampleRate));
@@ -288,6 +292,15 @@ class Below extends AudioWorkletProcessor {
       // together again by as much.
       const mm = 0.5 * (v[0] + v[1]), ss = 0.5 * (v[0] - v[1]) * (1 - g[5]);
       v[0] = mm + ss; v[1] = mm - ss;
+      // Press: what stands over the sound's own recent peak, less 10 dB, is held down 6 to 1, quickly
+      // down and slowly back, both sides alike. Nothing is turned up (rule 8).
+      {
+        const a = Math.max (Math.abs (v[0]), Math.abs (v[1])); this.ref = Math.max (a, this.ref * (1 - 1 / (8 * sampleRate)));
+        this.env = Math.max (a, this.env * (1 - 1 / (0.05 * sampleRate)));
+        const over = this.env / Math.max (1e-9, this.ref * 0.3), want = over > 1 ? Math.pow (over, -0.83 * g[20]) : 1;
+        this.held += (want - this.held) / ((want < this.held ? 0.0007 : 0.05) * sampleRate);
+        v[0] *= this.held; v[1] *= this.held;
+      }
       // The drive: a clip set by how loud the sound has been lately, so that it drives a
       // quiet track as much as a loud one; and the loudness put back, so that more of it
       // does not read as louder.
@@ -308,8 +321,9 @@ class Below extends AudioWorkletProcessor {
         const tap = (c, back) => { const b = Math.floor (back), p = back - b; return this.deep[c][(this.di - b) & dm] * (1 - p) + this.deep[c][(this.di - b - 1) & dm] * p; };
         const l0 = v[0], r0 = v[1], mid = 0.5 * (l0 + r0);
         this.deep[0][this.di] = Math.abs (l0) < 1e-20 ? 0 : l0; this.deep[1][this.di] = Math.abs (r0) < 1e-20 ? 0 : r0;
-        const ch = 0.6 * g[15], k1 = turn (2, 0.53) * 1.1, even = 1 / Math.sqrt (1 + ch * ch);
-        const cl = (l0 + ch * tap (0, (10 + k1) * ms)) * even, cr = (r0 + ch * tap (1, (10 - k1) * ms)) * even;
+        // Two voices a side, going opposite ways, each a few cents off: quicker ones move less far.
+        const ch = 0.42 * g[15], far1 = 0.8 * Math.min (1.4, 1 / Math.sqrt (g[18])), k1 = turn (2, g[18]) * far1, k2 = turn (3, g[18] * 1.37) * far1, even = 1 / Math.sqrt (1 + 2 * ch * ch);
+        const cl = (l0 + ch * (tap (0, (7 + k1) * ms) + tap (0, (11.5 - k2) * ms))) * even, cr = (r0 + ch * (tap (1, (7 - k1) * ms) + tap (1, (11.5 + k2) * ms))) * even;
         // The middle a quarter turn out of step, late by so much that its direction goes round once
         // in every 40 to 50 Hz: what one note has on the left its neighbours have on the right. And
         // it turns slowly, so that all of it wanders. In the side alone: none of it is in the mono.
@@ -320,8 +334,16 @@ class Below extends AudioWorkletProcessor {
         const turnTo = (k, hz) => { this.turns[k] = (this.turns[k] + hz / sampleRate) % 1; return 2 * Math.PI * this.turns[k]; };
         const p1 = turnTo (0, g[17]), p2 = turnTo (1, g[17] * 1.618), p3 = turnTo (2, g[17] * 0.73);
         const moved = 0.6 * g[14] * (Math.cos (p1) * far (0, 21) + Math.sin (p1) * far (1, 21) + Math.cos (p2) * far (0, 27) - Math.sin (p2) * far (1, 27)) + 0.8 * g[16] * (Math.cos (p3) * re + Math.sin (p3) * far (0, 11));
-        const m2 = mc + (re - mc) * this.spin, s2 = sc + moved;
-        v[0] = m2 + s2; v[1] = m2 - s2;
+        // The sub stays in the middle: what moves has nothing under about 80 Hz.
+        const sb = 1 - Math.exp (-2 * Math.PI * 80 / sampleRate); this.sub[0] += (moved - this.sub[0]) * sb; const mv1 = moved - this.sub[0]; this.sub[1] += (mv1 - this.sub[1]) * sb; const kept = mv1 - this.sub[1];
+        const m2 = mc + (re - mc) * this.spin, s2 = sc + kept;
+        const low = 1 - Math.exp (-2 * Math.PI * 80 / sampleRate);
+        // Vast: the two big rooms of the Space, dark, a little late, each on its own side.
+        const late = 35, far2 = c => { const b = Math.floor (late * ms); return this.deep[c][(this.di - b) & dm]; };
+        const vf = [0, 1].map (c => { const x = far2 (c) * g[21]; this.sub[2 + c] += (x - this.sub[2 + c]) * low; return x - this.sub[2 + c]; });
+        const hear = g[19] > 1e-5 || this.wasVast > 0; this.wasVast = g[19] > 1e-5 ? 8 * sampleRate : Math.max (0, (this.wasVast || 0) - 1);
+        const b0 = hear ? this.big[0].process (vf[0]) : 0, b1 = hear ? this.big[1].process (vf[1]) : 0;
+        v[0] = m2 + s2 + 1.1 * g[19] * b0; v[1] = m2 - s2 + 1.1 * g[19] * b1;
         this.di = (this.di + 1) & dm;
       }
       for (let c = 0; c < 2; ++c) { const x = this.lastLp[c].low (v[c] * this.gain, g[13], 1.41421356); const y = x; o[c][n] = g[0] < 1e-7 ? (c ? R : L) : (c ? R : L) * (1 - g[0]) + y * g[0]; }

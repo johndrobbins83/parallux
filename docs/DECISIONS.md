@@ -1017,3 +1017,15 @@ around the spectrum", and "the drive pushes the underground signal too hot btw, 
   the drive's 32% makes sounds above 800 Hz that the low-pass had left silent. A button,
   Underground, cleaner: drive 15%, weight 6 dB. Above 800 Hz 9 to 15 dB less on the tracks; a
   41 Hz 808 peaks at 0.81, as built 0.96. For John's ears. The fit to the render gives way.
+John on that, 2026-12-01: "underground is still a little hot. It also needs to be LP filtered a
+bit more, needs to feel really compacted. underwater is sounding pretty good wider. needs more of
+a fast moving chorus to make it sound wetter, and a slight reverb to give the water some vastness".
+- Underground, compacted: 180 Hz at 48 dB an octave, weight 4, drive 5%, last low-pass 1500 Hz,
+  and Press 60%: what is within 10 dB of the sound's own recent peak is held down 6 to 1, in
+  0.7 ms, and nothing is turned up (rule 8). Hits' crest 18.2 to 16.1 by the Press, an 808's 9.2 to
+  7.4. A 41 Hz 808 at 0.9 peaks at 0.41, cleaner 0.81, as built 0.95. A first Press, slower and
+  deeper, made the crest larger.
+- Underwater: Chorus 50% of two voices a side at 2.2 a second, 13 cents; Vastness 22%, the Space's
+  two big networks, dark (1100 Hz), 3.5 s, 35 ms late. What moves and what is sent to the room
+  has nothing under about 80 Hz: an 808's peak was 1.32 with it, 0.89 without, and the sub stays
+  in the middle. Correlation 0.75. Vastness clicked when turned on (64 times); the feed fades now.
