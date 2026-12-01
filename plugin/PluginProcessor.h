@@ -94,10 +94,14 @@ private:
                        *pLfoRate {}, *pLfoHz {}, *pLfoShape {}, *pLfoSync {}, *pSolo {},
                        *pDistLow {}, *pDist {}, *pDistHigh {}, *pAir {}, *pSendLow {}, *pSend {}, *pSendHigh {},
                        *pSizeA {}, *pSizeB {}, *pDecayA {}, *pDecayB {}, *pDampA {}, *pDampB {}, *pPreA {}, *pPreB {},
-                       *pLink {}, *pMorph {}, *pSpacePan {}, *pSpaceWidth {}, *pSpaceMix {}, *pHorizon {};
+                       *pLink {}, *pMorph {}, *pSpacePan {}, *pSpaceWidth {}, *pSpaceMix {}, *pHorizon {},
+                       *pDelayTime {}, *pDelayMs {}, *pDelaySync {}, *pDelayFeedback {}, *pDelayPing {}, *pDelayTone {}, *pDelayWidth {}, *pDelayPan {},
+                       *pShimAmount {}, *pShimInterval {}, *pShimFeedback {}, *pShimTone {};
+    // Reverb, delay and shimmer, by left, centre and right.
+    std::array<std::array<std::atomic<float>*, 3>, 3> pSends {};
 
     // Written by the audio thread; the window reads it too, through readParams().
-    std::atomic<double> quartersPerBar { 4.0 };
+    std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
     std::atomic<float> shownSweep { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)

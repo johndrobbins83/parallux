@@ -115,6 +115,50 @@ inline constexpr Info spaceWidth{ "space.width", "Room Width",
 inline constexpr Info spaceMix  { "space.mix", "Room Level",
     "How loud the room comes back. Nothing is heard until a Distance or a Send is up." };
 
+// What the left, the centre and the right send to the three, and the delay and shimmer.
+inline constexpr Info reverbL       { "reverb.left", "Reverb Left",
+    "How much of the left side goes to the reverb, in the left ear. A mono sound has none." };
+inline constexpr Info reverbC       { "reverb.centre", "Reverb Centre",
+    "How much of what the two sides share goes to the reverb, in both ears. All of a mono sound is this." };
+inline constexpr Info reverbR       { "reverb.right", "Reverb Right",
+    "How much of the right side goes to the reverb, in the right ear. A mono sound has none." };
+inline constexpr Info echoL         { "delay.left", "Delay Left",
+    "How much of the left side goes to the delay, starting on the left. A mono sound has none. Needs a Send or a Distance up." };
+inline constexpr Info echoC         { "delay.centre", "Delay Centre",
+    "How much of what the two sides share goes to the delay. All of a mono sound is this. Needs a Send or a Distance up." };
+inline constexpr Info echoR         { "delay.right", "Delay Right",
+    "How much of the right side goes to the delay, starting on the right. A mono sound has none. Needs a Send or a Distance up." };
+inline constexpr Info haloL         { "shimmer.left", "Shimmer Left",
+    "How much of the left side goes to the shimmer. A mono sound has none. Needs a Send or a Distance up." };
+inline constexpr Info haloC         { "shimmer.centre", "Shimmer Centre",
+    "How much of what the two sides share goes to the shimmer. All of a mono sound is this. Needs a Send or a Distance up." };
+inline constexpr Info haloR         { "shimmer.right", "Shimmer Right",
+    "How much of the right side goes to the shimmer. A mono sound has none. Needs a Send or a Distance up." };
+inline constexpr Info delayTime     { "delay.time", "Delay Time",
+    "The time between echoes, in notes or bars of the host, when Delay Sync is on. Longer than 8 seconds it is halved until it fits." };
+inline constexpr Info delayMs       { "delay.ms", "Delay Speed",
+    "The time between echoes, in milliseconds, when Delay Sync is off." };
+inline constexpr Info delaySync     { "delay.sync", "Delay Sync",
+    "On: the echoes follow the host's tempo. Off: they keep their own time." };
+inline constexpr Info delayFeedback { "delay.feedback", "Delay Feedback",
+    "How much of each echo comes back as the next one." };
+inline constexpr Info delayPing     { "delay.pingpong", "Ping-Pong",
+    "How far each echo crosses to the other side. 0% stays where it is, 100% bounces from left to right." };
+inline constexpr Info delayTone     { "delay.tone", "Delay Tone",
+    "Each echo loses its treble above this, so every one is darker than the last." };
+inline constexpr Info delayWidth    { "delay.width", "Delay Width",
+    "Stereo width of the echoes alone. Over 100% they lose more in mono." };
+inline constexpr Info delayPan      { "delay.pan", "Delay Pan",
+    "Moves the echoes left or right, and only the echoes." };
+inline constexpr Info shimAmount    { "shimmer.amount", "Shimmer Amount",
+    "How much of the shimmer's tail is pitched and put back, so that it climbs. Heard when something is sent to the shimmer." };
+inline constexpr Info shimInterval  { "shimmer.interval", "Shimmer Interval",
+    "How far each pass is pitched, in semitones. +12, an octave up, stays in harmony; fourths and fifths thicken into a cloud on chords." };
+inline constexpr Info shimFeedback  { "shimmer.feedback", "Shimmer Feedback",
+    "How much the pitched sound is pitched again, for a longer climb." };
+inline constexpr Info shimTone      { "shimmer.tone", "Shimmer Tone",
+    "What is pitched is darker above this." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -132,6 +176,8 @@ inline constexpr Info field       { "", "Field Display",
 
 inline constexpr Info pageField   { "", "Field",
     "Shows the width, pan, auto-pan and output controls." };
+inline constexpr Info pageMix     { "", "Left Centre Right",
+    "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",
     "Shows the Distance, send and room controls." };
 

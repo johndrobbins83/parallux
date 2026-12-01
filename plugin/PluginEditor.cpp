@@ -22,8 +22,9 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     addAndMakeVisible (bands);
     addAndMakeVisible (field);
     addAndMakeVisible (meters);
-    setUp (fieldPage, P::pageField, false);
-    setUp (roomPage, P::pageRoom, true);
+    setUp (fieldPage, P::pageField, Page::Field);
+    setUp (roomPage, P::pageRoom, Page::Room);
+    setUp (mixPage, P::pageMix, Page::Mix);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (solo, P::solo);
@@ -73,6 +74,27 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (morph, P::morph, rotary);
     setUp (spacePan, P::spacePan, rotary);
     setUp (spaceWidth, P::spaceWidth, rotary);
+    setUp (reverbL, P::reverbL, rotary);
+    setUp (reverbC, P::reverbC, rotary);
+    setUp (reverbR, P::reverbR, rotary);
+    setUp (echoL, P::echoL, rotary);
+    setUp (echoC, P::echoC, rotary);
+    setUp (echoR, P::echoR, rotary);
+    setUp (haloL, P::haloL, rotary);
+    setUp (haloC, P::haloC, rotary);
+    setUp (haloR, P::haloR, rotary);
+    setUp (delaySync, P::delaySync);
+    setUp (delayTime, P::delayTime);
+    setUp (delayMs, P::delayMs, rotary);
+    setUp (delayFeedback, P::delayFeedback, rotary);
+    setUp (delayPing, P::delayPing, rotary);
+    setUp (delayTone, P::delayTone, rotary);
+    setUp (delayWidth, P::delayWidth, rotary);
+    setUp (delayPan, P::delayPan, rotary);
+    setUp (shimAmount, P::shimAmount, rotary);
+    setUp (shimInterval, P::shimInterval);
+    setUp (shimFeedback, P::shimFeedback, rotary);
+    setUp (shimTone, P::shimTone, rotary);
 
     title.setText ("PARALLUX", juce::dontSendNotification);
     title.setJustificationType (juce::Justification::centredLeft);
@@ -80,7 +102,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 3 listening build: distance to the horizon",
+    subtitle.setText ("As Above So Below  -  Phase 3 listening build: reverb, delay, shimmer",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -105,31 +127,56 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         roomControls.push_back (&k->slider);
         roomControls.push_back (&k->label);
     }
+    for (auto* k : { &reverbL, &reverbC, &reverbR, &echoL, &echoC, &echoR, &haloL, &haloC, &haloR, &delayMs, &delayFeedback, &delayPing, &delayTone, &delayWidth, &delayPan, &shimAmount, &shimFeedback, &shimTone })
+    {
+        mixControls.push_back (&k->slider);
+        mixControls.push_back (&k->label);
+    }
+    for (auto* m : { &delayTime, &delaySync, &shimInterval })
+    {
+        mixControls.push_back (&m->box);
+        mixControls.push_back (&m->label);
+    }
     for (auto* c : getChildren())
     {
         const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
         auto* l = dynamic_cast<juce::Label*> (c);
         auto* of = l != nullptr ? l->getAttachedComponent() : nullptr;
         if ((control || of != nullptr) && c != &axis.slider && c != &axis.label
-            && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end())
+            && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end()
+            && std::find (mixControls.begin(), mixControls.end(), c) == mixControls.end())
             fieldControls.push_back (c);
     }
 
     linkWatch = std::make_unique<juce::ParameterAttachment> (*p.state().getParameter (P::link.id),
                     [this] (float v) { showLink (v >= 100.0f); });
     linkWatch->sendInitialUpdate();
+    syncWatch = std::make_unique<juce::ParameterAttachment> (*p.state().getParameter (P::delaySync.id),
+                    [this] (float v) { showSync (v > 0.5f); });
+    syncWatch->sendInitialUpdate();
 
     setSize (940, 828);
-    showPage (false);
+    showPage (Page::Field);
 }
 
 // A page that is not shown is not there for the keyboard or a screen reader.
-void ParalluxEditor::showPage (bool room)
+void ParalluxEditor::showPage (Page page)
 {
-    for (auto* c : fieldControls) c->setVisible (! room);
-    for (auto* c : roomControls) c->setVisible (room);
-    fieldPage.setToggleState (! room, juce::dontSendNotification);
-    roomPage.setToggleState (room, juce::dontSendNotification);
+    for (auto* c : fieldControls) c->setVisible (page == Page::Field);
+    for (auto* c : roomControls) c->setVisible (page == Page::Room);
+    for (auto* c : mixControls) c->setVisible (page == Page::Mix);
+    fieldPage.setToggleState (page == Page::Field, juce::dontSendNotification);
+    roomPage.setToggleState (page == Page::Room, juce::dontSendNotification);
+    mixPage.setToggleState (page == Page::Mix, juce::dontSendNotification);
+}
+
+// Synced, the delay goes by its note; free, by its milliseconds.
+void ParalluxEditor::showSync (bool synced)
+{
+    delayMs.slider.setAlpha (synced ? 0.35f : 1.0f);
+    delayMs.label.setAlpha (synced ? 0.5f : 1.0f);
+    delayTime.box.setAlpha (synced ? 1.0f : 0.35f);
+    delayTime.label.setAlpha (synced ? 1.0f : 0.5f);
 }
 
 // Fully linked, room B is room A and its own controls do nothing.
@@ -142,7 +189,7 @@ void ParalluxEditor::showLink (bool linked)
     }
 }
 
-void ParalluxEditor::setUp (juce::TextButton& b, const px::param::Info& info, bool room)
+void ParalluxEditor::setUp (juce::TextButton& b, const px::param::Info& info, Page page)
 {
     b.setButtonText (info.name);
     b.setTitle (info.name);
@@ -154,7 +201,7 @@ void ParalluxEditor::setUp (juce::TextButton& b, const px::param::Info& info, bo
     b.setColour (juce::TextButton::textColourOffId, kCream);
     b.setColour (juce::TextButton::textColourOnId, kAmber);
     b.setClickingTogglesState (false);
-    b.onClick = [this, room] { showPage (room); };
+    b.onClick = [this, page] { showPage (page); };
     addAndMakeVisible (b);
 }
 
@@ -251,12 +298,14 @@ void ParalluxEditor::resized()
     axisCol.removeFromTop (26);                       // room for the label above
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
-    auto tabs = r.removeFromTop (28).removeFromLeft (330).withTrimmedLeft (8);
+    auto tabs = r.removeFromTop (28).removeFromLeft (530).withTrimmedLeft (8);
     fieldPage.setBounds (tabs.removeFromLeft (120).reduced (0, 2));
     tabs.removeFromLeft (8);
-    roomPage.setBounds (tabs.reduced (0, 2));
+    roomPage.setBounds (tabs.removeFromLeft (194).reduced (0, 2));
+    tabs.removeFromLeft (8);
+    mixPage.setBounds (tabs.reduced (0, 2));
 
-    // Five rows on either page. Field: the mode and crossovers, the bands, where
+    // Five rows on each page. Field: the mode and crossovers, the bands, where
     // the bands sit, the auto-pan, then guard and levels. Room: distance, what is
     // sent, room A, room B, then how the two are heard.
     const int rowH = r.getHeight() / 5;
@@ -278,6 +327,14 @@ void ParalluxEditor::resized()
     place (q.removeFromTop (rowH), { &sizeA.slider, &decayA.slider, &dampA.slider, &preA.slider });
     place (q.removeFromTop (rowH), { &sizeB.slider, &decayB.slider, &dampB.slider, &preB.slider });
     place (q,                      { &link.slider, &morph.slider, &spacePan.slider, &spaceWidth.slider });
+    // What each sends, by left, centre and right; the delay; the shimmer.
+    q = r;
+    place (q.removeFromTop (rowH), { &reverbL.slider, &reverbC.slider, &reverbR.slider });
+    place (q.removeFromTop (rowH), { &echoL.slider, &echoC.slider, &echoR.slider });
+    place (q.removeFromTop (rowH), { &haloL.slider, &haloC.slider, &haloR.slider });
+    place (q.removeFromTop (rowH), { &delaySync.box, &delayTime.box, &delayMs.slider, &delayFeedback.slider,
+                                     &delayPing.slider, &delayTone.slider, &delayWidth.slider, &delayPan.slider });
+    place (q,                      { &shimAmount.slider, &shimInterval.box, &shimFeedback.slider, &shimTone.slider });
     place (r.removeFromTop (rowH), { &widthMode.box, &solo.box, &haas.slider, &lowMid.slider, &midHigh.slider });
     place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });

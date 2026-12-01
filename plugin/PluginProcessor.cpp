@@ -16,10 +16,22 @@ namespace {
 //   5  Phase 3: distance and the room, which older projects send nothing to
 //   6  Phase 3: Distance to a horizon. dist.air was a frequency in 5 and is now an
 //      amount, so a 5's is dropped
-constexpr int kStateVersion = 6;
+//   7  Phase 3: left, centre and right; the delay and the shimmer, which older
+//      projects send nothing to
+constexpr int kStateVersion = 7;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7;
+
+// delay.time's choices: quarter notes, or bars of the host's. Never reordered.
+struct DelayNote { const char* name; double quarters; double bars; };
+constexpr DelayNote kDelayNotes[] {
+    { "1/32", 0.125, 0 }, { "1/16 triplet", 1.0 / 6, 0 }, { "1/16", 0.25, 0 }, { "1/8 triplet", 1.0 / 3, 0 }, { "1/16 dotted", 0.375, 0 },
+    { "1/8", 0.5, 0 }, { "1/4 triplet", 2.0 / 3, 0 }, { "1/8 dotted", 0.75, 0 }, { "1/4", 1, 0 }, { "1/4 dotted", 1.5, 0 }, { "1/2", 2, 0 },
+    { "1 bar", 0, 1 }, { "2 bars", 0, 2 } };
+
+// shimmer.interval's choices, in semitones. Never reordered.
+constexpr int kIntervals[] { -12, -5, 5, 7, 12, 19 };
 
 // pan.lfoRate's choices, in bars. Never reordered: projects save the position.
 constexpr double kRateBars[] { 1.0 / 16, 1.0 / 8, 1.0 / 4, 1.0 / 2, 1.0, 2.0, 4.0, 8.0 };
@@ -89,6 +101,12 @@ void migrate (juce::ValueTree& tree)
         tree.removeChild (find (P::air.id), nullptr);
     add (P::air, 100.0f);
     add (P::horizon, px::Distance::kHorizon);
+
+    // Before left, centre and right: everything to the reverb, and nothing to the rest.
+    for (const auto* i : { &P::reverbL, &P::reverbC, &P::reverbR })
+        add (*i, 100.0f);
+    for (const auto* i : { &P::echoL, &P::echoC, &P::echoR, &P::haloL, &P::haloC, &P::haloR })
+        add (*i, 0.0f);
 }
 }
 
@@ -201,6 +219,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     auto metres = [] (float v, int) { return String (roundToInt (v)) + " m"; };
     fl (P::horizon, range (px::Distance::kNear, px::Distance::kFar, px::Distance::kHorizon), px::Distance::kHorizon, metres, kHorizon);
 
+    for (const auto* i : { &P::reverbL, &P::reverbC, &P::reverbR })
+        fl (*i, steps (0.0f, 100.0f, 10), 100.0f, pct, kSides);
+    for (const auto* i : { &P::echoL, &P::echoC, &P::echoR, &P::haloL, &P::haloC, &P::haloR })
+        fl (*i, steps (0.0f, 100.0f, 10), 0.0f, pct, kSides);
+    StringArray notes, semitones;
+    for (const auto& n : kDelayNotes) notes.add (n.name);
+    for (const int s : kIntervals) semitones.add ((s > 0 ? "+" : "") + String (s));
+    choice (P::delayTime, notes, 5, kSides);
+    fl (P::delayMs,       range (1.0f, 2000.0f, 250.0f), 250.0f, ms, kSides);
+    choice (P::delaySync, { "Off", "On" }, 1, kSides);
+    fl (P::delayFeedback, steps (0.0f, 95.0f, 10), 25.0f, pct, kSides);
+    fl (P::delayPing,     steps (0.0f, 100.0f, 10), 100.0f, pct, kSides);
+    fl (P::delayTone,     range (1000.0f, 20000.0f, 6000.0f), 8000.0f, hz, kSides);
+    fl (P::delayWidth,    steps (0.0f, 200.0f, 10), 100.0f, pct, kSides);
+    fl (P::delayPan,      steps (-100.0f, 100.0f, 10), 0.0f, side, kSides, fromSide);
+    fl (P::shimAmount,    steps (0.0f, 100.0f, 10), 50.0f, pct, kSides);
+    choice (P::shimInterval, semitones, 4, kSides);
+    fl (P::shimFeedback,  steps (0.0f, 90.0f, 10), 40.0f, pct, kSides);
+    fl (P::shimTone,      range (1000.0f, 16000.0f, 5000.0f), 6000.0f, hz, kSides);
+
     return l;
 }
 
@@ -237,6 +275,13 @@ ParalluxProcessor::ParalluxProcessor()
     pLink = raw (P::link);       pMorph = raw (P::morph);
     pSpacePan = raw (P::spacePan); pSpaceWidth = raw (P::spaceWidth); pSpaceMix = raw (P::spaceMix);
     pHorizon = raw (P::horizon);
+    const P::Info* sends[3][3] { { &P::reverbL, &P::reverbC, &P::reverbR }, { &P::echoL, &P::echoC, &P::echoR }, { &P::haloL, &P::haloC, &P::haloR } };
+    for (std::size_t k = 0; k < 3; ++k) for (std::size_t s = 0; s < 3; ++s) pSends[k][s] = raw (*sends[k][s]);
+    pDelayTime = raw (P::delayTime);         pDelayMs = raw (P::delayMs);       pDelaySync = raw (P::delaySync);
+    pDelayFeedback = raw (P::delayFeedback); pDelayPing = raw (P::delayPing);   pDelayTone = raw (P::delayTone);
+    pDelayWidth = raw (P::delayWidth);       pDelayPan = raw (P::delayPan);
+    pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
+    pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -247,6 +292,7 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     // whatever was last there, so no two exports would begin alike.
     chain.setTransport (0.0, 120.0, false);
     quartersPerBar = 4.0;
+    tempo = 120.0;
     const auto start = readParams();
     chain.setParams (start);
     chain.snapSmoothers();
@@ -338,6 +384,23 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.space.pan   = pSpacePan->load() / 100.0f;
     p.space.width = pSpaceWidth->load() / 100.0f;
     p.space.level = pSpaceMix->load() / 100.0f;
+
+    auto three = [this] (std::size_t k) { return px::Amounts { pSends[k][0]->load() / 100.0f, pSends[k][1]->load() / 100.0f, pSends[k][2]->load() / 100.0f }; };
+    p.reverb = three (0);
+    p.echo   = three (1);
+    p.halo   = three (2);
+    const auto& note = kDelayNotes[juce::jlimit (0, int (std::size (kDelayNotes)) - 1, juce::roundToInt (pDelayTime->load()))];
+    const double quarters = note.bars > 0.0 ? note.bars * quartersPerBar : note.quarters;
+    p.delay.seconds  = pDelaySync->load() > 0.5f ? float (quarters * 60.0 / tempo) : pDelayMs->load() / 1000.0f;
+    p.delay.feedback = pDelayFeedback->load() / 100.0f;
+    p.delay.pingpong = pDelayPing->load() / 100.0f;
+    p.delay.tone     = pDelayTone->load();
+    p.delay.width    = pDelayWidth->load() / 100.0f;
+    p.delay.pan      = pDelayPan->load() / 100.0f;
+    p.shimmer.amount   = pShimAmount->load() / 100.0f;
+    p.shimmer.interval = kIntervals[juce::jlimit (0, int (std::size (kIntervals)) - 1, juce::roundToInt (pShimInterval->load()))];
+    p.shimmer.feedback = pShimFeedback->load() / 100.0f;
+    p.shimmer.tone     = pShimTone->load();
     return p;
 }
 
@@ -348,10 +411,23 @@ double ParalluxProcessor::getTailLengthSeconds() const
 {
     const auto p = readParams();
     if (! p.usesRoom()) return 0.0;
+    auto any = [] (const px::Amounts& a) { return a.left > 0.0f || a.centre > 0.0f || a.right > 0.0f; };
     const auto rooms = p.placed();
     const auto& a = rooms.a;
     const auto& b = rooms.link >= 1.0f ? a : rooms.b;
-    return 2.0 * double (juce::jmax (a.decay, b.decay)) + 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
+    const double longer = double (juce::jmax (a.decay, b.decay)), first = 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
+    double tail = 0.0;
+    if (any (p.reverb)) tail = 2.0 * longer + first;
+    // What climbs goes round again and lasts longer.
+    if (any (p.halo)) tail = juce::jmax (tail, 4.0 * longer + first + 1.0);
+    if (any (p.echo))
+    {
+        double gap = double (p.delay.seconds);
+        while (gap > double (px::PingPong::kLongest)) gap *= 0.5;
+        const double again = p.delay.feedback > 0.001f ? 6.0 / -std::log10 (double (p.delay.feedback)) : 0.0;
+        tail = juce::jmax (tail, gap * (1.0 + std::ceil (again)) + 0.1);
+    }
+    return tail;
 }
 
 // Whatever the host does not say keeps its usual value: 4/4, 120 bpm, stopped.
@@ -377,6 +453,7 @@ void ParalluxProcessor::readTransport() noexcept
             }
         }
 
+    tempo = bpm;
     chain.setTransport (song, bpm, playing);
 }
 

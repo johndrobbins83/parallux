@@ -40,7 +40,10 @@ const std::vector<const char*> kIds {
     "split.solo",
     "dist.low", "dist.mid", "dist.high", "dist.air", "space.send.low", "space.send.mid", "space.send.high",
     "space.size.a", "space.size.b", "space.decay.a", "space.decay.b", "space.damp.a", "space.damp.b",
-    "space.predelay.a", "space.predelay.b", "space.link", "space.morph", "space.pan", "space.width", "space.mix", "dist.horizon" };
+    "space.predelay.a", "space.predelay.b", "space.link", "space.morph", "space.pan", "space.width", "space.mix", "dist.horizon",
+    "reverb.left", "reverb.centre", "reverb.right", "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right",
+    "delay.time", "delay.ms", "delay.sync", "delay.feedback", "delay.pingpong", "delay.tone", "delay.width", "delay.pan",
+    "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -169,7 +172,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : 6), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : 7), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -180,6 +183,11 @@ void parameters()
                             { "pan.lfoDepth.low", 0.0f }, { "pan.lfoDepth.mid", 0.0f }, { "pan.lfoDepth.high", 0.0f },
                             { "pan.lfoRate", 4.0f }, { "pan.lfoHz", 1.0f }, { "pan.lfoShape", 0.0f }, { "pan.lfoSync", 1.0f }, { "split.solo", 0.0f },
                             { "dist.low", 0.0f }, { "dist.mid", 0.0f }, { "dist.high", 0.0f }, { "dist.air", 100.0f }, { "dist.horizon", 71.0f },
+                            { "reverb.left", 100.0f }, { "reverb.centre", 100.0f }, { "reverb.right", 100.0f }, { "delay.left", 0.0f }, { "delay.centre", 0.0f },
+                            { "delay.right", 0.0f }, { "shimmer.left", 0.0f }, { "shimmer.centre", 0.0f }, { "shimmer.right", 0.0f }, { "delay.time", 5.0f },
+                            { "delay.ms", 250.0f }, { "delay.sync", 1.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "delay.tone", 8000.0f },
+                            { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
+                            { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -233,7 +241,8 @@ void savedProjects()
                   { "split.lowMid", 555.0f }, { "split.midHigh", 6666.0f }, { "pan.low", -50.0f }, { "pan.mid", 60.0f },
                   { "pan.high", 70.0f }, { "pan.lfoDepth.low", 80.0f }, { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 99.0f }, { "split.solo", 2.0f },
                   { "dist.low", 50.0f }, { "dist.mid", 60.0f }, { "dist.high", 70.0f }, { "space.send.low", 50.0f }, { "space.send.mid", 60.0f },
-                  { "space.send.high", 70.0f } });
+                  { "space.send.high", 70.0f }, { "reverb.left", 10.0f }, { "reverb.centre", 20.0f }, { "reverb.right", 30.0f }, { "delay.left", 40.0f },
+                  { "delay.centre", 50.0f }, { "delay.right", 60.0f }, { "shimmer.left", 70.0f }, { "shimmer.centre", 80.0f }, { "shimmer.right", 90.0f } });
         load (p, phase1 (o.mode, o.width, o.decorr, o.haas));
         const std::string at = std::string ("Phase 1 project, width ") + o.width + ": ";
         check (get (p, "width.low") == get (p, "width.mid") && get (p, "width.high") == get (p, "width.mid"), at + "widths follow mid");
@@ -248,6 +257,10 @@ void savedProjects()
         for (const char* id : { "dist.low", "dist.mid", "dist.high", "space.send.low", "space.send.mid", "space.send.high" })
             near = near && get (p, id) == 0.0f;
         check (near && ! p.settings().usesRoom(), at + "nothing is pushed away or sent to the room");
+        bool as = true;
+        for (const char* id : { "reverb.left", "reverb.centre", "reverb.right" }) as = as && get (p, id) == 100.0f;
+        for (const char* id : { "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right" }) as = as && get (p, id) == 0.0f;
+        check (as, at + "all to the reverb, and nothing to the delay or the shimmer");
         check (std::fabs (get (p, "width.mid") - std::atof (o.width)) < 1e-3, at + "width itself is kept");
 
         // The sound: the same as the chain the Phase 1 plugin drove.
@@ -287,7 +300,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 6, "projects are saved as version 6");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 7, "projects are saved as version 7");
     }
 
     // Things that are not a project, or only part of one.
@@ -685,28 +698,34 @@ void editor (const char* picture)
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == title) return b;
         return nullptr;
     };
-    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room");
-    check (fieldPage != nullptr && roomPage != nullptr, "there is a button for each page");
-    if (fieldPage == nullptr || roomPage == nullptr) return;
+    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right");
+    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr, "there is a button for each page");
+    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr) return;
     auto ofRoom = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
         return n.endsWith (" Distance") || n == "Distance Air" || n == "Horizon" || n.endsWith (" Send") || n.endsWith (" A") || n.endsWith (" B")
             || n == "Link" || n == "Morph" || n.startsWith ("Room ");
     };
+    auto ofMix = [] (juce::Component* c)
+    {
+        const juce::String n = c->getTitle();
+        return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong";
+    };
+    auto pageOf = [&] (juce::Component* c) { return ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
     std::vector<juce::String> titles, descriptions;
     int shownOnce = 0;
-    for (auto* page : { fieldPage, roomPage, fieldPage, roomPage, fieldPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, fieldPage, mixPage, roomPage, fieldPage })
     {
         // The first is the page it opens on, before anything is pressed.
         if (page != fieldPage || shownOnce > 0) page->onClick();
         ++shownOnce;
-        const bool room = page == roomPage;
-        const std::string on = room ? " on the room page" : " on the field page";
-        check (fieldPage->getToggleState() == ! room && roomPage->getToggleState() == room, "the buttons say which page it is" + on);
+        const std::string on = " on the page " + page->getTitle().toStdString();
+        for (auto* b : { fieldPage, roomPage, mixPage })
+            check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
         for (auto* c : controls)
         {
-            const bool wanted = c->getTitle() == "Axis" || ofRoom (c) == room;
+            const bool wanted = c->getTitle() == "Axis" || pageOf (c) == page;
             check (c->isVisible() == wanted, c->getTitle().toStdString() + (wanted ? " is" : " is not") + on);
             for (auto* l : e->getChildren())
                 if (auto* label = dynamic_cast<juce::Label*> (l); label != nullptr && label->getAttachedComponent() == c)
@@ -717,7 +736,8 @@ void editor (const char* picture)
                 check (c->isVisible(), "the pictures stay" + on);
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
-    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage })
+    check (std::count_if (controls.begin(), controls.end(), ofMix) == 21, "and the third its twenty-one");
+    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
                && b->getWidth() >= 70 && e->getLocalBounds().contains (b->getBounds()), "a page button can be read: " + b->getTitle().toStdString());
@@ -727,11 +747,11 @@ void editor (const char* picture)
         titles.push_back (b->getTitle());
         descriptions.push_back (b->getDescription());
     }
-    for (bool room : { false, true })
+    for (auto* page : { fieldPage, roomPage, mixPage })
     for (auto* c : controls)
     {
-        (room ? roomPage : fieldPage)->onClick();
-        if (! c->isVisible() || (room && c->getTitle() == "Axis")) continue;
+        page->onClick();
+        if (! c->isVisible() || (page != fieldPage && c->getTitle() == "Axis")) continue;
         const std::string name = c->getTitle().toStdString();
         check (c->getTitle().isNotEmpty() && c->getDescription().isNotEmpty() && c->getHelpText().isNotEmpty(),
                "a title and a description: " + name);
@@ -764,6 +784,12 @@ void editor (const char* picture)
         juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
         juce::File g (f.getSiblingFile (f.getFileNameWithoutExtension() + "-room.png"));
         g.deleteFile();
+        roomPage->onClick();
+        juce::File m (f.getSiblingFile (f.getFileNameWithoutExtension() + "-mix.png"));
+        m.deleteFile();
+        mixPage->onClick();
+        juce::FileOutputStream w (m);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), w);
         roomPage->onClick();
         juce::FileOutputStream u (g);
         juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), u);
@@ -1939,7 +1965,8 @@ void room()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2006,6 +2033,276 @@ void room()
         }
 }
 
+// Left, centre and right; the delay and the shimmer: each control against the chain
+// set the same way.
+void sides()
+{
+    const Audio in = noise (2, 24000);
+    auto through = [&] (const px::Params& q)
+    {
+        px::Chain c;
+        c.prepare (48000.0, 256);
+        c.setParams (q);
+        c.snapSmoothers();
+        Audio out = in;
+        for (int i = 0; i < 24000; i += 256)
+            c.process (out.getWritePointer (0) + i, out.getWritePointer (1) + i, std::size_t (std::min (256, 24000 - i)));
+        return out;
+    };
+    struct Move { const char* id; float to; std::function<void (px::Params&)> change; };
+    const std::vector<Move> moves {
+        { "reverb.left",      12.5f,   [] (px::Params& q) { q.reverb.left = 0.125f; } },
+        { "reverb.centre",    12.5f,   [] (px::Params& q) { q.reverb.centre = 0.125f; } },
+        { "reverb.right",     12.5f,   [] (px::Params& q) { q.reverb.right = 0.125f; } },
+        { "delay.left",       87.5f,   [] (px::Params& q) { q.echo.left = 0.875f; } },
+        { "delay.centre",     87.5f,   [] (px::Params& q) { q.echo.centre = 0.875f; } },
+        { "delay.right",      87.5f,   [] (px::Params& q) { q.echo.right = 0.875f; } },
+        { "shimmer.left",     87.5f,   [] (px::Params& q) { q.halo.left = 0.875f; } },
+        { "shimmer.centre",   87.5f,   [] (px::Params& q) { q.halo.centre = 0.875f; } },
+        { "shimmer.right",    87.5f,   [] (px::Params& q) { q.halo.right = 0.875f; } },
+        { "delay.time",       2.0f,    [] (px::Params& q) { q.delay.seconds = 0.125f; } },
+        { "delay.feedback",   75.0f,   [] (px::Params& q) { q.delay.feedback = 0.75f; } },
+        { "delay.pingpong",   25.0f,   [] (px::Params& q) { q.delay.pingpong = 0.25f; } },
+        { "delay.tone",       2000.0f, [] (px::Params& q) { q.delay.tone = 2000.0f; } },
+        { "delay.width",      170.0f,  [] (px::Params& q) { q.delay.width = 1.7f; } },
+        { "delay.pan",        -55.0f,  [] (px::Params& q) { q.delay.pan = -0.55f; } },
+        { "shimmer.amount",   90.0f,   [] (px::Params& q) { q.shimmer.amount = 0.9f; } },
+        { "shimmer.interval", 1.0f,    [] (px::Params& q) { q.shimmer.interval = -5; } },
+        { "shimmer.feedback", 80.0f,   [] (px::Params& q) { q.shimmer.feedback = 0.8f; } },
+        { "shimmer.tone",     2000.0f, [] (px::Params& q) { q.shimmer.tone = 2000.0f; } } };
+    // From a place where every one of them can be heard.
+    const Values start { { "space.send.low", 100.0f }, { "space.send.mid", 100.0f }, { "space.send.high", 100.0f }, { "delay.left", 40.0f }, { "delay.centre", 40.0f },
+                         { "delay.right", 40.0f }, { "shimmer.left", 40.0f }, { "shimmer.centre", 40.0f }, { "shimmer.right", 40.0f }, { "delay.time", 0.0f } };
+    px::Params base;
+    base.perBand = true;
+    base.ceiling = juce::Decibels::decibelsToGain (-0.3f);
+    base.send = base.sendLow = base.sendHigh = 1.0f;
+    base.echo = base.halo = { 0.4f, 0.4f, 0.4f };
+    base.delay.seconds = 0.0625f;
+    const Audio was = through (base);
+    for (const Move& m : moves)
+    {
+        ParalluxProcessor p;
+        set (p, start);
+        set (p, m.id, m.to);
+        prepare (p, 2, 2, 256);
+        const Audio got = play (p, in, 2, 256);
+        auto q = base;
+        m.change (q);
+        const Audio want = through (q);
+        check (largest (got, 0, want, 0) < 1e-6 && largest (got, 1, want, 1) < 1e-6, std::string (m.id) + " reaches the chain");
+        check (largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-3, std::string (m.id) + " can be heard there");
+        // By itself, with nothing sent, it changes nothing.
+        ParalluxProcessor alone;
+        set (alone, m.id, m.to);
+        prepare (alone, 2, 2, 256);
+        const Audio one = play (alone, in, 2, 256);
+        check (largest (one, 0, in, 0) == 0.0 && largest (one, 1, in, 1) == 0.0, std::string (m.id) + " by itself nulls");
+    }
+
+    // The time, every note, at every tempo and bar the host may have; and free.
+    const char* names[13] { "1/32", "1/16 triplet", "1/16", "1/8 triplet", "1/16 dotted", "1/8", "1/4 triplet", "1/8 dotted", "1/4", "1/4 dotted", "1/2", "1 bar", "2 bars" };
+    const double quarters[11] { 0.125, 1.0 / 6, 0.25, 1.0 / 3, 0.375, 0.5, 2.0 / 3, 0.75, 1, 1.5, 2 };
+    for (double bpm : { 120.0, 87.0, 174.0 })
+        for (auto [num, den] : { std::pair { 4, 4 }, { 3, 4 }, { 6, 8 } })
+            for (int k = 0; k < 13; ++k)
+            {
+                ParalluxProcessor p;
+                Head head;
+                head.bpm = bpm;
+                head.meter = juce::AudioPlayHead::TimeSignature { num, den };
+                set (p, "delay.time", float (k));
+                p.setPlayHead (&head);
+                prepare (p, 2, 2, 256);
+                (void) play (p, noise (2, 256), 2, 256);
+                p.setPlayHead (nullptr);
+                const double want = (k < 11 ? quarters[k] : (k - 10) * 4.0 * num / den) * 60.0 / bpm;
+                check (std::fabs (p.settings().delay.seconds - want) < 1e-6 * want + 1e-7 && p.state().getParameter ("delay.time")->getCurrentValueAsText() == names[k],
+                       std::string (names[k]) + " at " + std::to_string (bpm) + ", " + std::to_string (num) + "/" + std::to_string (den));
+                set (p, { { "delay.sync", 0.0f }, { "delay.ms", 333.0f } });
+                check (std::fabs (p.settings().delay.seconds - 0.333f) < 1e-6, "and free it is its milliseconds");
+            }
+    // A host with no tempo, and a new playback, are at 120.
+    {
+        ParalluxProcessor p;
+        Head head;
+        head.bpm = 90.0;
+        p.setPlayHead (&head);
+        prepare (p, 2, 2, 256);
+        (void) play (p, noise (2, 256), 2, 256);
+        check (std::fabs (p.settings().delay.seconds - 0.333333f) < 1e-5, "the host's tempo");
+        p.setPlayHead (nullptr);
+        (void) play (p, noise (2, 256), 2, 256);
+        check (p.settings().delay.seconds == 0.25f, "none is 120");
+        p.setPlayHead (&head);
+        (void) play (p, noise (2, 256), 2, 256);
+        p.setPlayHead (nullptr);
+        p.prepareToPlay (48000.0, 256);
+        check (p.settings().delay.seconds == 0.25f, "and so is a new playback until it says");
+    }
+    for (const auto* i : { &px::param::echoL, &px::param::echoC, &px::param::echoR, &px::param::haloL, &px::param::haloC, &px::param::haloR })
+        check (juce::String (i->description).contains ("Needs a Send or a Distance"), std::string (i->name) + " says what it needs");
+    // Every interval.
+    {
+        const int semis[6] { -12, -5, 5, 7, 12, 19 };
+        const char* text[6] { "-12", "-5", "+5", "+7", "+12", "+19" };
+        ParalluxProcessor p;
+        for (int k = 0; k < 6; ++k)
+        {
+            set (p, "shimmer.interval", float (k));
+            check (p.settings().shimmer.interval == semis[k] && p.state().getParameter ("shimmer.interval")->getCurrentValueAsText() == text[k], std::string ("the interval ") + text[k]);
+        }
+        check (juce::String (px::param::shimInterval.description).contains ("octave up, stays in harmony") && juce::String (px::param::shimInterval.description).contains ("cloud"),
+               "its description says which are harmonious");
+    }
+
+    struct R { const char* id; float lo, hi; const char *low, *high; };
+    for (const R r : { R { "delay.ms", 1, 2000, "1.0 ms", "2000.0 ms" }, { "delay.feedback", 0, 95, "0.0 %", "95.0 %" }, { "delay.pingpong", 0, 100, "0.0 %", "100.0 %" },
+                       { "delay.tone", 1000, 20000, "1000 Hz", "20000 Hz" }, { "delay.width", 0, 200, "0.0 %", "200.0 %" }, { "delay.pan", -100, 100, "100.0 L", "100.0 R" },
+                       { "shimmer.amount", 0, 100, "0.0 %", "100.0 %" }, { "shimmer.feedback", 0, 90, "0.0 %", "90.0 %" }, { "shimmer.tone", 1000, 16000, "1000 Hz", "16000 Hz" },
+                       { "delay.time", 0, 12, "1/32", "2 bars" }, { "delay.sync", 0, 1, "Off", "On" }, { "shimmer.interval", 0, 5, "-12", "+19" },
+                       { "reverb.left", 0, 100, "0.0 %", "100.0 %" }, { "reverb.centre", 0, 100, "0.0 %", "100.0 %" }, { "reverb.right", 0, 100, "0.0 %", "100.0 %" },
+                       { "delay.left", 0, 100, "0.0 %", "100.0 %" }, { "delay.centre", 0, 100, "0.0 %", "100.0 %" }, { "delay.right", 0, 100, "0.0 %", "100.0 %" },
+                       { "shimmer.left", 0, 100, "0.0 %", "100.0 %" }, { "shimmer.centre", 0, 100, "0.0 %", "100.0 %" }, { "shimmer.right", 0, 100, "0.0 %", "100.0 %" } })
+    {
+        ParalluxProcessor p;
+        auto* q = p.state().getParameter (r.id);
+        q->setValueNotifyingHost (0.0f);
+        const bool low = get (p, r.id) == r.lo && q->getCurrentValueAsText() == r.low;
+        q->setValueNotifyingHost (1.0f);
+        check (low && get (p, r.id) == r.hi && q->getCurrentValueAsText() == r.high, std::string ("the range of ") + r.id);
+        bool sits = true;
+        for (int i = 0; i <= 1000; ++i)
+        {
+            q->setValueNotifyingHost (float (i) / 1000.0f);
+            const float v = get (p, r.id);
+            q->setValueNotifyingHost (q->getValue());
+            sits = sits && get (p, r.id) == v;
+        }
+        check (sits, std::string ("does not drift: ") + r.id);
+    }
+    for (auto [id, middle] : { std::pair { "delay.ms", 250.0f }, { "delay.tone", 6000.0f }, { "shimmer.tone", 5000.0f } })
+    {
+        ParalluxProcessor p;
+        p.state().getParameter (id)->setValueNotifyingHost (0.5f);
+        check (std::fabs (get (p, id) - middle) < 0.01f * middle, std::string ("the middle of the knob: ") + id);
+    }
+
+    // The tail, for each alone: long enough, and only when it is used.
+    for (int k : { 0, 1, 2 })
+    {
+        ParalluxProcessor p;
+        set (p, { { "space.send.mid", 100.0f }, { "space.send.low", 100.0f }, { "space.send.high", 100.0f }, { "reverb.left", 0.0f }, { "reverb.centre", 0.0f }, { "reverb.right", 0.0f },
+                  { "space.decay.a", 0.4f }, { "delay.sync", 0.0f }, { "delay.ms", 700.0f }, { "delay.feedback", 30.0f } });
+        check (p.getTailLengthSeconds() == 0.0, "with all nine at 0 there is no tail");
+        for (const char* s : { ".left", ".centre", ".right" })
+        {
+            const std::string id = std::string (k == 0 ? "reverb" : k == 1 ? "delay" : "shimmer") + s;
+            set (p, id.c_str(), 1.0f);
+            check (p.getTailLengthSeconds() > 0.5, "any of them has one: " + id);
+            set (p, id.c_str(), 0.0f);
+        }
+        for (const char* s : { ".left", ".centre", ".right" }) set (p, (std::string (k == 0 ? "reverb" : k == 1 ? "delay" : "shimmer") + s).c_str(), 100.0f);
+        prepare (p, 2, 2, 256);
+        const double told = p.getTailLengthSeconds();
+        Audio a = noise (2, int (48000 * (told + 2.0)) / 256 * 256);
+        for (int c = 0; c < 2; ++c) for (int i = 4800; i < a.getNumSamples(); ++i) a.setSample (c, i, 0.0f);
+        const Audio o = play (p, a, 2, 256);
+        double left = 0.0;
+        for (int i = 4800 + int (48000 * told); i < o.getNumSamples(); ++i) left = std::max ({ left, std::fabs (double (o.getSample (0, i))), std::fabs (double (o.getSample (1, i))) });
+        check (left < 2e-6, "the tail told is long enough, " + std::to_string (k) + ": " + std::to_string (told) + " s, left " + std::to_string (left * 1e6) + "e-6");
+    }
+    {
+        ParalluxProcessor p;
+        set (p, { { "space.send.mid", 50.0f }, { "delay.centre", 50.0f }, { "delay.sync", 0.0f }, { "delay.ms", 2000.0f }, { "delay.feedback", 95.0f } });
+        check (std::fabs (p.getTailLengthSeconds() - (2.0 * (1.0 + std::ceil (6.0 / -std::log10 (0.95))) + 0.1)) < 0.01, "a long feedback has a long one");
+        set (p, "delay.feedback", 0.0f);
+        check (p.getTailLengthSeconds() > 2.0 && p.getTailLengthSeconds() < 4.0, "and none, one echo");
+    }
+    // 2 bars at 40 bpm are 12 s, and are halved to 6.
+    {
+        ParalluxProcessor p;
+        Head head;
+        head.bpm = 40.0;
+        set (p, { { "space.send.mid", 100.0f }, { "reverb.left", 0.0f }, { "reverb.centre", 0.0f }, { "reverb.right", 0.0f }, { "delay.centre", 100.0f }, { "delay.time", 12.0f }, { "delay.feedback", 0.0f } });
+        p.setPlayHead (&head);
+        prepare (p, 2, 2, 256);
+        (void) play (p, noise (2, 256), 2, 256);
+        p.setPlayHead (nullptr);
+        check (std::fabs (p.getTailLengthSeconds() - 6.1) < 0.01, "a time too long is halved in the tail as well");
+    }
+
+    // Two exports alike, with all of it on.
+    {
+        ParalluxProcessor p;
+        set (p, start);
+        prepare (p, 2, 2, 256);
+        const Audio first = play (p, in, 2, 256);
+        p.releaseResources();
+        p.prepareToPlay (48000.0, 256);
+        const Audio second = play (p, in, 2, 256);
+        check (largest (first, 0, second, 0) == 0.0 && largest (first, 1, second, 1) == 0.0, "two exports with all of it are identical");
+    }
+    // Every layout of channels.
+    for (auto [ins, outs] : { std::pair { 1, 1 }, { 1, 2 }, { 2, 2 } })
+    {
+        ParalluxProcessor p;
+        set (p, start);
+        prepare (p, ins, outs, 256);
+        const Audio a = play (p, noise (ins, 24000), outs, 256);
+        bool finite = true;
+        double most = 0;
+        for (int c = 0; c < outs; ++c) for (int i = 0; i < 24000; ++i) { finite = finite && std::isfinite (a.getSample (c, i)); most = std::max (most, std::fabs (double (a.getSample (c, i)))); }
+        check (finite && most < 1.0 && most > 0.1, std::to_string (ins) + " in, " + std::to_string (outs) + " out, with all of it");
+    }
+    // A version 6 project: as it was, but for what was chosen (D-65), and nothing new sent.
+    {
+        ParalluxProcessor p;
+        set (p, { { "width.low", 30.0f }, { "dist.mid", 40.0f } });
+        auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
+        xml->setAttribute ("stateVersion", 6);
+        for (int i = xml->getNumChildElements(); --i >= 0;)
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer."))
+                xml->removeChildElement (xml->getChildElement (i), true);
+        check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
+        juce::MemoryBlock m;
+        juce::AudioProcessor::copyXmlToBinary (*xml, m);
+        ParalluxProcessor q;
+        set (q, start);
+        set (q, { { "reverb.left", 5.0f }, { "reverb.centre", 5.0f }, { "reverb.right", 5.0f } });
+        load (q, m);
+        bool as = get (q, "dist.mid") == 40.0f && get (q, "dist.air") == 100.0f;
+        for (const char* id : { "reverb.left", "reverb.centre", "reverb.right" }) as = as && get (q, id) == 100.0f;
+        for (const char* id : { "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right" }) as = as && get (q, id) == 0.0f;
+        check (as, "a version 6 project sends nothing new, and keeps the rest");
+    }
+
+    // Of the two times, the one not in use is faint, and can still be used.
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    for (float sync : { -1.0f, 0.0f, 1.0f, 0.0f })
+    {
+        if (sync >= 0.0f) set (p, "delay.sync", sync);
+        const bool on = sync != 0.0f;
+        int seen = 0;
+        for (auto* c : window->getChildren())
+        {
+            const bool time = c->getTitle() == "Delay Time" && dynamic_cast<juce::ComboBox*> (c) != nullptr, free = c->getTitle() == "Delay Speed" && dynamic_cast<juce::Slider*> (c) != nullptr;
+            if (! time && ! free) continue;
+            ++seen;
+            check ((c->getAlpha() < 0.5f) == (time ? ! on : on) && c->isEnabled(), std::string (time ? "the note" : "the milliseconds") + " with sync " + std::to_string (sync));
+            for (auto* k : window->getChildren())
+                if (auto* l = dynamic_cast<juce::Label*> (k); l != nullptr && l->getAttachedComponent() == c)
+                    check ((l->getAlpha() < 0.9f) == (time ? ! on : on), "and its label");
+        }
+        check (seen == 2, "there are two times");
+    }
+    ParalluxProcessor u;
+    set (u, "delay.sync", 0.0f);
+    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    for (auto* c : second->getChildren()) if (c->getTitle() == "Delay Speed") check (c->getAlpha() == 1.0f, "opened free, the milliseconds are lit");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -2035,6 +2332,7 @@ int main (int argc, char** argv)
     meters();
     hints();
     room();
+    sides();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

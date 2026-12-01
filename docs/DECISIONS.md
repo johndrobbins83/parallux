@@ -875,3 +875,19 @@ caught. All the bugs of both rounds were run again, against the tests as they ar
 check of a very quiet note, added, and one ("restart keeps turned") changes nothing since
 the new start of a note, to the bit in 480 runs. 21 are not caught, all but that one as
 before. Readings without shimmer, and the two capped ones, are at -80 still.
+
+**D-66 · Left, centre and right on the host.**
+John, 2026-11-30: "go and install", to the list of 21 as it was given. Parameters 50 to 70,
+at the end; state version 7. A third page in the window, Left Centre Right.
+- `delay.time`: 1/32, 1/16 triplet, 1/16, 1/8 triplet, 1/16 dotted, 1/8, 1/4 triplet, 1/8
+  dotted, 1/4, 1/4 dotted, 1/2, 1 bar, 2 bars, the bars being the host's. `delay.ms` when
+  sync is off. `shimmer.interval`: -12, -5, +5, +7, +12, +19; its description says that an
+  octave up is in harmony and that fourths and fifths are a cloud (D-64).
+- Older projects send nothing to the delay or the shimmer and everything to the reverb. One
+  that uses Distance or a Send sounds different, by D-65.
+- The plan's delay.mix has no control (always 100%), and shimmer.blur none (D-64).
+- The delay and shimmer amounts say that they need a Send or a Distance up.
+- The tail told to the host: the reverb's as before, four decays and a second for the
+  shimmer, and for the delay the echoes down to -120 dB.
+- In the tests that were there: the counts follow (IDs, version 7), the editor's checks go
+  through three pages, and the version 4 fixture leaves out what came later. No limit moved.
