@@ -929,3 +929,37 @@ rates, peaks at 0.8 and dies to nothing. In Edge: all 15 sliders by their labels
 dead, the modes, Reference, live meters.
 Open, for John: the mode settings; is warble in his Underwater; whether Underwater keeps no
 drive.
+
+**D-68 · Underground and Underwater: the DSP (dsp/below/subterranean.h).**
+John: "go with your recommendations" settles D-67's page: both presets as shown, no drive in
+Underwater, warble at 25% (3 cents). Then, on what the DSP showed, "1 yes 2 yes" and "yes"
+(2026-12-01). On no host yet. Not listened to.
+- Drive 38% in Underground, not the page's 32%, and its threshold falls over 20 s, not 8. The
+  page's 12 samples of delay let it see peaks early, which rule 10 forbids here; without them
+  it is 3.9 dB off. With the slow fall, 38% makes Underground from Underwater to 1.44 dB (400
+  Hz to 6.3 kHz; page 1.28, 32% 2.30), lows 1.63, crest 14.5 against 14.0. One cost: after a
+  loud part a quiet one is not driven for a while.
+- The clip has no delay: it is averaged between samples in closed form. Cost: at 100% its top
+  over its average is 1.09 where a plain clip has 1.02. A form without that error fits 0.17 dB
+  better and aliases 17 dB worse.
+- Axis: the low-pass comes in over the first fifth, stage by stage, and the warble with it. A
+  plain blend jumped 1.6 dB near 0. Cutoffs move in octaves.
+- Edge: a quadratic knee. Under 50% it hardly changes the top.
+- At amount 0 the input is returned to the bit, after it has been let out; latency 0.
+- 12 to 48 dB an octave, weight at 30 to 160 Hz, 12 cents of warble at most. The plan's table
+  and parameter list follow (rule 11). Rumble, scoop, tilt and bubble are not in it (D-67).
+- Limits settled by John, in checks that were new: the sides turned up by 0.2% in power, not
+  2%; at drive 100% only, within 8% of a plain clip's shape (2% below it); 40 s, not 14, for
+  the threshold; Edge 0 no more on top than 50%; the preset's 38%. The 0.25 dB John allowed for
+  moved room, drive and edge is not in use: at 38% two more went over 0.1 (ring pitch 0.106,
+  smear 0.120), and what they all hear is the room's drift and the 20 s memory. They listen for
+  40 s now, at 0.1 dB for all 28, the worst 0.014.
+Measured: against an independent plain version -98 dB, its room -126 dB; the Axis by hundredths
+at most 0.62 dB and 0.92 dB; everything up at four rates peaks under 4 and dies.
+Planted bugs: 127, 118 caught. Of the nine, three change the sound and no check hears it: a
+changed slope's states not cleared, the room fed before its gate is open, the room's tail
+stopped when it is turned down. A warble speed under 0.1 is not told from 0.1. The clip's
+point between samples is under 1e-4; three change only CPU or nothing (early return, the
+room always run, a turn of the warble); the lines' places after a reset do not matter, as
+they are cleared.
+The CPU (1.4% of a core at 48 kHz, 5.6 at 192) was measured before 38% and not again.

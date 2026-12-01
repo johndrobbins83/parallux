@@ -70,8 +70,9 @@ IN (mono or stereo)
   +-- 13 Field envelopes .... one ADSR per field
   |
   |   ===== BELOW (Subterranean) =======================================
-  +-- 15 Subterranean stage . low-pass -> earth EQ -> comb body -> warble
-  |                           -> diffuser -> narrow -> saturation -> sealed space
+  +-- 15 Subterranean stage . narrow -> low-pass -> weight -> comb body -> warble
+  |                           -> diffuser -> sealed space -> narrow -> saturation
+  |                           -> last low-pass (D-68)
   |                           modes: Underground | Underwater | Through the wall
   |
   +-- 16 Renderer ........... Stereo (M/S shuffler) OR Binaural (HRTF)
@@ -155,9 +156,9 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `bin.crossfeed` | Headphone crossfeed | 0–100% | 0% |
 | `below.amount` | Below depth | 0–100% | 0% |
 | `below.cutoff` | Low-pass cutoff | 120 Hz to 20 kHz | 20 kHz |
-| `below.slope` | Low-pass slope | 12 / 24 / 36 dB per octave | 24 dB |
+| `below.slope` | Low-pass slope | 12 / 24 / 36 / 48 dB per octave (D-68) | 24 dB |
 | `below.reso` | Low-pass resonance | 0–100% | 10% |
-| `below.weight` | Earth EQ: low shelf | 0 to +9 dB, 80–160 Hz | 0 dB |
+| `below.weight` | Earth EQ: low weight | 0 to +12 dB, 30–160 Hz (D-68) | 0 dB |
 | `below.occlude` | Earth EQ: presence scoop | 0 to −12 dB, 1.5–6 kHz | 0 dB |
 | `below.tilt` | Earth EQ: spectral tilt | −6 to +6 dB | 0 dB |
 | `below.rumble` | Sub resonance | 0–100% | 0% |
@@ -207,19 +208,22 @@ What each mode sets at full Axis-down, before Phase 3 tuning. These are the numb
 
 | Control | Underground | Underwater | Through the wall |
 | --- | --- | --- | --- |
-| `below.cutoff` | 250 Hz | 280 Hz | 450 Hz |
-| `below.slope` | 18 dB | 36 dB | 24 dB |
-| `below.reso` | 15% | 35% | 25% |
-| `below.weight` | +3 dB | +2 dB | +4 dB |
-| `below.occlude` | −8 dB | −6 dB | −10 dB |
-| `below.tilt` | −2 dB | −3 dB | −1 dB |
-| `below.rumble` | 25% | 0% | 10% |
+| `below.cutoff` | 250 Hz | 245 Hz | 450 Hz |
+| `below.slope` | 36 dB | 48 dB | 24 dB |
+| `below.reso` | 10% | 15% | 25% |
+| `below.weight` | +9 dB at 40 Hz | 0 dB | +4 dB |
+| `below.occlude` | left out (D-67) | left out (D-67) | −10 dB |
+| `below.tilt` | left out (D-67) | left out (D-67) | −1 dB |
+| `below.rumble` | left out (D-67) | left out (D-67) | 10% |
 | `below.narrow` | 100%, fully mono | 92% | 70% |
-| `below.comb` | 20% at 120 Hz | 55% at 300 Hz | 35% at 220 Hz |
-| `below.warble` | 0% | to be tuned by ear | 0% |
+| `below.comb` | 15% at 120 Hz | 35% at 300 Hz | 35% at 220 Hz |
+| `below.warble` | 0% | 25% (3 cents) at 0.4 Hz | 0% |
 | `below.diffuse` | 10% | 70% | 25% |
-| `below.room` | 35%, about 0.15 s, sealed | 60%, about 0.2 s, dense and dark | 45%, the next room |
-| `below.bubble` | off | −32 dB | off |
+| `below.room` | 25%, 0.2 s | 40%, 0.2 s | 45%, the next room |
+| `below.bubble` | left out (D-67) | left out (D-67) | off |
+| `below.drive` | 38%, hard edge | 0% | — |
+
+Underground and Underwater above are settled by John and built (D-67, D-68); the third column is the first draft.
 
 **These are measured, not guessed.** John made three reference renders of the same source on 2026-11-25 — heaven, underwater and underground — and the numbers above come from analysing them. They live in `reference/` in the repo, gitignored, with the full analysis in `reference/MEASUREMENTS.md`. What the measurements changed from the first draft of this table: the knee is far lower than specced (200–300 Hz, not 700 Hz and 1.1 kHz), Underground is **fully mono** rather than 70% narrowed, the weight shelf is smaller because both below modes keep 80–200 Hz intact rather than boosting it, and the sealed space is shorter — the references reach −30 dB in 0.15–0.18 s. The distinguishing feature of Underwater is confirmed as **slope, not corner**: 24–36 dB per octave against Underground's 12–18, measured over the same octave. Warble could not be separated from the source material's own rhythm, so it has no reference number yet and is tuned by ear in Phase 3.
 

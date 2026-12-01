@@ -17,7 +17,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   b6e8c7a), not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-11-30 (session 38) - Underground and Underwater: brief and ear
+Last session: 2026-12-01 (session 39) - the DSP of Underground and Underwater (D-68):
+  dsp/below/subterranean.h, wired into nothing, so nothing to install. 127 planted bugs,
+  118 caught.
+Session before: 2026-11-30 (session 38) - Underground and Underwater: brief and ear
   prototype, web-proto/below.html (D-67). Nothing in the plugin changed.
 Session before: 2026-11-30 (session 37) - reverb, delay and shimmer by left, centre and
   right on the host (D-66): 70 parameters, state version 7, a third page.
@@ -155,8 +158,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to L/C/R in FL, and settles web-proto/below.html (D-67); then the
-  DSP of Underground and Underwater. The dry clip would correct the page. The order:
+Next step: John listens to L/C/R in FL. Underground and Underwater on the host (parameters
+  at the end), then the places along the Axis. The dry clip would correct them. The order:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -201,7 +204,10 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 38 of about 49
+Sessions used: 39 of about 49
+Underground and Underwater, the record for rule 5 (D-68, by test_below): Underground is mono
+  to the bit. Underwater, uncorrelated noise in: correlation 0.997, mono fold -0.007 dB. A
+  hundredth of the Axis moves at most 0.62 dB in Underground and 0.92 in Underwater.
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 
