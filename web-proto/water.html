@@ -41,7 +41,7 @@
     <button id="reset">Reset</button>
   </div>
 
-  <div class="controls" id="modes"><button data-mode="ground">Underground</button><button data-mode="wet">Underwater, wider</button><button data-mode="water">Underwater as built</button></div>
+  <div class="controls" id="modes"><button data-mode="clean">Underground, cleaner</button><button data-mode="ground">Underground as built</button><button data-mode="wet">Underwater, wider</button><button data-mode="water">Underwater as built</button></div>
   <h2>How far down</h2><div id="main"></div>
   <h2>Earth and water</h2><div id="filt"></div>
   <div class="row"><label for="slope">Slope</label><select id="slope"><option value="1">12 dB an octave</option><option value="2">24 dB an octave</option><option value="3">36 dB an octave</option><option value="4">48 dB an octave</option></select><span></span></div>
@@ -81,7 +81,7 @@ const CONTROLS = [
   ['wide',   'Wide',            0, 100, 1, 0, '%', 'wat'],
   ['chorus', 'Chorus',          0, 100, 1, 0, '%', 'wat'],
   ['drift',  'Drift',           0, 100, 1, 0, '%', 'wat'],
-  ['dspeed', 'Drift speed',  0.02, 0.5, 0.01, 0.08, ' /s', 'wat'],
+  ['dspeed', 'Drift speed',  0.02, 0.5, 0.01, 0.12, ' /s', 'wat'],
   ['drive',  'Drive',           0, 100, 1, 32, '%', 'drv'],
   ['edge',   'Edge',            0, 100, 1, 100, '%', 'drv'],
   ['last',   'Last low-pass', 500, 16000, 100, 6000, ' Hz', 'drv'],
@@ -90,8 +90,9 @@ const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[
 
 const MODES = {
   ground: { cutoff: 250, slope: '3', reso: 10, weight: 9, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 32, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
+  clean:  { cutoff: 250, slope: '3', reso: 10, weight: 6, whz: 40, narrow: 100, comb: 15, tune: 120, warble: 0, rate: 0.5, blurD: 10, room: 25, drive: 15, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
   water:  { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 0, chorus: 0, drift: 0, dspeed: 0.08 },
-  wet:    { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 70, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 60, chorus: 25, drift: 35, dspeed: 0.08 },
+  wet:    { cutoff: 245, slope: '4', reso: 15, weight: 0, whz: 40, narrow: 92, comb: 35, tune: 300, warble: 25, rate: 0.4, blurD: 70, room: 40, drive: 0, edge: 100, last: 6000, wide: 40, chorus: 25, drift: 15, dspeed: 0.12 },
 };
 // What runs in the audio thread, in the order that John's renders say: low-pass, weight,
 // body, and the drive after them, then a last low-pass. All of it fades in with Down, and
@@ -230,7 +231,7 @@ class Below extends AudioWorkletProcessor {
     this.wob = two (() => new Float32Array (16384 * (sampleRate > 100000 ? 4 : sampleRate > 60000 ? 2 : 1))); this.wi = 0; this.ph = 0;
     this.room = two (k => { const f = new Fdn (sampleRate, k); f.set (0, 0.2, 2500, true); return f; });
     this.late = two (() => new Float64Array (64)); this.li = 0;
-    this.deep = two (() => new Float32Array (sampleRate > 100000 ? 16384 : sampleRate > 60000 ? 8192 : 4096)); this.di = 0; this.lfo = new Float64Array (5); this.spin = o.processorOptions.wide > 0 ? 1 : 0; this.late1 = 0; this.qx = new Float64Array (32); this.peak = 0; this.hp = [0, 0, 0, 0]; this.duck = 1; this.next = null; this.before = 0; this.after = 0; this.gain = 1;
+    this.deep = two (() => new Float32Array (sampleRate > 100000 ? 16384 : sampleRate > 60000 ? 8192 : 4096)); this.di = 0; this.lfo = new Float64Array (5); this.spin = o.processorOptions.wide > 0 ? 1 : 0; this.late1 = 0; this.qx = new Float64Array (32); this.dq = two (() => new Float32Array (this.deep[0].length)); this.turns = [0, 0.37, 0.25]; this.peak = 0; this.hp = [0, 0, 0, 0]; this.duck = 1; this.next = null; this.before = 0; this.after = 0; this.gain = 1;
     this.g = new Float64Array (18); this.aim = new Float64Array (18);
     this.set (o.processorOptions, true);
     this.port.onmessage = e => this.set (e.data, false);
@@ -309,11 +310,17 @@ class Below extends AudioWorkletProcessor {
         this.deep[0][this.di] = Math.abs (l0) < 1e-20 ? 0 : l0; this.deep[1][this.di] = Math.abs (r0) < 1e-20 ? 0 : r0;
         const ch = 0.6 * g[15], k1 = turn (2, 0.53) * 1.1, even = 1 / Math.sqrt (1 + ch * ch);
         const cl = (l0 + ch * tap (0, (10 + k1) * ms)) * even, cr = (r0 + ch * tap (1, (10 - k1) * ms)) * even;
-        const away = 0.7 * g[16] * (0.6 * turn (3, g[17]) + 0.4 * turn (4, g[17] * 1.618)) * 0.5 * (cl + cr);
-        // Width: the middle, a quarter turn out of step, so that no note is louder on one side.
-        this.spin += ((g[14] > 1e-4 ? 1 : 0) - this.spin) / (0.02 * sampleRate);
+        // The middle a quarter turn out of step, late by so much that its direction goes round once
+        // in every 40 to 50 Hz: what one note has on the left its neighbours have on the right. And
+        // it turns slowly, so that all of it wanders. In the side alone: none of it is in the mono.
+        this.spin += ((g[14] > 1e-4 || g[16] > 1e-4 ? 1 : 0) - this.spin) / (0.02 * sampleRate);
         const mc = 0.5 * (cl + cr), sc = 0.5 * (cl - cr), re = this.late1, im = this.quad (1, mc); this.late1 = this.quad (0, mc);
-        const m2 = mc + (re - mc) * this.spin, s2 = sc + 0.9 * g[14] * im + away;
+        this.dq[0][this.di] = Math.abs (re) < 1e-20 ? 0 : re; this.dq[1][this.di] = Math.abs (im) < 1e-20 ? 0 : im;
+        const far = (k, back) => { const b = Math.floor (back * ms); return this.dq[k][(this.di - b) & dm]; };
+        const turnTo = (k, hz) => { this.turns[k] = (this.turns[k] + hz / sampleRate) % 1; return 2 * Math.PI * this.turns[k]; };
+        const p1 = turnTo (0, g[17]), p2 = turnTo (1, g[17] * 1.618), p3 = turnTo (2, g[17] * 0.73);
+        const moved = 0.6 * g[14] * (Math.cos (p1) * far (0, 21) + Math.sin (p1) * far (1, 21) + Math.cos (p2) * far (0, 27) - Math.sin (p2) * far (1, 27)) + 0.8 * g[16] * (Math.cos (p3) * re + Math.sin (p3) * far (0, 11));
+        const m2 = mc + (re - mc) * this.spin, s2 = sc + moved;
         v[0] = m2 + s2; v[1] = m2 - s2;
         this.di = (this.di + 1) & dm;
       }

@@ -1003,3 +1003,17 @@ for John's ears; not settled. Underground is as it was.
 Measured on mono noise: correlation 0.997 to 0.50; folded to mono 1.3 dB less than the stereo;
 mono level 0.2 dB less than as built. Down 0 exact, no clicks, everything up bounded at four rates.
 In Edge: all 19 sliders by their labels, nothing dead but Drift speed with no Drift.
+John on it, 2026-12-01: "wider in underwater is pushing the signal left instead of moving it
+around the spectrum", and "the drive pushes the underground signal too hot btw, its distorting".
+- Left: so it was. A quarter turn the same way on every note leaves the levels even and puts one
+  ear ahead by 57 degrees, constantly, which is where a low note is heard. The numbers above
+  measured level alone. Now the turn is 21 and 27 ms late, so its direction goes round once in
+  every 40 to 50 Hz, and turns slowly: a note moves, its neighbours move the other way. Noise over
+  two minutes: timing 0.5 degrees on average (-5 to 6), level -0.1 dB (-2.0 to 2.3). A lone
+  note swings about 9 dB and 45 degrees each way. Wide 40, Drift 15, speed 0.12, Narrow 92 again.
+  Correlation 0.76, folded 0.6 dB less than the stereo, mono level 0.2 dB under as built.
+  Wide moved from 0 to 100 at once bends 1.9 times as hard as it does standing still: for the DSP.
+- Too hot: a Weight of 9 dB lifts a 40 Hz note at 0.9 to 1.28, over full scale, in the DSP; and
+  the drive's 32% makes sounds above 800 Hz that the low-pass had left silent. A button,
+  Underground, cleaner: drive 15%, weight 6 dB. Above 800 Hz 9 to 15 dB less on the tracks; a
+  41 Hz 808 peaks at 0.81, as built 0.96. For John's ears. The fit to the render gives way.
