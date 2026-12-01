@@ -152,7 +152,7 @@ static Pair plain (double rate, const P& p, const In& in)
         {
             auto y = x; const double ms[2][4] { { 3.1, 5.9, 12.1, 17.1 }, { 2.9, 6.1, 11.3, 17.9 } };
             for (double m : ms[c]) { const int n = int (m * 0.001 * rate); std::vector<double> o (y.size()); for (int i = 0; i < int (y.size()); ++i) o[std::size_t (i)] = -0.6 * y[std::size_t (i)] + (i >= n ? y[std::size_t (i - n)] + 0.6 * o[std::size_t (i - n)] : 0.0); y = o; }
-            const double t = p.smear * d * kTwoPi / 4; for (std::size_t i = 0; i < x.size(); ++i) x[i] = std::cos (t) * x[i] + std::sin (t) * y[i];
+            const double t = p.smear * d * kTwoPi / 4; for (std::size_t i = 0; i < x.size(); ++i) x[i] = (std::cos (t) * x[i] + std::sin (t) * y[i]) / (1 + std::min (1.0, 3.0 * p.smear * d) * (std::cos (t) + std::sin (t) - 1));
         }
     }
     Svf f[2]; Pair o;
@@ -294,7 +294,7 @@ int main()
             for (std::size_t i = 0; i < x.size(); ++i)
             {
                 double v = low.go (c ? x[i].right : x[i].left, g0, std::sqrt (2.0)); h += (v - h) * cut; v -= h;
-                const double want = (c ? dry.r[i] : dry.l[i]) + last.go (f[c].process (float (0.35 * v)), g, std::sqrt (2.0)), got = c ? a.r[i] : a.l[i];
+                const double want = ((c ? dry.r[i] : dry.l[i]) + last.go (f[c].process (float (0.35 * v)), g, std::sqrt (2.0))) / 1.175, got = c ? a.r[i] : a.l[i];
                 off = std::max (off, std::fabs (want - got)); all = std::max (all, std::fabs (want));
             }
         }

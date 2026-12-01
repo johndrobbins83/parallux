@@ -64,3 +64,8 @@ Listener and source both underwater is what is built. Not built, in the order wo
 Where they differ from what John has chosen by ear: the notes say near mono, and a slow chorus of
 0.2-1 a second, and no long reverb. John asked for wider, a fast chorus and some vastness, and then
 "both sound great" (D-70, D-71). John's ear stands; Below Wide, Chorus Speed and Vast Length turn back.
+
+## Ease for the rest (2026-12-01)
+
+A sound over the ceiling passes clean at the defaults and is cut once any control is in use (width,
+sends, distance). Below is eased now (D-73). The rest would change sounds that are signed off.

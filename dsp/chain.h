@@ -30,6 +30,7 @@
 #include "above/expander.h"
 #include "above/wet.h"
 #include "below/place.h"
+#include "output/ease.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -132,9 +133,12 @@ struct Params
     // A solo needs the bands apart even when they are set alike.
     bool splits() const { return bandsDiffer() || solo != Solo::Off; }
 
-    bool isNeutral() const
+    bool isNeutral() const { return isLand() && ! (below.amount > 0.0f); }
+
+    // Neutral but for what is below.
+    bool isLand() const
     {
-        return ! splits() && ! usesRoom() && ! (below.amount > 0.0f) && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -150,6 +154,7 @@ public:
         decorr_.prepare (sampleRate, maxBlockSize);
         exp_.prepare (sampleRate);
         guard_.prepare (sampleRate);
+        ease_.prepare (sampleRate);
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->prepare (sampleRate);
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
@@ -181,6 +186,7 @@ public:
         lfo_.reset();
         sweep_ = 0.0f;
         guard_.reset();
+        ease_.reset();
     }
 
     void setParams (const Params& p)
@@ -251,6 +257,7 @@ public:
             d->snap();
         wet_.snap();
         below_.snap();
+        ease_.snap (below_.heard());
         lfo_.snap();
         snapGains();
     }
@@ -278,14 +285,18 @@ public:
 
     void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
     {
-        const bool inert = params_.isNeutral()
+        const bool land = params_.isLand()
                         && params_.guard == GuardMode::Off
                         && params_.bassMonoHz <= 0.0f
                         && settled()
                         && ! splitting()
                         && dist_.settled()
-                        && ! wet_.running()
-                        && ! below_.active();
+                        && ! wet_.running();
+
+        // A sound over the ceiling passes at Land and may not below. So that the one does not step
+        // to the other, it is eased down before what is below begins, and up again after it.
+        const bool arming = land && below_.waiting() && ! ease_.full();
+        const bool inert = land && (arming || ! below_.heard());
 
         if (inert)
         {
@@ -301,6 +312,8 @@ public:
 
                 // Kept fed, so switching on never replays what was in its
                 // memory when it was switched off. The result is not used.
+                if (arming || ! ease_.settled()) ease_.process (left[i], right[i], params_.ceiling, arming);
+                if (! arming && below_.active()) (void) below_.process ({ left[i], right[i] });
                 (void) decorr_.process (encode (px::finiteOrZero (left[i]), px::finiteOrZero (right[i])).mid);
             }
             return;
@@ -409,6 +422,10 @@ public:
                 r = under.right;
             }
 
+            // A loud sound is turned down under the ceiling, not cut off at it (D-73).
+            // Where Land is next, until it is there: it is let go there, past the guard.
+            if (below_.heard() || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || below_.heard());
+
             guard_.process (l, r);
 
             const float tout = sTrimOut_.next(), mix = sMix_.next();
@@ -513,6 +530,7 @@ private:
     Decorrelator decorr_;
     Expander exp_;
     Guard guard_;
+    Ease ease_;
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;

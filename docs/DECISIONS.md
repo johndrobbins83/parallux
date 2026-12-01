@@ -1071,3 +1071,24 @@ for John's ears; not settled. Both places as approved are on it, sample for samp
 - Breathe, Underwater: the low-pass swings by three slow sines that never line up, 0.15 a second,
   up to three quarters of an octave at 100%; at 40% the level of noise moves 2 dB.
 Measured: Down 0 exact, no clicks, bounded at four rates, Underground mono to the bit.
+
+**D-73 · Below does not clip a hot sound; its hot spots are down.**
+John, 2026-12-01, on the installed build: "sounds pretty good. there are still several resonant hot
+spots that cause a bit of distortion esp when shifting between the below ands regule settings. the
+lp filter is distorting when i turn below down". Then "yes to both then install".
+- A sound over the ceiling passes at Land and was cut by the guard at any amount over 0, and for
+  3.5 s after it was back at 0, until the lines had rested. Two notes at +3 dBFS: -63 dB over 2
+  kHz where the source has -89. Whether it is what John heard is not known: John's level is not.
+- dsp/output/ease.h: before the guard, while below is heard. Over four fifths of the ceiling it
+  turns the sound down, at once, holds 40 ms and lets go over 250. Both sides alike, no delay,
+  only down; the guard stays. -84 dB now. It is a third thing that holds back, with no makeup.
+- Land is Land as soon as nothing of below is heard (under 0.5 s); the lines rest behind it. It is
+  eased down before below begins and up again after, so that neither end steps.
+- Smear is divided by what its plain and blurred can add to, and the sealed room by 1 + 0.35 of
+  it, gently at first for the Axis: the loudest note +1.5 dB in Underwater (it was 5.0) and +1.7
+  in Underground (2.5). Underwater is 3.7 dB quieter on noise, Underground 1.1.
+- Limits John settled: over 0.02, not 0.03, for the ceiling's test; a reset against a new chain,
+  in place of a number that was mine and wrong. The Axis's was kept: 0.93 and 0.99 dB.
+- The same ceiling still cuts a hot sound when other controls are in use: in LATER.
+Planted bugs: 45, 40 caught. One that is left moves the Axis's start (the room's), one lets the
+ease work outside below where it was already at work, the others change nothing.

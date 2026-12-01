@@ -19,7 +19,11 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   in FL yet, as far as John has said.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 43) - leak, breath and softer attacks: the ear prototype,
+Last session: 2026-12-01 (session 44) - below no longer clips a hot sound, and its hot spots
+  are down (D-73): dsp/output/ease.h. John on the 10:19 build in FL: "sounds pretty good".
+  45 planted bugs, 40 caught. CI's pluginval step failed once, on 833a184, whose plugin code
+  is 3a2a909's, after 1 s; 400 runs here pass. Not explained; a failed download is likely.
+Session before: 2026-12-01 (session 43) - leak, breath and softer attacks: the ear prototype,
   web-proto/notes.html (D-72). Nothing in the plugin changed.
 Session before: 2026-12-01 (session 42) - Underground compacted and Underwater wide, wet and
   vast, in the DSP and on the host (D-71): dsp/below/press.h and water.h, 95 parameters.
@@ -217,7 +221,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 43 of about 49
+Sessions used: 44 of about 49
 Underground and Underwater, the record for rule 5 (D-71, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.76, mono fold -0.56 dB (John,
   D-70: wider; it was 0.997 and -0.007). A hundredth of the Axis moves at most 0.80 dB in

@@ -207,6 +207,13 @@ public:
     // Whether it has anything to do. When not, process returns what it is given.
     bool active() const noexcept { return mix_.target() > 0.0f || mix_.current() > 0.0f || quiet_ < rest_ || water_.ringing(); }
 
+    // Whether any of it is heard. When not, process returns what it is given, and is only
+    // letting out what is in the lines.
+    bool heard() const noexcept { return mix_.target() > 0.0f || mix_.current() > 0.0f; }
+
+    // Asked for, and not begun.
+    bool waiting() const noexcept { return mix_.target() > 0.0f && mix_.current() <= 0.0f; }
+
     StereoFrame process (const StereoFrame& in) noexcept PX_NONBLOCKING
     {
         if (! active()) return in;
@@ -239,7 +246,10 @@ public:
         const float g = tangent (cutoff_), open = reso_.next();
         const float weight = weight_.next(), weightAt = weightAt_.next();
         const float ring = ring_.next(), length = std::clamp (ringLength_.next(), 2.0f, float (mask_ - 2));
-        const float smear = smear_.next(), still = std::cos (smear * kQuarter), moved = std::sin (smear * kQuarter);
+        const float smear = smear_.next(), across = 1.0f / (1.0f + std::min (1.0f, 3.0f * smear) * (std::cos (smear * kQuarter) + std::sin (smear * kQuarter) - 1.0f));
+        // Where the blurred and the plain one line up they add: turned down by as much (D-73),
+        // but gently at first, for the Axis.
+        const float still = across * std::cos (smear * kQuarter), moved = across * std::sin (smear * kQuarter);
         const float depth = warble_.next(), room = room01_.next();
         phase_ += double (rate_.next()) / sr_;
         if (phase_ >= 1.0) phase_ -= 1.0;
@@ -288,7 +298,8 @@ public:
                 if (++s.at[k] == int (s.smear[k].size())) s.at[k] = 0;
             }
             x = still * x + moved * blurred;
-            if (roomRuns) x += room_[c].process (0.7f * room * gate * x);
+            // And where the room rings with it.
+            if (roomRuns) x = (x + room_[c].process (0.7f * room * gate * x)) / (1.0f + 0.35f * room * std::min (1.0f, 5.0f * room));
             v[c] = x;
         }
         at_ = (at_ + 1) & mask_;
