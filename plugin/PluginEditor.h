@@ -41,7 +41,7 @@ private:
 
     void showFocus (int band);
     void showMode (bool ultra);
-    enum class Page { Field, Room, Mix };
+    enum class Page { Field, Room, Mix, Below };
     void showPage (Page);
     void showLink (bool linked);
     void showSync (bool synced);
@@ -57,10 +57,12 @@ private:
     Knob distLow, dist, distHigh, air, horizon, sendLow, send, sendHigh, spaceMix,
          sizeA, decayA, dampA, preA, sizeB, decayB, dampB, preB, link, morph, spacePan, spaceWidth;
     // One page of controls at a time; the pictures, the meters and the Axis stay.
-    juce::TextButton fieldPage, roomPage, mixPage;
-    std::vector<juce::Component*> fieldControls, roomControls, mixControls;
+    juce::TextButton fieldPage, roomPage, mixPage, belowPage;
+    std::vector<juce::Component*> fieldControls, roomControls, mixControls, belowControls;
     Knob reverbL, reverbC, reverbR, echoL, echoC, echoR, haloL, haloC, haloR,
          delayMs, delayFeedback, delayPing, delayTone, delayWidth, delayPan, shimAmount, shimFeedback, shimTone;
+    Knob belowAmount, belowCutoff, belowReso, belowWeight, belowWeightAt, belowNarrow, belowRing, belowRingAt, belowWarble, belowWarbleRate, belowSmear, belowRoom, belowDrive, belowEdge, belowTone;
+    Menu belowMode, belowSlope;
     Menu delayTime, delaySync, shimInterval;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;

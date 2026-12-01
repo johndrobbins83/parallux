@@ -223,7 +223,7 @@ What each mode sets at full Axis-down, before Phase 3 tuning. These are the numb
 | `below.bubble` | left out (D-67) | left out (D-67) | off |
 | `below.drive` | 38%, hard edge | 0% | — |
 
-Underground and Underwater above are settled by John and built (D-67, D-68); the third column is the first draft.
+Underground and Underwater above are settled by John and built (D-67, D-68); the third column is the first draft. On the host (D-69) the place holds these numbers, and the cutoff, resonance, weight, narrow, comb, warble, diffuse, room and drive controls are added to them: 0 is the preset. `below.weightFreq`, `below.edge` and `below.tone` are new; `below.bubble`, `below.occlude`, `below.tilt` and `below.rumble` do not exist.
 
 **These are measured, not guessed.** John made three reference renders of the same source on 2026-11-25 — heaven, underwater and underground — and the numbers above come from analysing them. They live in `reference/` in the repo, gitignored, with the full analysis in `reference/MEASUREMENTS.md`. What the measurements changed from the first draft of this table: the knee is far lower than specced (200–300 Hz, not 700 Hz and 1.1 kHz), Underground is **fully mono** rather than 70% narrowed, the weight shelf is smaller because both below modes keep 80–200 Hz intact rather than boosting it, and the sealed space is shorter — the references reach −30 dB in 0.15–0.18 s. The distinguishing feature of Underwater is confirmed as **slope, not corner**: 24–36 dB per octave against Underground's 12–18, measured over the same octave. Warble could not be separated from the source material's own rhythm, so it has no reference number yet and is tuned by ear in Phase 3.
 

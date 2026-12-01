@@ -43,7 +43,8 @@ const std::vector<const char*> kIds {
     "space.predelay.a", "space.predelay.b", "space.link", "space.morph", "space.pan", "space.width", "space.mix", "dist.horizon",
     "reverb.left", "reverb.centre", "reverb.right", "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right",
     "delay.time", "delay.ms", "delay.sync", "delay.feedback", "delay.pingpong", "delay.tone", "delay.width", "delay.pan",
-    "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone" };
+    "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone",
+    "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -172,7 +173,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : 7), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : 8), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -188,6 +189,7 @@ void parameters()
                             { "delay.ms", 250.0f }, { "delay.sync", 1.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "delay.tone", 8000.0f },
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
+                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 6000.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -242,7 +244,7 @@ void savedProjects()
                   { "pan.high", 70.0f }, { "pan.lfoDepth.low", 80.0f }, { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 99.0f }, { "split.solo", 2.0f },
                   { "dist.low", 50.0f }, { "dist.mid", 60.0f }, { "dist.high", 70.0f }, { "space.send.low", 50.0f }, { "space.send.mid", 60.0f },
                   { "space.send.high", 70.0f }, { "reverb.left", 10.0f }, { "reverb.centre", 20.0f }, { "reverb.right", 30.0f }, { "delay.left", 40.0f },
-                  { "delay.centre", 50.0f }, { "delay.right", 60.0f }, { "shimmer.left", 70.0f }, { "shimmer.centre", 80.0f }, { "shimmer.right", 90.0f } });
+                  { "delay.centre", 50.0f }, { "delay.right", 60.0f }, { "shimmer.left", 70.0f }, { "shimmer.centre", 80.0f }, { "shimmer.right", 90.0f }, { "below.amount", 80.0f } });
         load (p, phase1 (o.mode, o.width, o.decorr, o.haas));
         const std::string at = std::string ("Phase 1 project, width ") + o.width + ": ";
         check (get (p, "width.low") == get (p, "width.mid") && get (p, "width.high") == get (p, "width.mid"), at + "widths follow mid");
@@ -261,6 +263,7 @@ void savedProjects()
         for (const char* id : { "reverb.left", "reverb.centre", "reverb.right" }) as = as && get (p, id) == 100.0f;
         for (const char* id : { "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right" }) as = as && get (p, id) == 0.0f;
         check (as, at + "all to the reverb, and nothing to the delay or the shimmer");
+        check (get (p, "below.amount") == 0.0f, at + "at Land");
         check (std::fabs (get (p, "width.mid") - std::atof (o.width)) < 1e-3, at + "width itself is kept");
 
         // The sound: the same as the chain the Phase 1 plugin drove.
@@ -300,7 +303,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 7, "projects are saved as version 7");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 8, "projects are saved as version 8");
     }
 
     // Things that are not a project, or only part of one.
@@ -698,9 +701,9 @@ void editor (const char* picture)
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == title) return b;
         return nullptr;
     };
-    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right");
-    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr, "there is a button for each page");
-    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr) return;
+    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *belowPage = button ("Below");
+    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && belowPage != nullptr, "there is a button for each page");
+    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || belowPage == nullptr) return;
     auto ofRoom = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
@@ -712,16 +715,17 @@ void editor (const char* picture)
         const juce::String n = c->getTitle();
         return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong";
     };
-    auto pageOf = [&] (juce::Component* c) { return ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
+    auto ofBelow = [] (juce::Component* c) { return c->getTitle().startsWith ("Below "); };
+    auto pageOf = [&] (juce::Component* c) { return ofBelow (c) ? belowPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
     std::vector<juce::String> titles, descriptions;
     int shownOnce = 0;
-    for (auto* page : { fieldPage, roomPage, mixPage, fieldPage, mixPage, roomPage, fieldPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, belowPage, fieldPage, belowPage, mixPage, roomPage, fieldPage })
     {
         // The first is the page it opens on, before anything is pressed.
         if (page != fieldPage || shownOnce > 0) page->onClick();
         ++shownOnce;
         const std::string on = " on the page " + page->getTitle().toStdString();
-        for (auto* b : { fieldPage, roomPage, mixPage })
+        for (auto* b : { fieldPage, roomPage, mixPage, belowPage })
             check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
         for (auto* c : controls)
         {
@@ -737,7 +741,8 @@ void editor (const char* picture)
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 21, "and the third its twenty-one");
-    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage })
+    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 17, "and the fourth its seventeen");
+    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, belowPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
                && b->getWidth() >= 70 && e->getLocalBounds().contains (b->getBounds()), "a page button can be read: " + b->getTitle().toStdString());
@@ -747,7 +752,7 @@ void editor (const char* picture)
         titles.push_back (b->getTitle());
         descriptions.push_back (b->getDescription());
     }
-    for (auto* page : { fieldPage, roomPage, mixPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, belowPage })
     for (auto* c : controls)
     {
         page->onClick();
@@ -790,6 +795,11 @@ void editor (const char* picture)
         mixPage->onClick();
         juce::FileOutputStream w (m);
         juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), w);
+        juce::File v (f.getSiblingFile (f.getFileNameWithoutExtension() + "-below.png"));
+        v.deleteFile();
+        belowPage->onClick();
+        juce::FileOutputStream y (v);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), y);
         roomPage->onClick();
         juce::FileOutputStream u (g);
         juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), u);
@@ -1966,7 +1976,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2262,7 +2272,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2303,6 +2313,190 @@ void sides()
     for (auto* c : second->getChildren()) if (c->getTitle() == "Delay Speed") check (c->getAlpha() == 1.0f, "opened free, the milliseconds are lit");
 }
 
+// Underground and Underwater: each control against the chain set the same way.
+void below()
+{
+    const Audio in = noise (2, 24000);
+    auto through = [&] (const px::Params& q)
+    {
+        px::Chain c;
+        c.prepare (48000.0, 256);
+        c.setParams (q);
+        c.snapSmoothers();
+        Audio out = in;
+        for (int i = 0; i < 24000; i += 256)
+            c.process (out.getWritePointer (0) + i, out.getWritePointer (1) + i, std::size_t (std::min (256, 24000 - i)));
+        return out;
+    };
+    struct Move { const char* id; float to; std::function<void (px::Params&)> change; };
+    const std::vector<Move> moves {
+        { "below.amount", 35.0f, [] (px::Params& q) { q.below.amount = 0.35f; } },
+        { "below.mode", 1.0f, [] (px::Params& q) { q.below.place = px::Place::Underwater; } },
+        { "below.cutoff", -0.5f, [] (px::Params& q) { q.below.cutoff = -0.5f; } },
+        { "below.slope", 1.0f, [] (px::Params& q) { q.below.slope = 1; } },
+        { "below.reso", -5.0f, [] (px::Params& q) { q.below.reso = -0.05f; } },
+        { "below.weight", -4.5f, [] (px::Params& q) { q.below.weight = -4.5f; } },
+        { "below.weightFreq", 1.0f, [] (px::Params& q) { q.below.weightAt = 1; } },
+        { "below.narrow", -50.0f, [] (px::Params& q) { q.below.narrow = -0.5f; } },
+        { "below.comb", 25.0f, [] (px::Params& q) { q.below.ring = 0.25f; } },
+        { "below.combTune", 1.0f, [] (px::Params& q) { q.below.ringAt = 1; } },
+        { "below.warble", 75.0f, [] (px::Params& q) { q.below.warble = 0.75f; } },
+        { "below.warbleRate", 2.0f, [] (px::Params& q) { q.below.warbleRate = 2; } },
+        { "below.diffuse", 50.0f, [] (px::Params& q) { q.below.smear = 0.5f; } },
+        { "below.room", 50.0f, [] (px::Params& q) { q.below.room = 0.5f; } },
+        { "below.drive", -30.0f, [] (px::Params& q) { q.below.drive = -0.3f; } },
+        { "below.edge", 25.0f, [] (px::Params& q) { q.below.edge = 0.25f; } },
+        { "below.tone", 600.0f, [] (px::Params& q) { q.below.lastHz = 600; } },
+    };
+    for (bool water : { false, true })
+    {
+        // From a place where every one of them can be heard.
+        Values start { { "below.amount", 80.0f }, { "below.mode", water ? 1.0f : 0.0f }, { "below.warble", 10.0f } };
+        px::Params base;
+        base.perBand = true;
+        base.ceiling = juce::Decibels::decibelsToGain (-0.3f);
+        base.below.amount = 0.8f;
+        base.below.warble = 0.1f;
+        base.below.place = water ? px::Place::Underwater : px::Place::Underground;
+        if (water) { start.push_back ({ "below.weight", 6.0f }); start.push_back ({ "below.drive", 50.0f }); base.below.weight = 6; base.below.drive = 0.5f; }
+        const Audio was = through (base);
+        for (const Move& m : moves)
+        {
+            const std::string at = std::string (m.id) + (water ? ", underwater," : ", underground,");
+            ParalluxProcessor p;
+            set (p, start);
+            set (p, m.id, m.to);
+            prepare (p, 2, 2, 256);
+            const Audio got = play (p, in, 2, 256);
+            auto q = base;
+            m.change (q);
+            const Audio want = through (q);
+            check (largest (got, 0, want, 0) < 1e-6 && largest (got, 1, want, 1) < 1e-6, at + " reaches the chain");
+            check ((water && std::string (m.id) == "below.mode") || largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-4, at + " can be heard there");
+            if (std::string (m.id) == "below.amount") continue;
+            // By itself, at Land, it changes nothing.
+            ParalluxProcessor alone;
+            set (alone, m.id, m.to);
+            prepare (alone, 2, 2, 256);
+            const Audio one = play (alone, in, 2, 256);
+            check (largest (one, 0, in, 0) == 0.0 && largest (one, 1, in, 1) == 0.0, at + " by itself nulls");
+        }
+    }
+
+    struct R { const char* id; float lo, hi; const char *low, *high; };
+    for (const R r : { R { "below.amount", 0, 100, "0.0 %", "100.0 %" }, { "below.mode", 0, 1, "Underground", "Underwater" }, { "below.cutoff", -1, 6, "-1.00 oct", "+6.00 oct" },
+                       { "below.slope", 0, 4, "Place's own", "48 dB" }, { "below.reso", -100, 100, "-100.0 %", "+100.0 %" }, { "below.weight", -12, 12, "-12.0 dB", "+12.0 dB" },
+                       { "below.weightFreq", -0.4f, 2, "-0.40 oct", "+2.00 oct" }, { "below.narrow", -100, 100, "-100.0 %", "+100.0 %" }, { "below.comb", -100, 100, "-100.0 %", "+100.0 %" },
+                       { "below.combTune", -2, 2, "-2.00 oct", "+2.00 oct" }, { "below.warble", -100, 100, "-100.0 %", "+100.0 %" }, { "below.warbleRate", -3, 4, "-3.00 oct", "+4.00 oct" },
+                       { "below.diffuse", -100, 100, "-100.0 %", "+100.0 %" }, { "below.room", -100, 100, "-100.0 %", "+100.0 %" }, { "below.drive", -100, 100, "-100.0 %", "+100.0 %" },
+                       { "below.edge", 0, 100, "0.0 %", "100.0 %" }, { "below.tone", 500, 16000, "500 Hz", "16000 Hz" } })
+    {
+        ParalluxProcessor p;
+        auto* q = p.state().getParameter (r.id);
+        q->setValueNotifyingHost (0.0f);
+        const bool low = get (p, r.id) == r.lo && q->getCurrentValueAsText() == r.low;
+        q->setValueNotifyingHost (1.0f);
+        check (low && get (p, r.id) == r.hi && q->getCurrentValueAsText() == r.high, std::string ("the range of ") + r.id);
+        bool sits = true;
+        for (int i = 0; i <= 1000; ++i)
+        {
+            q->setValueNotifyingHost (float (i) / 1000.0f);
+            const float v = get (p, r.id);
+            q->setValueNotifyingHost (q->getValue());
+            sits = sits && get (p, r.id) == v;
+        }
+        check (sits, std::string ("does not drift: ") + r.id);
+        // What is added is nothing in the middle of the knob, and reads so.
+        if (r.lo < 0)
+        {
+            q->setValueNotifyingHost (0.5f);
+            const auto text = q->getCurrentValueAsText();
+            check (get (p, r.id) == 0.0f && (text == "0 %" || text == "0 dB" || text == "0 oct"), std::string ("nothing is added in the middle of ") + r.id);
+            check (q->getValueForText ("+0.2") > 0.5f && q->getValueForText ("-0.2") < 0.5f, std::string ("typed, more and less: ") + r.id);
+        }
+    }
+    {
+        ParalluxProcessor p;
+        const char* names[5] { "Place's own", "12 dB", "24 dB", "36 dB", "48 dB" };
+        for (int k = 0; k < 5; ++k)
+        {
+            set (p, "below.slope", float (k));
+            check (p.settings().below.slope == k && p.state().getParameter ("below.slope")->getCurrentValueAsText() == names[k], std::string ("the slope ") + names[k]);
+        }
+        p.state().getParameter ("below.tone")->setValueNotifyingHost (0.5f);
+        check (std::fabs (get (p, "below.tone") - 4000.0f) < 40.0f, "the middle of the knob: below.tone");
+    }
+
+    // The tail: only when it is down, long enough for the longest ring, and over the room's.
+    {
+        ParalluxProcessor p;
+        check (p.getTailLengthSeconds() == 0.0, "at Land there is no tail");
+        set (p, { { "space.send.mid", 100.0f } });
+        const double room = p.getTailLengthSeconds();
+        set (p, "below.amount", 0.1f);
+        check (p.getTailLengthSeconds() == room + 3.0, "below, the room's and its own");
+        set (p, { { "space.send.mid", 0.0f }, { "below.amount", 100.0f } });
+        check (p.getTailLengthSeconds() == 3.0, "and alone, its own");
+        for (float mode : { 0.0f, 1.0f })
+        {
+            set (p, { { "below.mode", mode }, { "below.comb", 100.0f }, { "below.combTune", -2.0f }, { "below.room", 100.0f }, { "below.diffuse", 100.0f }, { "below.reso", 100.0f }, { "below.cutoff", -1.0f }, { "below.weight", 12.0f } });
+            prepare (p, 2, 2, 256);
+            Audio a = noise (2, 48000 * 6);
+            for (int c = 0; c < 2; ++c) for (int i = 48000; i < a.getNumSamples(); ++i) a.setSample (c, i, 0.0f);
+            const Audio o = play (p, a, 2, 256);
+            double left = 0.0;
+            for (int i = 48000 * 4; i < o.getNumSamples(); ++i) left = std::max ({ left, std::fabs (double (o.getSample (0, i))), std::fabs (double (o.getSample (1, i))) });
+            check (left < 2e-6, "the tail told is long enough: left " + std::to_string (left * 1e6) + "e-6");
+        }
+    }
+
+    // Two exports alike, and every layout of channels.
+    const Values start { { "below.amount", 100.0f }, { "below.mode", 1.0f }, { "below.drive", 50.0f }, { "space.send.mid", 100.0f } };
+    {
+        ParalluxProcessor p;
+        set (p, start);
+        prepare (p, 2, 2, 256);
+        const Audio first = play (p, in, 2, 256);
+        p.releaseResources();
+        p.prepareToPlay (48000.0, 256);
+        const Audio second = play (p, in, 2, 256);
+        check (largest (first, 0, second, 0) == 0.0 && largest (first, 1, second, 1) == 0.0, "two exports from below are identical");
+        check (p.getLatencySamples() == 0, "and there is no latency");
+    }
+    for (auto [ins, outs] : { std::pair { 1, 1 }, { 1, 2 }, { 2, 2 } })
+    {
+        ParalluxProcessor p;
+        set (p, start);
+        prepare (p, ins, outs, 256);
+        const Audio a = play (p, noise (ins, 24000), outs, 256);
+        bool finite = true;
+        double most = 0;
+        for (int c = 0; c < outs; ++c) for (int i = 0; i < 24000; ++i) { finite = finite && std::isfinite (a.getSample (c, i)); most = std::max (most, std::fabs (double (a.getSample (c, i)))); }
+        check (finite && most < 1.0 && most > 0.001, std::to_string (ins) + " in, " + std::to_string (outs) + " out, from below");
+    }
+    // A version 7 project is at Land, whatever was there before it was opened.
+    {
+        ParalluxProcessor p;
+        set (p, { { "width.low", 30.0f }, { "delay.left", 40.0f } });
+        auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
+        xml->setAttribute ("stateVersion", 7);
+        for (int i = xml->getNumChildElements(); --i >= 0;)
+            if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("below."))
+                xml->removeChildElement (xml->getChildElement (i), true);
+        check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
+        juce::MemoryBlock m;
+        juce::AudioProcessor::copyXmlToBinary (*xml, m);
+        ParalluxProcessor q;
+        set (q, start);
+        load (q, m);
+        check (get (q, "below.amount") == 0.0f && get (q, "delay.left") == 40.0f && get (q, "width.low") == 30.0f, "a version 7 project is at Land, and keeps the rest");
+    }
+    // What is added, says so; and the two that need saying.
+    for (const auto* i : { &px::param::belowReso, &px::param::belowWeight, &px::param::belowNarrow, &px::param::belowRing, &px::param::belowWarble, &px::param::belowSmear, &px::param::belowRoom, &px::param::belowDrive })
+        check (juce::String (i->description).startsWith ("Added to"), std::string (i->name) + " says it is added");
+    check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB Underwater"), "the drive and the slope say what the places have");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -2333,6 +2527,7 @@ int main (int argc, char** argv)
     hints();
     room();
     sides();
+    below();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

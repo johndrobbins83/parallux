@@ -963,3 +963,26 @@ point between samples is under 1e-4; three change only CPU or nothing (early ret
 room always run, a turn of the warble); the lines' places after a reset do not matter, as
 they are cleared.
 The CPU (1.4% of a core at 48 kHz, 5.6 at 192) was measured before 38% and not again.
+
+**D-69 · Underground and Underwater on the host.**
+John, 2026-12-01: "proceed", then "1 yes, 2 yes, 3 yes" (the checks, and installing), "fl closed
+install when you can". Parameters 70 to 87, at the end; state version 8; a fourth page, Below.
+- IDs: below.amount, mode, cutoff, slope, reso, weight, weightFreq, narrow, comb, combTune,
+  warble, warbleRate, diffuse, room, drive, edge, tone.
+- The place's own numbers stay in dsp/below/place.h. Twelve controls are distances from them, 0
+  the preset: a changed place is the place as chosen, with what was added. The plan had
+  absolute values. Amount, edge and tone are absolute; the slope is the place's own or one of
+  four. My call, put to John with the list; changeable until a build is shared.
+- In the chain after the reverb, the delay and the shimmer, before the guard, the output trim
+  and Dry/Wet: what is heard goes under. At amount 0 nothing runs, and the rest nulls.
+- The tail told is 3 s more when the amount is up. Older projects open at Land.
+- Limits John settled, in checks that were new: over 0.1, not 0.3, for how loud the ceiling's
+  test is; the settings sent again after a start, as the plugin does (the old guard starts with
+  its bass mono on until told); Underground through the whole chain mono within 1e-7 (the mix
+  rounds each side, -160 dB; the stage is mono to the bit); a hundredth of the amount heard
+  over 10 s at the 1 dB it was (0.98 underwater; over 1 s 1.20, as the warble drifts).
+- New checks for D-68's gaps: the slope's states, the room's tail, a warble under 0.1. The room
+  fed before its gate is still not told apart.
+Planted bugs: chain 47, 44 caught (one more given a check since, not rerun); wrapper 95, 94 caught, the other a default JUCE fills in.
+Of the chain two are left: a guard order swapped with the stage sounds the same here (a check written
+for it was too quiet to judge and was withdrawn), and the null, which has two reasons for it.

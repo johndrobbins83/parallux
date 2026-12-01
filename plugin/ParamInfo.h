@@ -159,6 +159,43 @@ inline constexpr Info shimFeedback  { "shimmer.feedback", "Shimmer Feedback",
 inline constexpr Info shimTone      { "shimmer.tone", "Shimmer Tone",
     "What is pitched is darker above this." };
 
+// Underground and Underwater. All but the amount, the place, the slope, the edge and the
+// tone are added to the place's own settings, which 0 leaves alone.
+inline constexpr Info belowAmount { "below.amount", "Below Amount",
+    "How far down the sound goes into the place. 0% is Land, and changes nothing." };
+inline constexpr Info belowMode   { "below.mode", "Below Place",
+    "Underground: heavy, mono, slightly broken. Underwater: narrow, smeared, drifting a little in pitch." };
+inline constexpr Info belowCutoff { "below.cutoff", "Below Cutoff",
+    "Opens or closes the place's low-pass, in octaves. 0 is the place's own." };
+inline constexpr Info belowSlope  { "below.slope", "Below Slope",
+    "How steep the low-pass is, per octave. Place's own is 36 dB Underground and 48 dB Underwater." };
+inline constexpr Info belowReso   { "below.reso", "Below Resonance",
+    "Added to the place's own resonance at the cutoff." };
+inline constexpr Info belowWeight { "below.weight", "Below Weight",
+    "Added to the place's own low weight, in dB." };
+inline constexpr Info belowWeightAt { "below.weightFreq", "Below Weight Pitch",
+    "Moves where the weight sits, in octaves." };
+inline constexpr Info belowNarrow { "below.narrow", "Below Narrow",
+    "Added to how far the place pulls the sides in. Underground is fully mono; turn it down to keep some width." };
+inline constexpr Info belowRing   { "below.comb", "Below Ring",
+    "Added to the place's own ring, the body that answers on one pitch." };
+inline constexpr Info belowRingAt { "below.combTune", "Below Ring Pitch",
+    "Moves the pitch of the ring, in octaves." };
+inline constexpr Info belowWarble { "below.warble", "Below Warble",
+    "Added to the place's own slow drift in pitch. Underground has none, Underwater a quarter." };
+inline constexpr Info belowWarbleRate { "below.warbleRate", "Below Warble Speed",
+    "Makes the warble slower or faster, in octaves." };
+inline constexpr Info belowSmear  { "below.diffuse", "Below Smear",
+    "Added to how far the place blurs the edges of the sound." };
+inline constexpr Info belowRoom   { "below.room", "Below Room",
+    "Added to the small sealed space of the place." };
+inline constexpr Info belowDrive  { "below.drive", "Below Drive",
+    "Added to the clipping that makes Underground sound slightly broken. Mono, and its loudness is kept. Underwater has none." };
+inline constexpr Info belowEdge   { "below.edge", "Below Edge",
+    "How sharp the drive's clipping is. 100% is hard." };
+inline constexpr Info belowTone   { "below.tone", "Below Tone",
+    "The last low-pass, after the drive. What the drive adds is darker above this." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -178,6 +215,8 @@ inline constexpr Info pageField   { "", "Field",
     "Shows the width, pan, auto-pan and output controls." };
 inline constexpr Info pageMix     { "", "Left Centre Right",
     "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
+inline constexpr Info pageBelow   { "", "Below",
+    "Shows the Underground and Underwater controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",
     "Shows the Distance, send and room controls." };
 

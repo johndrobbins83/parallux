@@ -1,7 +1,7 @@
 // The chain: the one thing the plugin and the render tool both talk to.
 //
 // The Above half so far: decorrelator, expander, band splitter, panner, distance,
-// space engine, guard stage. Everything else in the playbook arrives behind this
+// space engine, below, guard stage. Everything else in the playbook arrives behind this
 // same interface.
 //
 // There are two paths, and they differ only when the bands do. With every band
@@ -29,6 +29,7 @@
 #include "above/distance.h"
 #include "above/expander.h"
 #include "above/wet.h"
+#include "below/place.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -64,6 +65,8 @@ struct Params
     ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };  // shimmer.*
     DelayParams delay;          // delay.*; the seconds from the tempo, by the caller
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
+
+    Below below;                // below.*
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
@@ -131,7 +134,7 @@ struct Params
 
     bool isNeutral() const
     {
-        return ! splits() && ! usesRoom() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && ! (below.amount > 0.0f) && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -152,6 +155,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->prepare (sampleRate);
         wet_.prepare (sampleRate);
+        below_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
@@ -173,6 +177,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->reset();
         wet_.reset();
+        below_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
         guard_.reset();
@@ -220,6 +225,7 @@ public:
             d->setAir (p.air);
         }
         wet_.setParams ({ p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo });
+        below_.setParams (p.below.settings());
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);
@@ -244,6 +250,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->snap();
         wet_.snap();
+        below_.snap();
         lfo_.snap();
         snapGains();
     }
@@ -277,7 +284,8 @@ public:
                         && settled()
                         && ! splitting()
                         && dist_.settled()
-                        && ! wet_.running();
+                        && ! wet_.running()
+                        && ! below_.active();
 
         if (inert)
         {
@@ -393,6 +401,14 @@ public:
                 r += wet.right;
             }
 
+            // Everything that is heard goes under, the room with it.
+            if (below_.active())
+            {
+                const StereoFrame under = below_.process ({ l, r });
+                l = under.left;
+                r = under.right;
+            }
+
             guard_.process (l, r);
 
             const float tout = sTrimOut_.next(), mix = sMix_.next();
@@ -503,6 +519,7 @@ private:
     Distance dist_;                             // the whole signal's, and each band's
     Distance distLow_, distMid_, distHigh_;
     Wet wet_;
+    Subterranean below_;
     Lfo lfo_;
     float sweep_ = 0.0f;
     double song_ = 0.0, bpm_ = 120.0;

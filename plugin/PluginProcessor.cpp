@@ -18,10 +18,11 @@ namespace {
 //      amount, so a 5's is dropped
 //   7  Phase 3: left, centre and right; the delay and the shimmer, which older
 //      projects send nothing to
-constexpr int kStateVersion = 7;
+//   8  Phase 3: Underground and Underwater, which older projects are not in
+constexpr int kStateVersion = 8;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -107,6 +108,9 @@ void migrate (juce::ValueTree& tree)
         add (*i, 100.0f);
     for (const auto* i : { &P::echoL, &P::echoC, &P::echoR, &P::haloL, &P::haloC, &P::haloR })
         add (*i, 0.0f);
+
+    // Before Underground and Underwater: at Land.
+    add (P::belowAmount, 0.0f);
 }
 }
 
@@ -239,6 +243,30 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::shimFeedback,  steps (0.0f, 90.0f, 10), 40.0f, pct, kSides);
     fl (P::shimTone,      range (1000.0f, 16000.0f, 5000.0f), 6000.0f, hz, kSides);
 
+    // Underground and Underwater: what is added to the place's own.
+    auto sign = [] (float v) { return String (v > 0.0f ? "+" : ""); };
+    auto more = [sign] (float v, int) { return v == 0.0f ? String ("0 %") : sign (v) + String (v, 1) + " %"; };
+    auto moreDb = [sign] (float v, int) { return v == 0.0f ? String ("0 dB") : sign (v) + String (v, 1) + " dB"; };
+    auto octaves = [sign] (float v, int) { return v == 0.0f ? String ("0 oct") : sign (v) + String (v, 2) + " oct"; };
+    // With 0 in the middle of the knob, whichever way it reaches further.
+    auto about = [] (float lo, float hi) { return steps (lo, hi, 100, lo == -hi ? 1.0f : std::log (0.5f) / std::log (-lo / (hi - lo))); };
+    fl (P::belowAmount, steps (0.0f, 100.0f, 10), 0.0f, pct, kBelow);
+    choice (P::belowMode, { "Underground", "Underwater" }, 0, kBelow);
+    fl (P::belowCutoff, about (-1.0f, 6.0f), 0.0f, octaves, kBelow);
+    choice (P::belowSlope, { "Place's own", "12 dB", "24 dB", "36 dB", "48 dB" }, 0, kBelow);
+    fl (P::belowReso, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowWeight, steps (-12.0f, 12.0f, 10), 0.0f, moreDb, kBelow);
+    fl (P::belowWeightAt, about (-0.4f, 2.0f), 0.0f, octaves, kBelow);
+    fl (P::belowNarrow, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowRing, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowRingAt, about (-2.0f, 2.0f), 0.0f, octaves, kBelow);
+    fl (P::belowWarble, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowWarbleRate, about (-3.0f, 4.0f), 0.0f, octaves, kBelow);
+    for (const auto* i : { &P::belowSmear, &P::belowRoom, &P::belowDrive })
+        fl (*i, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowEdge, steps (0.0f, 100.0f, 10), 100.0f, pct, kBelow);
+    fl (P::belowTone, range (500.0f, 16000.0f, 4000.0f), 6000.0f, hz, kBelow);
+
     return l;
 }
 
@@ -282,6 +310,8 @@ ParalluxProcessor::ParalluxProcessor()
     pDelayWidth = raw (P::delayWidth);       pDelayPan = raw (P::delayPan);
     pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
     pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
+    const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone };
+    for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
 }
 
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -401,6 +431,25 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.shimmer.interval = kIntervals[juce::jlimit (0, int (std::size (kIntervals)) - 1, juce::roundToInt (pShimInterval->load()))];
     p.shimmer.feedback = pShimFeedback->load() / 100.0f;
     p.shimmer.tone     = pShimTone->load();
+
+    auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
+    p.below.amount     = below (0) / 100.0f;
+    p.below.place      = px::Place (juce::jlimit (0, 1, juce::roundToInt (below (1))));
+    p.below.cutoff     = below (2);
+    p.below.slope      = juce::jlimit (0, 4, juce::roundToInt (below (3)));
+    p.below.reso       = below (4) / 100.0f;
+    p.below.weight     = below (5);
+    p.below.weightAt   = below (6);
+    p.below.narrow     = below (7) / 100.0f;
+    p.below.ring       = below (8) / 100.0f;
+    p.below.ringAt     = below (9);
+    p.below.warble     = below (10) / 100.0f;
+    p.below.warbleRate = below (11);
+    p.below.smear      = below (12) / 100.0f;
+    p.below.room       = below (13) / 100.0f;
+    p.below.drive      = below (14) / 100.0f;
+    p.below.edge       = below (15) / 100.0f;
+    p.below.lastHz     = below (16);
     return p;
 }
 
@@ -410,7 +459,9 @@ px::Params ParalluxProcessor::readParams() const noexcept
 double ParalluxProcessor::getTailLengthSeconds() const
 {
     const auto p = readParams();
-    if (! p.usesRoom()) return 0.0;
+    // The ring, on its lowest pitch, is the longest of what is below.
+    const double under = p.below.amount > 0.0f ? 3.0 : 0.0;
+    if (! p.usesRoom()) return under;
     auto any = [] (const px::Amounts& a) { return a.left > 0.0f || a.centre > 0.0f || a.right > 0.0f; };
     const auto rooms = p.placed();
     const auto& a = rooms.a;
@@ -427,7 +478,7 @@ double ParalluxProcessor::getTailLengthSeconds() const
         const double again = p.delay.feedback > 0.001f ? 6.0 / -std::log10 (double (p.delay.feedback)) : 0.0;
         tail = juce::jmax (tail, gap * (1.0 + std::ceil (again)) + 0.1);
     }
-    return tail;
+    return tail + under;
 }
 
 // Whatever the host does not say keeps its usual value: 4/4, 120 bpm, stopped.

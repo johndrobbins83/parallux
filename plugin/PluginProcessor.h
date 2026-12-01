@@ -100,6 +100,10 @@ private:
     // Reverb, delay and shimmer, by left, centre and right.
     std::array<std::array<std::atomic<float>*, 3>, 3> pSends {};
 
+    // below.*, in the order they are declared.
+    static constexpr std::size_t kBelows = 17;
+    std::array<std::atomic<float>*, kBelows> pBelow {};
+
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
     std::atomic<float> shownSweep { 0.0f };

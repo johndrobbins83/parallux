@@ -580,6 +580,26 @@ int main()
         check (dB (power (z.l, 0.75)) > -90, "turned off, the room's tail is let out (" + num (dB (power (z.l, 0.75))) + " dB)");
     }
 
+    {
+        // The slowest warble is its own.
+        P a = changed (bare(), [] (P& q) { q.warble = 1; q.warbleHz = 0.05f; }), b = a;
+        b.warbleHz = 0.1f;
+        check (worst (play (48000, a, sine (48000, 2, 200, 0.4)), play (48000, b, sine (48000, 2, 200, 0.4))) > 0.01, "a warble of 0.05 a second is not one of 0.1");
+        // What the steep filters held is not let out when the slope is steep again.
+        P steep = changed (bare(), [] (P& q) { q.cutoff = 300; q.slope = 4; }), flat = steep;
+        flat.slope = 1;
+        S s = made (48000, steep);
+        play (s, sine (48000, 1.0017, 100, 0.8)); s.setParams (flat); play (s, In (48000 * 4)); s.setParams (steep);
+        const double old = top (play (s, In (24000)).l);
+        check (old < 1e-9, "a changed slope lets out nothing old (" + num (old) + ")");
+        // The room's tail, turned off: all that one with no room does not have.
+        const P with = changed (bare(), [] (P& q) { q.room = 1; });
+        S t = made (48000, with), u = made (48000, bare());
+        play (t, noise (48000, 1)); play (u, noise (48000, 1)); t.setParams (bare());
+        const Pair a1 = play (t, In (4800)), b1 = play (u, In (4800));
+        std::vector<double> d; for (std::size_t i = 2400; i < 4800; ++i) d.push_back (a1.l[i] - b1.l[i]);
+        check (dB (power (d)) > -70, "the room's tail is let out when it is turned off (" + num (dB (power (d))) + " dB)");
+    }
     std::printf ("%s\n", fails ? "BELOW: FAILED" : "BELOW: all passed");
     return fails ? 1 : 0;
 }
