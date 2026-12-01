@@ -304,7 +304,9 @@ int main()
             if (k == 8) for (F& f : x) f.left = 0.0f;
             px::Wet w = made (rate, p);
             const Pair got = play (w, x), want = plain (rate, p, x);
-            check (apart (got, want) < -80.0 && power (want) > 0.01, "as the plain one, " + std::to_string (k) + at + ": " + num (apart (got, want)) + " dB");
+            // With shimmer, -60: it does not repeat itself to -80 on every compiler, nudged
+            // in its last bit (John, D-65). Without, -80.
+            check (apart (got, want) < (k < 6 ? -80.0 : -60.0) && power (want) > 0.01, "as the plain one, " + std::to_string (k) + at + ": " + num (apart (got, want)) + " dB");
         }
 
         // Nothing sent, nothing heard; and nothing set, nothing heard or running.

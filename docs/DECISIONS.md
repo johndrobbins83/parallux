@@ -866,4 +866,12 @@ are added now, in the delay and the room. The other is shimmer's loop against th
 one, two of its six cases at -66 and -73 dB on GCC against -80. Reproduced on Windows by
 nudging: the start of a note, as above, made it less steady (5 of 192 nudges over -80,
 none before it, worst -66 against -85). Kept off an exact tie, 2 of 192. Without that rule
-it is steady, but a note starts anywhere. Open, for John; no limit has been touched.
+it is steady, but a note starts anywhere.
+That push (1605716) left two readings: -77.2 on GCC (shimmer from the right alone) and
+-79.8 on Clang (the loop, octave up). John, "1": shimmer's readings against the plain
+version, in test_wet and test_shimmer, are held to -60 dB, if the planted bugs are still
+caught. All the bugs of both rounds were run again, against the tests as they are: of the
+209 caught before, 208 are. Two had got through, with the -80 limit as well: one needed a
+check of a very quiet note, added, and one ("restart keeps turned") changes nothing since
+the new start of a note, to the bit in 480 runs. 21 are not caught, all but that one as
+before. Readings without shimmer, and the two capped ones, are at -80 still.

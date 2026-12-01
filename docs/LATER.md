@@ -31,3 +31,5 @@ instead of into the build (session rule 15). Reviewed once per stage.
   comparison. CLAUDE.md rule 8 now excepts `below.drive` (John, 2026-11-28).
   John, 2026-11-29: "I put it at end of chain before last eq." Still to ask: the
   preset, the amount and the dry and wet pair.
+  John, 2026-11-30: "SOundgodizer is preset A half way dial." Still to come: the dry
+  and wet pair.

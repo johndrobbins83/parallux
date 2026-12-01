@@ -11,7 +11,9 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
 Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
-  not signed off. Shimmer, step 3 of 7 (DSP) done (D-55), not on the host.
+  not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
+  2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
+  now". Shimmer, delay and L/C/R are in the chain (D-65), with no controls yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-11-30 (session 36) - left, centre and right in the chain (D-65): the
@@ -174,7 +176,7 @@ Also ready now, no toolchain needed:
 Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise,
   pads (corr 0.92), surf guitar (stereo, corr 0.85), drum bus (A Funky Kind of
   Thing1, corr 0.74), one MP3 to re-export as WAV; missing: wide pad, too-wide track).
-  Soundgoodizer: at the end of the chain before the last EQ; preset, amount and
+  Soundgoodizer: at the end of the chain before the last EQ, preset A, half way;
   the dry and wet pair still to come. Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).

@@ -212,7 +212,9 @@ int main()
 
                 continue;
             }
-            check (off < -80.0, "as the plain one, case " + std::to_string (k) + " at " + num (rate) + ": " + num (off) + " dB");
+            // -60: it does not repeat itself to -80 on every compiler, nudged in its last bit
+            // (John, D-65).
+            check (off < -60.0, "as the plain one, case " + std::to_string (k) + " at " + num (rate) + ": " + num (off) + " dB");
         }
 
     // The cap on the power round the loop, where it acts: full amount, most feedback. An

@@ -275,6 +275,14 @@ int main()
             for (int i = -4; i <= 4; ++i) loud += p[std::size_t (int (440.0 / bin + 0.5) + i)];
             check (std::fabs (off (p, bin, 2 * 2217.46)) < 1.0 && std::fabs (dB (there / loud) + 49.5) < 4.0, "a quiet partial keeps its pitch" + at + ": " + num (off (p, bin, 2 * 2217.46)) + " cents, " + num (dB (there / loud)) + " dB");
         }
+        // A very quiet note is a note: -120 dBFS, as loud as it should be.
+        {
+            H h = made (rate, 12);
+            const double hz = 220.0;
+            const V y = play (h, tones (rate, 1.0, { hz }, 1.0e-6));
+            const double got = dB (mean (y, y.size() / 2) / 0.5e-12);
+            check (got > -3.5 && got < 0.3, "a very quiet note is heard" + at + ": " + num (got) + " dB");
+        }
         // What is shifted down stops at 40 Hz.
         {
             H h = made (rate, -12);
