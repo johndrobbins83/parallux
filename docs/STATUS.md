@@ -17,7 +17,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   b6e8c7a), not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 42) - Underground compacted and Underwater wide, wet and
+Last session: 2026-12-01 (session 43) - leak, breath and softer attacks: the ear prototype,
+  web-proto/notes.html (D-72). Nothing in the plugin changed.
+Session before: 2026-12-01 (session 42) - Underground compacted and Underwater wide, wet and
   vast, in the DSP and on the host (D-71): dsp/below/press.h and water.h, 95 parameters.
   Planted bugs: 151 in the DSP, 133 caught; the wrapper, 46, 46 caught.
 Session before: 2026-12-01 (session 41) - a wider Underwater: the ear prototype,
@@ -186,6 +188,7 @@ Also ready now, no toolchain needed:
   web-proto\shimmer.html       Phase 3: Shimmer, in the real rooms
   web-proto\below.html         Phase 3: Underground and Underwater, the drive last (D-67)
   web-proto\water.html         Phase 3: Underwater wider, drifting, with a slight chorus (D-70)
+  web-proto\notes.html         Phase 3: leak, breath, softer attacks below (D-72)
   web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
@@ -212,7 +215,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 42 of about 49
+Sessions used: 43 of about 49
 Underground and Underwater, the record for rule 5 (D-71, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.76, mono fold -0.56 dB (John,
   D-70: wider; it was 0.997 and -0.007). A hundredth of the Axis moves at most 0.80 dB in

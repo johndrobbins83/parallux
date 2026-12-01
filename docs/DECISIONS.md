@@ -1058,3 +1058,16 @@ Planted bugs: 151, 133 caught; test_water and test_below between them. Found by 
 checks: the water's speeds could have been left unconnected, and their least values were free.
 Of the 18 left, none is known to be heard: line lengths rounded to the same power of two, what is
 cleared or stopped twice over, CPU only. Wrapper: 46, 46 caught.
+
+**D-72 · A leak, a low-pass that breathes, softer attacks: the page (web-proto/notes.html).**
+John, 2026-12-01: "go", to a page with three of the ideas in their notes (docs/LATER.md). Proposed,
+for John's ears; not settled. Both places as approved are on it, sample for sample.
+- Softer attacks, before the low-pass: what is quicker than the sound has lately been is held
+  back, 10 dB at most. 50% in Underground: hits take 31 ms to their top, not 21. 40% in Underwater.
+- Leak, Underground: 2 to 4 kHz of the middle of the source, mono, after everything, 33 dB under
+  the body at 50%, following the body's loudness and never louder than in the source. At a fixed
+  level it was 7 dB under one track and 71 under another; now 36 to 40. It adds, so it needs
+  John's yes against rule 8, as a third exception.
+- Breathe, Underwater: the low-pass swings by three slow sines that never line up, 0.15 a second,
+  up to three quarters of an octave at 100%; at 40% the level of noise moves 2 dB.
+Measured: Down 0 exact, no clicks, bounded at four rates, Underground mono to the bit.
