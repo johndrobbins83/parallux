@@ -894,3 +894,38 @@ at the end; state version 7. A third page in the window, Left Centre Right.
 99 planted bugs on the wrapper, 97 caught; the other two are defaults that JUCE fills in by
 itself. Installed on John's PC (20:11 build, b6e8c7a), CI green, and played through there:
 at the defaults, and with amounts up and nothing sent, it changes nothing.
+
+**D-67 · Underground and Underwater: the brief, and the page (web-proto/below.html).**
+John, 2026-11-30: "go". Proposed, for John's ears; not settled. The dry clip has not come, so
+only the difference between the two renders can be measured, not either against its source.
+- John's two examples are the references already in the project, sample for sample.
+- Measured on them: take the Underwater render, clip it, and Underground comes out. Hard
+  clipped at 0.55 of its peak, the same ten seconds are within 0.8 dB RMS of Underground from
+  400 Hz to 6.3 kHz (0.6 if a little lopsided; undriven, 19). The softest knee tried is 9.6
+  off. That fits one source through one low-pass, with the drive after it in Underground.
+  It does not prove it, and it does not say what Soundgoodizer itself does.
+- So the drive is last, after the low-pass. The older page drove first: a low-pass after the
+  clip takes away what it added, and misses by 68 dB.
+- Order: narrow, low-pass (12 to 48 dB an octave), nothing under 20 Hz, weight, ring,
+  warble, smear, sealed space, narrow again, drive, a last low-pass.
+- Drive: hard by default, with an Edge for softer; 4 times oversampled. Its threshold follows
+  the sound's own peak, falling over 8 s, so 40 dB less in gives 40 dB less out and the same
+  crest. Its loudness is put back over 0.4 s: 0 to 100% moves it 0.07 dB on noise (rule 8).
+- The page's drive, at 32% with 9 dB of weight at 40 Hz, makes Underground from Underwater to
+  1.3 dB from 400 Hz to 6.3 kHz and 2.2 under 200 Hz, crest 14.2 against 14.0.
+- Underground: 250 Hz, 36 dB an octave, weight 9 dB at 40 Hz, fully mono, drive 32%. Underwater: 245 Hz,
+  48 dB an octave, no weight, narrow 92%, ring 300 Hz, smear 70%, warble 25% (3 cents; 12 at
+  most), no drive. By ear, not measured: ring, warble, smear, sealed space. The plan's table
+  had 18 and 36 dB an octave; left as it is until John settles the page.
+- Left out, from the plan: bubble noise, tilt, the presence scoop (nothing is left there) and
+  rumble, which the weight replaces here.
+- Found while building, for the DSP: skipping the clip at 0 drive jumps by its 12 samples of
+  delay, which also break rule 10 (the DSP needs a drive with no delay); the warble is a
+  delay, 2 ms on average at 100% and 0.5 a second; the drive has to be mono (rule 8; the
+  page drives each side); changing the slope clicks unless it is faded; the ring's
+  pitch has to glide. At Down 0 the input is passed exactly (measured: 0).
+Measured in Node with the page's own code: full-scale noise and everything at 100%, three
+rates, peaks at 0.8 and dies to nothing. In Edge: all 15 sliders by their labels, nothing
+dead, the modes, Reference, live meters.
+Open, for John: the mode settings; is warble in his Underwater; whether Underwater keeps no
+drive.
