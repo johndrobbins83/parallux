@@ -17,7 +17,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   b6e8c7a), not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 40) - Underground and Underwater on the host (D-69): 87
+Last session: 2026-12-01 (session 41) - a wider Underwater: the ear prototype,
+  web-proto/water.html (D-70). Nothing in the plugin changed.
+Session before: 2026-12-01 (session 40) - Underground and Underwater on the host (D-69): 87
   parameters, state version 8, a fourth page. Planted bugs: chain 47, 44 caught (one more given a check since, not rerun); wrapper 95, 94 caught, the other a default JUCE fills in.
 Session before: 2026-12-01 (session 39) - the DSP of Underground and Underwater (D-68):
   dsp/below/subterranean.h, wired into nothing, so nothing to install. 127 planted bugs,
@@ -180,6 +182,7 @@ Also ready now, no toolchain needed:
   web-proto\horizon.html       Phase 3: Distance, from 1 m to the horizon (D-57)
   web-proto\shimmer.html       Phase 3: Shimmer, in the real rooms
   web-proto\below.html         Phase 3: Underground and Underwater, the drive last (D-67)
+  web-proto\water.html         Phase 3: Underwater wider, drifting, with a slight chorus (D-70)
   web-proto\subterranean.html  Phase 3: Underground and Underwater (the 1.0
                                modes; Through the wall is still in the page
                                but cut from 1.0), measured targets preloaded,
@@ -206,7 +209,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 40 of about 49
+Sessions used: 41 of about 49
 Underground and Underwater, the record for rule 5 (D-68, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.997, mono fold -0.007 dB. A
   hundredth of the Axis moves at most 0.62 dB in Underground and 0.92 in Underwater.

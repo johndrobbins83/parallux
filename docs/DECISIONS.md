@@ -986,3 +986,20 @@ install when you can". Parameters 70 to 87, at the end; state version 8; a fourt
 Planted bugs: chain 47, 44 caught (one more given a check since, not rerun); wrapper 95, 94 caught, the other a default JUCE fills in.
 Of the chain two are left: a guard order swapped with the stage sounds the same here (a check written
 for it was too quiet to judge and was withdrawn), and the null, which has two reasons for it.
+
+**D-70 · Underwater wider, drifting, with a slight chorus: the page (web-proto/water.html).**
+John, 2026-12-01: "one of the key differences between underwater and underground is water needs
+to be set wider in the mix, underground is mono, dead center. Underwater is wider and tends to
+drift. needs a chorus to make it wetter (slight)". That replaces the plan's "narrow but diffuse",
+"not a chorus pedal" and the +0.99 of John's render as the aim for Underwater. Proposed numbers,
+for John's ears; not settled. Underground is as it was.
+- Wide 60%: the middle a quarter turn out of step, in the side alone. Both sides are as loud on
+  every note and its mono level is unchanged. A first one, from two delays, pushed 100 Hz
+  several dB to the left.
+- Chorus 25%: one copy a side, 10 ms, in and out of step with the other. It is in the mono.
+- Drift 35% at 0.08 a second: two slow swings, in the side alone. About 1 to 1.5 dB at 100 Hz.
+- Narrow 70%, not 92. Lower, the two sides' rings and rooms lean a note (240 Hz 6.5 dB at 30%;
+  2.6 at 70, 0.8 as built).
+Measured on mono noise: correlation 0.997 to 0.50; folded to mono 1.3 dB less than the stereo;
+mono level 0.2 dB less than as built. Down 0 exact, no clicks, everything up bounded at four rates.
+In Edge: all 19 sliders by their labels, nothing dead but Drift speed with no Drift.
