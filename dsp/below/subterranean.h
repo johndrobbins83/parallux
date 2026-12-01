@@ -276,10 +276,16 @@ public:
             if (breath_[k] >= 1.0) breath_[k] -= 1.0;
             if (breathe > 0.0f) swing += kShares[k] * std::sin (kTwoPi * breath_[k]);
         }
-        if (breathe > 0.0f) g = std::min (12.0f, g * float (std::exp2 (0.75 * double (breathe) * swing)));
+        // It closes as far as it is told to, and opens no more than 0.3 of an octave, which is
+        // Underwater's own: further, it whistles as it passes (D-75).
+        if (breathe > 0.0f) g = std::min (12.0f, g * float (std::exp2 (std::min (0.3, 0.75 * double (breathe) * swing))));
         const float open = reso_.next();
         const float weight = weight_.next(), weightAt = weightAt_.next();
         const float ring = ring_.next(), length = std::clamp (ringLength_.next(), 2.0f, float (mask_ - 2));
+        // Over the places' own, the ring feeds back less and less more: 0.85 of it squeals (D-75).
+        // And what the resonance or the weight stands up by, all of it is turned down by.
+        const float again = ring <= 0.4f ? 0.85f * ring : 0.34f + 0.25f * (ring - 0.4f);
+        const float calm = std::min ({ 1.0f, std::sqrt (open / kOpen), kLift / (1.0f + weight) });
         const float smear = smear_.next(), across = 1.0f / (1.0f + std::min (1.0f, 3.0f * smear) * (std::cos (smear * kQuarter) + std::sin (smear * kQuarter) - 1.0f));
         // Where the blurred and the plain one line up they add: turned down by as much (D-73),
         // but gently at first, for the Axis.
@@ -298,7 +304,7 @@ public:
             float x = v[c];
             for (int k = 0; k < slope_; ++k)
                 x += (s.low[k].process (x, g, k == slope_ - 1 ? kDamp[slope_ - 1][k] * open : kDamp[slope_ - 1][k]) - x) * mix;
-            x *= duck_;
+            x *= duck_ * calm;
 
             // Nothing under 20 Hz: the weight would lift it, and no one can hear it.
             s.high = tiny (s.high + (x - s.high) * cut_);
@@ -309,7 +315,7 @@ public:
             const float part = length - float (whole);
             const float back = s.ring[std::size_t ((at_ - whole) & mask_)] * (1.0f - part) + s.ring[std::size_t ((at_ - whole - 1) & mask_)] * part;
             s.damp = tiny (s.damp + (back - s.damp) * ringDamp_);
-            const float fed = held (0.85f * ring * s.damp);
+            const float fed = held (again * s.damp);
             s.ring[std::size_t (at_)] = tiny (gate * x + fed);
             x = (x + fed) * (1.0f - 0.4f * ring);
 
@@ -367,7 +373,7 @@ public:
         float l0 = (dm + side) * up, r0 = (dm - side) * up;
         water_.process (l0, r0, gate);
         const float yl = side_[0].last.process (l0, last, kRoot2), yr = side_[1].last.process (r0, last, kRoot2);
-        const float whisper = leak_.process (0.5 * (double (l0) + double (r0)), leak01_.next());
+        const float whisper = leak_.process (0.5 * (double (l0) + double (r0)), leak01_.next() * std::min (1.0f, kLift / (1.0f + weight)));
         if (mix <= 0.0f) return in;
         return { l0 + (yl - l0) * mix + whisper, r0 + (yr - r0) * mix + whisper };
     }
@@ -376,6 +382,8 @@ private:
     static constexpr double kTwoPi = 6.283185307179586;
     static constexpr float kQuarter = 1.57079633f, kRoot2 = 1.41421356f;
     static constexpr int kSmears = 4;
+    // Underwater's resonance, and a weight of 4 dB, Underground's: up to here nothing is turned down.
+    static constexpr float kOpen = 1.0f - 0.85f * 0.15f, kLift = 1.5849f;
     // Butterworth, pair by pair: 1 over Q.
     static constexpr float kDamp[4][4] {
         { 1.41421356f, 0, 0, 0 }, { 1.84775907f, 0.76536686f, 0, 0 },
@@ -440,7 +448,7 @@ private:
         mix_.setTarget (std::min (1.0f, 5.0f * d));
         gate_.setTarget (d > 0.0f ? 1.0f : 0.0f);
         cutoff_.log.setTarget (float (std::log (down (p_.cutoff, d))));
-        reso_.setTarget (1.0f - 0.85f * p_.reso * d);
+        reso_.setTarget (1.0f - 0.85f * std::min (p_.reso, 0.15f + 0.4f * std::max (0.0f, p_.reso - 0.15f)) * d);
         weight_.setTarget (std::pow (10.0f, 0.05f * p_.weight * d) - 1.0f);
         weightAt_.setTarget (tangent (double (p_.weightHz)));
         narrow_.setTarget (p_.narrow * d);
@@ -455,7 +463,7 @@ private:
         soft_.setTarget (1.0f - p_.edge);
         press01_.setTarget (p_.press * d);
         soft01_.setTarget (p_.soft * d);
-        leak01_.setTarget (std::pow (10.0f, 0.05f * (30.0f * p_.leak - 48.0f)) * std::min (1.0f, 10.0f * p_.leak) * d);
+        leak01_.setTarget (std::pow (10.0f, 0.05f * (p_.leak <= 0.5f ? 30.0f * p_.leak - 48.0f : 12.0f * p_.leak - 39.0f)) * std::min (1.0f, 10.0f * p_.leak) * d);
         breathe_.setTarget (p_.breathe * d);
         breatheHz_.setTarget (p_.breatheHz);
         WaterParams w = p_.water;

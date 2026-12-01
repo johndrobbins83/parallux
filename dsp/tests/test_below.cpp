@@ -124,12 +124,12 @@ static Pair plain (double rate, const P& p, const In& in)
 {
     const double d = p.amount, g = std::tan (kTwoPi / 2 * std::min (20000 * std::pow (p.cutoff / 20000.0, d), 0.45 * rate) / rate);
     const double gl = std::tan (kTwoPi / 2 * std::min (20000 * std::pow (p.lastHz / 20000.0, std::min (1.0, 2 * d)), 0.45 * rate) / rate);
-    const double wide = 1 - p.narrow * d, w = std::pow (10.0, p.weight * d / 20) - 1, gw = std::tan (kTwoPi / 2 * p.weightHz / rate), ring = p.ring * d, mix = std::min (1.0, 5 * d);
+    const double wide = 1 - p.narrow * d, w = std::pow (10.0, p.weight * d / 20) - 1, gw = std::tan (kTwoPi / 2 * p.weightHz / rate), ring = p.ring * d, mix = std::min (1.0, 5 * d), reso = std::min (double (p.reso), 0.15 + 0.4 * std::max (0.0, double (p.reso) - 0.15));
     std::vector<double> v[2] { std::vector<double> (in.size()), std::vector<double> (in.size()) };
     auto breathing = [&] (std::size_t i)
     {
         const double t = kTwoPi * p.breatheHz * double (i + 1) / rate;
-        return p.breathe * d > 0 ? std::min (12.0, g * std::exp2 (0.75 * p.breathe * d * (0.5 * std::sin (t) + 0.3 * std::sin (1.618 * t) + 0.2 * std::sin (2.414 * t)))) : g;
+        return p.breathe * d > 0 ? std::min (12.0, g * std::exp2 (std::min (0.3, 0.75 * p.breathe * d * (0.5 * std::sin (t) + 0.3 * std::sin (1.618 * t) + 0.2 * std::sin (2.414 * t))))) : g;
     };
     for (int c : { 0, 1 }) { const double sign = c ? -1 : 1; for (std::size_t i = 0; i < in.size(); ++i) v[c][i] = 0.5 * (double (in[i].left) + in[i].right) + sign * 0.5 * (double (in[i].left) - in[i].right) * wide; }
     {
@@ -149,15 +149,18 @@ static Pair plain (double rate, const P& p, const In& in)
         for (int k = 0; k < p.slope; ++k)
         {
             double damp = 2 * std::sin (kTwoPi / 2 * (2 * (p.slope - k) - 1) / (4.0 * p.slope));
-            if (k == p.slope - 1) damp *= 1 - 0.85 * p.reso * d;
+            if (k == p.slope - 1) damp *= 1 - 0.85 * reso * d;
             Svf f; for (std::size_t i = 0; i < x.size(); ++i) x[i] += mix * (f.go (x[i], breathing (i), damp) - x[i]);
         }
+        // What stands up is turned down by.
+        const double calm = std::min ({ 1.0, std::sqrt ((1 - 0.85 * reso * d) / 0.8725), 1.5849 / (1 + w) });
+        for (auto& y : x) y *= calm;
         double h = 0; for (auto& y : x) { h += (y - h) * (1 - std::exp (-kTwoPi * 20 / rate)); y -= mix * h; }
         { Svf f; for (auto& y : x) y += w * f.go (y, gw, 1.6); }
         {
             std::vector<double> line (x.size()); double z = 0; const double T = rate / p.ringHz; const int n = int (T);
             auto get = [&] (int i) { return i >= 0 ? line[std::size_t (i)] : 0.0; };
-            for (int i = 0; i < int (x.size()); ++i) { const double b = get (i - n) * (1 - (T - n)) + get (i - n - 1) * (T - n); z += (b - z) * (1 - std::pow (0.75, 48000 / rate)); line[std::size_t (i)] = x[std::size_t (i)] + 0.85 * ring * z; x[std::size_t (i)] = line[std::size_t (i)] * (1 - 0.4 * ring); }
+            for (int i = 0; i < int (x.size()); ++i) { const double b = get (i - n) * (1 - (T - n)) + get (i - n - 1) * (T - n); z += (b - z) * (1 - std::pow (0.75, 48000 / rate)); line[std::size_t (i)] = x[std::size_t (i)] + (ring <= 0.4 ? 0.85 * ring : 0.34 + 0.25 * (ring - 0.4)) * z; x[std::size_t (i)] = line[std::size_t (i)] * (1 - 0.4 * ring); }
         }
         if (p.warble > 0)
         {
@@ -203,7 +206,7 @@ static Pair plain (double rate, const P& p, const In& in)
         }
         const double cut = 1 - std::exp (-kTwoPi * 80 / rate);
         auto old = [&] (int c, int i, double ms) { const int k = i - int (ms * 0.001 * rate); return k >= 0 ? quad[c][std::size_t (k)] : 0.0; };
-        double h0 = 0, h1 = 0, hv[2] { 0, 0 }, body = 0, of = 0, bodyOf = 0;
+        double h0 = 0, h1 = 0, hv[2] { 0, 0 }, body = 0, of = 0, nowOf = 0, bodyOf = 0;
         Svf crack[4];
         px::Fdn net[2];
         for (int c : { 0, 1 }) { net[c].prepare (rate, c ? px::Fdn::Side::B : px::Fdn::Side::A); net[c].setSize (0.75f); net[c].setDecay (q.vastSeconds); net[c].setDamp (1100.0f); net[c].snap(); }
@@ -228,7 +231,8 @@ static Pair plain (double rate, const P& p, const In& in)
             for (int k : { 0, 1 }) { const double gc = std::tan (kTwoPi / 2 * 2000 / rate), band = (crack[k].a + gc * (x - crack[k].b)) / (1 + gc * (gc + std::sqrt (2.0))), low = crack[k].go (x, gc, std::sqrt (2.0)); x = x - std::sqrt (2.0) * band - low; }
             for (int k : { 2, 3 }) x = crack[k].go (x, std::tan (kTwoPi / 2 * 4000 / rate), std::sqrt (2.0));
             of += (x * x - of) / (0.8 * rate); bodyOf += (body * body - bodyOf) / (0.8 * rate);
-            const double level = std::pow (10, (30 * p.leak - 48) / 20) * std::min (1.0, 10.0 * p.leak) * d, whisper = level > 0 ? x * std::min (1.0, level * std::sqrt ((bodyOf + 1e-14) / (of + 1e-12))) : 0.0;
+            nowOf += (x * x - nowOf) / (0.01 * rate);
+            const double level = std::pow (10, (p.leak <= 0.5 ? 30 * p.leak - 48 : 12 * p.leak - 39) / 20) * std::min (1.0, 10.0 * p.leak) * d * std::min (1.0, 1.5849 / (1 + w)), whisper = level > 0 ? x * std::min (1.0, level * std::sqrt ((bodyOf + 1e-14) / (std::max (of, 0.25 * nowOf) + 1e-12))) : 0.0;
             o.l.back() += whisper; o.r.back() += whisper;
             body = 0;
         }
@@ -289,6 +293,10 @@ int main()
         cases.push_back ({ "ring", changed (bare(), [] (P& p) { p.ring = 0.8f; p.ringHz = 41; p.cutoff = 500; }) });
         cases.push_back ({ "warble", changed (bare(), [] (P& p) { p.warble = 1; p.warbleHz = 0.5f; p.cutoff = 2000; }) });
         cases.push_back ({ "smear", changed (bare(), [] (P& p) { p.smear = 0.6f; }) });
+        cases.push_back ({ "leak", changed (bare(), [] (P& p) { p.leak = 1; p.cutoff = 500; }) });
+        cases.push_back ({ "leak at 30", changed (bare(), [] (P& p) { p.leak = 0.3f; p.cutoff = 500; }) });
+        cases.push_back ({ "leak under a weight", changed (bare(), [] (P& p) { p.leak = 0.8f; p.cutoff = 500; p.weight = 12; p.weightHz = 160; }) });
+        cases.push_back ({ "breathe", changed (bare(), [] (P& p) { p.breathe = 1; p.breatheHz = 1; p.cutoff = 500; p.slope = 4; }) });
         cases.push_back ({ "last", changed (bare(), [] (P& p) { p.lastHz = 500; p.amount = 0.25f; }) });
         double all = -300;
         for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 }) for (const auto& c : cases)
@@ -335,8 +343,10 @@ int main()
     }
     {
         const P p = changed (bare(), [] (P& q) { q.weight = 9; q.weightHz = 160; });
-        const double a = 20 * std::log10 (at (play (48000, p, sine (48000, 2, 50, 0.1)).l, 48000, 50) / at (play (48000, bare(), sine (48000, 2, 50, 0.1)).l, 48000, 50));
-        check (a > 7 && a < 10, "weight 9 dB lifts 50 Hz by " + num (a));
+        // Against 1 kHz, since over 4 dB all of it is turned down (D-75).
+        auto lift = [&] (double hz) { return 20 * std::log10 (at (play (48000, p, sine (48000, 2, hz, 0.1)).l, 48000, hz) / at (play (48000, bare(), sine (48000, 2, hz, 0.1)).l, 48000, hz)); };
+        const double a = lift (50) - lift (1000);
+        check (a > 7 && a < 10, "weight 9 dB lifts 50 Hz by " + num (a) + " over 1 kHz");
         const double sub = 20 * std::log10 (at (play (48000, bare(), sine (48000, 4, 2, 0.5)).l, 48000, 2) / 0.5);
         check (sub < -18, "2 Hz is let through at " + num (sub) + " dB");
     }

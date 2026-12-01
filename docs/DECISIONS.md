@@ -1111,3 +1111,26 @@ Measured: against a plain version -93 dB; the page's tone, 1 and 3.6 dB lower ev
 nothing over the ceiling on four loud tracks moving; CPU 1.9% and 3.1% at 48 kHz.
 Planted bugs: 79 in the DSP, 72 caught, and the wrapper's 25, all. One that had no check, the
 slowest breath, has one. The seven left change nothing that is known to be heard.
+
+**D-75 · Below does not squeal with its knobs pushed.**
+John, 2026-12-01: "when I have the current settings in the screenshot, I get
+distortion/feedback/resonant squealing". Underwater 84.4%: press +74.4, drive +55.2, edge 78.8,
+tone +0.76, cutoff -0.21, reso +11.2, narrow +74.4, breathe +100 at +2.70, weight +7.9 at +2, ring
++73.6 at +0.94, soften +46.4, leak +49.6, warble +72, smear +68.8, room +30.4, wide +52.8, chorus
+speed +0.08, vast +26.4 at +0.41. Then "yes to both. install".
+- Found by those settings with one control put back at a time: the breath opened the low-pass 13
+  to 16 dB at 575 Hz on three tracks, the ring's pitch; ring and resonance rang up to 10 dB; the
+  weight and the ring piled up 9.3 dB at 43 Hz, which the drive clipped; the leak followed that.
+- The breath opens 0.3 of an octave at most, Underwater's own. The ring's feedback goes from 0.34
+  at 40% to 0.49 at 100, where it was 0.85. The resonance goes 0.4 as fast over 15%. What the
+  resonance and the weight (over 4 dB) stand up by, all of it is turned down by, the more of the
+  two. The leak's level over 50% ends at -27, not -18, under the body; it does not count the
+  weight over 4 dB; and it goes by the last 10 ms too, so that a first sound does not get through.
+- The presets are as they were: -137 dB or less with the leak out. With it, Underground is
+  -42 dB or less changed, at first sounds. On John's settings the loudest note is +4.9 dB in
+  test_ease, and 575 Hz is 6 to 10 dB less on four tracks.
+- What is asked for stays: a drive of 55% clips, and a leak of 50% whispers. Whether the sends,
+  Distance or Shimmer were up is not known.
+- Limits John settled: Weight's lift is measured against 1 kHz, 7 to 10 dB as it was (8.96), since
+  all of it is turned down; over 0.005, not 0.02, for the ceiling's test in Underground.
+Planted bugs: 25, 24 caught between test_ease and test_below; the one left changes nothing.

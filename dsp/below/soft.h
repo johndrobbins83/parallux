@@ -53,13 +53,14 @@ public:
         low_ = std::tan (kPi * std::min (2000.0, 0.45 * sampleRate) / sampleRate);
         high_ = std::tan (kPi * std::min (4000.0, 0.45 * sampleRate) / sampleRate);
         keep_ = 1.0 / (0.8 * sampleRate);
+        quick_ = 1.0 / (0.010 * sampleRate);
         reset();
     }
 
     void reset() noexcept
     {
         for (auto& f : band_) f = {};
-        of_ = body_ = 0.0;
+        of_ = now_ = body_ = 0.0;
         crack_ = 0.0;
     }
 
@@ -71,7 +72,10 @@ public:
         for (int k : { 2, 3 }) x = band_[k].low (x, high_);
         crack_ = x;
         of_ += (x * x - of_) * keep_;
+        // And by the last 10 ms: a first sound after a quiet stretch does not get through whole.
+        now_ += (x * x - now_) * quick_;
         if (of_ < 1.0e-30) of_ = 0.0;
+        if (now_ < 1.0e-30) now_ = 0.0;
     }
 
     // What leaks through, given what it is under. level: how far under, as a gain.
@@ -80,7 +84,7 @@ public:
         body_ += (body * body - body_) * keep_;
         if (body_ < 1.0e-30) body_ = 0.0;
         if (level <= 0.0f) return 0.0f;
-        return float (crack_ * std::min (1.0, double (level) * std::sqrt ((body_ + 1.0e-14) / (of_ + 1.0e-12))));
+        return float (crack_ * std::min (1.0, double (level) * std::sqrt ((body_ + 1.0e-14) / (std::max (of_, 0.25 * now_) + 1.0e-12))));
     }
 
 private:
@@ -101,7 +105,7 @@ private:
     };
 
     Svf band_[4];
-    double low_ = 0.0, high_ = 0.0, keep_ = 0.0, of_ = 0.0, body_ = 0.0, crack_ = 0.0;
+    double low_ = 0.0, high_ = 0.0, keep_ = 0.0, quick_ = 0.0, now_ = 0.0, of_ = 0.0, body_ = 0.0, crack_ = 0.0;
 };
 
 } // namespace px

@@ -200,7 +200,7 @@ int main()
         hot.below.reso = hot.below.ring = hot.below.room = hot.below.drive = hot.below.warble = 1;
         hot.below.weight = 12;
         const double peak = top (play (hot, noise (96000, 1.0f)));
-        check (peak <= double (hot.ceiling) * 1.0001 && peak > 0.02, name + "the ceiling holds (" + num (peak) + ")");
+        check (peak <= double (hot.ceiling) * 1.0001 && peak > 0.005, name + "the ceiling holds (" + num (peak) + ")");
 
         B far = b;
         far.weightAt = 2;

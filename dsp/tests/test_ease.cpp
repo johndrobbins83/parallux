@@ -208,6 +208,53 @@ int main()
         }
         check (most < 2.0, "the loudest note comes out " + num (most) + " dB over what went in, at " + num (where) + " Hz");
     }
+    {
+        // Nor with the knobs pushed, alone or together, whatever pitch the ring and the weight are at (D-75).
+        struct Knobs { const char* what; float reso, weight, ring, smear, room, ringAt, weightAt; };
+        for (const Knobs& k : { Knobs { "ring", 0, 0, 1, 0, 0, 0, 0 }, { "ring at 575 Hz", 0, 0, 1, 0, 0, 0.94f, 0 }, { "ring, low", 0, 0, 1, 0, 0, -2, 0 }, { "resonance", 1, 0, 0, 0, 0, 0, 0 }, { "weight", 0, 12, 0, 0, 0, 0, 2 },
+                                { "resonance and ring", 1, 0, 1, 0, 0, 0, 0 }, { "weight and ring", 0, 12, 1, 0, 0, 0, 2 }, { "resonance and weight", 1, 12, 0, 0, 0, 0, 2 }, { "all of them", 1, 12, 1, 1, 1, 0, 2 }, { "John's", 0.112f, 7.9f, 0.736f, 0.688f, 0.304f, 0.94f, 2 } })
+        {
+            double most = -99, where = 0;
+            for (int place : { 0, 1 }) for (float amount : { 0.5f, 1.0f }) for (double hz = 25; hz < 3000; hz *= 1.04)
+            {
+                px::Below b; b.place = px::Place (place); b.amount = amount;
+                b.reso = k.reso; b.weight = k.weight; b.ring = k.ring; b.smear = k.smear; b.room = k.room; b.ringAt = k.ringAt; b.weightAt = k.weightAt;
+                b.press = b.drive = b.warble = b.wide = b.chorus = b.vast = b.drift = b.breathe = b.leak = b.soft = -1;
+                px::Subterranean s; s.prepare (48000); s.setParams (b.settings()); s.snap();
+                double e = 0;
+                for (int i = 0; i < 19200; ++i) { const float x = 0.1f * float (std::sin (kTwoPi * hz * i / 48000)); const double y = s.process ({ x, x }).left; if (i >= 14400) e += y * y; }
+                const double g = dB (e / 4800 / 0.005);
+                if (g > most) { most = g; where = hz; }
+            }
+            check (most < 5.0, std::string (k.what) + ": the loudest note comes out " + num (most) + " dB over what went in, at " + num (where) + " Hz");
+        }
+    }
+    {
+        // However far it breathes, the low-pass opens no more than Underwater's own does.
+        auto loudest = [] (float breathe, float rate)
+        {
+            px::Below b; b.place = px::Place::Underwater; b.amount = 1; b.breathe = breathe; b.breatheRate = rate;
+            b.drive = b.warble = b.wide = b.chorus = b.vast = b.drift = b.leak = b.soft = b.room = b.ring = b.smear = -1;
+            px::Subterranean s; s.prepare (48000); s.setParams (b.settings()); s.snap();
+            double e = 0, most = 0;
+            for (int i = 0; i < 48000 * 60; ++i) { const float x = 0.1f * float (std::sin (kTwoPi * 575 * i / 48000)); const double y = s.process ({ x, x }).left; e += y * y; if (i % 480 == 479) { if (i > 48000) most = std::max (most, e); e = 0; } }
+            return dB (most);
+        };
+        const double own = loudest (0, 0), all = loudest (1, 2.7f);
+        check (all < own + 2.0, "breathing all the way, 575 Hz is " + num (all - own) + " dB over Underwater's own");
+    }
+    {
+        // A first sound after a quiet stretch does not come through the leak whole.
+        px::Leak l; l.prepare (48000); double most = 0;
+        for (int i = 0; i < 48000 * 8; ++i)
+        {
+            const double t = i / 48000.0;
+            l.listen (t > 6 && t < 6.2 ? 0.5 * std::sin (kTwoPi * 2800 * t) : 0.0);
+            const double y = l.process (0.2 * std::sin (kTwoPi * 80 * t), 0.02f);
+            if (t > 6.02) most = std::max (most, std::fabs (y));
+        }
+        check (most < 0.03, "a first sound after a quiet stretch leaks no louder than " + num (most) + " of its 0.5");
+    }
     std::printf ("%s\n", fails ? "EASE: FAILED" : "EASE: all passed");
     return fails ? 1 : 0;
 }
