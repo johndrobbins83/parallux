@@ -159,16 +159,16 @@ inline constexpr Info shimFeedback  { "shimmer.feedback", "Shimmer Feedback",
 inline constexpr Info shimTone      { "shimmer.tone", "Shimmer Tone",
     "What is pitched is darker above this." };
 
-// Underground and Underwater. All but the amount, the place, the slope, the edge and the
-// tone are added to the place's own settings, which 0 leaves alone.
+// Underground and Underwater. All but the amount, the place, the slope and the edge are
+// added to the place's own settings, which 0 leaves alone.
 inline constexpr Info belowAmount { "below.amount", "Below Amount",
     "How far down the sound goes into the place. 0% is Land, and changes nothing." };
 inline constexpr Info belowMode   { "below.mode", "Below Place",
-    "Underground: heavy, mono, slightly broken. Underwater: narrow, smeared, drifting a little in pitch." };
+    "Underground: mono, dark, pressed together. Underwater: wide, wet and drifting, with the sub in the middle." };
 inline constexpr Info belowCutoff { "below.cutoff", "Below Cutoff",
     "Opens or closes the place's low-pass, in octaves. 0 is the place's own." };
 inline constexpr Info belowSlope  { "below.slope", "Below Slope",
-    "How steep the low-pass is, per octave. Place's own is 36 dB Underground and 48 dB Underwater." };
+    "How steep the low-pass is, per octave. Place's own is 48 dB in both." };
 inline constexpr Info belowReso   { "below.reso", "Below Resonance",
     "Added to the place's own resonance at the cutoff." };
 inline constexpr Info belowWeight { "below.weight", "Below Weight",
@@ -176,7 +176,7 @@ inline constexpr Info belowWeight { "below.weight", "Below Weight",
 inline constexpr Info belowWeightAt { "below.weightFreq", "Below Weight Pitch",
     "Moves where the weight sits, in octaves." };
 inline constexpr Info belowNarrow { "below.narrow", "Below Narrow",
-    "Added to how far the place pulls the sides in. Underground is fully mono; turn it down to keep some width." };
+    "Added to how far the place pulls the track's own sides in. Underground is fully mono; turn it down to keep some width." };
 inline constexpr Info belowRing   { "below.comb", "Below Ring",
     "Added to the place's own ring, the body that answers on one pitch." };
 inline constexpr Info belowRingAt { "below.combTune", "Below Ring Pitch",
@@ -190,11 +190,27 @@ inline constexpr Info belowSmear  { "below.diffuse", "Below Smear",
 inline constexpr Info belowRoom   { "below.room", "Below Room",
     "Added to the small sealed space of the place." };
 inline constexpr Info belowDrive  { "below.drive", "Below Drive",
-    "Added to the clipping that makes Underground sound slightly broken. Mono, and its loudness is kept. Underwater has none." };
+    "Added to the clipping at the end. Underground has a touch. Mono, and its loudness is kept. Underwater has none." };
 inline constexpr Info belowEdge   { "below.edge", "Below Edge",
     "How sharp the drive's clipping is. 100% is hard." };
 inline constexpr Info belowTone   { "below.tone", "Below Tone",
-    "The last low-pass, after the drive. What the drive adds is darker above this." };
+    "Moves the place's last low-pass, after the drive, in octaves." };
+inline constexpr Info belowPress  { "below.press", "Below Press",
+    "Added to how far the place squashes the hits down. Underground is pressed, Underwater is not. Nothing is turned up." };
+inline constexpr Info belowWide   { "below.wide", "Below Wide",
+    "Added to the place's own width, made even from a mono sound. Notes wander to different sides, and in mono none of it is there." };
+inline constexpr Info belowChorus { "below.chorus", "Below Chorus",
+    "Added to the place's own chorus, which makes water sound wet." };
+inline constexpr Info belowChorusRate { "below.chorusRate", "Below Chorus Speed",
+    "Makes the chorus slower or faster, in octaves." };
+inline constexpr Info belowVast   { "below.vast", "Below Vastness",
+    "Added to the place's own large, dark reverb. Underwater has some, Underground none." };
+inline constexpr Info belowVastTime { "below.vastTime", "Below Vast Length",
+    "Makes the large reverb shorter or longer, in octaves." };
+inline constexpr Info belowDrift  { "below.drift", "Below Drift",
+    "Added to how far the place's sound wanders from side to side." };
+inline constexpr Info belowDriftRate { "below.driftRate", "Below Drift Speed",
+    "Makes the drift and the width turn slower or faster, in octaves." };
 
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",

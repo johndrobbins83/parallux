@@ -108,7 +108,9 @@ int main()
         {
             return p.amount == q.amount && p.cutoff == q.cutoff && p.slope == q.slope && p.reso == q.reso && p.weight == q.weight && p.weightHz == q.weightHz
                 && p.narrow == q.narrow && p.ring == q.ring && p.ringHz == q.ringHz && p.warble == q.warble && p.warbleHz == q.warbleHz && p.smear == q.smear
-                && p.room == q.room && p.drive == q.drive && p.edge == q.edge && p.lastHz == q.lastHz;
+                && p.room == q.room && p.drive == q.drive && p.edge == q.edge && p.lastHz == q.lastHz
+                && p.press == q.press && p.water.wide == q.water.wide && p.water.chorus == q.water.chorus && p.water.vast == q.water.vast && p.water.drift == q.water.drift
+                && p.water.chorusHz == q.water.chorusHz && p.water.driftHz == q.water.driftHz && p.water.vastSeconds == q.water.vastSeconds;
         };
         S want = own;
         want.amount = 0.7f;
@@ -132,7 +134,15 @@ int main()
             { "room", [] (B& q) { q.room = 0.5f; }, [] (S& s) { s.room += 0.5f; } },
             { "drive", [] (B& q) { q.drive = 0.5f; }, [] (S& s) { s.drive += 0.5f; } },
             { "edge", [] (B& q) { q.edge = 0.25f; q.drive = 0.5f; }, [] (S& s) { s.edge = 0.25f; s.drive += 0.5f; } },
-            { "tone", [] (B& q) { q.lastHz = 700; }, [] (S& s) { s.lastHz = 700; } } };
+            { "tone", [] (B& q) { q.tone = -1; }, [] (S& s) { s.lastHz *= 0.5f; } },
+            { "press", [] (B& q) { q.press = 0.25f; }, [] (S& s) { s.press += 0.25f; } },
+            { "wide", [] (B& q) { q.wide = 0.25f; }, [] (S& s) { s.water.wide += 0.25f; } },
+            { "chorus", [] (B& q) { q.chorus = 0.25f; }, [] (S& s) { s.water.chorus += 0.25f; } },
+            { "chorus rate", [] (B& q) { q.chorusRate = 1; q.chorus = 0.25f; }, [] (S& s) { s.water.chorusHz *= 2; s.water.chorus += 0.25f; } },
+            { "vast", [] (B& q) { q.vast = 0.25f; }, [] (S& s) { s.water.vast += 0.25f; } },
+            { "vast time", [] (B& q) { q.vastTime = 1; q.vast = 0.25f; }, [] (S& s) { s.water.vastSeconds *= 2; s.water.vast += 0.25f; } },
+            { "drift", [] (B& q) { q.drift = 0.25f; }, [] (S& s) { s.water.drift += 0.25f; } },
+            { "drift rate", [] (B& q) { q.driftRate = 1; q.drift = 0.25f; }, [] (S& s) { s.water.driftHz *= 2; s.water.drift += 0.25f; } } };
         B open = b;
         open.cutoff = 4;                        // so that each is heard
         open.warble = 0.1f;
@@ -148,8 +158,8 @@ int main()
             m.by (p.below);
             const Audio got = play (p, x);
             check (worst (got, alone (p.below, x)) < 1e-6, name + m.what + " reaches the sound (" + num (worst (got, alone (p.below, x))) + ")");
-            // Underwater is at 48 dB already, and the weight's place needs a weight.
-            const bool idle = (std::string (m.what) == "steepest" && place == px::Place::Underwater) || (std::string (m.what) == "weight at" && place == px::Place::Underwater);
+            // Both are at 48 dB already, and underwater the weight's place needs a weight.
+            const bool idle = std::string (m.what) == "steepest" || (std::string (m.what) == "weight at" && place == px::Place::Underwater);
             check (idle || worst (got, play (o, x)) > 1e-4, name + m.what + " is heard");
             // At Land none of them is.
             p.below.amount = 0;
@@ -186,7 +196,7 @@ int main()
         hot.below.reso = hot.below.ring = hot.below.room = hot.below.drive = hot.below.warble = 1;
         hot.below.weight = 12;
         const double peak = top (play (hot, noise (96000, 1.0f)));
-        check (peak <= double (hot.ceiling) * 1.0001 && peak > 0.1, name + "the ceiling holds (" + num (peak) + ")");
+        check (peak <= double (hot.ceiling) * 1.0001 && peak > 0.03, name + "the ceiling holds (" + num (peak) + ")");
 
         B far = b;
         far.weightAt = 2;

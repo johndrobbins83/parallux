@@ -118,7 +118,7 @@ static P bare()
 static P changed (P p, const std::function<void (P&)>& f) { f (p); return p; }
 
 // Plainly: a stage at a time over whole buffers, in doubles, with no ramps. Without the
-// drive and the room, which are checked by themselves.
+// drive and the room, but with the press and the water, which are checked by themselves.
 struct Svf { double a = 0, b = 0; double go (double x, double g, double k) { const double v = (a + g * (x - b)) / (1 + g * (g + k)), y = b + g * v; a = 2 * v - a; b = 2 * y - b; return y; } };
 static Pair plain (double rate, const P& p, const In& in)
 {
@@ -156,11 +156,57 @@ static Pair plain (double rate, const P& p, const In& in)
         }
     }
     Svf f[2]; Pair o;
-    for (std::size_t i = 0; i < in.size(); ++i)
+    const int n = int (in.size());
     {
-        const double m = 0.5 * (v[0][i] + v[1][i]), s = 0.5 * (v[0][i] - v[1][i]) * wide;
-        o.l.push_back (m + s + mix * (f[0].go (m + s, gl, std::sqrt (2.0)) - m - s));
-        o.r.push_back (m - s + mix * (f[1].go (m - s, gl, std::sqrt (2.0)) - m + s));
+        double recent = 0, now = 0, gain = 1;
+        for (std::size_t i = 0; i < in.size(); ++i)
+        {
+            const double m = 0.5 * (v[0][i] + v[1][i]), s = 0.5 * (v[0][i] - v[1][i]) * wide, a = std::max (std::fabs (m + s), std::fabs (m - s));
+            recent = std::max (a, recent * (1 - 1 / (8 * rate))); now = std::max (a, now * (1 - 1 / (0.05 * rate)));
+            const double over = now / std::max (1e-9, 0.3 * recent), want = over > 1 ? std::pow (over, -0.83 * p.press * d) : 1.0;
+            gain += (want - gain) * (1 - std::exp (-1 / ((want < gain ? 0.0007 : 0.05) * rate)));
+            v[0][i] = gain * (m + s); v[1][i] = gain * (m - s);
+        }
+    }
+    {
+        const auto& q = p.water;
+        const double ch = 0.42 * q.chorus * d, even = 1 / std::sqrt (1 + 2 * ch * ch), far = 0.8 * std::min (1.4, 1 / std::sqrt (double (q.chorusHz)));
+        std::vector<double> wet[2] { v[0], v[1] }, quad[2] { std::vector<double> (in.size()), std::vector<double> (in.size()) };
+        auto read = [&] (const std::vector<double>& x, int i, double ms) { const double b = ms * 0.001 * rate; const int k = int (b); auto get = [&] (int j) { return j >= 0 ? x[std::size_t (j)] : 0.0; }; return get (i - k) * (1 - (b - k)) + get (i - k - 1) * (b - k); };
+        for (int i = 0; i < n; ++i)
+        {
+            const double a = far * std::sin (kTwoPi * q.chorusHz * (i + 1) / rate), b = far * std::sin (kTwoPi * 1.37 * q.chorusHz * (i + 1) / rate);
+            for (int c : { 0, 1 }) { const double t = c ? -1 : 1; wet[c][std::size_t (i)] = even * (v[c][std::size_t (i)] + ch * (read (v[c], i, 7 + t * a) + read (v[c], i, 11.5 - t * b))); }
+        }
+        const double A[2][4] { { 0.6923878, 0.9360654322959, 0.9882295226860, 0.9987488452737 }, { 0.4021921162426, 0.8561710882420, 0.9722909545651, 0.9952884791278 } };
+        for (int c : { 0, 1 })
+        {
+            std::vector<double> x (in.size());
+            for (int i = 0; i < n; ++i) x[std::size_t (i)] = 0.5 * (wet[0][std::size_t (i)] + wet[1][std::size_t (i)]);
+            for (double a : A[c]) { std::vector<double> y (in.size()); for (int i = 0; i < n; ++i) y[std::size_t (i)] = a * a * (x[std::size_t (i)] + (i > 1 ? y[std::size_t (i - 2)] : 0.0)) - (i > 1 ? x[std::size_t (i - 2)] : 0.0); x = y; }
+            for (int i = 0; i < n; ++i) quad[c][std::size_t (i)] = c == 0 ? (i > 0 ? x[std::size_t (i - 1)] : 0.0) : x[std::size_t (i)];
+        }
+        const double cut = 1 - std::exp (-kTwoPi * 80 / rate);
+        auto old = [&] (int c, int i, double ms) { const int k = i - int (ms * 0.001 * rate); return k >= 0 ? quad[c][std::size_t (k)] : 0.0; };
+        double h0 = 0, h1 = 0, hv[2] { 0, 0 };
+        px::Fdn net[2];
+        for (int c : { 0, 1 }) { net[c].prepare (rate, c ? px::Fdn::Side::B : px::Fdn::Side::A); net[c].setSize (0.75f); net[c].setDecay (q.vastSeconds); net[c].setDamp (1100.0f); net[c].snap(); }
+        for (int i = 0; i < n; ++i)
+        {
+            const double t = kTwoPi * q.driftHz * (i + 1) / rate, a = t, b = 1.618 * t + kTwoPi * 0.37, e = 0.73 * t + kTwoPi * 0.25;
+            double moved = 0.6 * q.wide * d * (std::cos (a) * old (0, i, 21) + std::sin (a) * old (1, i, 21) + std::cos (b) * old (0, i, 27) - std::sin (b) * old (1, i, 27))
+                         + 0.8 * q.drift * d * (std::cos (e) * quad[0][std::size_t (i)] + std::sin (e) * old (1, i, 11));
+            h0 += (moved - h0) * cut; moved -= h0; h1 += (moved - h1) * cut; moved -= h1;
+            for (int c : { 0, 1 })
+            {
+                const int k = i - int (0.035 * rate);
+                const double x = k >= 0 ? v[c][std::size_t (k)] : 0.0;
+                hv[c] += (x - hv[c]) * cut;
+                const double big = q.vast > 0 ? double (net[c].process (float (x - hv[c]))) : 0.0;
+                const double y = wet[c][std::size_t (i)] + (c ? -moved : moved) + 1.1 * q.vast * d * big;
+                (c ? o.r : o.l).push_back (y + mix * (f[c].go (y, gl, std::sqrt (2.0)) - y));
+            }
+        }
     }
     return o;
 }
@@ -175,10 +221,12 @@ int main()
     // What John chose.
     {
         const P g = P::underground(), w = P::underwater();
-        check (g.amount == 0 && g.cutoff == 250 && g.slope == 3 && g.reso == 0.10f && g.weight == 9 && g.weightHz == 40 && g.narrow == 1 && g.ring == 0.15f && g.ringHz == 120
-               && g.warble == 0 && g.smear == 0.10f && g.room == 0.25f && g.drive == 0.38f && g.edge == 1 && g.lastHz == 6000, "underground is as settled");
+        check (g.amount == 0 && g.cutoff == 180 && g.slope == 4 && g.reso == 0.05f && g.weight == 4 && g.weightHz == 40 && g.narrow == 1 && g.ring == 0.15f && g.ringHz == 120
+               && g.warble == 0 && g.smear == 0.10f && g.room == 0.25f && g.drive == 0.05f && g.edge == 1 && g.lastHz == 1500 && g.press == 0.60f
+               && g.water.wide == 0 && g.water.chorus == 0 && g.water.vast == 0 && g.water.drift == 0, "underground is as settled");
         check (w.amount == 0 && w.cutoff == 245 && w.slope == 4 && w.reso == 0.15f && w.weight == 0 && w.narrow == 0.92f && w.ring == 0.35f && w.ringHz == 300
-               && w.warble == 0.25f && w.warbleHz == 0.4f && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000, "underwater is as settled");
+               && w.warble == 0.25f && w.warbleHz == 0.4f && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000 && w.press == 0
+               && w.water.wide == 0.40f && w.water.chorus == 0.50f && w.water.vast == 0.22f && w.water.drift == 0.15f && w.water.chorusHz == 2.2f && w.water.driftHz == 0.12f && w.water.vastSeconds == 3.5f, "underwater is as settled");
     }
 
     // Nothing at 0, whatever else is set, and a bad number is passed on as it is.
@@ -278,7 +326,8 @@ int main()
         for (std::size_t i = x.size() / 3; i < x.size(); ++i) { ll += y.l[i] * y.l[i]; rr += y.r[i] * y.r[i]; lr += y.l[i] * y.r[i]; fold += (y.l[i] + y.r[i]) * (y.l[i] + y.r[i]) / 2; same = same && bits (float (y.l[i])) == bits (float (y.r[i])); }
         const double corr = lr / std::sqrt (ll * rr), loss = dB (fold / (ll + rr));
         if (m.p.narrow == 1) check (same, std::string (m.name) + ": both sides are one, to the bit, at " + num (rate));
-        else check (corr > 0.95 && loss > -0.15 && ! same, std::string (m.name) + ": correlation " + num (corr) + ", fold " + num (loss) + " dB");
+        // Wider, as John asked (D-70): the record was 0.997.
+        else check (corr > 0.72 && loss > -0.65 && ! same, std::string (m.name) + ": correlation " + num (corr) + ", fold " + num (loss) + " dB");
     }
     {
         const P p = changed (bare(), [] (P& q) { q.drive = 1; });
@@ -480,7 +529,7 @@ int main()
         const In quiet (48000 * 20); const Pair t = play (s, quiet);
         check (top (t.l, 0.95) < 1e-3, "and it recovers (" + num (top (t.l, 0.95)) + ")");
         S a = made (48000, down (modes[0].p)), b = made (48000, down (modes[0].p));
-        for (float bad : { inf, nan }) { P p; p.amount = p.cutoff = p.reso = p.weight = p.weightHz = p.narrow = p.ring = p.ringHz = p.warble = p.warbleHz = p.smear = p.room = p.drive = p.edge = p.lastHz = bad; p.slope = 3; b.setParams (p); }
+        for (float bad : { inf, nan }) { P p; p.amount = p.cutoff = p.reso = p.weight = p.weightHz = p.narrow = p.ring = p.ringHz = p.warble = p.warbleHz = p.smear = p.room = p.drive = p.edge = p.lastHz = p.press = p.water.wide = p.water.chorus = p.water.vast = p.water.drift = p.water.chorusHz = p.water.driftHz = p.water.vastSeconds = bad; p.slope = 4; b.setParams (p); }
         const In x = hits (48000, 1);
         check (worst (play (a, x), play (b, x)) == 0, "a bad setting leaves it as it was");
         P low, high; low.amount = 1; high.amount = 1;
@@ -580,6 +629,17 @@ int main()
         check (dB (power (z.l, 0.75)) > -90, "turned off, the room's tail is let out (" + num (dB (power (z.l, 0.75))) + " dB)");
     }
 
+    {
+        // What the water is set to reaches it, and is held to its range before the amount is in it.
+        const In x = noise (48000, 2);
+        const Pair own = play (48000, down (modes[1].p), x);
+        for (const auto& m : { std::function<void (P&)> ([] (P& p) { p.water.chorusHz = 5; }), std::function<void (P&)> ([] (P& p) { p.water.driftHz = 0.4f; }), std::function<void (P&)> ([] (P& p) { p.water.vastSeconds = 1; }) })
+            check (worst (play (48000, changed (down (modes[1].p), m), x), own) > 1e-4, "the water's speeds and length reach it");
+        P over = down (modes[1].p, 0.5f), full = over;
+        over.water.wide = over.water.chorus = over.water.vast = over.water.drift = over.press = 5;
+        full.water.wide = full.water.chorus = full.water.vast = full.water.drift = full.press = 1;
+        check (worst (play (48000, over, x), play (48000, full, x)) == 0, "half way down, too much is as much as there is");
+    }
     {
         // The slowest warble is its own.
         P a = changed (bare(), [] (P& q) { q.warble = 1; q.warbleHz = 0.05f; }), b = a;

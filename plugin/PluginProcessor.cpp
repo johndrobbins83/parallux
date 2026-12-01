@@ -265,7 +265,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     for (const auto* i : { &P::belowSmear, &P::belowRoom, &P::belowDrive })
         fl (*i, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
     fl (P::belowEdge, steps (0.0f, 100.0f, 10), 100.0f, pct, kBelow);
-    fl (P::belowTone, range (500.0f, 16000.0f, 4000.0f), 6000.0f, hz, kBelow);
+    fl (P::belowTone, about (-1.5f, 3.0f), 0.0f, octaves, kBelow);
+    fl (P::belowPress, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowWide, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowChorus, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowChorusRate, about (-4.0f, 1.4f), 0.0f, octaves, kBelow);
+    fl (P::belowVast, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowVastTime, about (-2.0f, 1.2f), 0.0f, octaves, kBelow);
+    fl (P::belowDrift, steps (-100.0f, 100.0f, 10), 0.0f, more, kBelow);
+    fl (P::belowDriftRate, about (-2.0f, 2.0f), 0.0f, octaves, kBelow);
 
     return l;
 }
@@ -310,7 +318,8 @@ ParalluxProcessor::ParalluxProcessor()
     pDelayWidth = raw (P::delayWidth);       pDelayPan = raw (P::delayPan);
     pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
     pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
-    const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone };
+    const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
+                                      &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate };
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
 }
 
@@ -449,7 +458,15 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.below.room       = below (13) / 100.0f;
     p.below.drive      = below (14) / 100.0f;
     p.below.edge       = below (15) / 100.0f;
-    p.below.lastHz     = below (16);
+    p.below.tone       = below (16);
+    p.below.press      = below (17) / 100.0f;
+    p.below.wide       = below (18) / 100.0f;
+    p.below.chorus     = below (19) / 100.0f;
+    p.below.chorusRate = below (20);
+    p.below.vast       = below (21) / 100.0f;
+    p.below.vastTime   = below (22);
+    p.below.drift      = below (23) / 100.0f;
+    p.below.driftRate  = below (24);
     return p;
 }
 
@@ -459,8 +476,9 @@ px::Params ParalluxProcessor::readParams() const noexcept
 double ParalluxProcessor::getTailLengthSeconds() const
 {
     const auto p = readParams();
-    // The ring, on its lowest pitch, is the longest of what is below.
-    const double under = p.below.amount > 0.0f ? 3.0 : 0.0;
+    // The ring, on its lowest pitch, takes 3 s; the large reverb, two of its lengths down to -120 dB.
+    const auto place = p.below.settings();
+    const double under = p.below.amount > 0.0f ? 3.0 + (place.water.vast > 0.0f ? 2.0 * double (juce::jlimit (0.5f, 8.0f, place.water.vastSeconds)) : 0.0) : 0.0;
     if (! p.usesRoom()) return under;
     auto any = [] (const px::Amounts& a) { return a.left > 0.0f || a.centre > 0.0f || a.right > 0.0f; };
     const auto rooms = p.placed();

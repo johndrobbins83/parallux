@@ -1,6 +1,6 @@
 // Underground and Underwater (D-67, D-68): the half of the Axis below Land. One chain
 // with two sets of numbers: narrow, low-pass, nothing under 20 Hz, weight, ring, warble,
-// smear, sealed space, narrow again, drive, a last low-pass. At amount 0 the output is
+// smear, sealed space, narrow again, press, drive, water, a last low-pass. At amount 0 the output is
 // the input, to the bit, and nothing runs once what was in it has died away.
 //
 // Bounded by itself (session rule 6): the ring feeds back at most 0.85 and never more
@@ -8,6 +8,8 @@
 // on what is held under its threshold.
 #pragma once
 #include "above/distance.h"
+#include "below/press.h"
+#include "below/water.h"
 #include "engine/fdn.h"
 #include "engine/finite.h"
 #include "engine/realtime.h"
@@ -38,15 +40,24 @@ struct SubterraneanParams
     float drive    = 0.38f;     // below.drive, 0-1
     float edge     = 1.0f;      // 1 hard, 0 soft
     float lastHz   = 6000.0f;
+    float press    = 0.0f;      // below.press, 0-1
+    WaterParams water;          // below.wide, chorus, vast and drift
 
-    // John's choice (D-68). The amount is left at 0.
-    static SubterraneanParams underground() noexcept { return {}; }
+    // John's choice (D-71). The amount is left at 0.
+    static SubterraneanParams underground() noexcept
+    {
+        SubterraneanParams p;
+        p.cutoff = 180.0f; p.slope = 4; p.reso = 0.05f; p.weight = 4.0f;
+        p.drive = 0.05f; p.lastHz = 1500.0f; p.press = 0.60f;
+        return p;
+    }
     static SubterraneanParams underwater() noexcept
     {
         SubterraneanParams p;
         p.cutoff = 245.0f; p.slope = 4; p.reso = 0.15f; p.weight = 0.0f; p.narrow = 0.92f;
         p.ring = 0.35f; p.ringHz = 300.0f; p.warble = 0.25f; p.warbleHz = 0.4f;
         p.smear = 0.70f; p.room = 0.40f; p.drive = 0.0f;
+        p.water = { 0.40f, 0.50f, 0.22f, 0.15f, 2.2f, 0.12f, 3.5f };
         return p;
     }
 };
@@ -112,6 +123,8 @@ public:
             room_[c].setDamp (2500.0f);
             room_[c].snap();
         }
+        press_.prepare (sampleRate);
+        water_.prepare (sampleRate);
         cut_ = float (1.0 - std::exp (-kTwoPi * 20.0 / sampleRate));
         ringDamp_ = float (1.0 - std::pow (0.75, 48000.0 / sampleRate));
         peakKeep_ = 1.0 - 1.0 / (20.0 * sampleRate);
@@ -141,6 +154,8 @@ public:
         }
         for (auto& r : room_) r.reset();
         clip_.reset();
+        press_.reset();
+        water_.reset();
         at_ = fresh_ = 0;
         phase_ = peak_ = before_ = after_ = 0.0;
         gain_ = 1.0;
@@ -153,6 +168,7 @@ public:
     {
         for (auto* s : all()) s->snap (s->target());
         ringLength_.snap (ringLength_.target());
+        water_.snap();
         slope_ = p_.slope;
         duck_ = 1.0f;
         fresh_ = mix_.current() > 0.0f ? 2 * mask_ : 0;
@@ -177,11 +193,19 @@ public:
         take (p.drive, p_.drive, 0.0f, 1.0f);
         take (p.edge, p_.edge, 0.0f, 1.0f);
         take (p.lastHz, p_.lastHz, 500.0f, 16000.0f);
+        take (p.press, p_.press, 0.0f, 1.0f);
+        take (p.water.wide, p_.water.wide, 0.0f, 1.0f);
+        take (p.water.chorus, p_.water.chorus, 0.0f, 1.0f);
+        take (p.water.vast, p_.water.vast, 0.0f, 1.0f);
+        take (p.water.drift, p_.water.drift, 0.0f, 1.0f);
+        p_.water.chorusHz = p.water.chorusHz;
+        p_.water.driftHz = p.water.driftHz;
+        p_.water.vastSeconds = p.water.vastSeconds;
         aim();
     }
 
     // Whether it has anything to do. When not, process returns what it is given.
-    bool active() const noexcept { return mix_.target() > 0.0f || mix_.current() > 0.0f || quiet_ < rest_; }
+    bool active() const noexcept { return mix_.target() > 0.0f || mix_.current() > 0.0f || quiet_ < rest_ || water_.ringing(); }
 
     StereoFrame process (const StereoFrame& in) noexcept PX_NONBLOCKING
     {
@@ -271,7 +295,12 @@ public:
         fresh_ = mix > 0.0f ? std::min (fresh_ + 1, 2 * mask_) : 0;
 
         // What narrow took away does not come back by way of the body.
-        const float middle = 0.5f * v[0] + 0.5f * v[1], side = (0.5f * v[0] - 0.5f * v[1]) * wide;
+        float middle = 0.5f * v[0] + 0.5f * v[1], side = (0.5f * v[0] - 0.5f * v[1]) * wide;
+        {
+            const float held = press_.gain (middle + side, middle - side, press01_.next());
+            middle *= held;
+            side *= held;
+        }
 
         // The drive has no delay, so it cannot see a peak coming. Its threshold falls slowly, over
         // 20 s: one that has sagged by the next hit is dragged up by it, and a clip that moves
@@ -290,7 +319,8 @@ public:
         gain_ += (std::clamp (std::sqrt ((before_ + 1.0e-20) / (after_ + 1.0e-20)), 1.0, 4.0) - gain_) * follow_;
 
         const float last = tangent (last_), up = float (gain_), dm = float (driven);
-        const float l0 = (dm + side) * up, r0 = (dm - side) * up;
+        float l0 = (dm + side) * up, r0 = (dm - side) * up;
+        water_.process (l0, r0, gate);
         const float yl = side_[0].last.process (l0, last, kRoot2), yr = side_[1].last.process (r0, last, kRoot2);
         if (mix <= 0.0f) return in;
         return { l0 + (yl - l0) * mix, r0 + (yr - r0) * mix };
@@ -340,10 +370,10 @@ private:
         int at[kSmears] {};
     };
 
-    std::array<Smooth*, 15> all() noexcept
+    std::array<Smooth*, 16> all() noexcept
     {
         return { &mix_, &gate_, &cutoff_.log, &reso_, &weight_, &weightAt_, &narrow_, &ring_, &warble_,
-                 &rate_, &smear_, &room01_, &drive_, &soft_, &last_.log };
+                 &rate_, &smear_, &room01_, &drive_, &soft_, &press01_, &last_.log };
     }
 
     // A low-pass that moves, moves in octaves: in hertz it would cross most of them at once.
@@ -377,6 +407,13 @@ private:
         room01_.setTarget (p_.room * d);
         drive_.setTarget (p_.drive * d);
         soft_.setTarget (1.0f - p_.edge);
+        press01_.setTarget (p_.press * d);
+        WaterParams w = p_.water;
+        w.wide *= d;
+        w.chorus *= d;
+        w.vast *= d;
+        w.drift *= d;
+        water_.setParams (w);
         last_.log.setTarget (float (std::log (down (p_.lastHz, std::min (1.0f, 2.0f * d)))));
     }
 
@@ -388,10 +425,12 @@ private:
     Side side_[2];
     Fdn room_[2];
     Clip clip_;
+    Press press_;
+    Water water_;
     int mask_ = 0, at_ = 0, slope_ = 3, rest_ = 1, quiet_ = 1, roomQuiet_ = 1, fresh_ = 0;
     float cut_ = 0.0f, ringDamp_ = 0.25f, duck_ = 1.0f, duckDown_ = 0.0f, duckUp_ = 0.0f;
     double phase_ = 0.0, peak_ = 0.0, peakKeep_ = 1.0, before_ = 0.0, after_ = 0.0, power_ = 0.0, gain_ = 1.0, follow_ = 0.0;
-    Smooth mix_, gate_, reso_, weight_, weightAt_, narrow_, ring_, ringLength_, warble_, rate_, smear_, room01_, drive_, soft_;
+    Smooth mix_, gate_, reso_, weight_, weightAt_, narrow_, ring_, ringLength_, warble_, rate_, smear_, room01_, drive_, soft_, press01_;
     Moving cutoff_, last_;
 };
 

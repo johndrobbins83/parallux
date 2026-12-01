@@ -44,7 +44,8 @@ const std::vector<const char*> kIds {
     "reverb.left", "reverb.centre", "reverb.right", "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right",
     "delay.time", "delay.ms", "delay.sync", "delay.feedback", "delay.pingpong", "delay.tone", "delay.width", "delay.pan",
     "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone",
-    "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone" };
+    "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone",
+    "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -189,7 +190,7 @@ void parameters()
                             { "delay.ms", 250.0f }, { "delay.sync", 1.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "delay.tone", 8000.0f },
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
-                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 6000.0f },
+                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -741,7 +742,7 @@ void editor (const char* picture)
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 21, "and the third its twenty-one");
-    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 17, "and the fourth its seventeen");
+    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 25, "and the fourth its twenty-five");
     for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, belowPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
@@ -2344,19 +2345,28 @@ void below()
         { "below.warbleRate", 2.0f, [] (px::Params& q) { q.below.warbleRate = 2; } },
         { "below.diffuse", 50.0f, [] (px::Params& q) { q.below.smear = 0.5f; } },
         { "below.room", 50.0f, [] (px::Params& q) { q.below.room = 0.5f; } },
-        { "below.drive", -30.0f, [] (px::Params& q) { q.below.drive = -0.3f; } },
+        { "below.drive", 30.0f, [] (px::Params& q) { q.below.drive = 0.3f; } },
         { "below.edge", 25.0f, [] (px::Params& q) { q.below.edge = 0.25f; } },
-        { "below.tone", 600.0f, [] (px::Params& q) { q.below.lastHz = 600; } },
+        { "below.tone", -1.0f, [] (px::Params& q) { q.below.tone = -1; } },
+        { "below.press", 50.0f, [] (px::Params& q) { q.below.press = 0.5f; } },
+        { "below.wide", 50.0f, [] (px::Params& q) { q.below.wide = 0.5f; } },
+        { "below.chorus", 50.0f, [] (px::Params& q) { q.below.chorus = 0.5f; } },
+        { "below.chorusRate", 1.0f, [] (px::Params& q) { q.below.chorusRate = 1; } },
+        { "below.vast", 50.0f, [] (px::Params& q) { q.below.vast = 0.5f; } },
+        { "below.vastTime", 1.0f, [] (px::Params& q) { q.below.vastTime = 1; } },
+        { "below.drift", 50.0f, [] (px::Params& q) { q.below.drift = 0.5f; } },
+        { "below.driftRate", 1.0f, [] (px::Params& q) { q.below.driftRate = 1; } },
     };
     for (bool water : { false, true })
     {
         // From a place where every one of them can be heard.
-        Values start { { "below.amount", 80.0f }, { "below.mode", water ? 1.0f : 0.0f }, { "below.warble", 10.0f } };
+        Values start { { "below.amount", 80.0f }, { "below.mode", water ? 1.0f : 0.0f }, { "below.warble", 10.0f }, { "below.chorus", 10.0f }, { "below.vast", 10.0f }, { "below.drift", 10.0f } };
         px::Params base;
         base.perBand = true;
         base.ceiling = juce::Decibels::decibelsToGain (-0.3f);
         base.below.amount = 0.8f;
         base.below.warble = 0.1f;
+        base.below.chorus = base.below.vast = base.below.drift = 0.1f;
         base.below.place = water ? px::Place::Underwater : px::Place::Underground;
         if (water) { start.push_back ({ "below.weight", 6.0f }); start.push_back ({ "below.drive", 50.0f }); base.below.weight = 6; base.below.drive = 0.5f; }
         const Audio was = through (base);
@@ -2389,7 +2399,8 @@ void below()
                        { "below.weightFreq", -0.4f, 2, "-0.40 oct", "+2.00 oct" }, { "below.narrow", -100, 100, "-100.0 %", "+100.0 %" }, { "below.comb", -100, 100, "-100.0 %", "+100.0 %" },
                        { "below.combTune", -2, 2, "-2.00 oct", "+2.00 oct" }, { "below.warble", -100, 100, "-100.0 %", "+100.0 %" }, { "below.warbleRate", -3, 4, "-3.00 oct", "+4.00 oct" },
                        { "below.diffuse", -100, 100, "-100.0 %", "+100.0 %" }, { "below.room", -100, 100, "-100.0 %", "+100.0 %" }, { "below.drive", -100, 100, "-100.0 %", "+100.0 %" },
-                       { "below.edge", 0, 100, "0.0 %", "100.0 %" }, { "below.tone", 500, 16000, "500 Hz", "16000 Hz" } })
+                       { "below.edge", 0, 100, "0.0 %", "100.0 %" }, { "below.tone", -1.5f, 3, "-1.50 oct", "+3.00 oct" },
+                       { "below.press", -100, 100, "-100.0 %", "+100.0 %" }, { "below.wide", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorus", -100, 100, "-100.0 %", "+100.0 %" }, { "below.chorusRate", -4, 1.4f, "-4.00 oct", "+1.40 oct" }, { "below.vast", -100, 100, "-100.0 %", "+100.0 %" }, { "below.vastTime", -2, 1.2f, "-2.00 oct", "+1.20 oct" }, { "below.drift", -100, 100, "-100.0 %", "+100.0 %" }, { "below.driftRate", -2, 2, "-2.00 oct", "+2.00 oct" } })
     {
         ParalluxProcessor p;
         auto* q = p.state().getParameter (r.id);
@@ -2423,8 +2434,6 @@ void below()
             set (p, "below.slope", float (k));
             check (p.settings().below.slope == k && p.state().getParameter ("below.slope")->getCurrentValueAsText() == names[k], std::string ("the slope ") + names[k]);
         }
-        p.state().getParameter ("below.tone")->setValueNotifyingHost (0.5f);
-        check (std::fabs (get (p, "below.tone") - 4000.0f) < 40.0f, "the middle of the knob: below.tone");
     }
 
     // The tail: only when it is down, long enough for the longest ring, and over the room's.
@@ -2441,11 +2450,12 @@ void below()
         {
             set (p, { { "below.mode", mode }, { "below.comb", 100.0f }, { "below.combTune", -2.0f }, { "below.room", 100.0f }, { "below.diffuse", 100.0f }, { "below.reso", 100.0f }, { "below.cutoff", -1.0f }, { "below.weight", 12.0f } });
             prepare (p, 2, 2, 256);
-            Audio a = noise (2, 48000 * 6);
+            const double told = p.getTailLengthSeconds();
+            Audio a = noise (2, int (48000 * (told + 3.0)));
             for (int c = 0; c < 2; ++c) for (int i = 48000; i < a.getNumSamples(); ++i) a.setSample (c, i, 0.0f);
             const Audio o = play (p, a, 2, 256);
             double left = 0.0;
-            for (int i = 48000 * 4; i < o.getNumSamples(); ++i) left = std::max ({ left, std::fabs (double (o.getSample (0, i))), std::fabs (double (o.getSample (1, i))) });
+            for (int i = int (48000 * (told + 1.0)); i < o.getNumSamples(); ++i) left = std::max ({ left, std::fabs (double (o.getSample (0, i))), std::fabs (double (o.getSample (1, i))) });
             check (left < 2e-6, "the tail told is long enough: left " + std::to_string (left * 1e6) + "e-6");
         }
     }
@@ -2492,9 +2502,10 @@ void below()
         check (get (q, "below.amount") == 0.0f && get (q, "delay.left") == 40.0f && get (q, "width.low") == 30.0f, "a version 7 project is at Land, and keeps the rest");
     }
     // What is added, says so; and the two that need saying.
-    for (const auto* i : { &px::param::belowReso, &px::param::belowWeight, &px::param::belowNarrow, &px::param::belowRing, &px::param::belowWarble, &px::param::belowSmear, &px::param::belowRoom, &px::param::belowDrive })
+    for (const auto* i : { &px::param::belowReso, &px::param::belowWeight, &px::param::belowNarrow, &px::param::belowRing, &px::param::belowWarble, &px::param::belowSmear, &px::param::belowRoom, &px::param::belowDrive,
+                           &px::param::belowPress, &px::param::belowWide, &px::param::belowChorus, &px::param::belowVast, &px::param::belowDrift })
         check (juce::String (i->description).startsWith ("Added to"), std::string (i->name) + " says it is added");
-    check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB Underwater"), "the drive and the slope say what the places have");
+    check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB in both"), "the drive and the slope say what the places have");
 }
 
 } // namespace

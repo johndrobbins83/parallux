@@ -61,7 +61,7 @@ private:
     std::vector<juce::Component*> fieldControls, roomControls, mixControls, belowControls;
     Knob reverbL, reverbC, reverbR, echoL, echoC, echoR, haloL, haloC, haloR,
          delayMs, delayFeedback, delayPing, delayTone, delayWidth, delayPan, shimAmount, shimFeedback, shimTone;
-    Knob belowAmount, belowCutoff, belowReso, belowWeight, belowWeightAt, belowNarrow, belowRing, belowRingAt, belowWarble, belowWarbleRate, belowSmear, belowRoom, belowDrive, belowEdge, belowTone;
+    Knob belowAmount, belowCutoff, belowReso, belowWeight, belowWeightAt, belowNarrow, belowRing, belowRingAt, belowWarble, belowWarbleRate, belowSmear, belowRoom, belowDrive, belowEdge, belowTone, belowPress, belowWide, belowChorus, belowChorusRate, belowVast, belowVastTime, belowDrift, belowDriftRate;
     Menu belowMode, belowSlope;
     Menu delayTime, delaySync, shimInterval;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;

@@ -33,3 +33,34 @@ instead of into the build (session rule 15). Reviewed once per stage.
   preset, the amount and the dry and wet pair.
   John, 2026-11-30: "SOundgodizer is preset A half way dial." Still to come: the dry
   and wet pair.
+
+## Underground, from what John looked up (2026-12-01)
+
+Source buried, listener on the surface is what is built. Not built, in the order worth trying:
+- A leak: the source at -30 to -40 dB through a 2-4 kHz band, so that something seems to be in
+  the way. Would be an addition to a subtractive stage (rule 8).
+- Softer attacks before the low-pass, 6-10 dB. Press holds the hits after it.
+- A cavity: a few irregular modes around 120-250 Hz, +4 to 8 dB, in place of the one ring.
+- The sub bed: noise at 30-60 Hz, barely heard. below.rumble and bubble were left out (D-67).
+- Even harmonics for thud, low-passed again. John found the drive too hot (D-70).
+- Listener buried, as a place of its own: the order changes, the room after the last low-pass.
+- Irregular rooms from recorded impulses.
+Its warning: a corner under 200 Hz loses words. Underground is at 180 Hz, by John's ear; Below
+Cutoff at +1 to +1.5 octaves is 360 to 510 Hz for a vocal.
+
+## Underwater, from what John sent (2026-12-01)
+
+Listener and source both underwater is what is built. Not built, in the order worth trying:
+- A cutoff that breathes, +-100 to 200 Hz, slowly and irregularly. Subtractive, so rule 8 holds.
+- The pitch wobble irregular, not one sine, 10-30 cents. It is 3 cents, regular, and Drift turns
+  slowly; below.warble goes to 12.
+- Softer attacks. Smear does some of it.
+- The room's return darker than the sound, 250-500 Hz. The vast is damped at 1100 Hz.
+- A low-mid lift, 150-400 Hz (an addition, rule 8), and a high-pass at 60-80 Hz. Only the sides
+  and the room have one now, at 80.
+- The texture: rumble, sparse bubbles, a faint sparkle. Bubbles were left out (D-67).
+- Voices from the surface, as a place of its own: 200 Hz, much quieter, a moving comb.
+- Going under as one gesture: 200-500 ms, with the movement coming in. For the Axis and the places.
+Where they differ from what John has chosen by ear: the notes say near mono, and a slow chorus of
+0.2-1 a second, and no long reverb. John asked for wider, a fast chorus and some vastness, and then
+"both sound great" (D-70, D-71). John's ear stands; Below Wide, Chorus Speed and Vast Length turn back.

@@ -113,6 +113,14 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (belowDrive, P::belowDrive, rotary);
     setUp (belowEdge, P::belowEdge, rotary);
     setUp (belowTone, P::belowTone, rotary);
+    setUp (belowPress, P::belowPress, rotary);
+    setUp (belowWide, P::belowWide, rotary);
+    setUp (belowChorus, P::belowChorus, rotary);
+    setUp (belowChorusRate, P::belowChorusRate, rotary);
+    setUp (belowVast, P::belowVast, rotary);
+    setUp (belowVastTime, P::belowVastTime, rotary);
+    setUp (belowDrift, P::belowDrift, rotary);
+    setUp (belowDriftRate, P::belowDriftRate, rotary);
 
     title.setText ("PARALLUX", juce::dontSendNotification);
     title.setJustificationType (juce::Justification::centredLeft);
@@ -155,7 +163,8 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         mixControls.push_back (&m->box);
         mixControls.push_back (&m->label);
     }
-    for (auto* k : { &belowAmount, &belowCutoff, &belowReso, &belowWeight, &belowWeightAt, &belowNarrow, &belowRing, &belowRingAt, &belowWarble, &belowWarbleRate, &belowSmear, &belowRoom, &belowDrive, &belowEdge, &belowTone })
+    for (auto* k : { &belowAmount, &belowCutoff, &belowReso, &belowWeight, &belowWeightAt, &belowNarrow, &belowRing, &belowRingAt, &belowWarble, &belowWarbleRate, &belowSmear, &belowRoom, &belowDrive, &belowEdge, &belowTone,
+                     &belowPress, &belowWide, &belowChorus, &belowChorusRate, &belowVast, &belowVastTime, &belowDrift, &belowDriftRate })
     {
         belowControls.push_back (&k->slider);
         belowControls.push_back (&k->label);
@@ -368,13 +377,14 @@ void ParalluxEditor::resized()
     place (q.removeFromTop (rowH), { &delaySync.box, &delayTime.box, &delayMs.slider, &delayFeedback.slider,
                                      &delayPing.slider, &delayTone.slider, &delayWidth.slider, &delayPan.slider });
     place (q,                      { &shimAmount.slider, &shimInterval.box, &shimFeedback.slider, &shimTone.slider });
-    // Below: the place and how far, the low-pass, the body, the water, the drive.
+    // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
-    place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider });
+    place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });
     place (q.removeFromTop (rowH), { &belowCutoff.slider, &belowSlope.box, &belowReso.slider, &belowNarrow.slider });
     place (q.removeFromTop (rowH), { &belowWeight.slider, &belowWeightAt.slider, &belowRing.slider, &belowRingAt.slider });
-    place (q.removeFromTop (rowH), { &belowWarble.slider, &belowWarbleRate.slider, &belowSmear.slider, &belowRoom.slider });
-    place (q,                      { &belowDrive.slider, &belowEdge.slider, &belowTone.slider });
+    place (q.removeFromTop (rowH), { &belowWarble.slider, &belowWarbleRate.slider, &belowSmear.slider, &belowRoom.slider, &belowWide.slider });
+    place (q,                      { &belowDrift.slider, &belowDriftRate.slider, &belowChorus.slider, &belowChorusRate.slider,
+                                     &belowVast.slider, &belowVastTime.slider });
     place (r.removeFromTop (rowH), { &widthMode.box, &solo.box, &haas.slider, &lowMid.slider, &midHigh.slider });
     place (r.removeFromTop (rowH), { &widthLow.slider, &width.slider, &widthHigh.slider,
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });

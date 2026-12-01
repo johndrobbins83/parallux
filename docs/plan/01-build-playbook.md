@@ -71,8 +71,8 @@ IN (mono or stereo)
   |
   |   ===== BELOW (Subterranean) =======================================
   +-- 15 Subterranean stage . narrow -> low-pass -> weight -> comb body -> warble
-  |                           -> diffuser -> sealed space -> narrow -> saturation
-  |                           -> last low-pass (D-68)
+  |                           -> diffuser -> sealed space -> narrow -> press -> saturation
+  |                           -> water (chorus, wide, drift, vast) -> last low-pass (D-71)
   |                           modes: Underground | Underwater | Through the wall
   |
   +-- 16 Renderer ........... Stereo (M/S shuffler) OR Binaural (HRTF)
@@ -208,10 +208,10 @@ What each mode sets at full Axis-down, before Phase 3 tuning. These are the numb
 
 | Control | Underground | Underwater | Through the wall |
 | --- | --- | --- | --- |
-| `below.cutoff` | 250 Hz | 245 Hz | 450 Hz |
-| `below.slope` | 36 dB | 48 dB | 24 dB |
-| `below.reso` | 10% | 15% | 25% |
-| `below.weight` | +9 dB at 40 Hz | 0 dB | +4 dB |
+| `below.cutoff` | 180 Hz | 245 Hz | 450 Hz |
+| `below.slope` | 48 dB | 48 dB | 24 dB |
+| `below.reso` | 5% | 15% | 25% |
+| `below.weight` | +4 dB at 40 Hz | 0 dB | +4 dB |
 | `below.occlude` | left out (D-67) | left out (D-67) | −10 dB |
 | `below.tilt` | left out (D-67) | left out (D-67) | −1 dB |
 | `below.rumble` | left out (D-67) | left out (D-67) | 10% |
@@ -221,9 +221,15 @@ What each mode sets at full Axis-down, before Phase 3 tuning. These are the numb
 | `below.diffuse` | 10% | 70% | 25% |
 | `below.room` | 25%, 0.2 s | 40%, 0.2 s | 45%, the next room |
 | `below.bubble` | left out (D-67) | left out (D-67) | off |
-| `below.drive` | 38%, hard edge | 0% | — |
+| `below.drive` | 5%, hard edge | 0% | — |
+| `below.tone` | 1500 Hz | 6000 Hz | — |
+| `below.press` | 60% | 0% | — |
+| `below.wide` | 0% | 40% | — |
+| `below.chorus` | 0% | 50% at 2.2 /s | — |
+| `below.vast` | 0% | 22%, 3.5 s | — |
+| `below.drift` | 0% | 15% at 0.12 /s | — |
 
-Underground and Underwater above are settled by John and built (D-67, D-68); the third column is the first draft. On the host (D-69) the place holds these numbers, and the cutoff, resonance, weight, narrow, comb, warble, diffuse, room and drive controls are added to them: 0 is the preset. `below.weightFreq`, `below.edge` and `below.tone` are new; `below.bubble`, `below.occlude`, `below.tilt` and `below.rumble` do not exist.
+Underground and Underwater above are settled by John and built (D-67, D-68, D-71: Underwater is wide, drifting and wet, where this plan had it narrow and no chorus); the third column is the first draft. On the host (D-69) the place holds these numbers, and the cutoff, resonance, weight, narrow, comb, warble, diffuse, room and drive controls are added to them: 0 is the preset. `below.weightFreq`, `below.edge` and `below.tone` are new; `below.bubble`, `below.occlude`, `below.tilt` and `below.rumble` do not exist.
 
 **These are measured, not guessed.** John made three reference renders of the same source on 2026-11-25 — heaven, underwater and underground — and the numbers above come from analysing them. They live in `reference/` in the repo, gitignored, with the full analysis in `reference/MEASUREMENTS.md`. What the measurements changed from the first draft of this table: the knee is far lower than specced (200–300 Hz, not 700 Hz and 1.1 kHz), Underground is **fully mono** rather than 70% narrowed, the weight shelf is smaller because both below modes keep 80–200 Hz intact rather than boosting it, and the sealed space is shorter — the references reach −30 dB in 0.15–0.18 s. The distinguishing feature of Underwater is confirmed as **slope, not corner**: 24–36 dB per octave against Underground's 12–18, measured over the same octave. Warble could not be separated from the source material's own rhythm, so it has no reference number yet and is tuned by ear in Phase 3.
 

@@ -17,7 +17,10 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   b6e8c7a), not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 41) - a wider Underwater: the ear prototype,
+Last session: 2026-12-01 (session 42) - Underground compacted and Underwater wide, wet and
+  vast, in the DSP and on the host (D-71): dsp/below/press.h and water.h, 95 parameters.
+  Planted bugs: 151 in the DSP, 133 caught; the wrapper, 46, 46 caught.
+Session before: 2026-12-01 (session 41) - a wider Underwater: the ear prototype,
   web-proto/water.html (D-70). Nothing in the plugin changed.
 Session before: 2026-12-01 (session 40) - Underground and Underwater on the host (D-69): 87
   parameters, state version 8, a fourth page. Planted bugs: chain 47, 44 caught (one more given a check since, not rerun); wrapper 95, 94 caught, the other a default JUCE fills in.
@@ -209,10 +212,11 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 41 of about 49
-Underground and Underwater, the record for rule 5 (D-68, by test_below): Underground is mono
-  to the bit. Underwater, uncorrelated noise in: correlation 0.997, mono fold -0.007 dB. A
-  hundredth of the Axis moves at most 0.62 dB in Underground and 0.92 in Underwater.
+Sessions used: 42 of about 49
+Underground and Underwater, the record for rule 5 (D-71, by test_below): Underground is mono
+  to the bit. Underwater, uncorrelated noise in: correlation 0.76, mono fold -0.56 dB (John,
+  D-70: wider; it was 0.997 and -0.007). A hundredth of the Axis moves at most 0.80 dB in
+  Underground and 0.98 in Underwater.
 
 ## Phase 1 — Above, core (signed off 2026-11-28)
 

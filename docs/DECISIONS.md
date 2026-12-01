@@ -1029,3 +1029,32 @@ a fast moving chorus to make it sound wetter, and a slight reverb to give the wa
   two big networks, dark (1100 Hz), 3.5 s, 35 ms late. What moves and what is sent to the room
   has nothing under about 80 Hz: an 808's peak was 1.32 with it, 0.89 without, and the sub stays
   in the middle. Correlation 0.75. Vastness clicked when turned on (64 times); the feed fades now.
+
+**D-71 · Underground compacted, Underwater wide, wet and vast: the DSP and the host.**
+John, 2026-12-01: "underground compacted sounds right. go with your recommendations. both sound
+great", then "yes all four" to the checks. Settles D-70's page and replaces D-68's presets.
+- Underground: 180 Hz, 48 dB an octave, resonance 5%, weight 4 dB, drive 5%, last low-pass 1500
+  Hz, Press 60%. Underwater: as D-68, with Wide 40, Chorus 50 at 2.2 a second, Vastness 22 of
+  3.5 s, Drift 15 at 0.12.
+- Press (dsp/below/press.h) is a second exception to rule 8, by John's yes: it holds back and has
+  no makeup. CLAUDE.md's rule 8 still names one; it is John's to edit.
+- Water (dsp/below/water.h): as on the page but for one thing. The page turned the phase of the
+  middle; here the middle is left alone, since the copies that go to the side are late anyway.
+  Turned off, the networks are let go at once (they cannot be heard), so it rests in 2 s.
+- On the host: below.press, wide, chorus, chorusRate, vast, vastTime, drift, driftRate, at the
+  end: 95 parameters, state version 8 still, as no build with 8 has been shared or installed.
+  below.tone is octaves now, since the two places have different ones.
+- The tail told is 3 s, and twice the length of the vast when there is any: 10 s underwater.
+- Limits John settled: Underground's slope of 48 cannot be heard where it is 48; over 0.03 for the
+  ceiling's test; the drive raised by 30, not lowered, from its 5%; the tail listened to after
+  the time told. By John's "go" to a wider Underwater: its correlation over 0.72 (0.95) and its
+  fold over -0.65 dB (-0.15) in test_below. Presets and the plain version follow the sound; the
+  bad-setting check has the new settings; a check of Tone's middle went, as the general one
+  for what is added covers it.
+Measured: against the page on three tracks, the middle mostly within 0.5 dB (worst 1.4), sides
+within 1; against a plain version -92 dB; 120 notes lean 0.3 dB and -0.7 degrees; what is wide is
+gone in mono to 3e-8. CPU at 48 kHz 2.0% and 3.4%, at 192 kHz 6.9% and 14.8%.
+Planted bugs: 151, 133 caught; test_water and test_below between them. Found by them, and given
+checks: the water's speeds could have been left unconnected, and their least values were free.
+Of the 18 left, none is known to be heard: line lengths rounded to the same power of two, what is
+cleared or stopped twice over, CPU only. Wrapper: 46, 46 caught.

@@ -17,7 +17,9 @@ struct Below
     float weight = 0.0f;                    // dB
     float reso = 0.0f, narrow = 0.0f, ring = 0.0f, warble = 0.0f, smear = 0.0f, room = 0.0f, drive = 0.0f;
     float edge   = 1.0f;                    // below.edge, 0-1
-    float lastHz = 6000.0f;                 // below.tone
+    float tone = 0.0f;                      // below.tone, octaves
+    float press = 0.0f, wide = 0.0f, chorus = 0.0f, vast = 0.0f, drift = 0.0f;
+    float chorusRate = 0.0f, vastTime = 0.0f, driftRate = 0.0f;     // octaves
 
     // The sum is held to its range by the stage itself, which also ignores bad numbers.
     SubterraneanParams settings() const noexcept
@@ -38,7 +40,15 @@ struct Below
         s.room += room;
         s.drive += drive;
         s.edge = edge;
-        s.lastHz = lastHz;
+        s.lastHz *= std::exp2 (tone);
+        s.press += press;
+        s.water.wide += wide;
+        s.water.chorus += chorus;
+        s.water.vast += vast;
+        s.water.drift += drift;
+        s.water.chorusHz *= std::exp2 (chorusRate);
+        s.water.vastSeconds *= std::exp2 (vastTime);
+        s.water.driftHz *= std::exp2 (driftRate);
         return s;
     }
 };
