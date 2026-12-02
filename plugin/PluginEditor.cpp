@@ -146,9 +146,6 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     modeWatch = std::make_unique<juce::ParameterAttachment> (*p.state().getParameter (P::widthMode.id),
                     [this] (float v) { showMode (juce::roundToInt (v) == int (px::WidthMode::Ultra)); });
     modeWatch->sendInitialUpdate();
-    axis.slider.setAlpha (0.35f);
-    axis.label.setAlpha (0.5f);
-    axis.label.setText ("Axis (later)", juce::dontSendNotification);
 
     // The Axis stays on both pages. The rest belong to one.
     for (auto* k : { &distLow, &dist, &distHigh, &air, &horizon, &sendLow, &send, &sendHigh, &spaceMix, &sizeA, &decayA,

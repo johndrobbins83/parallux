@@ -1,0 +1,149 @@
+// The places along the Axis (D-76): Land at 0 to the bit, below into the Below Place, and
+// Sky, Space and Heaven above, added to what is set; and the whole of it swept end to end
+// with no step (rule 9).
+#include "chain.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+static int fails = 0;
+static void check (bool ok, const std::string& what)
+{
+    std::printf ("%s  %s\n", ok ? "pass" : "FAIL", what.c_str());
+    if (! ok) ++fails;
+}
+constexpr double kTwoPi = 6.283185307179586;
+static std::string num (double v) { char b[32]; std::snprintf (b, sizeof b, "%.4g", v); return b; }
+static double dB (double p) { return 10 * std::log10 (std::max (p, 1e-30)); }
+static std::uint32_t bits (float f) { std::uint32_t u; std::memcpy (&u, &f, sizeof u); return u; }
+
+using P = px::Params;
+struct Audio { std::vector<float> l, r; };
+static Audio noise (int n, float level = 0.1f, bool mono = false)
+{
+    Audio a { std::vector<float> (std::size_t (n)), std::vector<float> (std::size_t (n)) };
+    std::uint32_t s = 1;
+    for (int i = 0; i < n; ++i)
+    {
+        s = s * 1664525u + 1013904223u; a.l[std::size_t (i)] = level * (float (s >> 8) / 8388608.0f - 1.0f);
+        s = s * 1664525u + 1013904223u; a.r[std::size_t (i)] = mono ? a.l[std::size_t (i)] : level * (float (s >> 8) / 8388608.0f - 1.0f);
+    }
+    return a;
+}
+PX_ONE_COPY static void run (px::Chain& c, float* l, float* r, std::size_t n) { c.process (l, r, n); }
+static Audio play (const P& p, Audio a)
+{
+    px::Chain c; c.prepare (48000.0, 480); c.setParams (p); c.snapSmoothers();
+    for (std::size_t i = 0; i < a.l.size(); i += 480) run (c, a.l.data() + i, a.r.data() + i, std::min<std::size_t> (480, a.l.size() - i));
+    return a;
+}
+static double worst (const Audio& a, const Audio& b)
+{
+    double w = 0; for (std::size_t i = 0; i < a.l.size(); ++i) w = std::max ({ w, std::fabs (double (a.l[i]) - b.l[i]), std::fabs (double (a.r[i]) - b.r[i]) }); return w;
+}
+static P at (float axis) { P p; p.perBand = true; p.axis = axis; return p; }
+
+int main()
+{
+    {
+        // Land: the settings, to the bit, whatever they are.
+        P p; p.width = 1.3f; p.send = 0.2f; p.dist = 0.1f; p.below.amount = 0.2f;
+        const P q = p.onAxis();
+        check (std::memcmp (&q, &p, sizeof p) == 0, "at 0 the settings are the settings");
+        const Audio x = noise (48000);
+        const Audio y = play (at (0), x);
+        bool same = true; for (std::size_t i = 0; i < x.l.size(); ++i) same = same && bits (x.l[i]) == bits (y.l[i]) && bits (x.r[i]) == bits (y.r[i]);
+        check (same, "at 0, at the defaults, the input to the bit");
+    }
+    {
+        // The places, and what is set added to them.
+        const P sky = at (1.0f / 3).onAxis(), space = at (2.0f / 3).onAxis(), heaven = at (1).onAxis();
+        check (std::fabs (sky.width - 1.4f) < 1e-5 && std::fabs (sky.lift - 0.2f) < 1e-5 && std::fabs (sky.dist - 0.15f) < 1e-5 && std::fabs (sky.send - 0.2f) < 1e-5
+               && std::fabs (sky.space.a.damp - 9000) < 1 && sky.echo.centre == 0 && sky.halo.centre == 0 && sky.axis == 0, "Sky is as proposed");
+        check (std::fabs (space.width - 1.7f) < 1e-5 && std::fabs (space.lift - 0.5f) < 1e-5 && std::fabs (space.dist - 0.4f) < 1e-5 && std::fabs (space.send - 0.5f) < 1e-5
+               && std::fabs (space.space.a.size - 0.7f) < 1e-5 && std::fabs (space.space.b.decay - 5.004f) < 0.01f && std::fabs (space.space.a.damp - 3498) < 2
+               && std::fabs (space.echo.left - 0.3f) < 1e-5 && std::fabs (space.delay.feedback - 0.45f) < 1e-5 && space.halo.right == 0, "Space is as proposed");
+        check (std::fabs (heaven.width - 2.0f) < 1e-5 && heaven.lift == 1 && std::fabs (heaven.dist - 0.3f) < 1e-5 && std::fabs (heaven.send - 0.7f) < 1e-5
+               && std::fabs (heaven.space.a.size - 0.8f) < 1e-5 && std::fabs (heaven.space.a.decay - 5.994f) < 0.01f && std::fabs (heaven.space.b.damp - 12000) < 2
+               && std::fabs (heaven.echo.right - 0.15f) < 1e-5 && std::fabs (heaven.halo.centre - 0.5f) < 1e-5 && std::fabs (heaven.halo.left - 0.5f) < 1e-5, "Heaven is as proposed");
+        check (sky.trimOut == 1 && std::fabs (space.trimOut - 0.7079f) < 1e-4 && std::fabs (heaven.trimOut - 0.3758f) < 1e-4, "and each is turned down by its trim");
+        check (heaven.widthLow == heaven.width && heaven.distHigh == heaven.dist && heaven.sendLow == heaven.send, "every band goes there");
+        P set = at (2.0f / 3); set.send = 0.3f; set.space.a.decay = 3; set.width = 0.5f; set.below.amount = 0.4f;
+        const P q = set.onAxis();
+        check (std::fabs (q.send - 0.8f) < 1e-5 && std::fabs (q.space.a.decay - 8.34f) < 0.01f && std::fabs (q.width - 1.2f) < 1e-5 && q.below.amount == 0.4f, "what is set is added to Space");
+        P full = at (1); full.send = 0.9f; full.width = 1.9f; full.space.a.decay = 11; full.echo.centre = 0.95f;
+        const P h = full.onAxis();
+        check (h.send == 1 && h.width == 2 && h.space.a.decay == 12 && h.echo.centre == 1, "and held to the ranges");
+        // Between them in a straight line, the rooms' times in ratio.
+        const P half = at (0.5f).onAxis();
+        check (std::fabs (half.width - 1.55f) < 1e-5 && std::fabs (half.space.a.decay - 1.8f * std::sqrt (2.78f)) < 0.01f, "half way from Sky to Space is half of each");
+        // Below: the Amount, from what is set.
+        P down = at (-0.6f); down.below.amount = 0.2f; down.below.place = px::Place::Underwater;
+        const P d = down.onAxis();
+        check (std::fabs (d.below.amount - 0.8f) < 1e-6 && d.below.place == px::Place::Underwater && d.width == 1 && d.send == 0 && d.axis == 0, "below, the Axis is the Amount, in the place that is chosen");
+        check (at (-1).onAxis().below.amount == 1 && at (-2).onAxis().below.amount == 1 && at (5).onAxis().width == 2, "and held at the ends");
+        float nan; const std::uint32_t q32 = 0x7fc00000u; std::memcpy (&nan, &q32, sizeof nan);
+        P bad = at (nan); bad.width = 1.3f;
+        check (bad.onAxis().width == 1.3f, "a bad Axis is Land");
+    }
+    {
+        // The whole of it, end to end, by hundredths: no step (rule 9). On noise, both places below.
+        for (int place : { 0, 1 })
+        {
+            const Audio x = noise (96000);
+            double was = 0, most = 0; int where = 0;
+            for (int i = -100; i <= 100; ++i)
+            {
+                P p = at (float (i) / 100); p.below.place = px::Place (place);
+                const Audio y = play (p, x);
+                double e = 0; for (std::size_t k = 48000; k < y.l.size(); ++k) e += double (y.l[k]) * y.l[k] + double (y.r[k]) * y.r[k];
+                const double now = dB (e);
+                if (i > -100 && std::fabs (now - was) > most) { most = std::fabs (now - was); where = i; }
+                was = now;
+            }
+            check (most < 1.0, std::string ("end to end, ") + (place ? "Underwater" : "Underground") + " below: a hundredth is at most " + num (most) + " dB, at " + num (where));
+        }
+    }
+    {
+        // Moved along it while it plays, it does not click.
+        const Audio x = noise (48000 * 12, 0.1f);
+        px::Chain c; c.prepare (48000.0, 480); P p = at (0); c.setParams (p); c.snapSmoothers();
+        Audio y = x; double step = 0, a = 0, b = 0, still = 0;
+        for (std::size_t i = 0; i < y.l.size(); i += 480)
+        {
+            p.axis = float (std::sin (kTwoPi * double (i) / 48000.0 / 6.0));
+            c.setParams (p);
+            run (c, y.l.data() + i, y.r.data() + i, 480);
+        }
+        // Against the plain noise's own: what a step adds is over and above it.
+        for (std::size_t i = 2; i < y.l.size(); ++i) { step = std::max (step, std::fabs (double (y.l[i]) - 2 * a + b)); b = a; a = y.l[i]; }
+        a = b = 0; for (std::size_t i = 2; i < x.l.size(); ++i) { still = std::max (still, std::fabs (double (x.l[i]) - 2 * a + b)); b = a; a = x.l[i]; }
+        check (step < 2.0 * still, "swept up and down while it plays, nothing jumps (" + num (step) + ", the noise's own " + num (still) + ")");
+    }
+    {
+        // Heaven, from mono: wide with no Width Mode set, and how it stands against John's render.
+        const Audio x = noise (48000 * 6, 0.1f, true);
+        const Audio y = play (at (1), x);
+        double ll = 0, rr = 0, lr = 0, fold = 0, in = 0;
+        for (std::size_t i = 96000; i < y.l.size(); ++i) { ll += y.l[i] * y.l[i]; rr += y.r[i] * y.r[i]; lr += y.l[i] * y.r[i]; fold += std::pow (double (y.l[i]) + y.r[i], 2) / 2; in += 2.0 * x.l[i] * x.l[i]; }
+        const double corr = lr / std::sqrt (ll * rr);
+        check (corr < 0.5, "Heaven makes a mono sound wide: correlation " + num (corr) + " (John's render -0.01), mono fold " + num (dB (fold / (ll + rr))) + " dB (-2.2), level " + num (dB ((ll + rr) / in)) + " dB");
+        const Audio s = play (at (1.0f / 3), x);
+        double sl = 0, sr = 0, sx = 0; for (std::size_t i = 96000; i < s.l.size(); ++i) { sl += s.l[i] * s.l[i]; sr += s.r[i] * s.r[i]; sx += s.l[i] * s.r[i]; }
+        check (sx / std::sqrt (sl * sr) < 0.99, "Sky is a little wide: correlation " + num (sx / std::sqrt (sl * sr)));
+    }
+    for (bool bands : { false, true })
+    {
+        // The width it makes from mono is there, in any mode, and with the bands apart too.
+        const Audio x = noise (48000, 0.1f, true);
+        P p = at (1.0f / 3).onAxis(); if (bands) { p.widthHigh = 0.5f; p.solo = px::Solo::High; }
+        P q = p; q.lift = 0;
+        check (worst (play (p, x), play (q, x)) > 1e-3, std::string ("Sky makes width from mono, with no Width Mode") + (bands ? ", in the high band by itself" : ""));
+    }
+    std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
+    return fails ? 1 : 0;
+}

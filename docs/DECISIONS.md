@@ -1134,3 +1134,26 @@ speed +0.08, vast +26.4 at +0.41. Then "yes to both. install".
 - Limits John settled: Weight's lift is measured against 1 kHz, 7 to 10 dB as it was (8.96), since
   all of it is turned down; over 0.005, not 0.02, for the ceiling's test in Underground.
 Planted bugs: 25, 24 caught between test_ease and test_below; the one left changes nothing.
+
+**D-76 · The places along the Axis.**
+John, 2026-12-01: "go", then "go with recommendations" to the proposal: judged in FL, not on a
+page; no band shape for Heaven yet; width from mono above the Axis in any mode; the table as it was.
+- dsp/above/places.h. The Axis is added to what is set; at 0 it is the settings, to the bit (rule
+  7). Below 0 it is Below Amount, added, in the Below Place. Above, Sky at +33, Space at +66,
+  Heaven at +100, in straight lines between, the rooms' times in ratio.
+- Sky: width +40, width from mono 20%, distance +15, send +20, damping x1.5. Space: width +70, 50%,
+  distance +40, send +50, size +30, decay x2.78, damping x0.583, delay +30 each side, feedback +20,
+  3 dB down. Heaven: width +100, 100%, distance +30, send +70, size +40, decay x3.33, damping x2,
+  delay +15, shimmer +50 each side, 8.5 dB down. A default room so is 1.8 s at Sky, 5 at Space,
+  6 at Heaven.
+- The trims: without them, on four of John's tracks at 0.89 of full, Space was 3 dB over Land and
+  Heaven 8.5, and the ceiling held them up to half the time. With them, every place is within 1.5 dB
+  of Land on those tracks and nothing reaches the ceiling. Sky is 1.3 to 2.6 dB under and left so.
+- The window: the Axis is lit and says where it goes. The Field display shows where the Axis has put
+  the bands. The tail told follows the Axis.
+- Two wrapper checks said the Axis was not connected; they now say that it says where it goes.
+Measured: by hundredths end to end, both places below, at most 0.82 dB; swept while it plays, the
+largest bend is as the noise's own. Heaven from mono: correlation -0.05 (John's render -0.01),
+mono fold -3.2 dB (-2.2).
+Planted bugs: 33, 31 caught; the two left change nothing (a return that the rest would do anyway,
+and Land's lift that cannot be other than 0 at Land).

@@ -486,7 +486,7 @@ px::Params ParalluxProcessor::readParams() const noexcept
 // between lies between them.
 double ParalluxProcessor::getTailLengthSeconds() const
 {
-    const auto p = readParams();
+    const auto p = readParams().onAxis();
     // The ring, on its lowest pitch, takes 3 s; the large reverb, two of its lengths down to -120 dB.
     const auto place = p.below.settings();
     const double under = p.below.amount > 0.0f ? 3.0 + (place.water.vast > 0.0f ? 2.0 * double (juce::jlimit (0.5f, 8.0f, place.water.vastSeconds)) : 0.0) : 0.0;

@@ -41,7 +41,8 @@ FieldDisplay::FieldDisplay (ParalluxProcessor& p) : proc (p)
 
 void FieldDisplay::refresh()
 {
-    const auto p = proc.settings();
+    // Where the Axis has put them.
+    const auto p = proc.settings().onAxis();
     const auto next = blobs (p, proc.sweep());
     const bool lift = p.widthMode == px::WidthMode::Wide180;
     const int alone = int (p.solo);

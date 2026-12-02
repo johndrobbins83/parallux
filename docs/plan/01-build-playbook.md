@@ -111,7 +111,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 
 | ID | Control | Range | Default |
 | --- | --- | --- | --- |
-| `macro.axis` | **The Axis** | −100 (below) to +100 (above) | 0 |
+| `macro.axis` | **The Axis** | −100 (below) to +100 (above): Below Place, Land, Sky, Space, Heaven (D-76) | 0 |
 | `in.trim` | Input trim | −24 to +24 dB | 0 dB |
 | `in.polarity` | Invert right channel | off / on | off |
 | `in.monoFold` | Narrow before widening | 0–100% | 0% |

@@ -28,6 +28,7 @@
 #include "above/decorrelator.h"
 #include "above/distance.h"
 #include "above/expander.h"
+#include "above/places.h"
 #include "above/wet.h"
 #include "below/place.h"
 #include "output/ease.h"
@@ -68,6 +69,7 @@ struct Params
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
 
     Below below;                // below.*
+    float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
@@ -94,6 +96,38 @@ struct Params
     float bassMonoHz = 0.0f;    // out.bassMono, 0 = off
     GuardMode guard  = GuardMode::Off;
     float ceiling    = 0.9661f; // out.limit, linear
+
+    // The Axis, put into the controls (D-76). At 0, these settings exactly. Above, the place is
+    // added to them; below, the Amount is.
+    Params onAxis() const noexcept
+    {
+        Params p = *this;
+        if (! isFinite (axis) || axis == 0.0f) return p;
+        const float a = std::clamp (axis, -1.0f, 1.0f);
+        // What it does is in the rest now.
+        p.axis = 0.0f;
+        if (a < 0.0f) { p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f); return p; }
+        const Place3 at = Places::at (a);
+        auto add = [] (float& v, float by, float lo, float hi) { v = std::clamp (v + by, lo, hi); };
+        for (float* w : { &p.width, &p.widthLow, &p.widthHigh }) add (*w, at.width, 0.0f, 2.0f);
+        for (float* d : { &p.dist, &p.distLow, &p.distHigh }) add (*d, at.dist, 0.0f, 1.0f);
+        for (float* s : { &p.send, &p.sendLow, &p.sendHigh }) add (*s, at.send, 0.0f, 1.0f);
+        add (p.lift, at.lift, 0.0f, 1.0f);
+        for (Room* r : { &p.space.a, &p.space.b })
+        {
+            add (r->size, at.size, 0.0f, 1.0f);
+            r->decay = std::clamp (r->decay * at.decayTimes, 0.2f, 12.0f);
+            r->damp = std::clamp (r->damp * at.dampTimes, 1000.0f, 20000.0f);
+        }
+        for (Amounts* m : { &p.echo, &p.halo })
+        {
+            const float by = m == &p.echo ? at.echo : at.halo;
+            for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 1.0f);
+        }
+        add (p.delay.feedback, at.feedback, 0.0f, 0.95f);
+        p.trimOut *= std::pow (10.0f, 0.05f * at.trimDb);
+        return p;
+    }
 
     // Only a difference that can be heard counts: decorr acts in Ultra alone.
     bool bandsDiffer() const
@@ -138,7 +172,7 @@ struct Params
     // Neutral but for what is below.
     bool isLand() const
     {
-        return ! splits() && ! usesRoom() && axis == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && axis == 0.0f && lift == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -189,8 +223,9 @@ public:
         ease_.reset();
     }
 
-    void setParams (const Params& p)
+    void setParams (const Params& asSet)
     {
+        const Params p = asSet.onAxis();
         params_ = p;
         sWidth_.setTarget (p.width);
         sSep_.setTarget (separation());
@@ -450,13 +485,14 @@ public:
 private:
     // The mode, as smoothable amounts: only 180 separates, only Ultra adds.
     float separation() const noexcept   { return params_.widthMode == WidthMode::Wide180 ? 1.0f : 0.0f; }
-    float decorrAmount() const noexcept { return params_.widthMode == WidthMode::Ultra ? params_.decorr : 0.0f; }
+    // Above the Axis it is made in any mode (D-76).
+    float decorrAmount() const noexcept { return std::min (1.0f, (params_.widthMode == WidthMode::Ultra ? params_.decorr : 0.0f) + params_.lift); }
 
     // A band's own setting, or the mid band's when the bands are not separate.
     float ownOrMid (float own, float mid) const noexcept { return params_.perBand ? own : mid; }
     float bandDecorr (float own) const noexcept
     {
-        return params_.widthMode == WidthMode::Ultra ? ownOrMid (own, params_.decorr) : 0.0f;
+        return std::min (1.0f, (params_.widthMode == WidthMode::Ultra ? ownOrMid (own, params_.decorr) : 0.0f) + params_.lift);
     }
 
     float heard (Solo band) const noexcept { return params_.solo == Solo::Off || params_.solo == band ? 1.0f : 0.0f; }

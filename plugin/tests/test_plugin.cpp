@@ -1807,8 +1807,10 @@ void hints()
     check (limit != nullptr && limit->getDescription().contains ("Does nothing while every other control is at its default"),
            "the ceiling says when it does not act");
     auto* a = find ("Axis");
-    check (a != nullptr && a->getAlpha() < 0.5f && a->getDescription().startsWith ("Not connected yet"), "the Axis says that it is not connected");
-    check (labelOf (a) != nullptr && labelOf (a)->getText() == "Axis (later)", "and so does its label");
+    // Connected now (D-76): lit, and it says where it goes.
+    check (a != nullptr && a->getAlpha() == 1.0f && a->getDescription().contains ("Below Place") && a->getDescription().contains ("Land")
+           && a->getDescription().contains ("Sky") && a->getDescription().contains ("Space") && a->getDescription().contains ("Heaven"), "the Axis says where it goes");
+    check (labelOf (a) != nullptr && labelOf (a)->getText() == "Axis" && labelOf (a)->getAlpha() == 1.0f, "and its label is lit");
     // A project saved in Ultra opens with them lit.
     ParalluxProcessor u;
     set (u, "width.mode", 2.0f);

@@ -23,7 +23,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   checked, run from there. John, 2026-12-01, on it: "sounds good". Not a sign-off of Phase 3.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 46) - below does not squeal with its knobs pushed (D-75).
+Last session: 2026-12-01 (session 47) - the places along the Axis (D-76): dsp/above/places.h,
+  macro.axis connected. 33 planted bugs, 31 caught.
+Session before: 2026-12-01 (session 46) - below does not squeal with its knobs pushed (D-75).
   25 planted bugs, 24 caught. John on the 14:39 build: distortion, feedback, resonant
   squealing, with a screenshot of the Below page.
 Session before: 2026-12-01 (session 45) - softer attacks, the leak and the breath in the DSP
@@ -215,7 +217,7 @@ Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise
   Soundgoodizer: at the end of the chain before the last EQ, preset A, half way;
   the dry and wet pair still to come. Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
-Known issues: the Axis is declared but drives nothing yet (Phase 3 curves).
+Known issues: the Axis drives the places (D-76); its curves are John's to tune by ear.
   Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
@@ -231,7 +233,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 46 of about 49
+Sessions used: 47 of about 49
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in
