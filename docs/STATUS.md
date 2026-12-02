@@ -10,7 +10,10 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   tag phase-2. Signed off on the installed 16:04 build (f1d927f). What was listened to
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
-Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
+Phase 3 - Distance, space, below and the Axis: SIGNED OFF by John 2026-12-02 ("signing off on
+  phase 3"), tag phase-3, on the 13:27 build of 70e63c4 (D-81), installed. John holds Phase 4
+  for a couple of days, to test.
+Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
   now". Shimmer, delay and L/C/R are on the host (D-66) and installed (20:11 build,
@@ -202,8 +205,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John listens to L/C/R, and to Underground and Underwater, in FL. Then the
-  places along the Axis. The dry clip would correct the two below. The order:
+Next step: Phase 4, when John says so ("lets hold off on next phasse for a couple of
+  days"). Before it: John's own tests of the 13:27 build. Older notes on the order follow:
   ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
   shaper are still in the plan, unplaced in that order.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
