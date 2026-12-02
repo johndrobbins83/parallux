@@ -136,6 +136,24 @@ int main()
         double sl = 0, sr = 0, sx = 0; for (std::size_t i = 96000; i < s.l.size(); ++i) { sl += s.l[i] * s.l[i]; sr += s.r[i] * s.r[i]; sx += s.l[i] * s.r[i]; }
         check (sx / std::sqrt (sl * sr) < 0.99, "Sky is a little wide: correlation " + num (sx / std::sqrt (sl * sr)));
     }
+    {
+        // Heaven on a deep note: nothing but its harmonics, the shimmer's octaves among them (D-77).
+        // John heard a little distortion on a kick; it was the shimmer pitching the sub.
+        const double f0 = 47;
+        Audio x { std::vector<float> (48000 * 10), {} };
+        for (std::size_t i = 0; i < x.l.size(); ++i) x.l[i] = float (0.6 * std::sin (kTwoPi * f0 * double (i) / 48000));
+        x.r = x.l;
+        const Audio y = play (at (1), x);
+        double harm = 0, other = 0;
+        for (int f = 1; f <= 2000; ++f)
+        {
+            double s1 = 0, s2 = 0; const double c = 2 * std::cos (kTwoPi * f / 48000);
+            for (std::size_t i = 0; i < 192000; ++i) { const double w = 0.5 - 0.5 * std::cos (kTwoPi * double (i) / 192000), s = y.l[288000 + i] * w + c * s1 - s2; s2 = s1; s1 = s; }
+            const double p = s1 * s1 + s2 * s2 - c * s1 * s2, k = f / f0;
+            (std::fabs (k - std::round (k)) * f0 < 2.5 ? harm : other) += p;
+        }
+        check (dB (other / (harm + other)) < -55, "Heaven on a 47 Hz note: what is not its harmonics is " + num (dB (other / (harm + other))) + " dB");
+    }
     for (bool bands : { false, true })
     {
         // The width it makes from mono is there, in any mode, and with the bands apart too.

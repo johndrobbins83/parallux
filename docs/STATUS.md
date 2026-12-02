@@ -25,7 +25,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   checked, run from there; not listened to yet.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-01 (session 47) - the places along the Axis (D-76): dsp/above/places.h,
+Last session: 2026-12-02 (session 48) - the shimmer pitches nothing under 120 Hz (D-77). John on
+  the 20:12 build: "I really like the axis", with a little distortion at the top on a kick.
+Session before: 2026-12-01 (session 47) - the places along the Axis (D-76): dsp/above/places.h,
   macro.axis connected. 33 planted bugs, 31 caught.
 Session before: 2026-12-01 (session 46) - below does not squeal with its knobs pushed (D-75).
   25 planted bugs, 24 caught. John on the 14:39 build: distortion, feedback, resonant
@@ -235,7 +237,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 47 of about 49
+Sessions used: 48 of about 49
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

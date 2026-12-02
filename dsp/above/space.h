@@ -182,6 +182,7 @@ public:
         }
         // Not looked at on the same sample, so that the work is spread.
         for (int k : { 0, 1 }) shift_[k].prepare (sampleRate, 0.5 + 0.25 * k);
+        under_ = float (std::tan (3.141592653589793 * std::min (120.0, 0.45 * sampleRate) / sampleRate));
         for (auto* s : { &ownA_, &otherA_, &ownB_, &otherB_, &pan_, &width_, &level_, &amount_, &feedback_ })
             s->prepare (sampleRate, 20.0f);
         aim();
@@ -270,8 +271,9 @@ public:
         const float b = net_[1].process (inB);
         if (shimmering)
         {
-            up_[0] = held (shift_[0].process (a + feedback * up_[0]));
-            up_[1] = held (shift_[1].process (b + feedback * up_[1]));
+            // Nothing under 120 Hz is pitched: a kick's sub buzzes, up there (D-77).
+            up_[0] = held (shift_[0].process (low_[0].high (a + feedback * up_[0], under_)));
+            up_[1] = held (shift_[1].process (low_[1].high (b + feedback * up_[1], under_)));
         }
         ringing_ = std::max ({ std::fabs (a), std::fabs (b), std::fabs (up_[0]), std::fabs (up_[1]) });
 
@@ -350,6 +352,7 @@ private:
     void startShimmer() noexcept
     {
         for (auto& s : shift_) s.restart();
+        for (auto& f : low_) f = {};
         up_[0] = up_[1] = 0.0f;
         shimmered_ = false;
     }
@@ -376,6 +379,20 @@ private:
     Harmonic shift_[2];
     Smooth amount_, feedback_;
     float up_[2] {};                            // what each shifter gave last
+    // A Butterworth high-pass, state-variable, before each shifter.
+    struct Under
+    {
+        float a = 0.0f, b = 0.0f;
+        float high (float x, float g) noexcept
+        {
+            const float k = 1.41421356f, v = (a + g * (x - b)) / (1.0f + g * (g + k)), y = b + g * v;
+            a = 2.0f * v - a; if (std::fabs (a) < 1.0e-20f) a = 0.0f;
+            b = 2.0f * y - b; if (std::fabs (b) < 1.0e-20f) b = 0.0f;
+            return x - k * v - y;
+        }
+    };
+    Under low_[2];
+    float under_ = 0.0f;
     bool shimmered_ = false;
     float ringing_ = 0.0f;
     RoomDelay pre_[2];

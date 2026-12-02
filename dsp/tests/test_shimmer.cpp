@@ -116,7 +116,10 @@ static Pair plain (double rate, const P& p, const std::vector<float>& in)
     px::Diffuser d[2];
     px::Fdn f[2];
     px::Harmonic s[2];
-    double up[2] {}, calm[2] {};
+    double up[2] {}, calm[2] {}, ha[2] {}, hb[2] {};
+    // Nothing under 120 Hz is pitched (D-77): a high-pass, as a state-variable one, in doubles.
+    const double g = std::tan (kTwoPi / 2 * std::min (120.0, 0.45 * rate) / rate), q = std::sqrt (2.0);
+    auto under = [&] (int k, double x) { const double v = (ha[k] + g * (x - hb[k])) / (1 + g * (g + q)), y = hb[k] + g * v; ha[k] = 2 * v - ha[k]; hb[k] = 2 * y - hb[k]; return x - q * v - y; };
     for (int k : { 0, 1 })
     {
         const auto side = k == 0 ? px::Fdn::Side::A : px::Fdn::Side::B;
@@ -140,7 +143,7 @@ static Pair plain (double rate, const P& p, const std::vector<float>& in)
         for (int k : { 0, 1 })
         {
             const double y = net (f[k], float (double (d[k].process (pre[k].process (in[i]))) + back * calm[k] * shared));
-            up[k] = shift (s[k], float (y + double (p.shimmer.feedback) * was[k]));
+            up[k] = shift (s[k], float (under (k, y + double (p.shimmer.feedback) * was[k])));
             if (std::fabs (up[k]) > 1.0) up[k] = (up[k] > 0 ? 1.0 : -1.0) * (1.0 + std::tanh (std::fabs (up[k]) - 1.0));
             (k == 0 ? o.l : o.r)[i] = y;
         }

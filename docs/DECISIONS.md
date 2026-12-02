@@ -1157,3 +1157,18 @@ largest bend is as the noise's own. Heaven from mono: correlation -0.05 (John's 
 mono fold -3.2 dB (-2.2).
 Planted bugs: 33, 31 caught; the two left change nothing (a return that the rest would do anyway,
 and Land's lift that cannot be other than 0 at Land).
+
+**D-77 · The shimmer pitches nothing under 120 Hz.**
+John, 2026-12-02, on the 20:12 build: "I really like the axis. when all the way at the top there is
+a little bit of distortion. im using a singgl;e kick drum to test this." And: presets for the Axis
+(proposed after, as a step of its own).
+- Not the ceiling: a kick at 0.95 peaks at 0.36 at Heaven. On a held 47 Hz note, what is not its
+  harmonics was -44.7 dB at Heaven, -65 with the shimmer off: the shifter pitching the sub, around
+  750 and 1500 Hz. Everything else at Heaven was clean.
+- A high-pass at 120 Hz before each shifter, in the loop: what is pitched has nothing under it;
+  the rooms keep the whole sound. -59.0 dB now. At 150 Hz it was -63.6, but more feedback no longer
+  added more of the climb (a check of D-55's); at 100 Hz -53.8. It is a change to the shimmer for
+  every use of it, not for the Axis only.
+- The plain version in test_shimmer has the same high-pass; no limit moved. A check in test_axis of
+  the 47 Hz note at Heaven: -59.0, and -44.7 without the high-pass.
+Planted bugs: 6, all caught.
