@@ -21,8 +21,8 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   squealing (D-75). Installed now: the 17:31 build, 2026-12-01, of 4db8b2b (D-75), on John's
   "you can install now" before CI's TSan job had finished; it then passed too. sha256
   checked, run from there. John, 2026-12-01, on it: "sounds good". Not a sign-off of Phase 3.
-  Installed now: the 20:12 build, 2026-12-01, of d60c311 (D-76, the Axis), CI green, sha256
-  checked, run from there; not listened to yet.
+  The 20:12 build (d60c311, D-76): John, "I really like the axis", a little distortion at the top
+  on a kick (D-77). Installed now: the build of 0399a2d (D-77), CI green, sha256 checked.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-02 (session 48) - the shimmer pitches nothing under 120 Hz (D-77). John on
