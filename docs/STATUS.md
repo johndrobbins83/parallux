@@ -20,7 +20,7 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   The 14:39 build (26c0207, D-74) was installed; John on it: distortion, feedback, resonant
   squealing (D-75). Installed now: the 17:31 build, 2026-12-01, of 4db8b2b (D-75), on John's
   "you can install now" before CI's TSan job had finished; it then passed too. sha256
-  checked, run from there. The 14:39 build is kept in out/rollback.
+  checked, run from there. John, 2026-12-01, on it: "sounds good". Not a sign-off of Phase 3.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-01 (session 46) - below does not squeal with its knobs pushed (D-75).
