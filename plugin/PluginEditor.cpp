@@ -26,6 +26,23 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (roomPage, P::pageRoom, Page::Room);
     setUp (mixPage, P::pageMix, Page::Mix);
     setUp (belowPage, P::pageBelow, Page::Below);
+    landButton.setButtonText (P::land.name);
+    landButton.setTitle (P::land.name);
+    landButton.setDescription (P::land.description);
+    landButton.setHelpText (P::land.description);
+    landButton.setTooltip (P::land.description);
+    landButton.setColour (juce::TextButton::buttonColourId, kDeep);
+    landButton.setColour (juce::TextButton::textColourOffId, kCream);
+    landButton.onClick = [this]
+    {
+        if (auto* a = proc.state().getParameter (px::param::axis.id))
+        {
+            a->beginChangeGesture();
+            a->setValueNotifyingHost (a->convertTo0to1 (0.0f));
+            a->endChangeGesture();
+        }
+    };
+    addAndMakeVisible (landButton);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (solo, P::solo);
@@ -338,6 +355,8 @@ void ParalluxEditor::resized()
     r.removeFromTop (6);
     auto axisCol = r.removeFromLeft (110);
     axisCol.removeFromTop (26);                       // room for the label above
+    landButton.setBounds (axisCol.removeFromBottom (28).reduced (8, 0));
+    axisCol.removeFromBottom (6);
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
     auto tabs = r.removeFromTop (28).removeFromLeft (658).withTrimmedLeft (8);

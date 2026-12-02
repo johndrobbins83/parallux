@@ -1193,3 +1193,21 @@ quiet ones.
   asking and was stopped; John's yes made it -40 to +6 dB.
 - Checks: each is chosen, sets what it lists and nothing else, changes something, is bounded under
   the ceiling, saves and opens the same; Init is the input to the bit.
+
+**D-79 · Above the Axis, a loud sound is turned down before the ceiling; a Land button.**
+John, 2026-12-02: "underwter and underground sond good. above still gets a tad distorted at times",
+"the distortion is on louder samples", "would also be helpful to have a button to return to land
+position, clean quickly". Then "FL Closed please install, fix anything".
+- The cause: a place's trim (D-76) was the output trim, after the guard's ceiling. A loud sound
+  above +50 was cut at 0.966 and turned down after: on four tracks at 0.89 and over, the peak was
+  the ceiling times the trim, whatever went in. Heaven was squashed on every loud passage.
+- Now it is placeGain, before the ceiling, and Ease (D-73) works above the Axis as below it. A note
+  3 dB over full at Heaven: its harmonics -108 dB under it; at Sky -85, and 8 dB over full -63.
+- Its trims were measured on the cut sound, and so were too little. Again on seven tracks at 0.89,
+  the middle one at Land: Space -4.5 dB (was -3), Heaven -10.5 (was -8.5). Space is then -3.4 to
+  +4.5 dB of Land, Heaven -1.8 to +9.4: a sparse pad gains most from the long tail.
+- A Land button under the Axis: the Axis to 0, at once, and nothing else. Init (Land) in the
+  preset menu puts everything back.
+- A check of mine counted the window's smearing of the note as what is not the note, and failed
+  at -19.5 dB on a clean sound; John's "fix anything" made it the note against its harmonics.
+Planted bugs: 6, 5 caught; the one left cannot change anything above the Axis.

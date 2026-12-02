@@ -70,7 +70,7 @@ int main()
         check (std::fabs (heaven.width - 2.0f) < 1e-5 && heaven.lift == 1 && std::fabs (heaven.dist - 0.3f) < 1e-5 && std::fabs (heaven.send - 0.7f) < 1e-5
                && std::fabs (heaven.space.a.size - 0.8f) < 1e-5 && std::fabs (heaven.space.a.decay - 5.994f) < 0.01f && std::fabs (heaven.space.b.damp - 12000) < 2
                && std::fabs (heaven.echo.right - 0.15f) < 1e-5 && std::fabs (heaven.halo.centre - 0.5f) < 1e-5 && std::fabs (heaven.halo.left - 0.5f) < 1e-5, "Heaven is as proposed");
-        check (sky.trimOut == 1 && std::fabs (space.trimOut - 0.7079f) < 1e-4 && std::fabs (heaven.trimOut - 0.3758f) < 1e-4, "and each is turned down by its trim");
+        check (sky.placeGain == 1 && std::fabs (space.placeGain - 0.5957f) < 1e-4 && std::fabs (heaven.placeGain - 0.2985f) < 1e-4 && heaven.trimOut == 1, "and each is turned down by its trim, before the ceiling (D-79)");
         check (heaven.widthLow == heaven.width && heaven.distHigh == heaven.dist && heaven.sendLow == heaven.send, "every band goes there");
         P set = at (2.0f / 3); set.send = 0.3f; set.space.a.decay = 3; set.width = 0.5f; set.below.amount = 0.4f;
         const P q = set.onAxis();
@@ -153,6 +153,55 @@ int main()
             (std::fabs (k - std::round (k)) * f0 < 2.5 ? harm : other) += p;
         }
         check (dB (other / (harm + other)) < -55, "Heaven on a 47 Hz note: what is not its harmonics is " + num (dB (other / (harm + other))) + " dB");
+    }
+    {
+        // A loud note at Heaven is turned down before the ceiling, not cut by it (D-79): only its
+        // harmonics come out, as at Land below the ceiling.
+        const double f0 = 60;
+        Audio x { std::vector<float> (48000 * 6), {} };
+        for (std::size_t i = 0; i < x.l.size(); ++i) x.l[i] = float (1.4 * std::sin (kTwoPi * f0 * double (i) / 48000));
+        x.r = x.l;
+        P p = at (1); p.halo = { -1, -1, -1 }; p.echo = { -1, -1, -1 }; p.send = p.sendLow = p.sendHigh = -1;
+        const Audio y = play (p, x);
+        double harm = 0, other = 0;
+        // The note against its harmonics, each at its own frequency: a cut makes them (John, D-79).
+        for (int k = 1; k <= 40; ++k)
+        {
+            double s1 = 0, s2 = 0; const double c = 2 * std::cos (kTwoPi * f0 * k / 48000);
+            for (std::size_t i = 0; i < 96000; ++i) { const double w = 0.5 - 0.5 * std::cos (kTwoPi * double (i) / 96000), s = y.l[144000 + i] * w + c * s1 - s2; s2 = s1; s1 = s; }
+            (k == 1 ? harm : other) += s1 * s1 + s2 * s2 - c * s1 * s2;
+        }
+        check (dB (other / harm) < -50, "a note 3 dB over full at Heaven is not cut: its harmonics are " + num (dB (other / harm)) + " dB under it");
+        // Sky is not turned down: there the ease does it.
+        P s = at (1.0f / 3); s.send = s.sendLow = s.sendHigh = -1;
+        const Audio u = play (s, x);
+        double sh = 0, so = 0;
+        for (int k = 1; k <= 40; ++k)
+        {
+            double s1 = 0, s2 = 0; const double c = 2 * std::cos (kTwoPi * f0 * k / 48000);
+            for (std::size_t i = 0; i < 96000; ++i) { const double w = 0.5 - 0.5 * std::cos (kTwoPi * double (i) / 96000), v = u.l[144000 + i] * w + c * s1 - s2; s2 = s1; s1 = v; }
+            (k == 1 ? sh : so) += s1 * s1 + s2 * s2 - c * s1 * s2;
+        }
+        check (dB (so / sh) < -50, "nor at Sky, where nothing turns it down first: " + num (dB (so / sh)) + " dB");
+        // And one loud enough to reach the ceiling there.
+        Audio hot = x; for (auto* v : { &hot.l, &hot.r }) for (float& q : *v) q *= 1.8f;
+        const Audio h = play (s, hot);
+        double hh = 0, ho = 0, top = 0;
+        for (std::size_t i = 144000; i < h.l.size(); ++i) top = std::max (top, double (std::fabs (h.l[i])));
+        for (int k = 1; k <= 40; ++k)
+        {
+            double s1 = 0, s2 = 0; const double c = 2 * std::cos (kTwoPi * f0 * k / 48000);
+            for (std::size_t i = 0; i < 96000; ++i) { const double w = 0.5 - 0.5 * std::cos (kTwoPi * double (i) / 96000), v = h.l[144000 + i] * w + c * s1 - s2; s2 = s1; s1 = v; }
+            (k == 1 ? hh : ho) += s1 * s1 + s2 * s2 - c * s1 * s2;
+        }
+        check (dB (ho / hh) < -50 && top > 0.7, "nor a note 8 dB over full at Sky: " + num (dB (ho / hh)) + " dB, peak " + num (top));
+        // Moved up while it plays, it is turned down as it is when it starts there.
+        px::Chain c; c.prepare (48000.0, 480); P m = at (0); c.setParams (m); c.snapSmoothers();
+        Audio z = noise (48000 * 4);
+        for (std::size_t i = 0; i < z.l.size(); i += 480) { if (i == 48000) { m.axis = 1; c.setParams (m); } run (c, z.l.data() + i, z.r.data() + i, 480); }
+        const Audio w = play (at (1), noise (48000 * 4));
+        double a = 0, b = 0; for (std::size_t i = 144000; i < z.l.size(); ++i) { a += double (z.l[i]) * z.l[i]; b += double (w.l[i]) * w.l[i]; }
+        check (std::fabs (dB (a / b)) < 1.0, "moved up to Heaven, it is as loud as one begun there (" + num (dB (a / b)) + " dB)");
     }
     for (bool bands : { false, true })
     {

@@ -70,6 +70,7 @@ struct Params
 
     Below below;                // below.*
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
+    float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
@@ -125,7 +126,7 @@ struct Params
             for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 1.0f);
         }
         add (p.delay.feedback, at.feedback, 0.0f, 0.95f);
-        p.trimOut *= std::pow (10.0f, 0.05f * at.trimDb);
+        p.placeGain = std::pow (10.0f, 0.05f * at.trimDb);
         return p;
     }
 
@@ -172,7 +173,7 @@ struct Params
     // Neutral but for what is below.
     bool isLand() const
     {
-        return ! splits() && ! usesRoom() && axis == 0.0f && lift == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && axis == 0.0f && lift == 0.0f && placeGain == 1.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -202,7 +203,7 @@ public:
         for (auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
                          &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_, &sSoloLow_, &sSoloMid_, &sSoloHigh_ })
             s->prepare (sampleRate, 20.0f);
-        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
+        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_ })
             s->prepare (sampleRate, 20.0f);
         snapSmoothers();
         reset();
@@ -251,6 +252,7 @@ public:
         sTrimIn_.setTarget (p.trimIn);
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
+        sPlace_.setTarget (p.placeGain);
         for (auto* d : { &dist_, &distMid_ })
         {
             d->setDistance (p.dist);
@@ -316,6 +318,7 @@ public:
         sSoloHigh_.snap (heard (Solo::High));
         sTrimIn_.snap (params_.trimIn); sTrimOut_.snap (params_.trimOut);
         sMix_.snap (params_.mix);
+        sPlace_.snap (params_.placeGain);
     }
 
     void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
@@ -459,7 +462,12 @@ public:
 
             // A loud sound is turned down under the ceiling, not cut off at it (D-73).
             // Where Land is next, until it is there: it is let go there, past the guard.
-            if (below_.heard() || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || below_.heard());
+            // Above the Axis, the place is turned down here, where the ceiling has not yet cut it;
+            // after it, a loud sound would be cut first and turned down after (D-79).
+            const float placed = sPlace_.next();
+            if (placed != 1.0f) { l *= placed; r *= placed; }
+            const bool easing = below_.heard() || params_.lift > 0.0f;
+            if (easing || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || easing);
 
             guard_.process (l, r);
 
@@ -556,7 +564,7 @@ private:
         for (const auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
                                &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_,
                                &sSoloLow_, &sSoloMid_, &sSoloHigh_,
-                               &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_ })
+                               &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_ })
             if (! s->settled()) return false;
         return true;
     }
@@ -581,7 +589,7 @@ private:
     Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;
     Smooth sSoloLow_, sSoloMid_, sSoloHigh_;
     Smooth sWidthLow_, sWidthHigh_, sDecorrLow_, sDecorrHigh_;
-    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_;
+    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_, sPlace_;
 };
 
 } // namespace px

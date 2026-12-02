@@ -240,6 +240,8 @@ inline constexpr Info pageField   { "", "Field",
     "Shows the width, pan, auto-pan and output controls." };
 inline constexpr Info pageMix     { "", "Left Centre Right",
     "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
+inline constexpr Info land        { "", "Land",
+    "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
 inline constexpr Info pageBelow   { "", "Below",
     "Shows the Underground and Underwater controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",

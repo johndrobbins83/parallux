@@ -21,12 +21,12 @@ struct Place3
 struct Places
 {
     // John's go to the proposal (D-76), for his ears: Land, Sky, Space, Heaven. The trims from
-    // four of John's tracks at 0.89 of full: Space was 3 dB over Land, Heaven 8.5; Sky 1.8 under,
-    // and left so.
+    // seven of John's tracks at 0.89 of full, the middle one at Land (D-79): Space was 1.6 dB over
+    // it before -3 of trim, Heaven 1.6 before -8.5 (and up to 11); Sky 1.3 to 2.6 under, left so.
     static constexpr Place3 kLand   { 0.0f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f,   0.0f,  0.0f, 0.0f,  0.0f };
     static constexpr Place3 kSky    { 0.4f, 0.2f, 0.15f, 0.2f, 0.0f, 1.0f,  1.5f,   0.0f,  0.0f, 0.0f,  0.0f };
-    static constexpr Place3 kSpace  { 0.7f, 0.5f, 0.40f, 0.5f, 0.3f, 2.78f, 0.583f, 0.3f,  0.2f, 0.0f, -3.0f };
-    static constexpr Place3 kHeaven { 1.0f, 1.0f, 0.30f, 0.7f, 0.4f, 3.33f, 2.0f,   0.15f, 0.0f, 0.5f, -8.5f };
+    static constexpr Place3 kSpace  { 0.7f, 0.5f, 0.40f, 0.5f, 0.3f, 2.78f, 0.583f, 0.3f,  0.2f, 0.0f, -4.5f };
+    static constexpr Place3 kHeaven { 1.0f, 1.0f, 0.30f, 0.7f, 0.4f, 3.33f, 2.0f,   0.15f, 0.0f, 0.5f, -10.5f };
 
     // Where on the Axis, 0 to 1 above: the place, blended.
     static Place3 at (float above) noexcept

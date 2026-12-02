@@ -2577,6 +2577,27 @@ void presets()
     check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
 }
 
+// The Land button (D-79): the Axis to 0 at once, and nothing else.
+void landButton()
+{
+    ParalluxProcessor p;
+    set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f } });
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    juce::TextButton* land = nullptr;
+    for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == "Land") land = b;
+    check (land != nullptr, "there is a Land button");
+    if (land == nullptr) return;
+    check (land->isVisible(), "it can be seen");
+    check (land->getDescription().contains ("Axis back at 0") && land->getHelpText().isNotEmpty() && land->getTooltip().isNotEmpty(), "it says what it does");
+    check (land->isAccessible() && static_cast<juce::Component*> (land)->createAccessibilityHandler() != nullptr, "a screen reader can reach it");
+    check (land->getWidth() >= 70 && e->getLocalBounds().contains (land->getBounds()), "it is wide enough, in the window");
+    for (auto* o : e->getChildren()) if (o != land && o->isVisible()) check (! o->getBounds().intersects (land->getBounds()), "nothing covers it: " + o->getTitle().toStdString());
+    land->onClick();
+    check (get (p, "macro.axis") == 0.0f && get (p, "width.mid") == 130.0f && get (p, "below.amount") == 20.0f, "it puts the Axis at 0, and nothing else");
+    for (auto* page : { "Distance and Room", "Left Centre Right", "Below" })
+        for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == page) { b->onClick(); check (land->isVisible(), std::string ("and it is there on ") + page); }
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -2609,6 +2630,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    landButton();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

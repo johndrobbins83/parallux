@@ -58,6 +58,7 @@ private:
          sizeA, decayA, dampA, preA, sizeB, decayB, dampB, preB, link, morph, spacePan, spaceWidth;
     // One page of controls at a time; the pictures, the meters and the Axis stay.
     juce::TextButton fieldPage, roomPage, mixPage, belowPage;
+    juce::TextButton landButton;    // the Axis back to 0 (D-79)
     std::vector<juce::Component*> fieldControls, roomControls, mixControls, belowControls;
     Knob reverbL, reverbC, reverbR, echoL, echoC, echoR, haloL, haloC, haloR,
          delayMs, delayFeedback, delayPing, delayTone, delayWidth, delayPan, shimAmount, shimFeedback, shimTone;
