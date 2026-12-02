@@ -22,10 +22,11 @@ namespace {
 //   8  Phase 3: Underground and Underwater, which older projects are not in
 //   9  Phase 3: softer attacks, the leak and the breath (D-74), which the places have
 //      and an 8 gets with them
-constexpr int kStateVersion = 9;
+//  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
+constexpr int kStateVersion = 10;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -282,6 +283,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::belowBreathe, steps (-100.0f, 100.0f, 10), 0.0f, more, kBreath);
     fl (P::belowBreatheRate, about (-2.8f, 2.7f), 0.0f, octaves, kBreath);
 
+    // The duck and the shaper (D-81).
+    auto signedText = [] (float v, int) { return v == 0.0f ? String ("0") : (v > 0.0f ? String ("+") : String()) + String (roundToInt (v)); };
+    fl (P::duckAmount, steps (0.0f, 100.0f, 10), 0.0f, pct, kShaper);
+    fl (P::duckRelease, steps (20.0f, 800.0f, 1, std::log (0.5f) / std::log ((180.0f - 20.0f) / (800.0f - 20.0f))), 180.0f, ms, kShaper);
+    fl (P::transAttack, steps (-100.0f, 100.0f, 1), 0.0f, signedText, kShaper);
+    fl (P::transSustain, steps (-100.0f, 100.0f, 1), 0.0f, signedText, kShaper);
+
     return l;
 }
 
@@ -325,6 +333,7 @@ ParalluxProcessor::ParalluxProcessor()
     pDelayWidth = raw (P::delayWidth);       pDelayPan = raw (P::delayPan);
     pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
     pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
+    pDuck = raw (P::duckAmount); pDuckRelease = raw (P::duckRelease); pAttack = raw (P::transAttack); pSustain = raw (P::transSustain);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
                                       &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate };
@@ -448,6 +457,8 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.shimmer.interval = kIntervals[juce::jlimit (0, int (std::size (kIntervals)) - 1, juce::roundToInt (pShimInterval->load()))];
     p.shimmer.feedback = pShimFeedback->load() / 100.0f;
     p.shimmer.tone     = pShimTone->load();
+
+    p.shaper = { pAttack->load() / 100.0f, pSustain->load() / 100.0f, pDuck->load() / 100.0f, pDuckRelease->load() };
 
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;

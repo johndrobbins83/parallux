@@ -289,7 +289,7 @@ This section exists because of how John actually made the reference renders, whi
 | `delay.mix` | Delay return level | 0–100% | 0% |
 | `duck.amount` | Wet duck depth | 0–100% | 0% |
 | `duck.release` | Wet duck release | 20–800 ms | 180 ms |
-| `duck.targets` | What gets ducked | space / delay / texture / all | all |
+| `duck.targets` | What gets ducked | not built: all three are ducked (D-81) | all |
 | `trans.attack` | Dry attack | −100 to +100 | 0 |
 | `trans.sustain` | Dry sustain | −100 to +100 | 0 |
 | `below.drive` | Subterranean saturation | 0–100% | 0% |

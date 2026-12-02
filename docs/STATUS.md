@@ -30,7 +30,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-02 (session 51) - the wet duck and the transient shaper: the ear
+Last session: 2026-12-02 (session 52) - the wet duck and the transient shaper in the DSP and on
+  the host (D-81): dsp/above/shaper.h, 103 parameters, state version 10. 41 planted bugs, 35 caught.
+Session before: 2026-12-02 (session 51) - the wet duck and the transient shaper: the ear
   prototype, web-proto/duck.html (D-80). Nothing in the plugin changed.
 Session before: 2026-12-02 (session 50) - above the Axis, a loud sound is turned down before the
   ceiling, not cut by it; a Land button (D-79).
@@ -249,7 +251,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 51 of about 49
+Sessions used: 52 of about 49
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

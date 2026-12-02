@@ -29,6 +29,7 @@
 #include "above/distance.h"
 #include "above/expander.h"
 #include "above/places.h"
+#include "above/shaper.h"
 #include "above/wet.h"
 #include "below/place.h"
 #include "output/ease.h"
@@ -70,6 +71,7 @@ struct Params
 
     Below below;                // below.*
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
+    ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
     float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
@@ -126,6 +128,10 @@ struct Params
             for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 1.0f);
         }
         add (p.delay.feedback, at.feedback, 0.0f, 0.95f);
+        add (p.shaper.attack, at.attack, -1.0f, 1.0f);
+        add (p.shaper.sustain, at.sustain, -1.0f, 1.0f);
+        add (p.shaper.duck, at.duck, 0.0f, 1.0f);
+        add (p.shaper.releaseMs, at.releaseMs, 20.0f, 800.0f);
         p.placeGain = std::pow (10.0f, 0.05f * at.trimDb);
         return p;
     }
@@ -173,7 +179,8 @@ struct Params
     // Neutral but for what is below.
     bool isLand() const
     {
-        return ! splits() && ! usesRoom() && axis == 0.0f && lift == 0.0f && placeGain == 1.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
+        return ! splits() && ! usesRoom() && axis == 0.0f && lift == 0.0f && placeGain == 1.0f
+            && shaper.attack == 0.0f && shaper.sustain == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
@@ -195,6 +202,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->prepare (sampleRate);
         wet_.prepare (sampleRate);
+        shaper_.prepare (sampleRate);
         below_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
@@ -217,6 +225,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->reset();
         wet_.reset();
+        shaper_.reset();
         below_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
@@ -269,6 +278,8 @@ public:
         }
         wet_.setParams ({ p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo });
         below_.setParams (p.below.settings());
+        shaper_.setParams (p.shaper);
+        shaper_.setCeiling (p.ceiling);
         decorr_.setHaasMs (p.haasMs);
         guard_.setBassMono (p.bassMonoHz);
         guard_.setGuardMode (p.guard);
@@ -293,6 +304,7 @@ public:
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->snap();
         wet_.snap();
+        shaper_.snap();
         below_.snap();
         ease_.snap (below_.heard());
         lfo_.snap();
@@ -329,7 +341,8 @@ public:
                         && settled()
                         && ! splitting()
                         && dist_.settled()
-                        && ! wet_.running();
+                        && ! wet_.running()
+                        && ! shaper_.shaping();
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -376,6 +389,8 @@ public:
             float dryR = px::finiteOrZero (right[i]);
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
+            // Read from the dry as it comes in: the shaper's gain on the direct sound, and the duck's on the wet.
+            const Shaper::Gains shaped = shaper_.active() ? shaper_.process (dryL, dryR) : Shaper::Gains {};
 
             MS ms = encode (l, r);
             const float d = decorr_.process (ms.mid);
@@ -445,11 +460,13 @@ public:
                 dryR += (br.low + br.mid + br.high - dryR) * split_;
             }
 
+            l *= shaped.direct;
+            r *= shaped.direct;
             if (far || wet_.running())
             {
                 const StereoFrame wet = wet_.process (sent, far);
-                l += wet.left;
-                r += wet.right;
+                l += wet.left * shaped.wet;
+                r += wet.right * shaped.wet;
             }
 
             // Everything that is heard goes under, the room with it.
@@ -466,7 +483,8 @@ public:
             // after it, a loud sound would be cut first and turned down after (D-79).
             const float placed = sPlace_.next();
             if (placed != 1.0f) { l *= placed; r *= placed; }
-            const bool easing = below_.heard() || params_.lift > 0.0f;
+            // And where the shaper turns the hits up (D-81).
+            const bool easing = below_.heard() || params_.lift > 0.0f || params_.shaper.attack > 0.0f || params_.shaper.sustain > 0.0f;
             if (easing || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || easing);
 
             guard_.process (l, r);
@@ -582,6 +600,7 @@ private:
     Distance distLow_, distMid_, distHigh_;
     Wet wet_;
     Subterranean below_;
+    Shaper shaper_;
     Lfo lfo_;
     float sweep_ = 0.0f;
     double song_ = 0.0, bpm_ = 120.0;

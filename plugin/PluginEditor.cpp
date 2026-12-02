@@ -113,6 +113,10 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (shimInterval, P::shimInterval);
     setUp (shimFeedback, P::shimFeedback, rotary);
     setUp (shimTone, P::shimTone, rotary);
+    setUp (duckAmount, P::duckAmount, rotary);
+    setUp (duckRelease, P::duckRelease, rotary);
+    setUp (transAttack, P::transAttack, rotary);
+    setUp (transSustain, P::transSustain, rotary);
     setUp (belowAmount, P::belowAmount, rotary);
     setUp (belowMode, P::belowMode);
     setUp (belowCutoff, P::belowCutoff, rotary);
@@ -171,7 +175,8 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         roomControls.push_back (&k->slider);
         roomControls.push_back (&k->label);
     }
-    for (auto* k : { &reverbL, &reverbC, &reverbR, &echoL, &echoC, &echoR, &haloL, &haloC, &haloR, &delayMs, &delayFeedback, &delayPing, &delayTone, &delayWidth, &delayPan, &shimAmount, &shimFeedback, &shimTone })
+    for (auto* k : { &reverbL, &reverbC, &reverbR, &echoL, &echoC, &echoR, &haloL, &haloC, &haloR, &delayMs, &delayFeedback, &delayPing, &delayTone, &delayWidth, &delayPan, &shimAmount, &shimFeedback, &shimTone,
+                     &duckAmount, &duckRelease, &transAttack, &transSustain })
     {
         mixControls.push_back (&k->slider);
         mixControls.push_back (&k->label);
@@ -392,8 +397,8 @@ void ParalluxEditor::resized()
     place (q,                      { &link.slider, &morph.slider, &spacePan.slider, &spaceWidth.slider });
     // What each sends, by left, centre and right; the delay; the shimmer.
     q = r;
-    place (q.removeFromTop (rowH), { &reverbL.slider, &reverbC.slider, &reverbR.slider });
-    place (q.removeFromTop (rowH), { &echoL.slider, &echoC.slider, &echoR.slider });
+    place (q.removeFromTop (rowH), { &reverbL.slider, &reverbC.slider, &reverbR.slider, &duckAmount.slider, &duckRelease.slider });
+    place (q.removeFromTop (rowH), { &echoL.slider, &echoC.slider, &echoR.slider, &transAttack.slider, &transSustain.slider });
     place (q.removeFromTop (rowH), { &haloL.slider, &haloC.slider, &haloR.slider });
     place (q.removeFromTop (rowH), { &delaySync.box, &delayTime.box, &delayMs.slider, &delayFeedback.slider,
                                      &delayPing.slider, &delayTone.slider, &delayWidth.slider, &delayPan.slider });

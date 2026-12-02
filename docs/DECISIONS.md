@@ -1234,3 +1234,25 @@ of 50, 136 at 180, 500 at 800; a held pad is not ducked (0.997). 40 dB quieter i
 Moved end to end it does not bend more than standing. Attack +100 on loud noise peaks 3.2 for 2
 in: in the plugin that is for Ease and the ceiling. In Edge: all 27 sliders, four starts, live,
 no errors.
+
+**D-81 · The wet duck and the transient shaper: the DSP and the host.**
+John, 2026-12-02: "go with your recommendations" to D-80's page; then "yes" to a quieter kick in
+one check; then "Cap the lift".
+- dsp/above/shaper.h, as on the page: the shaper on the direct sound, the duck on the wet, both
+  read from the dry as it comes in. At 0 both gains are exactly 1; the duck alone, with nothing
+  sent, leaves the plugin at Land, to the bit.
+- On the host: duck.amount, duck.release, trans.attack, trans.sustain, at the end: 103
+  parameters, state version 10. On the Left Centre Right page, beside the reverb and the delay.
+  The plan's duck.targets is not there: it ducks all three.
+- On the Axis: Heaven adds duck 55, attack +40, sustain -20, release +40 (220 ms); Space duck 30,
+  release +120 (300 ms). Sky and Land nothing; below nothing (Underwater has its own Soften).
+- The cap, John's choice of three: the shaper lifts no hit past three quarters of the ceiling,
+  by a peak it holds 25 ms; one already louder is not lifted. Without it a kick at 0.7 and attack
+  +100 went to 1.5, the ceiling held it 150 samples flat. With it, 0.72. A quiet track has all of
+  +12 dB, a loud one less: two checks have a kick at 0.2 (John's yes). Ease also acts while the
+  shaper lifts.
+- Against a plain one, from the page's design, four ways: 8e-8. Held notes 41 Hz to 1 kHz not
+  moved. The duck in the chain: a room 12.6 dB down on the hits, right as left, found from the dry
+  when Distance is far; the direct sound not touched.
+Planted bugs: 41, 35 caught; the six left change nothing heard (two kept the plugin from Land when
+it is not, one the key from after the trims, one a limit the cap now stands in front of).

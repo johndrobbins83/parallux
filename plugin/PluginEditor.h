@@ -65,6 +65,7 @@ private:
     Knob belowAmount, belowCutoff, belowReso, belowWeight, belowWeightAt, belowNarrow, belowRing, belowRingAt, belowWarble, belowWarbleRate, belowSmear, belowRoom, belowDrive, belowEdge, belowTone, belowPress, belowWide, belowChorus, belowChorusRate, belowVast, belowVastTime, belowDrift, belowDriftRate,
          belowSoft, belowLeak, belowBreathe, belowBreatheRate;
     Menu belowMode, belowSlope;
+    Knob duckAmount, duckRelease, transAttack, transSustain;
     Menu delayTime, delaySync, shimInterval;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;

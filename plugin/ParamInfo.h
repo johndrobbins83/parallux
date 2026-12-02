@@ -221,6 +221,16 @@ inline constexpr Info belowBreathe { "below.breathe", "Below Breathe",
 inline constexpr Info belowBreatheRate { "below.breatheRate", "Below Breathe Speed",
     "Makes the breathing slower or faster, in octaves." };
 
+// The wet duck and the transient shaper (D-81).
+inline constexpr Info duckAmount  { "duck.amount", "Duck Depth",
+    "How far the reverb, delay and shimmer are pushed down on every hit of the dry, so a big room stays clear behind a beat. The dry is not touched." };
+inline constexpr Info duckRelease { "duck.release", "Duck Release",
+    "How quickly the reverb, delay and shimmer come back after a hit." };
+inline constexpr Info transAttack { "trans.attack", "Shaper Attack",
+    "Sharpens the hits of the dry sound, or softens them below 0. A held note is not changed." };
+inline constexpr Info transSustain { "trans.sustain", "Shaper Sustain",
+    "Lengthens what follows each hit of the dry sound, or shortens it below 0." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };

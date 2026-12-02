@@ -47,7 +47,8 @@ const std::vector<const char*> kIds {
     "shimmer.amount", "shimmer.interval", "shimmer.feedback", "shimmer.tone",
     "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone",
     "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate",
-    "below.soft", "below.leak", "below.breathe", "below.breatheRate" };
+    "below.soft", "below.leak", "below.breathe", "below.breatheRate",
+    "duck.amount", "duck.release", "trans.attack", "trans.sustain" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -176,7 +177,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : 9), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : 10), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -192,7 +193,7 @@ void parameters()
                             { "delay.ms", 250.0f }, { "delay.sync", 1.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "delay.tone", 8000.0f },
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
-                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f },
+                            { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f }, { "duck.amount", 0.0f }, { "duck.release", 180.0f }, { "trans.attack", 0.0f }, { "trans.sustain", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -306,7 +307,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 9, "projects are saved as version 9");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 10, "projects are saved as version 10");
     }
 
     // Things that are not a project, or only part of one.
@@ -716,7 +717,7 @@ void editor (const char* picture)
     auto ofMix = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
-        return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong";
+        return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong" || n.startsWith ("Duck ") || n.startsWith ("Shaper ");
     };
     auto ofBelow = [] (juce::Component* c) { return c->getTitle().startsWith ("Below "); };
     auto pageOf = [&] (juce::Component* c) { return ofBelow (c) ? belowPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
@@ -743,7 +744,7 @@ void editor (const char* picture)
                 check (c->isVisible(), "the pictures stay" + on);
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
-    check (std::count_if (controls.begin(), controls.end(), ofMix) == 21, "and the third its twenty-one");
+    check (std::count_if (controls.begin(), controls.end(), ofMix) == 25, "and the third its twenty-five");
     check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and the fourth its twenty-nine");
     for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, belowPage })
     {
@@ -1981,7 +1982,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2277,7 +2278,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2502,7 +2503,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("below."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2598,6 +2599,41 @@ void landButton()
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == page) { b->onClick(); check (land->isVisible(), std::string ("and it is there on ") + page); }
 }
 
+// The duck and the shaper (D-81): each reaches the chain, and is held to its range.
+void shaper()
+{
+    struct Move { const char* id; float to; float px::ShaperParams::* field; float want; };
+    for (const Move& m : { Move { "duck.amount", 60.0f, &px::ShaperParams::duck, 0.6f }, { "duck.release", 400.0f, &px::ShaperParams::releaseMs, 400.0f },
+                           { "trans.attack", -35.0f, &px::ShaperParams::attack, -0.35f }, { "trans.sustain", 45.0f, &px::ShaperParams::sustain, 0.45f } })
+    {
+        ParalluxProcessor p; set (p, m.id, m.to);
+        check (std::fabs (p.settings().shaper.*m.field - m.want) < 1e-5, std::string (m.id) + " reaches the chain");
+    }
+    struct R { const char* id; float lo, hi; const char *low, *high; };
+    for (const R r : { R { "duck.amount", 0, 100, "0.0 %", "100.0 %" }, { "duck.release", 20, 800, "20.0 ms", "800.0 ms" }, { "trans.attack", -100, 100, "-100", "+100" }, { "trans.sustain", -100, 100, "-100", "+100" } })
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter (r.id);
+        q->setValueNotifyingHost (0.0f); const bool low = get (p, r.id) == r.lo && q->getCurrentValueAsText() == r.low;
+        q->setValueNotifyingHost (1.0f);
+        check (low && get (p, r.id) == r.hi && q->getCurrentValueAsText() == r.high, std::string ("the range of ") + r.id);
+    }
+    { ParalluxProcessor p; p.state().getParameter ("duck.release")->setValueNotifyingHost (0.5f); check (std::fabs (get (p, "duck.release") - 180.0f) < 2.0f, "the middle of the release is 180 ms"); }
+    // By themselves, at the defaults of the rest: the duck changes nothing, the shaper does.
+    const Audio in = noise (2, 48000);
+    ParalluxProcessor d; set (d, "duck.amount", 100.0f); prepare (d, 2, 2, 256); const Audio a = play (d, in, 2, 256);
+    check (largest (a, 0, in, 0) == 0.0 && largest (a, 1, in, 1) == 0.0, "the duck by itself, with nothing sent, nulls");
+    ParalluxProcessor s; set (s, "trans.attack", 60.0f); prepare (s, 2, 2, 256); const Audio b = play (s, in, 2, 256);
+    check (largest (b, 0, in, 0) > 1e-3, "the shaper by itself is heard");
+    // A version 9 project opens with neither.
+    ParalluxProcessor v; set (v, "width.mid", 130.0f);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
+    xml->setAttribute ("stateVersion", 9);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.")) xml->removeChildElement (xml->getChildElement (i), true);
+    juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
+    check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -2631,6 +2667,7 @@ int main (int argc, char** argv)
     below();
     presets();
     landButton();
+    shaper();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
