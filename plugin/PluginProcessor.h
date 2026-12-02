@@ -30,10 +30,11 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override;
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return "Default"; }
+    // The factory presets (D-78), in the host's own preset menu.
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return program; }
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock&) override;
@@ -72,6 +73,7 @@ private:
     void publishSignal() noexcept;
 
     juce::AudioProcessorValueTreeState params;
+    int program = 0;
     px::Chain chain;
     px::Meter meter;                    // the audio thread's, as is metering
     px::Presence inThere, outThere;

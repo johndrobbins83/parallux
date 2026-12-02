@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "ParamInfo.h"
+#include "Presets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -671,6 +672,26 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         publishSignal();
     }
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+}
+
+int ParalluxProcessor::getNumPrograms() { return px::presets::kCount; }
+
+const juce::String ParalluxProcessor::getProgramName (int index)
+{
+    return index >= 0 && index < px::presets::kCount ? juce::String (px::presets::kAll[index].name) : juce::String();
+}
+
+// Every control to its default, and then what the preset sets.
+void ParalluxProcessor::setCurrentProgram (int index)
+{
+    if (index < 0 || index >= px::presets::kCount) return;
+    program = index;
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+            r->setValueNotifyingHost (r->getDefaultValue());
+    for (const auto& [id, value] : px::presets::kAll[index].values)
+        if (auto* r = params.getParameter (id))
+            r->setValueNotifyingHost (r->convertTo0to1 (float (value)));
 }
 
 juce::AudioProcessorEditor* ParalluxProcessor::createEditor()

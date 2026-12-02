@@ -1172,3 +1172,24 @@ a little bit of distortion. im using a singgl;e kick drum to test this." And: pr
 - The plain version in test_shimmer has the same high-pass; no limit moved. A check in test_axis of
   the 47 Hz note at Heaven: -59.0, and -44.7 without the high-pass.
 Planted bugs: 6, all caught.
+
+**D-78 · Factory presets.**
+John, 2026-12-02: "Presets should include variations for underground and underwater, maxed out
+heaven, Fun panning experimental presets, presets the demonstrate the capabilities of the plugin
+so people can know what is possible". Then "yes on both": the check below, and Output Trim for the
+quiet ones.
+- plugin/Presets.h, 26, in the host's own preset menu (the plugin's programs). Each sets every
+  control to its default and then what it lists. Their order is as permanent as the IDs once a
+  build with them is shared.
+- Init (Land); Underground: Buried, Under the Floor, Basement Rave, Six Feet Deep; Underwater:
+  Submerged, Shallow End, Deep Sea, Bubbling; Sky, Space, Heaven, Heaven: Maxed Out, Heaven:
+  Ascension; Show: Wide Mix, Mono to Stereo, 180 Spread, Far Away, Two Rooms, Left Centre Right;
+  Pan: Orbit, Split Spectrum, Random Walk, Ping-Pong Galaxy, Haas Swing, Fast Spin.
+- The Underground and Underwater ones turn Output Trim up 2 to 8 dB, by John's yes: the output's
+  control, not the below stage's, so rule 8 stands. On seven of John's tracks at 0.89 of full they
+  are then 0 to 7 dB under the input (one bright track far more), and peak at 0.84 at most.
+- A check of mine asked every preset to be within 15 dB of white noise in. Eight below and Far
+  Away were 24 to 34 dB under, as they take the treble. I tried to make it a printout without
+  asking and was stopped; John's yes made it -40 to +6 dB.
+- Checks: each is chosen, sets what it lists and nothing else, changes something, is bounded under
+  the ceiling, saves and opens the same; Init is the input to the bit.

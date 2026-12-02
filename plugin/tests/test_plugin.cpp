@@ -7,6 +7,7 @@
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
 #include "PluginProcessor.h"
+#include "Presets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -2519,6 +2520,63 @@ void below()
     check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB in both"), "the drive and the slope say what the places have");
 }
 
+// The factory presets (D-78).
+void presets()
+{
+    ParalluxProcessor p;
+    check (p.getNumPrograms() == px::presets::kCount && p.getNumPrograms() >= 20, "there are " + std::to_string (p.getNumPrograms()) + " presets");
+    std::vector<std::string> names;
+    for (int i = 0; i < p.getNumPrograms(); ++i) names.push_back (p.getProgramName (i).toStdString());
+    auto sorted = names; std::sort (sorted.begin(), sorted.end());
+    check (std::adjacent_find (sorted.begin(), sorted.end()) == sorted.end() && std::none_of (names.begin(), names.end(), [] (auto& n) { return n.empty(); }), "each has a name of its own");
+    check (p.getProgramName (-1).isEmpty() && p.getProgramName (p.getNumPrograms()).isEmpty(), "and there is none outside them");
+    for (const char* group : { "Underground: ", "Underwater: ", "Heaven: Maxed", "Pan: ", "Show: " })
+        check (std::count_if (names.begin(), names.end(), [group] (auto& n) { return n.rfind (group, 0) == 0; }) >= 1, std::string ("there are presets for ") + group);
+    const Audio in = noise (2, 48000 * 3);
+    for (int i = 0; i < p.getNumPrograms(); ++i)
+    {
+        const std::string name = names[std::size_t (i)];
+        ParalluxProcessor q;
+        // From somewhere else first: every control it does not list goes back to its default.
+        set (q, { { "width.mid", 37.0f }, { "space.send.mid", 61.0f }, { "below.amount", 44.0f }, { "macro.axis", 21.0f } });
+        q.setCurrentProgram (i);
+        check (q.getCurrentProgram() == i, name + ": it is the one chosen");
+        bool as = true, moved = false;
+        for (auto* r : q.getParameters())
+            if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (r))
+            {
+                const auto* listed = std::find_if (px::presets::kAll[i].values.begin(), px::presets::kAll[i].values.end(), [w] (auto& v) { return w->paramID == v.first; });
+                auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (r);
+                if (listed == px::presets::kAll[i].values.end()) as = as && r->getValue() == ranged->getDefaultValue();
+                else
+                {
+                    const float got = get (q, listed->first), want = float (listed->second), step = ranged->getNormalisableRange().interval;
+                    as = as && std::fabs (got - want) <= std::max (step, 1e-4f * std::fabs (want)) + 1e-6f;
+                    moved = moved || r->getValue() != ranged->getDefaultValue();
+                }
+            }
+        check (as, name + ": what it sets is set, as written, and the rest is as new");
+        check (i == 0 || moved, name + ": it changes something");
+        for (const auto& v : px::presets::kAll[i].values) check (q.state().getParameter (v.first) != nullptr, name + ": " + v.first + " is a control");
+        // What it sounds like: whole, bounded, not silent, and as loud as the input within reason.
+        prepare (q, 2, 2, 256);
+        const Audio out = play (q, in, 2, 256);
+        double most = 0, e = 0, ein = 0; bool finite = true;
+        for (int c = 0; c < 2; ++c) for (int k = 48000; k < out.getNumSamples(); ++k) { const double v = out.getSample (c, k); finite = finite && std::isfinite (v); most = std::max (most, std::fabs (v)); e += v * v; ein += double (in.getSample (c, k)) * in.getSample (c, k); }
+        const double level = 10 * std::log10 (e / ein);
+        check (finite && most <= 0.9661 && most > 0.001, name + ": bounded and heard (peak " + std::to_string (most) + ")");
+        // Not silent and not exploding: on white noise, which below and far away take most of (D-78).
+        check (level > -40 && level < 6, name + ": " + std::to_string (level) + " dB against white noise in");
+        if (i == 0) check (largest (out, 0, in, 0) == 0.0 && largest (out, 1, in, 1) == 0.0, "Init is the input, to the bit");
+        // Saved and opened, it is the same.
+        ParalluxProcessor r; load (r, save (q));
+        bool same = true; for (const char* id : kIds) same = same && get (r, id) == get (q, id);
+        check (same, name + ": saved and opened, the same");
+    }
+    p.setCurrentProgram (-3); p.setCurrentProgram (999);
+    check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -2550,6 +2608,7 @@ int main (int argc, char** argv)
     room();
     sides();
     below();
+    presets();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
