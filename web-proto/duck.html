@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - wet duck and transient shaper ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:820px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:20px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:160px 1fr 90px; gap:14px; align-items:center; margin:7px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:18px; }
+  .num { font-size:22px; font-variant-numeric:tabular-nums; }
+  textarea { width:100%; height:84px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+  .grid { display:grid; grid-template-columns:90px 1fr 1fr 1fr; gap:10px 14px; align-items:center; margin:8px 0; }
+  .grid b { color:#f8aa48; font-weight:600; } .grid .cell { display:grid; grid-template-columns:1fr 48px; gap:6px; align-items:center; }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 3 ear prototype: the wet duck, which pushes the reverb, delay and shimmer down on every hit of the dry and lets them swell back between, and the transient shaper, which sharpens or softens the dry's attacks and its sustain. Use a track with drums.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+    <button id="ping">Single hit</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="wetOnly" aria-pressed="false">Effects only</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>The duck and the shaper</h2><div id="duck"></div>
+  <div class="controls" id="shapes">Start from <button data-shape="off">Neither</button><button data-shape="heaven">Crisp in a big room (Heaven)</button><button data-shape="pump">Pumping</button><button data-shape="soft">Soft and washed (Underwater)</button></div>
+  <h2>Where it is</h2><div id="place"></div>
+  <h2>What each sends</h2>
+  <div class="grid" id="grid" role="group" aria-label="What each sends"></div>
+  <div class="controls" id="starts">Start from <button data-start="room">Room</button><button data-start="bounce">Dry centre, echoes at the sides</button><button data-start="halo">Shimmer halo</button><button data-start="all">Everything</button></div>
+  <h2>For you to choose by ear</h2>
+  <div class="row"><label for="own">Shimmer's room</label>
+    <select id="own"><option value="own">Its own: left, centre and right</option><option value="shared">The reverb's: left and right only</option></select><span></span></div>
+  <div class="row"><label for="pitch">Shimmer's pitch</label>
+    <select id="pitch"><option value="harmonic">Harmonic: every note exactly in tune</option><option value="grains">Grains: as before</option></select><span></span></div>
+  <div class="row"><label for="halo">Shimmer's room drifts</label>
+    <select id="halo"><option value="same">With the reverb's</option><option value="still">Not at all more (steadier pitch)</option></select><span></span></div>
+  <div class="row"><label for="even">Evenness, left and right</label>
+    <select id="even"><option value="asis">As it is</option><option value="drift">The rooms drift 4 times as much</option><option value="both">Shimmer goes back to both rooms</option><option value="driftboth">Both of those</option></select><span></span></div>
+  <div class="row"><label for="split">Left and right are</label>
+    <select id="split"><option value="alike">What the two sides do not share</option><option value="side">What differs from the centre (one is the other, inverted)</option><option value="whole">The whole channel</option></select><span></span></div>
+  <h2>Reverb</h2><div id="a"></div>
+  <h2>Delay</h2><div id="del"></div>
+  <div class="row"><label for="note">Time</label>
+    <select id="note">
+      <option value="0.25">1/16</option><option value="0.3333333333">1/8 triplet</option><option value="0.5">1/8</option><option value="0.75">1/8 dotted</option><option value="1">1/4</option><option value="1.5">1/4 dotted</option><option value="2">1/2</option>
+    </select><span class="val" id="noteV"></span></div>
+  <h2>Shimmer</h2><div id="shim"></div>
+  <div class="row"><label for="interval">Interval</label>
+    <select id="interval"><option value="-12">Octave down (-12)</option><option value="-5">Fourth down (-5)</option><option value="5">Fourth up (+5)</option><option value="7">Fifth up (+7)</option><option value="12">Octave up (+12)</option><option value="19">Octave and a fifth up (+19)</option></select><span></span></div>
+
+  <h2>Meters</h2>
+  <div class="meters">
+    <div>Against dry<div class="num" id="mOut">-</div></div>
+    <div>Effects against direct<div class="num" id="mWet">-</div></div>
+    <div>Effects, folded to mono<div class="num" id="mFold">-</div></div>
+    <div>Effects, loudest so far<div class="num" id="mTop">-</div></div>
+    <div>Effects correlation<div class="num" id="mCorr">-</div></div>
+  </div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+const CONTROLS = [
+  // id, label, min, max, step, default, unit, section
+  ['duckAmt', 'Duck depth',      0, 100, 1, 50, '%', 'duck'],
+  ['duckRel', 'Duck release',   20, 800, 5, 180, ' ms', 'duck'],
+  ['atk',    'Attack',        -100, 100, 1, 30, '', 'duck'],
+  ['sus',    'Sustain',       -100, 100, 1, 0, '', 'duck'],
+  ['dist',   'Distance',        0, 100, 0.5, 0, '%', 'place'],
+  ['send',   'Send',            0, 100, 1, 50, '%', 'place'],
+  ['rL', 'Reverb, left', 0, 100, 1, 100, '%', 'grid'], ['rC', 'Reverb, centre', 0, 100, 1, 100, '%', 'grid'], ['rR', 'Reverb, right', 0, 100, 1, 100, '%', 'grid'],
+  ['dL', 'Delay, left', 0, 100, 1, 0, '%', 'grid'], ['dC', 'Delay, centre', 0, 100, 1, 0, '%', 'grid'], ['dR', 'Delay, right', 0, 100, 1, 0, '%', 'grid'],
+  ['sL', 'Shimmer, left', 0, 100, 1, 0, '%', 'grid'], ['sC', 'Shimmer, centre', 0, 100, 1, 0, '%', 'grid'], ['sR', 'Shimmer, right', 0, 100, 1, 0, '%', 'grid'],
+  ['sizeA',  'Size',            0, 100, 1, 70, '%', 'a'],
+  ['decayA', 'Decay',         0.2, 12, 0.1, 3.5, ' s', 'a'],
+  ['dampA',  'Damping',      1000, 20000, 100, 6000, ' Hz', 'a'],
+  ['preA',   'Pre-delay',       0, 250, 1, 18, ' ms', 'a'],
+  ['bpm',    'Tempo',          40, 220, 1, 120, ' bpm', 'del'],
+  ['fb',     'Delay feedback',  0, 95, 1, 25, '%', 'del'],
+  ['cross',  'Ping-pong',       0, 100, 1, 100, '%', 'del'],
+  ['dtone',  'Delay tone',   1000, 20000, 100, 8000, ' Hz', 'del'],
+  ['amount', 'Shimmer amount',  0, 100, 1, 50, '%', 'shim'],
+  ['again',  'Shimmer feedback', 0, 90, 1, 40, '%', 'shim'],
+  ['tone',   'Shimmer tone', 1000, 16000, 100, 6000, ' Hz', 'shim'],
+  ['blur',   'Blur',           40, 200, 1, 90, ' ms', 'shim'],
+];
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { interval: '12', own: 'own', pitch: 'harmonic', halo: 'still', even: 'drift', split: 'alike', note: '0.5', mono: false, bypass: false, wetOnly: false });
+
+// What runs in the audio thread. The Fdn is dsp/engine/fdn.h, line for line.
+const WORKLET = `
+const TAU = 2 * Math.PI, N = 8, POINTS = 128, R = Math.fround (0.35355339);
+const RATIOS = [[0.513, 0.632, 0.749, 0.887, 1.041, 1.213, 1.397, 1.568], [0.551, 0.671, 0.808, 0.941, 1.103, 1.267, 1.438, 1.621]];
+const RATES = [0.31, 0.43, 0.59, 0.37, 0.71, 0.53, 0.83, 0.67];
+const IN = [1, 1, -1, 1, -1, 1, 1, 1].map (v => v * R), OUT = [1, -1, 1, 1, 1, 1, -1, -1].map (v => v * R);
+const prime = n => { for (let d = 2; d * d <= n; ++d) if (n % d === 0) return false; return n > 1; };
+
+class Fdn {
+  constructor (rate, side) {
+    Object.assign (this, { rate, side, depth0: 0.00015 * rate, depth: 0.00015 * rate, size: -1, decay: 1.8, damp: 6000, write: 0, fade: 0, fadeLen: Math.floor (0.04 * rate) });
+    let n = 16; while (n < 0.1785 * rate + 4 * this.depth0 + 64) n *= 2;
+    this.mask = n - 1;
+    this.line = Array.from ({ length: N }, () => new Float32Array (n));
+    this.low = new Float64Array (N); this.gain = new Float64Array (N); this.pole = new Float64Array (N);
+    this.gainLeft = new Float64Array (N); this.poleLeft = new Float64Array (N);
+    this.norm = 1; this.normLeft = 0; this.keep = Math.exp (-1 / (0.02 * rate));
+    this.s = new Float64Array (N); this.c = new Float64Array (N); this.ts = new Float64Array (N); this.tc = new Float64Array (N); this.v = new Float64Array (N);
+    for (let i = 0; i < N; ++i) {
+      const w = TAU * RATES[i] * (side ? 1.07 : 1) / rate;
+      this.s[i] = Math.sin (TAU * i / N); this.c[i] = Math.cos (TAU * i / N); this.ts[i] = Math.sin (w); this.tc[i] = Math.cos (w);
+    }
+    this.cos = []; this.loss = [];
+    for (let k = 0; k < POINTS; ++k) {
+      const w = Math.min (TAU * 20000 * (k + 0.5) / POINTS / rate, Math.PI);
+      this.cos.push (Math.cos (w));
+      let sum = 0;
+      for (let j = 0; j < 8; ++j) {
+        const f = (j + 0.5) / 8, c = [0.5 * f * (-1 + f * (2 - f)), 1 + f * f * (-2.5 + 1.5 * f), 0.5 * f * (1 + f * (4 - 3 * f)), 0.5 * f * f * (f - 1)];
+        let re = 0, im = 0;
+        c.forEach ((x, n) => { re += x * Math.cos (n * w); im += x * Math.sin (n * w); });
+        sum += re * re + im * im;
+      }
+      this.loss.push (sum / 8);
+    }
+    this.want = new Array (N).fill (0); this.to = this.want; this.from = this.want;
+  }
+  set (size, decay, damp, snap) {
+    const moved = decay !== this.decay || damp !== this.damp;
+    this.decay = decay; this.damp = damp;
+    if (size !== this.size) {
+      this.size = size;
+      const mean = 0.015 * Math.pow (0.1 / 0.015, size), w = [];
+      let last = 0;
+      for (let i = 0; i < N; ++i) { let n = Math.max (last + 1, Math.floor (mean * RATIOS[this.side][i] * this.rate)); while (! prime (n)) ++n; w.push (last = n); }
+      this.want = w;
+    }
+    if (snap) { this.from = this.to = this.want; this.fade = 0; this.update(); this.gainLeft.fill (0); this.poleLeft.fill (0); this.normLeft = 0; }
+    else if (moved) this.update();
+  }
+  update () {
+    const sq = [], po = [], cd = Math.cos (TAU * Math.min (this.damp / this.rate, 0.5));
+    for (let i = 0; i < N; ++i) {
+      const g = Math.pow (10, -3 * (this.to[i] + this.depth0) / this.rate / this.decay);
+      sq.push (g * g);
+      const b = (1 - g * g * cd) / (1 - g * g), p = b - Math.sqrt (Math.max (0, b * b - 1));
+      po.push (p);
+      this.gainLeft[i] += this.gain[i] - g; this.gain[i] = g;
+      this.poleLeft[i] += this.pole[i] - p; this.pole[i] = p;
+    }
+    let e = 0, hot = 0;
+    for (let k = 0; k < POINTS; ++k) {
+      let pass = 0;
+      for (let i = 0; i < N; ++i) pass += sq[i] * (1 - po[i]) * (1 - po[i]) / (1 - 2 * po[i] * this.cos[k] + po[i] * po[i]);
+      const here = 0.125 * this.loss[k] / (1 - this.loss[k] * pass / N);
+      e += here; hot = Math.max (hot, here);
+    }
+    // How far over the average the loudest frequency is: what a loop round the
+    // room has to allow for. 1 or more.
+    this.hot = Math.sqrt (hot / (e / POINTS));
+    const norm = 1 / Math.sqrt (e / POINTS);
+    this.normLeft += this.norm - norm; this.norm = norm;
+  }
+  read (i, d) {
+    const n = Math.floor (d), f = d - n, l = this.line[i], at = this.write - n, m = this.mask;
+    const a = l[(at + 1) & m], b = l[at & m], c = l[(at - 1) & m], e = l[(at - 2) & m];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)));
+  }
+  process (x) {
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.fadeLen; this.update(); }
+    const v = this.v, k = this.fade / this.fadeLen;
+    let out = 0;
+    for (let i = 0; i < N; ++i) {
+      const nc = this.c[i] * this.tc[i] - this.s[i] * this.ts[i], ns = this.s[i] * this.tc[i] + this.c[i] * this.ts[i];
+      const hold = 1.5 - 0.5 * (nc * nc + ns * ns);
+      this.c[i] = nc * hold; this.s[i] = ns * hold;
+      const move = this.depth * (1 + this.s[i]);
+      let y = this.read (i, this.to[i] + move);
+      if (this.fade > 0) y += (this.read (i, this.from[i] + move) - y) * k;
+      out += y * OUT[i];
+      const g = this.gain[i] + (this.gainLeft[i] *= this.keep), p = this.pole[i] + (this.poleLeft[i] *= this.keep);
+      this.low[i] = y + (this.low[i] - y) * p;
+      if (Math.abs (this.low[i]) < 1e-20) this.low[i] = 0;
+      v[i] = this.low[i] * g;
+    }
+    if (this.fade > 0 && --this.fade === 0) this.from = this.to;
+    for (let st = 1; st < N; st *= 2) for (let i = 0; i < N; i += 2 * st) for (let j = i; j < i + st; ++j) { const a = v[j], b = v[j + st]; v[j] = a + b; v[j + st] = a - b; }
+    for (let i = 0; i < N; ++i) this.line[i][this.write] = v[i] * R + x * IN[i];
+    this.write = (this.write + 1) & this.mask;
+    return out * (this.norm + (this.normLeft *= this.keep));
+  }
+}
+
+// Schroeder all-passes: they thicken the first echoes and change no level. The
+// amount crossfades with the plain feed. Turning their gain down instead would
+// leave them as delays, and hold the room back by 31 ms.
+class Diffuser {
+  constructor (rate, side) {
+    this.amount = 0; this.to = 0;
+    this.lines = (side ? [3.43, 5.71, 9.13, 13.31] : [3.07, 5.23, 8.53, 14.11]).map (ms => { let n = Math.floor (ms * rate / 1000); while (! prime (n)) ++n; return { x: new Float32Array (n), at: 0 }; });
+  }
+  process (x) {
+    this.amount += (this.to - this.amount) * 0.001;
+    if (Math.abs (this.to - this.amount) < 1e-6) this.amount = this.to;
+    const plain = x, G = 0.7;
+    for (const l of this.lines) { const d = l.x[l.at], w = x + G * d; x = d - G * w; l.x[l.at] = w; l.at = (l.at + 1) % l.x.length; }
+    // G to the fourth of the plain feed comes straight through, so the two are a little alike.
+    const a = Math.cos (this.amount * Math.PI / 2), b = Math.sin (this.amount * Math.PI / 2);
+    return this.amount <= 0 ? plain : (a * plain + b * x) / Math.sqrt (1 + 2 * a * b * G * G * G * G);
+  }
+}
+
+// Two taps that slide along a buffer, half a grain apart, each faded in and out
+// by a Hann window, so that the two always add up to one. Low-passed first: what
+// is above the tone after the shift never gets in, so nothing can fold back.
+class Shifter {
+  constructor (rate) {
+    this.rate = rate;
+    let n = 16; while (n < rate * 0.45) n *= 2;
+    this.x = new Float32Array (n); this.mask = n - 1; this.at = 0;
+    this.phase = 0; this.ratio = 2; this.blur = 0.09 * rate;
+    this.head = [0, 1].map (() => ({ r: 2, d: 2 + 0.09 * rate, was: 0 }));
+    this.z = [new Float64Array (2), new Float64Array (2)]; this.hp = new Float64Array (2);
+    this.tone (6000);
+  }
+  // Butterworth, 24 dB an octave.
+  tone (hz) {
+    const f = Math.min (hz / this.ratio, 0.45 * this.rate), w = TAU * f / this.rate, c = Math.cos (w), s = Math.sin (w);
+    this.q = [0.54119610, 1.30656296].map (q => { const a = s / (2 * q), n = 1 + a; return [(1 - c) / 2 / n, (1 - c) / n, (1 - c) / 2 / n, -2 * c / n, (1 - a) / n]; });
+  }
+  process (v) {
+    this.q.forEach ((k, i) => { const z = this.z[i], y = k[0] * v + z[0]; z[0] = k[1] * v - k[3] * y + z[1]; z[1] = k[2] * v - k[4] * y; v = y; });
+    // 40 Hz, twice: what is shifted down has to stop somewhere.
+    for (let i = 0; i < 2; ++i) { this.hp[i] += (v - this.hp[i]) * Math.min (1, TAU * 40 / this.rate); v -= this.hp[i]; }
+    if (Math.abs (v) < 1e-20) v = 0;
+    this.x[this.at] = v;
+    let out = 0;
+    for (let i = 0; i < 2; ++i) {
+      const p = (this.phase + 0.5 * i) % 1, h = this.head[i];
+      // A head takes up a new interval or grain only where it cannot be heard.
+      if (p < h.was) { h.r = this.ratio; h.d = 2 + (h.r > 1 ? (h.r - 1) * this.blur : 0); }
+      h.was = p;
+      // Each keeps its own pace, so a changed grain bends no pitch.
+      const d = h.d = Math.min (this.mask - 8, Math.max (2, h.d + 1 - h.r));
+      const n = Math.floor (d), f = d - n, q = this.at - n, m = this.mask, X = this.x;
+      const a = X[(q + 1) & m], b = X[q & m], c = X[(q - 1) & m], e = X[(q - 2) & m];
+      out += (0.5 - 0.5 * Math.cos (TAU * p)) * (b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a))));
+    }
+    this.at = (this.at + 1) & this.mask;
+    this.phase = (this.phase + 1 / this.blur) % 1;
+    return out;
+  }
+}
+// As it is up to 1, and never over 2. The loop is bounded by this, not by the guard.
+const held = v => { const a = Math.abs (v); return a <= 1 ? v : Math.sign (v) * (1 + Math.tanh (a - 1)); };
+
+// A delay that crossfades when it is moved, as in D-30.
+class Delay {
+  constructor (rate) { this.x = new Float32Array (Math.ceil (rate * 0.4)); this.at = 0; this.want = this.to = this.from = 0; this.fade = 0; this.len = Math.floor (rate * 0.02); }
+  process (v) {
+    this.x[this.at] = v;
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.len; }
+    const n = this.x.length, tap = d => this.x[(this.at - d + n) % n];
+    let y = tap (this.to);
+    if (this.fade > 0) { y += (tap (this.from) - y) * this.fade / this.len; if (--this.fade === 0) this.from = this.to; }
+    this.at = (this.at + 1) % n;
+    return y;
+  }
+}
+
+// A phase vocoder, for harmony. Every partial is found by its peak, its exact pitch
+// read from how far its phase has turned since the last look, and it is put back at
+// exactly the interval. What surrounds a peak moves with it, phases and all, so each
+// partial keeps its shape.
+class Harmonic {
+  constructor (rate, offset) {
+    this.rate = rate;
+    this.N = rate > 70000 ? 8192 : 4096; this.H = this.N >> 2;
+    const N = this.N;
+    this.win = Float64Array.from ({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos (TAU * i / N));
+    this.x = new Float64Array (N); this.y = new Float64Array (N); this.at = 0;
+    this.count = Math.floor (offset * this.H);
+    this.re = new Float64Array (N); this.im = new Float64Array (N); this.or = new Float64Array (N); this.oi = new Float64Array (N);
+    this.last = new Float64Array (N / 2 + 1); this.sum = new Float64Array (N / 2 + 1);
+    this.mag = new Float64Array (N / 2 + 1); this.near = new Int32Array (N / 2 + 1); this.was = new Float64Array (N / 2 + 1); this.ph = new Float64Array (N / 2 + 1);
+    this.ratio = 2; this.blur = 0; this.roof = 6000; this.hp = 0;
+    this.cs = Float64Array.from ({ length: N / 2 }, (_, i) => Math.cos (TAU * i / N)); this.sn = Float64Array.from ({ length: N / 2 }, (_, i) => Math.sin (TAU * i / N));
+    this.rev = new Uint32Array (N); for (let i = 1, j = 0; i < N; ++i) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; this.rev[i] = j; }
+  }
+  tone (hz) { this.roof = hz; }
+  fft (re, im) {
+    const N = this.N;
+    for (let i = 1; i < N; ++i) { const j = this.rev[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2, step = N >> 1; len <= N; len *= 2, step >>= 1) { const h = len >> 1; for (let i = 0; i < N; i += len) for (let k = 0, w = 0; k < h; ++k, w += step) { const p = i + k, q = p + h, c = this.cs[w], s = this.sn[w], a = re[q] * c + im[q] * s, b = im[q] * c - re[q] * s; re[q] = re[p] - a; im[q] = im[p] - b; re[p] += a; im[p] += b; } }
+  }
+  frame () {
+    const { N, H, re, im, or, oi, mag, ph, last, sum } = this, M = N >> 1, r = this.ratio;
+    for (let i = 0; i < N; ++i) { re[i] = this.x[(this.at + i) & (N - 1)] * this.win[i]; im[i] = 0; }
+    this.fft (re, im);
+    let most = 0;
+    for (let k = 0; k <= M; ++k) { mag[k] = re[k] * re[k] + im[k] * im[k]; if (mag[k] > most) most = mag[k]; ph[k] = Math.atan2 (im[k], re[k]); }
+    or.fill (0); oi.fill (0);
+    const silent = most < 1e-8, floor = most * 1e-9 + 1e-30;
+    this.near.fill (N);
+    if (silent) { this.newSum.fill (0); }
+    for (let k = silent ? M : 2, from = 0; k < M - 2; ++k) {
+      if (! (mag[k] > floor && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1] && mag[k] > mag[k - 2] && mag[k] >= mag[k + 2])) continue;
+      // Where the next peak's own region begins: the lowest place between the two.
+      let to = M, next = k + 1;
+      for (; next < M - 2; ++next) if (mag[next] > floor && mag[next] > mag[next - 1] && mag[next] >= mag[next + 1] && mag[next] > mag[next - 2] && mag[next] >= mag[next + 2]) break;
+      if (next < M - 2) { to = k; for (let i = k; i <= next; ++i) if (mag[i] < mag[to]) to = i; }
+      // Only just come: its pitch is read from its shape, and it begins where it is.
+      const fresh = this.was[k] < 1e-6 * mag[k];
+      let turn = ph[k] - last[k] - TAU * k * H / N; turn -= TAU * Math.round (turn / TAU);
+      const la = Math.log (mag[k - 1] + 1e-30), lb = Math.log (mag[k] + 1e-30), lc = Math.log (mag[k + 1] + 1e-30), bend = la - 2 * lb + lc;
+      const f = k + (fresh ? (bend < 0 ? Math.max (-0.5, Math.min (0.5, 0.5 * (la - lc) / bend)) : 0) : turn * N / (TAU * H)), g = f * r, shift = Math.round (g) - Math.round (f), out = k + shift;
+      const hz = g * this.rate / N;
+      if (out > 1 && out < M - 1 && hz > 40) {
+        // The tone, 24 dB an octave; the 40 Hz under it stops a fall.
+        const gain = 1 / Math.sqrt (1 + Math.pow (hz / this.roof, 8));
+        // Goes on from where it was, if it was there; afresh if it has only just come.
+        const p = fresh ? ph[k] : sum[out] + TAU * g * H / N;
+        const turnBy = p - ph[k], c = Math.cos (turnBy) * gain, s = Math.sin (turnBy) * gain;
+        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; if (j < 1 || j >= M) continue; or[j] += re[i] * c - im[i] * s; oi[j] += re[i] * s + im[i] * c; }
+        for (let i = Math.max (1, from); i < to; ++i) { const j = i + shift; const d = Math.abs (j - out); if (j >= 1 && j < M && d <= this.near[j]) { this.near[j] = d; this.newSum[j] = p; } }
+      }
+      from = to;
+    }
+    for (let k = 0; k <= M; ++k) { last[k] = silent ? 0 : ph[k]; this.was[k] = silent ? 0 : mag[k]; }
+    sum.set (this.newSum);
+    for (let k = 1; k < M; ++k) { or[N - k] = or[k]; oi[N - k] = -oi[k]; }
+    // Backwards by forwards: swap the parts.
+    this.fft (oi, or);
+    for (let i = 0; i < N; ++i) this.y[(this.at + i) & (N - 1)] += or[i] * this.win[i] / N / 1.5;
+  }
+  get newSum () { return this._s || (this._s = new Float64Array (this.N / 2 + 1)); }
+  process (v) {
+    const N = this.N, out = this.y[this.at];
+    this.y[this.at] = 0;
+    this.x[this.at] = v;
+    this.at = (this.at + 1) & (N - 1);
+    if (++this.count >= this.H) { this.count = 0; this.frame(); }
+    return Math.abs (out) < 1e-20 ? 0 : out;
+  }
+}
+
+class PingPong {
+  constructor (rate) {
+    let n = 16; while (n < 8 * rate + 4) n *= 2;
+    this.rate = rate; this.x = [new Float32Array (n), new Float32Array (n)]; this.mask = n - 1; this.at = 0;
+    this.lp = new Float64Array (4); this.hp = new Float64Array (2); this.y = [0, 0];
+    this.g = new Float64Array (5); this.aim = new Float64Array (5);
+    this.fade = 0; this.len = Math.floor (0.03 * rate); this.from = this.to = this.want = 1; this.cut = 1 - Math.exp (-TAU * 100 / rate);
+  }
+  set (s, snap) {
+    let sec = s.note * 60 / s.bpm; while (sec > 8) sec /= 2;
+    this.want = Math.max (1, Math.round (sec * this.rate));
+    const p = s.cross / 100, q = (1 - p) * Math.PI / 4;
+    this.aim.set ([Math.SQRT2 * Math.cos (q), Math.SQRT2 * Math.sin (q), s.fb / 100 * (1 - p), s.fb / 100 * p, 1 - Math.exp (-TAU * Math.min (s.dtone, 0.45 * this.rate) / this.rate)]);
+    if (snap) { this.g.set (this.aim); this.from = this.to = this.want; }
+  }
+  // c goes to both as the ping-pong has it; l starts on the left and r on the right.
+  process (c, l, r) {
+    const g = this.g, m = this.mask, keep = 1 / (0.02 * this.rate), y = this.y;
+    for (let k = 0; k < 5; ++k) g[k] += (this.aim[k] - g[k]) * keep;
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.len; }
+    for (let k = 0; k < 2; ++k) {
+      let v = this.x[k][(this.at - this.to) & m];
+      if (this.fade > 0) v += (this.x[k][(this.at - this.from) & m] - v) * this.fade / this.len;
+      for (const z of [k, k + 2]) { this.lp[z] += (v - this.lp[z]) * g[4]; v = this.lp[z]; }
+      this.hp[k] += (v - this.hp[k]) * this.cut; v -= this.hp[k];
+      y[k] = Math.abs (v) < 1e-20 ? 0 : v;
+    }
+    if (this.fade > 0 && --this.fade === 0) this.from = this.to;
+    this.x[0][this.at] = c * g[0] + l + held (y[0] * g[2] + y[1] * g[3]);
+    this.x[1][this.at] = c * g[1] + r + held (y[1] * g[2] + y[0] * g[3]);
+    this.at = (this.at + 1) & m;
+    return y;
+  }
+}
+
+// Two networks, each with what feeds it, and shimmer round each if it is asked for.
+class Rooms {
+  constructor (n) {
+    this.halo = n;
+    // Not all on one block: each looks at its sound a little after the one before.
+    this.harm = [new Harmonic (sampleRate, n * 0.5), new Harmonic (sampleRate, n * 0.5 + 0.25)]; this.mixed = 1; this.toMixed = 1; this.fed = 0;
+    this.fdn = [new Fdn (sampleRate, 0), new Fdn (sampleRate, 1)];
+    this.diff = [new Diffuser (sampleRate, 0), new Diffuser (sampleRate, 1)];
+    this.pre = [new Delay (sampleRate), new Delay (sampleRate)];
+    this.shift = [new Shifter (sampleRate), new Shifter (sampleRate)];
+    this.up = [0, 0]; this.out = [0, 0]; this.cross = 0; this.toCross = 0; this.wide = 1; this.toWide = 1;
+  }
+  set (s, snap) {
+    this.toCross = s.even === 'both' || s.even === 'driftboth' ? Math.SQRT1_2 : 0;
+    this.toMixed = s.pitch === 'harmonic' ? 1 : 0;
+    this.toWide = this.halo && s.halo === 'still' ? 1 : s.even === 'drift' || s.even === 'driftboth' ? 4 : 1;
+    if (snap) { this.cross = this.toCross; this.wide = this.toWide; this.mixed = this.toMixed; }
+    for (const k of [0, 1]) {
+      this.fdn[k].set (s.sizeA / 100, s.decayA, s.dampA, snap);
+      this.diff[k].to = 0.7;
+      this.shift[k].ratio = Math.pow (2, +s.interval / 12);
+      this.shift[k].blur = s.blur * sampleRate / 1000;
+      this.shift[k].tone (s.tone);
+      this.harm[k].ratio = this.shift[k].ratio; this.harm[k].tone (s.tone);
+      this.pre[k].want = Math.round (s.preA * sampleRate / 1000);
+      if (snap) { this.diff[k].amount = 0.7; this.pre[k].to = this.pre[k].from = this.pre[k].want; }
+    }
+  }
+  process (x0, x1, back0, back1, again) {
+    const top = 0.92 * Math.sqrt (1 - again * again), u0 = this.up[0], u1 = this.up[1];
+    // Slowly, since moving the taps bends the pitch a little.
+    this.wide += (this.toWide - this.wide) / (0.5 * sampleRate);
+    this.cross += (this.toCross - this.cross) / (0.02 * sampleRate);
+    this.mixed += (this.toMixed - this.mixed) / (0.1 * sampleRate);
+    const mine = Math.sqrt (1 - this.cross * this.cross);
+    for (let k = 0; k < 2; ++k) {
+      const back = Math.min (k ? back1 : back0, top);
+      this.out[k] = this.fdn[k].process (this.diff[k].process (this.pre[k].process (k ? x1 : x0)) + (mine * (k ? u1 : u0) + this.cross * (k ? u0 : u1)) * back / this.fdn[k].hot);
+      this.fdn[k].depth = this.fdn[k].depth0 * this.wide;
+      this.up[k] = 0;
+      // Nothing is shifted for a room that has no use for it.
+      if (back > 1e-6) { const v = this.out[k] + again * (k ? u1 : u0), g = this.mixed < 0.9999 ? this.shift[k].process (v) : 0, t = this.mixed > 0.0001 ? this.harm[k].process (v) : 0; this.up[k] = held (t * this.mixed + g * (1 - this.mixed)); }
+    }
+    return this.out;
+  }
+}
+
+class Space extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.rooms = new Rooms (0); this.halo = new Rooms (1); this.delay = new PingPong (sampleRate);
+    this.g = new Float64Array (18); this.aim = new Float64Array (18); this.e = new Float64Array (3); this.same = 1;
+    this.set (o.processorOptions, true);
+    this.port.onmessage = e => this.set (e.data, false);
+  }
+  set (s, snap) {
+    this.rooms.set (s, snap); this.halo.set (s, snap); this.delay.set (s, snap);
+    const own = s.own === 'own' ? 1 : 0, p = v => v / 100;
+    // 0-8 the nine; 9 shimmer in its own room, 10 and 11 in the reverb's, by ear;
+    // 12 the shimmer's feedback; 13 whether left and right are the whole channel.
+    this.aim.set ([p (s.rL), p (s.rC), p (s.rR), p (s.dL), p (s.dC), p (s.dR), p (s.sL), p (s.sC), p (s.sR),
+                   0.7 * p (s.amount), (1 - own) * 0.7 * p (s.amount) * p (s.sL), (1 - own) * 0.7 * p (s.amount) * p (s.sR), p (s.again), s.split === 'whole' ? 1 : 0, own, s.split === 'alike' ? 1 : 0, 0, 0]);
+    if (snap) this.g.set (this.aim);
+  }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], g = this.g, keep = 1 / (0.02 * sampleRate);
+    for (let n = 0; n < o[0].length; ++n) {
+      for (let k = 0; k < 16; ++k) g[k] += (this.aim[k] - g[k]) * keep;
+      const L = i.length ? i[0][n] : 0, R = i.length ? (i[1] || i[0])[n] : 0, mid = 0.5 * (L + R);
+      // How alike the two are over the last 50 ms, whatever their level: 1 is one sound
+      // in the middle, 0 two that have nothing in common, or one side alone.
+      const e = this.e, ek = 1 / (0.05 * sampleRate);
+      e[0] += (L * L - e[0]) * ek; e[1] += (R * R - e[1]) * ek; e[2] += (L * R - e[2]) * ek;
+      const sum = e[0] + e[1], now = sum > 1e-12 ? Math.max (0, Math.min (1, 2 * e[2] / sum)) : 1;
+      this.same += (now - this.same) / (0.02 * sampleRate);
+      const w = this.same, x = g[15];
+      const c = mid * (1 - x + x * w), l = x * (1 - w) * L + (1 - x) * (L - mid + mid * g[13]), r = x * (1 - w) * R + (1 - x) * (R - mid + mid * g[13]);
+      const room = this.rooms.process (g[1] * c + g[0] * l, g[1] * c + g[2] * r, g[10], g[11], g[12]);
+      let a = room[0], b = room[1];
+      const h = this.halo.process (g[7] * c + g[6] * l, g[7] * c + g[8] * r, g[9], g[9], g[12]); a += h[0] * g[14]; b += h[1] * g[14];
+      const d = this.delay.process (g[4] * c, g[3] * l, g[5] * r);
+      o[0][n] = a + d[0]; o[1][n] = b + d[1];
+    }
+    return true;
+  }
+}
+registerProcessor ('space', Space);
+
+// The transient shaper on the dry, and the duck's gain for the wet, from the same dry: no delay.
+// Attack: a fast envelope against a slower one; where the fast is ahead, the sound is turned up
+// (or down) by as much, 12 dB at most at 100. Sustain: a slow fall against a fast one; where the
+// slow is above, the tail. The duck: how far the fast is ahead, held and let go over the release.
+class Shape extends AudioWorkletProcessor {
+  constructor (o) { super (); this.s = o.processorOptions; this.port.onmessage = e => this.s = e.data; Object.assign (this, { f: 0, sl: 0, t1: 0, t2: 0, hf: 0, ht: 0, hit: 0, g: 1, a: 0, su: 0, d: 0, r: 0.18 }); }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], w = outputs[1][0], sr = sampleRate, s = this.s, n = o[0].length;
+    const k = (ms) => 1 - Math.exp (-1 / (ms * 0.001 * sr));
+    const fa = k (0.5), fr = k (60), sa = k (25), sr2 = k (60), ta = k (0.5), tf = k (40), ts = k (400), hold = Math.round (0.025 * sr);
+    for (let j = 0; j < n; ++j) {
+      this.a += (s.atk / 100 - this.a) * k (20); this.su += (s.sus / 100 - this.su) * k (20); this.d += (s.duckAmt / 100 - this.d) * k (20); this.r += (s.duckRel - this.r) * k (20);
+      const L = i.length ? i[0][j] : 0, R = i.length ? (i[1] || i[0])[j] : 0, x = Math.max (Math.abs (L), Math.abs (R));
+      // The quick ones hold their peak for 25 ms before they fall, so that a held note, down to
+      // 40 Hz, is a steady level and not a ripple the gain would follow.
+      if (x >= this.f) this.hf = hold; else if (this.hf > 0) --this.hf;
+      this.f += (x - this.f) * (x > this.f ? fa : this.hf > 0 ? 0 : fr);
+      this.sl += (this.f - this.sl) * (this.f > this.sl ? sa : sr2);
+      if (x >= this.t1) this.ht = hold; else if (this.ht > 0) --this.ht;
+      this.t1 += (x - this.t1) * (x > this.t1 ? ta : this.ht > 0 ? 0 : tf);
+      this.t2 += (this.t1 - this.t2) * (this.t1 > this.t2 ? ta : ts);
+      this.sl = Math.min (this.sl, this.f);
+      // Under 1 dB apart is the same: what is left of a ripple does not move it.
+      const lead = Math.max (0, 20 * Math.log10 ((this.f + 1e-9) / (this.sl + 1e-9)) - 1), tail = Math.max (0, 20 * Math.log10 ((this.t2 + 1e-9) / (this.t1 + 1e-9)) - 1);
+      const db = Math.max (-12, Math.min (12, this.a * Math.min (12, lead) + this.su * Math.min (12, tail)));
+      const gain = Math.pow (10, db / 20);
+      o[0][j] = L * gain; o[1][j] = R * gain;
+      // The duck: a hit is the fast 3 dB and more ahead of the slow; all of it at 9 dB.
+      const now = Math.max (0, Math.min (1, (lead - 3) / 6));
+      this.hit = now > this.hit ? now : this.hit * Math.exp (-1 / (this.r * 0.001 * sr));
+      w[j] = 1 - 0.9 * this.d * this.hit;
+    }
+    return true;
+  }
+}
+registerProcessor ('shape', Shape);
+`;
+
+function toWorklet (s) { return Object.assign ({}, s); }
+// Distance, as D-58 has it at 71 m, full band; its send and the Send feed all three.
+function law (s) {
+  const p = s.dist / 100, m = Math.pow (71, p), fade = 6 * Math.log2 (m), x = Math.min (1, p / 0.15), hz = Math.min (24000, 10000 * Math.sqrt (60 / m));
+  return { direct: Math.pow (10, -fade / 20), send: x * x * (3 - 2 * x) * Math.pow (10, (-10 - 0.25 * fade) / 20) + s.send / 100, air: Math.min (hz, 23500), blend: Math.max (0, Math.min (1, (24000 - hz) / 10000)) };
+}
+
+async function load (ctx) {
+  // A data address: opened from disk, a page may not load a blob here.
+  await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const stereo = n => { n.channelCount = 2; n.channelCountMode = 'explicit'; return n; };
+  const input = stereo (gain (1)), air = ctx.createBiquadFilter(), plain = stereo (gain (1)), dulled = stereo (gain (0)), heard = stereo (gain (1)), direct = stereo (gain (1)), send = stereo (gain (0)), wet = stereo (gain (1));
+  air.type = 'lowpass'; air.Q.value = 20 * Math.log10 (0.5);
+  const shape = new AudioWorkletNode (ctx, 'shape', { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2, 1], channelCount: 2, channelCountMode: 'explicit', processorOptions: toWorklet (s) });
+  const room = new AudioWorkletNode (ctx, 'space', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: toWorklet (s) });
+  const directOut = gain (1), processed = stereo (gain (1)), bypassed = gain (0), sum = stereo (gain (1));
+  input.connect (plain); plain.connect (heard); input.connect (air); air.connect (dulled); dulled.connect (heard);
+  // The shaped dry is heard; the wet is fed the dry as it came, and turned down by the duck.
+  heard.connect (shape); shape.connect (direct, 0); heard.connect (send); send.connect (room); room.connect (wet);
+  wet.gain.value = 0; shape.connect (wet.gain, 1);
+  direct.connect (directOut); directOut.connect (processed); wet.connect (processed); processed.connect (sum);
+  input.connect (bypassed); bypassed.connect (sum);
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2), straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.connect (split);
+  for (const c of [0, 1]) { split.connect (straight[c], c); straight[c].connect (merge, 0, c); split.connect (cross[c], c); cross[c].connect (merge, 0, 1 - c); }
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02), l = law (s);
+    to (direct.gain, l.direct); to (send.gain, l.send); to (air.frequency, l.air); to (plain.gain, 1 - l.blend); to (dulled.gain, l.blend);
+    to (directOut.gain, s.wetOnly ? 0 : 1); to (processed.gain, s.bypass ? 0 : 1); to (bypassed.gain, s.bypass ? 1 : 0);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    if (! now) { room.port.postMessage (toWorklet (s)); shape.port.postMessage (toWorklet (s)); }
+  }
+  set (s, true);
+  return { input, direct, send, room, wet, processed, out: merge, set };
+}
+
+function testSound (ctx, once) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  if (once) for (let i = 0; i < sr * 0.2; ++i) L[i] = 0.5 * rnd() * Math.exp (-i / sr * 250);
+  else [110, 165, 220, 147].forEach ((f, k) => {
+    for (let i = 0; i < sr * 0.9; ++i) {
+      const t = i / sr;
+      let v = 0;
+      for (let h = 1; h <= 24; ++h) v += Math.sin (2 * Math.PI * f * h * t) / h * Math.exp (-t * (3 + h * 0.5));
+      L[k * sr + i] = 0.2 * v * Math.min (1, t / 0.003) * Math.min (1, (0.9 - t) / 0.02) + 0.15 * rnd() * Math.exp (-t * 90);
+    }
+  });
+  b.getChannelData (1).set (L);
+  return b;
+}
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, opening = null, buffer = null, source = null, taps = null;
+const show = (c, v) => c[6] === '' ? (v > 0 ? '+' : '') + Math.round (v) : show0 (c, v);
+const show0 = (c, v) => c[6] === '%' || c[6] === ' Hz' || c[6] === ' ms' || c[6] === '' || c[6] === ' bpm' ? Math.round (v) + c[6] : v.toFixed (1) + c[6];
+const nameOf = c => (c[7] === 'a' ? 'Reverb ' : '') + c[1];
+for (const [j, name] of ['Reverb', 'Delay', 'Shimmer'].entries()) {
+  if (j === 0) for (const h of ['', 'Left', 'Centre', 'Right']) { const e = document.createElement ('b'); e.textContent = h; $('grid').append (e); }
+  const e = document.createElement ('b'); e.textContent = name; $('grid').append (e);
+  for (const c of CONTROLS.filter (c => c[7] === 'grid').slice (3 * j, 3 * j + 3)) {
+    const cell = document.createElement ('div');
+    cell.className = 'cell';
+    cell.innerHTML = `<input type="range" id="${c[0]}" aria-label="${c[1]}" min="0" max="100" step="1" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+    $('grid').append (cell);
+    $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
+  }
+}
+const SHAPES = {
+  off:    { duckAmt: 0, atk: 0, sus: 0, duckRel: 180 },
+  heaven: { duckAmt: 55, atk: 40, sus: -20, duckRel: 220 },
+  pump:   { duckAmt: 90, atk: 0, sus: 0, duckRel: 350 },
+  soft:   { duckAmt: 30, atk: -60, sus: 30, duckRel: 120 },
+};
+for (const b of document.querySelectorAll ('[data-shape]')) b.onclick = () => { Object.assign (state, SHAPES[b.dataset.shape]); refresh(); };
+const STARTS = {
+  room:   [100, 100, 100, 0, 0, 0, 0, 0, 0],
+  bounce: [0, 0, 0, 100, 0, 100, 0, 0, 0],
+  halo:   [30, 60, 30, 0, 0, 0, 100, 40, 100],
+  all:    [60, 60, 60, 40, 40, 40, 50, 50, 50],
+};
+for (const b of document.querySelectorAll ('[data-start]')) b.onclick = () => { CONTROLS.filter (c => c[7] === 'grid').forEach ((c, k) => { state[c[0]] = STARTS[b.dataset.start][k]; }); refresh(); };
+for (const c of CONTROLS.filter (c => c[7] !== 'grid')) {
+  const row = document.createElement ('div');
+  row.className = 'row';
+  row.innerHTML = `<label for="${c[0]}">${c[1]}</label><input type="range" id="${c[0]}" aria-label="${nameOf (c)}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+  $(c[7]).append (row);
+  $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
+}
+for (const id of ['interval', 'own', 'pitch', 'halo', 'even', 'split', 'note']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['bypass', 'mono', 'wetOnly']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
+
+function refresh () {
+  for (const c of CONTROLS) {
+    $(c[0]).value = state[c[0]];
+    $(c[0] + 'V').textContent = show (c, state[c[0]]);
+    $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
+  }
+  for (const id of ['interval', 'own', 'pitch', 'halo', 'even', 'split', 'note']) $(id).value = state[id];
+  $('noteV').textContent = Math.round (state.note * 60000 / state.bpm) + ' ms';
+  $('sC').disabled = state.own === 'shared';
+  for (const id of ['bypass', 'mono', 'wetOnly']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('settings').value = 'Duck and shaper: ' + CONTROLS.map (c => nameOf (c) + ' ' + show (c, state[c[0]])).join (', ') + ', Time ' + $('note').selectedOptions[0].textContent + ', Interval ' + state.interval + ', Shimmer room ' + state.own + ', Evenness ' + state.even + ', Pitch ' + state.pitch + ', Shimmer room drifts ' + state.halo + ', Sides ' + state.split;
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    await load (c);
+    ctx = c;
+    graph = build (c, state);
+    graph.out.connect (c.destination);
+    const join = c.createChannelMerger (8);
+    ['input', 'direct', 'wet', 'processed'].forEach ((k, i) => {
+      const two = c.createGain(), s = c.createChannelSplitter (2);
+      two.channelCount = 2; two.channelCountMode = 'explicit';
+      graph[k].connect (two); two.connect (s);
+      for (const n of [0, 1]) s.connect (join, n, 2 * i + n);
+    });
+    taps = c.createScriptProcessor (4096, 8, 1);
+    join.connect (taps); taps.connect (c.destination);
+    taps.onaudioprocess = e => measure (n => e.inputBuffer.getChannelData (n));
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop(); loudest = 0;
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = async () => { buffer = null; await start(); };
+$('ping').onclick = async () => {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  const one = ctx.createBufferSource();
+  one.buffer = testSound (ctx, true); one.connect (graph.input); one.start();
+};
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    await open();
+    buffer = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    await start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+
+let loudest = 0;
+const avg = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+function measure (channel) {
+  const now = { dry: 0, direct: 0, wet: 0, out: 0, fold: 0, ll: 0, rr: 0, lr: 0 };
+  ['dry', 'direct', 'wet', 'out'].forEach ((k, i) => { for (const n of [0, 1]) for (const v of channel (2 * i + n)) now[k] += v * v; });
+  const l = channel (4), r = channel (5);
+  for (let i = 0; i < l.length; ++i) loudest = Math.max (loudest, Math.abs (l[i]), Math.abs (r[i]));
+  $('mTop').textContent = loudest > 1e-5 ? (20 * Math.log10 (loudest)).toFixed (1) + ' dB' : '-';
+  for (let i = 0; i < l.length; ++i) { now.ll += l[i] * l[i]; now.rr += r[i] * r[i]; now.lr += l[i] * r[i]; now.fold += (l[i] + r[i]) * (l[i] + r[i]) / 2; }
+  for (const k in avg) avg[k] += (now[k] - avg[k]) * 0.05;
+  const db = (a, b) => a > 1e-5 && b > 1e-5 ? (10 * Math.log10 (a / b)).toFixed (1) + ' dB' : '-';
+  $('mOut').textContent = db (avg.out, avg.dry);
+  $('mWet').textContent = db (avg.wet, avg.direct);
+  $('mFold').textContent = db (avg.fold, avg.wet);
+  const n = Math.sqrt (avg.ll * avg.rr);
+  $('mCorr').textContent = n > 1e-5 ? (avg.lr / n).toFixed (2) : '-';
+}
+refresh();
+</script>
+</html>

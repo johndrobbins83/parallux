@@ -1211,3 +1211,26 @@ position, clean quickly". Then "FL Closed please install, fix anything".
 - A check of mine counted the window's smearing of the note as what is not the note, and failed
   at -19.5 dB on a clean sound; John's "fix anything" made it the note against its harmonics.
 Planted bugs: 6, 5 caught; the one left cannot change anything above the Axis.
+
+**D-80 · The wet duck and the transient shaper: the page (web-proto/duck.html).**
+John, 2026-12-02: "carry on", after approving the 08:43 build. The plan's section "The wet
+buses, the duck and the transient shaper". Proposed, for John's ears; not settled.
+- On the L/C/R page, so the reverb, delay and shimmer are the ones John has heard.
+- Transient shaper, on the direct sound only: Attack and Sustain, -100 to +100, 12 dB at most
+  either way. Attack: a quick envelope against a slow one; Sustain: a slow fall against a quick
+  one. The quick ones hold their peak 25 ms, and the slow follows them, so a held note, down to
+  41 Hz, is not moved at all (it moved 2.6 dB in a first try, and then 1.5 steadily). No delay.
+- The duck: the same envelopes, on the dry as it comes in; a hit is the quick one 3 dB and more
+  ahead, all of it at 9. It turns the reverb, delay and shimmer down, 20 dB at most, and lets
+  them back over the release (20 to 800 ms). The wet is fed the dry as it came; the dry never
+  moves for it.
+- Four starts: Neither; Crisp in a big room (duck 55, attack +40, sustain -20, 220 ms), for
+  Heaven's sharp attacks; Pumping (duck 90, 350 ms); Soft and washed (duck 30, attack -60,
+  sustain +30), for Underwater's soft attacks.
+Measured with the page's own code: at 0 the dry to the bit and the wet gain 1. A kick's first
+10 ms against the next 90: -6.1 dB at attack -100, +4.0 at 0, +12.0 at +100. The tail against the
+hit: -16.4 dB at sustain -100, +2.1 at +100. Duck: -20 dB, back by half in 46 ms at a release
+of 50, 136 at 180, 500 at 800; a held pad is not ducked (0.997). 40 dB quieter in, the same.
+Moved end to end it does not bend more than standing. Attack +100 on loud noise peaks 3.2 for 2
+in: in the plugin that is for Ease and the ceiling. In Edge: all 27 sliders, four starts, live,
+no errors.
