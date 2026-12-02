@@ -25,7 +25,9 @@ Now: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   on a kick (D-77). The build of 0399a2d (D-77) was installed. John: Underground and Underwater "sond good", above a
   tad distorted on louder samples (D-79). Installed now: the 08:43 build of 5493768 (D-78 presets,
   D-79), on John's "install now" before TSan had finished; it then passed too. sha256
-  checked. The one before is kept in out/rollback.
+  checked. John, 2026-12-02, on it: "sounds great. i approve", for this build (Below,
+  the Axis, the presets, the Land button). Phase 3 not signed off: duck and transient shaper
+  are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-02 (session 50) - above the Axis, a loud sound is turned down before the
