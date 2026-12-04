@@ -11,8 +11,9 @@ Phase 2 - Bands and panner: SIGNED OFF by John 2026-11-29 ("Phase 2 Signed off")
   was not itemised. Bands (session 11), panner (session 13), band editor (session 14),
   field display (session 15), solo (session 16).
 Phase 3 - Distance, space, below and the Axis: SIGNED OFF by John 2026-12-02 ("signing off on
-  phase 3"), tag phase-3, on the 13:27 build of 70e63c4 (D-81), installed. John holds Phase 4
-  for a couple of days, to test.
+  phase 3"), tag phase-3, on the 13:27 build of 70e63c4 (D-81), installed.
+Phase 4 - Binaural: CUT TO 1.1 by John 2026-12-04 (D-82), the playbook's cut line.
+  1.0 is Phases 1, 2, 3, 5 and 6.
 Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
@@ -33,7 +34,9 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-02 (session 52) - the wet duck and the transient shaper in the DSP and on
+Last session: 2026-12-04 (session 53) - Phase 4, Binaural, cut to 1.1 (D-82), John's choice.
+  Documents only; nothing in the plugin changed, nothing to install.
+Session before: 2026-12-02 (session 52) - the wet duck and the transient shaper in the DSP and on
   the host (D-81): dsp/above/shaper.h, 103 parameters, state version 10. 41 planted bugs, 35 caught.
 Session before: 2026-12-02 (session 51) - the wet duck and the transient shaper: the ear
   prototype, web-proto/duck.html (D-80). Nothing in the plugin changed.
@@ -205,10 +208,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: Phase 4, when John says so ("lets hold off on next phasse for a couple of
-  days"). Before it: John's own tests of the 13:27 build. Older notes on the order follow:
-  ping-pong delay, Space as L/R/C with shimmer, Subterranean, the places. Duck and transient
-  shaper are still in the plan, unplaced in that order.
+Next step: Phase 5. First sub-step: the texture field's brief and ear prototype in
+  web-proto/, the way each Phase 3 module began. Then its DSP, then the host; the granular
+  cloud and the field envelopes follow the same way.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
   Stage D: the rest of D-1 (ADSR, noise), none of it
@@ -254,7 +256,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 52 of about 49
+Sessions used: 53 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

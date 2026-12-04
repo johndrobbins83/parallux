@@ -7,6 +7,8 @@ instead of into the build (session rule 15). Reviewed once per stage.
 
 - Five bands instead of three.
 - Ambisonic and multichannel output buses (Stage I-2).
+- Binaural (360) mode, Phase 4: cut to 1.1 on 2026-12-04 (D-82). HRIR loader,
+  partitioned convolution, elevation and rear, latency reporting, headphone notice.
 - Custom SOFA HRTF import (Stage I-1).
 - Head tracking over OSC or MIDI CC (Stage I-3).
 - Hardware port with an Eco profile (Stage I-4).

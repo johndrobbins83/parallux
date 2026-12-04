@@ -34,7 +34,7 @@ Decided by: Claude, from the playbook
 | # | Question | Decision |
 |---|---|---|
 | 1 | How the name is used | **Accepted.** Registers as "Parallux"; subtitle on UI, splash and release page; repo and folders `parallux`. |
-| 2 | Binaural (360) mode in 1.0? | **Yes**, Phase 4, behind the cut line. |
+| 2 | Binaural (360) mode in 1.0? | **Yes**, Phase 4, behind the cut line. The cut line was taken 2026-12-04: Binaural is 1.1 (D-82). |
 | 3 | Which Subterranean modes ship in 1.0? | **Underground and Underwater.** Through the wall is out of 1.0 and parked in `LATER.md`. Its parameter IDs are not reserved and nothing is built for it in Phase 3. |
 | 4 | How much of Subterranean is exposed? | **Recommendation taken** (John: "go with your recommendation"). The Axis drives all the `below.*` controls; the advanced drawer exposes them individually. |
 | 5 | Which HRTF set ships? | **Claude's call** (John: no preference). MIT KEMAR first, Steam Audio as fallback. The KEMAR licence and attribution terms get read on the source page before any data enters the repo (session rule 13). |
@@ -1256,3 +1256,20 @@ one check; then "Cap the lift".
   when Distance is far; the direct sound not touched.
 Planted bugs: 41, 35 caught; the six left change nothing heard (two kept the plugin from Land when
 it is not, one the key from after the trims, one a limit the cap now stands in front of).
+
+**D-82 · Phase 4, Binaural, cut to 1.1.**
+John, 2026-12-04, after holding Phase 4 for two days: "Cut to 1.1, do Phase 5", one of three
+choices put to him (cut, build Phase 4 now, keep holding).
+- Why: the playbook's cut line. The session count passed 48 before Stage F (52 used of about
+  49), and Binaural is the cut the playbook names, ahead of shimmer and granular: headphones only,
+  the hardest part to get right, and the Axis keeps both ends without it.
+- 1.0 is Phases 1, 2, 3, 5 and 6. Next is Phase 5: texture field, granular cloud, field
+  envelopes.
+- Nothing is built for Binaural and no `bin.*` ID is on the host, so no ID is removed (rule 4)
+  and nothing in the sound changes. When the window gets its mode switch (Stage F), it shows
+  "Binaural - coming soon", as the playbook says, and the release page claims no 360 placement.
+- With no renderer, nothing reports latency; the plugin stays zero-latency (rule 10).
+- The HRTF choice (Stage A, question 5) and reading the KEMAR licence move to 1.1 with it.
+  Custom SOFA import (I-1) already waits on Phase 4.
+- The playbook export already describes this cut, so it is not edited here (rule 11 needs no
+  change); the live doc can mark Phase 4 as 1.1 at the next export.
