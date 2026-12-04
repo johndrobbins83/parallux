@@ -453,7 +453,7 @@ int main()
             check (most < 0.30, "no delay repeats the tail at size " + num (size) + ": " + num (most));
         }
 
-    // A size change is a crossfade of 40 ms: partway, both are heard.
+    // A size change is a crossfade of 250 ms (D-85): partway, both are heard.
     {
         px::Fdn f = made (48000.0, Side::A, 0.0f, 0.2f, 20000.0f);
         (void) run (f, 1.0f);
@@ -467,7 +467,7 @@ int main()
         check (next[0] > last && std::fabs (moved / whole) > 0.55 && std::fabs (moved / whole) < 1.1,
                "the old size is still heard as it goes: " + num (moved / whole));
         bool changed = false;
-        for (int i = 0; i < 4800; ++i) (void) run (f, 0.0f);
+        for (int i = 0; i < 14400; ++i) (void) run (f, 0.0f);
         px::Fdn g = made (48000.0, Side::A, 1.0f, 0.2f, 20000.0f);
         V x = impulse (f, 48000.0, 0.12), y = impulse (g, 48000.0, 0.12);
         double s = 0.0, t = 0.0;
@@ -501,13 +501,13 @@ int main()
         a.setSize (0.8f);
         b.setSize (0.8f);
         double before = 0.0, after = 0.0;
-        for (int i = 0; i < 6000; ++i)
+        for (int i = 0; i < 16000; ++i)
         {
             if (i == 900) a.setSize (0.5f);
             if (i == 1000) { a.setDecay (3.0f); b.setDecay (3.0f); }
             const float x = n.next();
             const double d = std::fabs (run (a, x) - run (b, x));
-            (i < 1920 ? before : after) = std::max (i < 1920 ? before : after, d);
+            (i < 12000 ? before : after) = std::max (i < 12000 ? before : after, d);
         }
         check (before == 0.0, "a size asked for during a fade changes nothing yet: " + num (before * 1.0e6) + "e-6");
         check (after > 0.01, "and then it does: " + num (after));

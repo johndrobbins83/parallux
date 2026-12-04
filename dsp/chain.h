@@ -36,6 +36,7 @@
 #include "output/guard.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cmath>
 
@@ -100,6 +101,9 @@ struct Params
     GuardMode guard  = GuardMode::Off;
     float ceiling    = 0.9661f; // out.limit, linear
 
+    // Where on the way up an Amount set below is gone by (D-85).
+    static constexpr float kBelowGone = 0.05f;
+
     // The Axis, put into the controls (D-76). At 0, these settings exactly. Above, the place is
     // added to them; below, the Amount is.
     Params onAxis() const noexcept
@@ -110,6 +114,9 @@ struct Params
         // What it does is in the rest now.
         p.axis = 0.0f;
         if (a < 0.0f) { p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f); return p; }
+        // Above, what is below is gone (D-85): an Amount set in the drawer fades out over the
+        // first steps up, so that crossing the centre does not step, and is off from there.
+        p.below.amount = std::clamp (below.amount * (1.0f - a / kBelowGone), 0.0f, 1.0f);
         const Place3 at = Places::at (a);
         auto add = [] (float& v, float by, float lo, float hi) { v = std::clamp (v + by, lo, hi); };
         for (float* w : { &p.width, &p.widthLow, &p.widthHigh }) add (*w, at.width, 0.0f, 2.0f);
@@ -276,7 +283,9 @@ public:
             d->setHorizon (p.horizon);
             d->setAir (p.air);
         }
-        wet_.setParams ({ p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo });
+        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo };
+        if (roomAt_[0] < 0.0f) snapRooms();
+        sendWet();
         below_.setParams (p.below.settings());
         shaper_.setParams (p.shaper);
         shaper_.setCeiling (p.ceiling);
@@ -303,12 +312,42 @@ public:
         snapSplit();
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
             d->snap();
+        snapRooms();
+        sendWet();
         wet_.snap();
         shaper_.snap();
         below_.snap();
         ease_.snap (below_.heard());
         lfo_.snap();
         snapGains();
+    }
+
+    void snapRooms() noexcept
+    {
+        roomAt_ = { wetSet_.space.a.size, wetSet_.space.b.size };
+    }
+
+    void sendWet() noexcept
+    {
+        WetParams w = wetSet_;
+        w.space.a.size = roomAt_[0];
+        w.space.b.size = roomAt_[1];
+        wet_.setParams (w);
+    }
+
+    void glideRooms (std::size_t n) noexcept
+    {
+        const float step = float (double (n) / (double (kRoomGlideSeconds) * sampleRate_));
+        const float want[2] { wetSet_.space.a.size, wetSet_.space.b.size };
+        bool moved = false;
+        for (int k = 0; k < 2; ++k)
+        {
+            float& at = roomAt_[std::size_t (k)];
+            if (at == want[k] || ! isFinite (want[k])) continue;
+            at = std::fabs (want[k] - at) <= step ? want[k] : at + (want[k] > at ? step : -step);
+            moved = true;
+        }
+        if (moved) sendWet();
     }
 
     void snapGains()
@@ -335,6 +374,7 @@ public:
 
     void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
     {
+        glideRooms (numSamples);
         const bool land = params_.isLand()
                         && params_.guard == GuardMode::Off
                         && params_.bassMonoHz <= 0.0f
@@ -507,6 +547,13 @@ public:
     // The auto-pan's last value, -1 to +1, for a display.
     float sweep() const noexcept { return sweep_; }
     double sampleRate() const { return sampleRate_; }
+    float roomSize (int side) const noexcept { return roomAt_[side ? 1u : 0u]; }
+
+    // How fast a room's size moves: all the way, 0 to 1, in this many seconds. A change of size
+    // re-tunes the room in a 40 ms crossfade; one big step, or one every block as the Axis moves,
+    // is heard as a stutter in the tail (D-85). Small steps, one after another, are not.
+    static constexpr float kRoomGlideSeconds = 6.0f;
+
 
 private:
     // The mode, as smoothable amounts: only 180 separates, only Ultra adds.
@@ -599,6 +646,9 @@ private:
     Distance dist_;                             // the whole signal's, and each band's
     Distance distLow_, distMid_, distHigh_;
     Wet wet_;
+    // The rooms' sizes as the wet has them, gliding to what is set (D-85).
+    WetParams wetSet_ {};
+    std::array<float, 2> roomAt_ { -1.0f, -1.0f };
     Subterranean below_;
     Shaper shaper_;
     Lfo lfo_;

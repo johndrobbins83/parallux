@@ -32,7 +32,9 @@ public:
         while (size < std::size_t (kLongest * 1.02 * sampleRate) + std::size_t (8.0f * depth_) + 64) size *= 2;
         line_.assign (size * kLines, 0.0f);
         mask_ = int (size) - 1;
-        fadeLen_ = std::max (1, int (0.040 * sampleRate));
+        // 250 ms (D-85): at 40, a size that keeps changing, as when the Axis is dragged, crossfades
+        // back to back and the tail flutters 25 times a second.
+        fadeLen_ = std::max (1, int (0.250 * sampleRate));
         keep_ = float (std::exp (-1.0 / (0.020 * sampleRate)));
         for (int i = 0; i < kLines; ++i)
         {

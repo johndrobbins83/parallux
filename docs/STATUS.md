@@ -34,12 +34,15 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-04 (session 55) - the texture field's DSP (D-84): dsp/above/texture.h,
+Last session: 2026-12-04 (session 56) - the Axis glitch John heard at +60 to +65 (D-85): the
+  rooms glide to their size and crossfade over 250 ms, and Below is gone above the centre. His
+  Deep Sea and Hell settings are in LATER.md.
+Session before: 2026-12-04 (session 55) - the texture field's DSP (D-84): dsp/above/texture.h,
   test_texture, wired into nothing, so nothing to install. 22 planted bugs, 21 caught once four
   checks were added; the last changes nothing.
 Session before: 2026-12-04 (session 54) - Phase 5 begins: the texture field's brief and ear
   prototype, web-proto/texture.html (D-83), with John's five starts and the gate (Stop after,
-  Fade out), from his "doesnt stop when the sound isnt playing". Nothing in the plugin changed.
+  Fade out). Nothing in the plugin changed.
 Session before: 2026-12-04 (session 53) - Phase 4, Binaural, cut to 1.1 (D-82), John's choice.
   Documents only; nothing in the plugin changed, nothing to install.
 Session before: 2026-12-02 (session 52) - the wet duck and the transient shaper in the DSP and on
@@ -214,14 +217,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: first the Axis glitch John reported 2026-12-04 ("the axis glitchees when you move
-  it up and down the scale, its not smooth at all"), with two recordings on his desktop: level
-  dips and jumps just after crossing the centre, and a regular pumping every 0.3 s below. Not
-  yet found; asked John for where he hears it, the source and settings, and a bypassed take.
-  Suspects: the ease that arms before Below begins (D-73), Below's own breathing. A probe that
-  sweeps the Axis on a tone found nothing audible at default settings. Also from John: Below's
-  settings should fade out toward the centre and be gone further up; where, asked.
-  Then Phase 5: the texture field on the host (D-84), with the new IDs tex.pan (John: yes),
+Next step: John's listen to the Axis fix (D-85, the 17:06 build): drag through +55 to +70 and
+  up to Heaven and back; cross the centre with a Below Amount set. If it is right, then
+  Phase 5: the texture field on the host (D-84), with the new IDs tex.pan (John: yes),
   tex.stop and tex.fade. The granular cloud and the field envelopes follow the same way: page,
   DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -270,7 +268,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 55 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 56 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

@@ -74,7 +74,15 @@ int main()
         check (heaven.widthLow == heaven.width && heaven.distHigh == heaven.dist && heaven.sendLow == heaven.send, "every band goes there");
         P set = at (2.0f / 3); set.send = 0.3f; set.space.a.decay = 3; set.width = 0.5f; set.below.amount = 0.4f;
         const P q = set.onAxis();
-        check (std::fabs (q.send - 0.8f) < 1e-5 && std::fabs (q.space.a.decay - 8.34f) < 0.01f && std::fabs (q.width - 1.2f) < 1e-5 && q.below.amount == 0.4f, "what is set is added to Space");
+        check (std::fabs (q.send - 0.8f) < 1e-5 && std::fabs (q.space.a.decay - 8.34f) < 0.01f && std::fabs (q.width - 1.2f) < 1e-5 , "what is set is added to Space");
+        // Above, what is below is gone (D-85): faded over the first 5 steps, so that the centre does not step.
+        {
+            P b = at (0.0f); b.below.amount = 0.4f;
+            auto amt = [&] (float x) { P c = b; c.axis = x; return c.onAxis().below.amount; };
+            check (q.below.amount == 0 && amt (0.05f) == 0 && amt (0.3f) == 0 && std::fabs (amt (0.025f) - 0.2f) < 1e-5 && amt (0) == 0.4f
+                   && std::fabs (amt (1.0e-4f) - 0.4f) < 1e-3 && std::fabs (amt (-1.0e-4f) - 0.4f) < 1e-3,
+                   "an Amount set below fades out over the first 5 steps up, and is off above them");
+        }
         P full = at (1); full.send = 0.9f; full.width = 1.9f; full.space.a.decay = 11; full.echo.centre = 0.95f;
         const P h = full.onAxis();
         check (h.send == 1 && h.width == 2 && h.space.a.decay == 12 && h.echo.centre == 1, "and held to the ranges");
@@ -197,11 +205,31 @@ int main()
         check (dB (ho / hh) < -50 && top > 0.7, "nor a note 8 dB over full at Sky: " + num (dB (ho / hh)) + " dB, peak " + num (top));
         // Moved up while it plays, it is turned down as it is when it starts there.
         px::Chain c; c.prepare (48000.0, 480); P m = at (0); c.setParams (m); c.snapSmoothers();
-        Audio z = noise (48000 * 4);
+        // Measured once the rooms have glided there: 1 s, then 2.4 s of growing (D-85).
+        Audio z = noise (48000 * 6);
         for (std::size_t i = 0; i < z.l.size(); i += 480) { if (i == 48000) { m.axis = 1; c.setParams (m); } run (c, z.l.data() + i, z.r.data() + i, 480); }
-        const Audio w = play (at (1), noise (48000 * 4));
-        double a = 0, b = 0; for (std::size_t i = 144000; i < z.l.size(); ++i) { a += double (z.l[i]) * z.l[i]; b += double (w.l[i]) * w.l[i]; }
+        const Audio w = play (at (1), noise (48000 * 6));
+        double a = 0, b = 0; for (std::size_t i = 240000; i < z.l.size(); ++i) { a += double (z.l[i]) * z.l[i]; b += double (w.l[i]) * w.l[i]; }
         check (std::fabs (dB (a / b)) < 1.0, "moved up to Heaven, it is as loud as one begun there (" + num (dB (a / b)) + " dB)");
+        // The rooms grow to Heaven's size gliding, not in a step: a step re-tunes the room at once and
+        // the tail stutters (John, 2026-12-04, at +60 to +65; D-85). 0 to 1 in 6 s, so 0.4 to 0.8 in 2.4.
+        {
+            px::Chain g; g.prepare (48000.0, 480); P gp = at (0); g.setParams (gp); g.snapSmoothers();
+            std::vector<float> l (480, 0.01f), r (480, 0.01f);
+            float was = g.roomSize (0), most = 0; int reached = -1;
+            gp.axis = 1; g.setParams (gp);
+            for (int k = 0; k < 400; ++k)
+            {
+                g.process (l.data(), r.data(), 480);
+                const float now = g.roomSize (0);
+                most = std::max (most, std::fabs (now - was)); was = now;
+                if (reached < 0 && now == g.roomSize (1) && std::fabs (now - 0.8f) < 1e-6f) reached = k + 1;
+            }
+            check (std::fabs (was - 0.8f) < 1e-6f && most <= 480.0f / (6 * 48000) + 1e-6f && reached >= 238 && reached <= 242,
+                   "the rooms glide to Heaven's size, " + num (most * 1000) + " thousandths a block at most, there in " + num (reached / 100.0) + " s");
+            gp.axis = 0; g.setParams (gp); g.snapSmoothers();
+            check (g.roomSize (0) == 0.4f, "and a snap puts them there at once");
+        }
     }
     for (bool bands : { false, true })
     {

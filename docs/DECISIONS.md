@@ -1361,3 +1361,25 @@ and tex.fade as new IDs.
 Planted bugs: 22, 17 caught at first; with four checks added, 21 (the hard stop's length,
 the crossing's length, the crossovers moved, bad numbers while following). The fifth, both sides
 of a crossing drawing from one noise, draws a second sample from it and changes nothing.
+
+**D-85 · The Axis: the rooms glide, and Below is gone above the centre.**
+John, 2026-12-04: "the axis glitchees when you move it up and down the scale, its not smooth at
+all", heard at +60 to +65, with two recordings. And: "the below settings fade out toward the
+middle of the axis and cut off beyond the idway point as the sound is processed to heaven",
+gone at the centre (his choice of three).
+- The cause: from Sky to Space the Axis grows the rooms (size +0.3), and a change of size
+  re-tunes a room in a crossfade of 40 ms. Dragged, a new one began every 40 ms, back to back,
+  and the tail fluttered 25 times a second. On a held 440 Hz tone dragged +0.55 to +0.70 and
+  back, the level changed 1.50 dB on average from one 5 ms window to the next, against 0.63
+  held still; with the Axis not changing size, 0.77. Sliding the lines instead bends the tail's
+  pitch by tens of cents at any useful speed, which is why it crossfades.
+- Now, John's choice of three ("glide slowly"): the chain glides each room's size to what is
+  set, 0 to 1 in 6 s, so Heaven's +0.4 takes 2.4 s after a fast move; and a room's crossfade
+  is 250 ms. The same drag: 0.44 dB (+0.2 to +0.95: 0.51 against 1.63; -0.3 to +0.6: 0.45 against
+  0.61). The Size knobs glide too. A snap (a new render, a preset) puts them there at once.
+- Below, above the centre: an Amount set in the drawer fades out over the first 5 steps up
+  (to +0.05) and is 0 above. With it at 0, as John has it, nothing changes: the Axis was already
+  the whole Amount below and nothing above. Below the centre, as before.
+- The null holds; all 33 core suites and the plugin's tests pass. test_axis checks the glide
+  (at most 1/600 of the range a 10 ms block, there in 2.4 s) and the fade; test_fdn's timings
+  follow the 250 ms.
