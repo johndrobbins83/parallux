@@ -71,3 +71,11 @@ Where they differ from what John has chosen by ear: the notes say near mono, and
 
 A sound over the ceiling passes clean at the defaults and is cut once any control is in use (width,
 sends, distance). Below is eased now (D-73). The rest would change sounds that are signed off.
+
+## For the zones art (Stage C/F)
+
+John, 2026-12-04:
+- Add a "Deep Sea" frame below Underwater. The backgrounds do not match the Axis yet: the art's
+  zones and the places along the Axis (D-76) should line up.
+- Underground: at the bottom of the Axis the skeleton could push down to Hell and turn into a
+  little devil.

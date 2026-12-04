@@ -1332,3 +1332,32 @@ in silence, loudest of all with the duck on: in the plugin, a hiss with the tran
   stop, 5 ms so it does not click. Measured: a hard stop ends the bed 64 ms after the sound;
   Stop after 500 ms, at 564; a 2 s fade, at 2.06 s. Never a sound: never a sample of bed.
 - Proposed as new IDs at the host step: `tex.stop` and `tex.fade`.
+
+**D-84 · The texture field: the DSP (dsp/above/texture.h).**
+John, 2026-12-04: "i liek that proceed. those controls are good", of D-83's page with the gate.
+Wired into nothing yet, so nothing to install; the host is the next step, with tex.pan, tex.stop
+and tex.fade as new IDs.
+- As the page, with John's four choices fixed: Follow matches the sound, gentle width, tape
+  drifts, the bed back within 3 dB in 250 ms. Off is exactly 0 and nothing in it runs.
+- Unlike the page, and why:
+  - Pink is thirteen first-order steps an octave apart from 5 Hz, at fixed frequencies: -3 dB an
+    octave within 0.3 dB from 20 Hz to 12.8 kHz at every rate. The page's filter shifted the bands
+    by up to 1.7 dB from 44.1 to 192 kHz; now they are within 0.25.
+  - Every source ends at 20 kHz (24 dB an octave), so its level counts only what can be heard: at
+    96 kHz, white noise would otherwise spend half its level above 24 kHz.
+  - The levels and band shares are worked out from the filters' own responses, not by playing
+    noise through them: exact, the same at every rate, and again when the crossovers move.
+  - A band a source hardly reaches is lifted 24 dB at most: Air in the low band is near silence,
+    not a rumble lifted 100 dB out of nothing (the page did lift it).
+  - A change of source or band crosses over 20 ms, each side from its own noise through its own
+    filters, so the level holds within 0.5 dB through it (one noise for both gave +2 dB).
+  - Position is the page's balance, where John set it, not the plugin's stereo pan, which would
+    drop a wide bed's sides when panned hard.
+- Measured (test_texture): every source and band at -32 dBFS within 0.36 dB at 44.1, 48, 96 and
+  192 kHz; width 100% correlation 0.00 and -3.0 dB folded, 160% -0.22 and -4.1, 200% -0.33 and
+  -4.8; peaks -0.13 dBFS at the loudest, widest and hardest panned; duck 36 dB at 100%, back in
+  265 ms; a hard stop ends 64 ms after the sound and takes 5 ms; a held 41 Hz never opens the
+  gate; two renders the same to the bit.
+Planted bugs: 22, 17 caught at first; with four checks added, 21 (the hard stop's length,
+the crossing's length, the crossovers moved, bad numbers while following). The fifth, both sides
+of a crossing drawing from one noise, draws a second sample from it and changes nothing.
