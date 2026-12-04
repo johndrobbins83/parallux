@@ -213,7 +213,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   answered, CI green.
 Next step: Phase 5, after John's listen to web-proto/texture.html (D-83): the texture
   field's DSP (dsp/above/texture.h, with the seeded noise of D-1), then the host, with
-  tex.pan as a new ID if John agrees. The granular cloud and the field envelopes follow the
+  the new ID tex.pan (John: yes). The granular cloud and the field envelopes follow the
   same way: page, DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in

@@ -1292,7 +1292,9 @@ for John's ears; not settled.
   sets how far: gentle, 200% at -0.35 and -4.9 dB in mono, or far, -0.61 and -7.1 dB. The
   same level in each ear at any width.
 - Position, left to right, constant power. The plan's table has no ID for it, though its
-  module list gives the bed "its own width, position"; proposed as a new ID, `tex.pan`.
+  module list gives the bed "its own width, position"; a new ID, `tex.pan`: John, 2026-12-04, "yes add tex.pan". Left -100 to right +100,
+  centre by default; it goes on the host with the other `tex.*` IDs. The plan's table gets the row
+  at the next export (rule 11).
 - Duck from input: for every dB the sound is over -50 dBFS, the bed goes down by the amount,
   36 dB at most at 100%, so the bed fills the gaps. It holds its level 25 ms, so a held note
   down to 41 Hz moves it 0.03 dB. An ear choice for how it comes back: within 3 dB of full in
