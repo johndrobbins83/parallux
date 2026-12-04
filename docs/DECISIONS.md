@@ -1313,3 +1313,22 @@ For the DSP: Kellet's pink filter, moved for the rate, shifts the bands' shares 
 from 44.1 to 192 kHz; the plugin's has to be designed per rate.
 Measured in Node with the page's own code, in Edge offline (four settings) and live (five starts,
 the meters, no errors).
+John's listen, 2026-12-04, with five screenshots: the four starts tuned by ear, and a fifth he
+calls Rain. Now the page's starts, every one quieter than first proposed:
+- Air above (Heaven): air, full, -37 dB, 180%, 4 L, duck 40%.
+- Tape room: tape, Follow, -36 dB, 101%, centre, duck 23%.
+- Wind at the sides: pink, high, -37 dB, 200%, centre, duck 0.
+- Fills the gaps: pink, Follow, -21 dB, 160%, centre, duck 100%.
+- Rain: pink, Follow, -25 dB, 160%, 6 L, duck 24%.
+In all five the four ear choices stand at their first settings (Follow matches the sound, gentle
+width, tape drifts, back in 250 ms). Taken as his, unless he says otherwise.
+John, then: "the nois doesnt stop when the sound isnt playting"; "we need a way to shape this so
+that there is a fade out or a hard stop to the noise". The bed is made from nothing, so it played
+in silence, loudest of all with the duck on: in the plugin, a hiss with the transport stopped.
+- A gate: the bed plays only while there is a sound. Its level is the duck's, held 25 ms, so a
+  held 41 Hz note at -50 dBFS never opens it. Back in 20 ms when the sound returns.
+- Two new controls. Stop after, 0 to 3 s (1.5 s): how long under -60 dBFS before the bed stops;
+  gaps shorter than that are filled. Fade out, 0 to 4 s (300 ms), on an S-curve; 0 is a hard
+  stop, 5 ms so it does not click. Measured: a hard stop ends the bed 64 ms after the sound;
+  Stop after 500 ms, at 564; a 2 s fade, at 2.06 s. Never a sound: never a sample of bed.
+- Proposed as new IDs at the host step: `tex.stop` and `tex.fade`.

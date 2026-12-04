@@ -36,7 +36,8 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   pan law and LFO (session 9) done.
 Last session: 2026-12-04 (session 54) - Phase 5 begins: the texture field's brief and ear
   prototype, web-proto/texture.html (D-83). Nothing in the plugin changed. Waiting on John's
-  listen and his four ear choices (Follow, width over 100%, tape drift, how it comes back).
+  listen (done: five starts, his; the four ear choices at their first settings) and the gate
+  with Stop after and Fade out, from his "doesnt stop when the sound isnt playing" (D-83).
 Session before: 2026-12-04 (session 53) - Phase 4, Binaural, cut to 1.1 (D-82), John's choice.
   Documents only; nothing in the plugin changed, nothing to install.
 Session before: 2026-12-02 (session 52) - the wet duck and the transient shaper in the DSP and on
@@ -213,7 +214,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   answered, CI green.
 Next step: Phase 5, after John's listen to web-proto/texture.html (D-83): the texture
   field's DSP (dsp/above/texture.h, with the seeded noise of D-1), then the host, with
-  the new ID tex.pan (John: yes). The granular cloud and the field envelopes follow the
+  the new IDs tex.pan (John: yes), tex.stop and tex.fade. The granular cloud and the field envelopes follow the
   same way: page, DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in

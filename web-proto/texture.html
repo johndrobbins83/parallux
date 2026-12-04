@@ -45,7 +45,7 @@
   <div class="row"><label for="band">Band</label>
     <select id="band"><option value="follow">Follow the sound</option><option value="low">Low (under 160 Hz)</option><option value="mid">Middle (160 Hz to 3.2 kHz)</option><option value="high">High (over 3.2 kHz)</option><option value="full">Full</option></select><span></span></div>
   <div id="bed"></div>
-  <div class="controls" id="starts">Start from <button data-start="off">Off</button><button data-start="air">Air above (Heaven)</button><button data-start="tape">Tape room</button><button data-start="wind">Wind at the sides</button><button data-start="gaps">Fills the gaps</button></div>
+  <div class="controls" id="starts">Start from <button data-start="off">Off</button><button data-start="air">Air above (Heaven)</button><button data-start="tape">Tape room</button><button data-start="wind">Wind at the sides</button><button data-start="gaps">Fills the gaps</button><button data-start="rain">Rain</button></div>
 
   <h2>For you to choose by ear</h2>
   <div class="row"><label for="follow">Follow means</label>
@@ -81,6 +81,8 @@ const CONTROLS = [
   ['width', 'Width',       0, 200, 1, 160, '%', 'How wide the bed is: 0 is one sound in the middle, 100% two that share nothing.'],
   ['pos',   'Position', -100, 100, 1, 0, '', 'Where the bed sits, left to right.'],
   ['duck',  'Duck from input', 0, 100, 1, 0, '%', 'How far the bed is pushed down while the sound plays: 36 dB at 100%.'],
+  ['stopAfter', 'Stop after', 0, 3000, 50, 1500, ' ms', 'How long the sound has to be silent before the bed stops. Short stops it in every gap; long lets it fill them.'],
+  ['fade', 'Fade out', 0, 4000, 50, 300, ' ms', 'How the bed ends once it stops: 0 is a hard stop, longer fades it away.'],
 ];
 const SELECTS = ['type', 'band', 'follow', 'wide', 'drift', 'rel'];
 const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { type: 'pink', band: 'follow', follow: 'match', wide: 'gentle', drift: 'drift', rel: '250', mono: false, bypass: false, bedOnly: false });
@@ -140,7 +142,7 @@ class Texture extends AudioWorkletProcessor {
     // Found on the main thread and handed in, so the audio thread does not stall at the start.
     this.cal = o.processorOptions.cal || calibrate();
     this.rng = [new Rng (0x9e3779b9), new Rng (0x85ebca6b)]; this.walk = new Rng (0xc2b2ae35);
-    this.key = new Bands(); this.pow = [0, 0, 0]; this.w = [1, 1, 1]; this.env = 0; this.hold = 0; this.duckDb = 0;
+    this.key = new Bands(); this.pow = [0, 0, 0]; this.w = [1, 1, 1]; this.env = 0; this.hold = 0; this.duckDb = 0; this.quiet = 1e9; this.gate = 0;
     this.g = new Float64Array (4); this.drift = { from: 0, to: 0, t: 0 }; this.tell = 0;
     this.set (o.processorOptions, true);
     this.port.onmessage = e => this.set (e.data, false);
@@ -168,6 +170,14 @@ class Texture extends AudioWorkletProcessor {
       // in dB, so the release is the time to within 3 dB of full from all the way down.
       const x = Math.max (Math.abs (L), Math.abs (R));
       if (x >= this.env) { this.env = x; this.hold = Math.round (0.025 * sr); } else if (this.hold > 0) --this.hold; else this.env *= quick;
+      // The gate: the bed is made from nothing, so it plays only while there is a sound to sit
+      // under. Its level is the duck's, held 25 ms, so a low note's zero crossings do not count as
+      // silence. Under -60 dBFS for Stop after, the bed ends over Fade out (5 ms at 0, a hard stop
+      // that does not click), on an S-curve; back in 20 ms with the sound. Gaps shorter than Stop
+      // after are filled, as the duck means them to be.
+      this.quiet = this.env > 0.001 ? 0 : this.quiet + 1;
+      const open = this.quiet <= s.stopAfter * 0.001 * sr, fade = Math.max (0.005, s.fade * 0.001) * sr;
+      this.gate = open ? Math.min (1, this.gate + 1 / (0.02 * sr)) : Math.max (0, this.gate - 1 / fade);
       const want = s.duck / 100 * Math.max (0, Math.min (36, 20 * Math.log10 (this.env + 1e-9) + 50));
       this.duckDb += (want - this.duckDb) * (want > this.duckDb ? att : rel);
       if ((j & 63) === 0) this.follow();
@@ -183,7 +193,7 @@ class Texture extends AudioWorkletProcessor {
         const raw = this.col[c] (this.rng[c].next()) * cal.norm, b = this.bands[c].run (raw);
         v[c] = s.band === 'full' ? raw : s.band === 'low' ? b[0] / Math.sqrt (cal.share[0]) : s.band === 'mid' ? b[1] / Math.sqrt (cal.share[1]) : s.band === 'high' ? b[2] / Math.sqrt (cal.share[2]) : this.w[0] * b[0] + this.w[1] * b[1] + this.w[2] * b[2];
       }
-      const gain = g[0] * drift * Math.pow (10, -this.duckDb / 20);
+      const gain = g[0] * (0.5 - 0.5 * Math.cos (Math.PI * this.gate)) * drift * Math.pow (10, -this.duckDb / 20);
       for (let c = 0; c < 2; ++c) {
         let y = (g[1] * v[0] + (c ? -1 : 1) * g[2] * v[1]) * this.pan[c] * gain;
         // Held under full scale by itself: as it is to 0.5, then softly to 1 at most.
@@ -256,7 +266,7 @@ const TAU0 = 2 * Math.PI;
 const $ = id => document.getElementById (id);
 const state = defaults();
 let ctx = null, graph = null, opening = null, buffer = null, source = null, taps = null, lastPort = null;
-const show = (c, v) => c[0] === 'level' ? (v <= -61 ? 'Off' : v + ' dB (' + (v - 12) + ' dBFS)') : c[0] === 'pos' ? (v === 0 ? 'Centre' : Math.abs (v) + (v < 0 ? ' L' : ' R')) : v + c[6];
+const show = (c, v) => c[0] === 'level' ? (v <= -61 ? 'Off' : v + ' dB (' + (v - 12) + ' dBFS)') : c[0] === 'pos' ? (v === 0 ? 'Centre' : Math.abs (v) + (v < 0 ? ' L' : ' R')) : c[0] === 'fade' && v === 0 ? 'Hard stop' : c[6] === ' ms' && v >= 1000 ? (v / 1000).toFixed (2) + ' s' : v + c[6];
 for (const c of CONTROLS) {
   const row = document.createElement ('div');
   row.className = 'row';
@@ -266,10 +276,12 @@ for (const c of CONTROLS) {
 }
 const STARTS = {
   off:  { level: -61, type: 'pink', band: 'follow', width: 160, pos: 0, duck: 0 },
-  air:  { level: -24, type: 'air', band: 'full', width: 180, pos: 0, duck: 40 },
-  tape: { level: -30, type: 'tape', band: 'follow', width: 100, pos: 0, duck: 20 },
-  wind: { level: -26, type: 'pink', band: 'high', width: 200, pos: 0, duck: 0 },
-  gaps: { level: -18, type: 'pink', band: 'follow', width: 160, pos: 0, duck: 100 },
+  air:  { level: -37, type: 'air', band: 'full', width: 180, pos: -4, duck: 40 },
+  tape: { level: -36, type: 'tape', band: 'follow', width: 101, pos: 0, duck: 23 },
+  wind: { level: -37, type: 'pink', band: 'high', width: 200, pos: 0, duck: 0 },
+  gaps: { level: -21, type: 'pink', band: 'follow', width: 160, pos: 0, duck: 100 },
+  // John's, 2026-12-04, by ear, as each of the four above (D-83).
+  rain: { level: -25, type: 'pink', band: 'follow', width: 160, pos: -6, duck: 24 },
 };
 for (const b of document.querySelectorAll ('[data-start]')) b.onclick = () => { Object.assign (state, STARTS[b.dataset.start]); refresh(); };
 for (const id of SELECTS) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
@@ -345,6 +357,8 @@ function measure (channel) {
   now.bed = (now.ll + now.rr) / 2;
   for (const k of [4, 5]) for (const v of channel (k)) loudest = Math.max (loudest, Math.abs (v));
   for (const k in avg) avg[k] += (now[k] / n - avg[k]) * 0.1;
+  // A bed that has stopped reads as stopped, not as the average falling away.
+  if (now.ll + now.rr === 0) for (const k of ["bed", "ll", "rr", "lr", "fold"]) avg[k] = 0;
   const dB = v => (10 * Math.log10 (v)).toFixed (1) + ' dB';
   $('mBed').textContent = avg.bed > 1e-10 ? (10 * Math.log10 (avg.bed)).toFixed (1) + ' dBFS' : '-';
   $('mRel').textContent = avg.bed > 1e-10 && avg.dry > 1e-10 ? dB (avg.bed / avg.dry) : '-';
