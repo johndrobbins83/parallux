@@ -1273,3 +1273,41 @@ choices put to him (cut, build Phase 4 now, keep holding).
   Custom SOFA import (I-1) already waits on Phase 4.
 - The playbook export already describes this cut, so it is not edited here (rule 11 needs no
   change); the live doc can mark Phase 4 as 1.1 at the next export.
+
+**D-83 · The texture field: the page (web-proto/texture.html).**
+John, 2026-12-04: "proceed", after D-82. The plan's module 11 and its five `tex.*` IDs. Proposed,
+for John's ears; not settled.
+- A bed of noise, added beside the sound, never in place of it: at Level off it adds exactly
+  nothing (zero to the bit), so the null holds. Four sources: white; pink; air (only above
+  5 kHz, a breath); tape (hiss with a body round 5 kHz, under 400 Hz cut, and a slow drift of
+  1.5 dB either way, which can be turned off).
+- Level: -60 to 0 dB, and off at the bottom, as the plan has it. 0 dB is a bed at -12 dBFS RMS;
+  every source and band is matched to it within 0.25 dB (0.9 dB for pink's low band at 96 kHz,
+  where a few seconds of it vary that much).
+- Band: low, middle, high at the plugin's own crossovers (160 Hz, 3.2 kHz, Linkwitz-Riley),
+  full, or Follow. Follow gives the bed the sound's own balance of low, middle and high over
+  the last 1.5 s, at the same level; an ear choice puts it where the sound has least instead.
+- Width: 0 is one noise in the middle, 100% two that share nothing (correlation 0, folds 3 dB
+  quieter), the plan's default 160%. Over 100% the sides outgrow the middle; an ear choice
+  sets how far: gentle, 200% at -0.35 and -4.9 dB in mono, or far, -0.61 and -7.1 dB. The
+  same level in each ear at any width.
+- Position, left to right, constant power. The plan's table has no ID for it, though its
+  module list gives the bed "its own width, position"; proposed as a new ID, `tex.pan`.
+- Duck from input: for every dB the sound is over -50 dBFS, the bed goes down by the amount,
+  36 dB at most at 100%, so the bed fills the gaps. It holds its level 25 ms, so a held note
+  down to 41 Hz moves it 0.03 dB. An ear choice for how it comes back: within 3 dB of full in
+  250 ms or 700 ms (measured 265 and 565). In the plugin the wet duck (D-81) also acts on it,
+  as on every wet bus.
+- Bounded by itself (rule 6): as it is up to 0.5, then softly to 1 at most. At 0 dB, panned
+  hard and 200% wide, its peak is -0.15 dBFS.
+- The noise is seeded, the same every time: two renders match to the bit. This is the rest of
+  D-1's seeded noise generator.
+- Four starts: Air above (Heaven), Tape room, Wind at the sides, Fills the gaps. The Axis does
+  not reach it yet; whether it should is for after the listen.
+Found and fixed while measuring: the duck at first came back over a second whatever its release,
+since it let go in the level and not in dB; and the page's calibration ran on the audio thread at
+the start (60 ms), now on the main thread.
+For the DSP: Kellet's pink filter, moved for the rate, shifts the bands' shares by up to 1.7 dB
+from 44.1 to 192 kHz; the plugin's has to be designed per rate.
+Measured in Node with the page's own code, in Edge offline (four settings) and live (five starts,
+the meters, no errors).
