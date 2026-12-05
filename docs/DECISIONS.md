@@ -1686,3 +1686,27 @@ guard permanently".
   seeded from the clock and runs on.)
 - The plan says "a Rand range" for every parameter; here a control not in the table has Init as its
   range. Recorded rather than giving each a range of one value.
+
+**D-99 · Hell at the bottom, and the poles louder.**
+John, 2026-12-05, on the Axis curves: "hell coule be more extreme, also poles are still a tad quiet
+compared to the land".
+- Hell: John's own two lower levels (LATER, 2026-12-04, from his Below-page screenshots) are now
+  on the Axis, in dsp/below/place.h (Depths): Hell under Underground, Deep Sea under Underwater.
+  None above -70 (his shots were at -73 and -76.6), all of it at -100, added to what the Below page
+  sets. Resonance, Narrow, Weight +12 dB, Drive, Warble, Smear and the rest as in his shots.
+- Louder: measured in LUFS (BS.1770, gated) on the seven tracks in test-audio, against Land.
+  Heaven's trim -10.5 to -9 dB: the middle track from -0.15 to +1.3 LUFS (-1.6 to +3.4).
+  Hell made the middle track 3.9 dB quieter than the bottom was; with Keep Level on it is given
+  back 4.5 dB across -70 to -100, so Hell's middle track is -2.0 LUFS (was -3.0 at the bottom).
+  Deep Sea came out louder than the bottom was (middle -0.6 LUFS), so nothing added.
+- Not "never over Land" any more on every track, at the poles: John asked for them louder. Hell's
+  spread is wide (-7.8 to +5.3 LUFS; the quiet record lead-in rises, the vocal falls), Keep Level
+  being fixed by design. Both numbers are proposals for John's ears.
+- Hell from -80 stepped up to 1.04 dB a hundredth (rule 9's test: under 1); from -70 it is 0.75.
+  But with the cloud on, steps of up to 1.16 dB: the cloud's settings crept with each hundredth,
+  so each step played other grains (octaves picked afresh, a scale snapping in half way) through
+  Hell's full resonance. Now the place's cloud is whole as soon as it is there and its mix alone
+  fades it in: a step is the same grains a little louder (at most 0.84 dB a hundredth). Its
+  settings change at once only where its mix is exactly 0; the test that they never jump (D-94)
+  now holds wherever the cloud is heard, at the same 0.005, and checks the switch is silent.
+  Between Space and Heaven nothing changes: the place itself moves there, as before.

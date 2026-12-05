@@ -29,7 +29,8 @@ struct Places
     static constexpr Place3 kLand   { 0.0f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,  1.0f,   0.0f,  0.0f, 0.0f,  0.0f,   0.0f,  0.0f, 0.0f,  0.0f };
     static constexpr Place3 kSky    { 0.4f, 0.2f, 0.15f, 0.2f, 0.0f, 1.0f,  1.5f,   0.0f,  0.0f, 0.0f,  0.0f,   0.0f,  0.0f, 0.0f,  0.0f };
     static constexpr Place3 kSpace  { 0.7f, 0.5f, 0.40f, 0.5f, 0.3f, 2.78f, 0.583f, 0.3f,  0.2f, 0.0f, -4.5f,   0.0f,  0.0f, 0.30f, 120.0f };
-    static constexpr Place3 kHeaven { 1.0f, 1.0f, 0.30f, 0.7f, 0.4f, 3.33f, 2.0f,   0.15f, 0.0f, 0.5f, -10.5f,  0.4f, -0.2f, 0.55f, 40.0f };
+    // Heaven's trim -9 (was -10.5): "poles are still a tad quiet compared to the land" (D-99).
+    static constexpr Place3 kHeaven { 1.0f, 1.0f, 0.30f, 0.7f, 0.4f, 3.33f, 2.0f,   0.15f, 0.0f, 0.5f, -9.0f,  0.4f, -0.2f, 0.55f, 40.0f };
 
     // Where on the Axis, 0 to 1 above: the place, blended.
     static Place3 at (float above) noexcept

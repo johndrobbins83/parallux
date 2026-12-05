@@ -80,15 +80,6 @@ John, 2026-12-04:
 - Underground: at the bottom of the Axis the skeleton could push down to Hell and turn into a
   little devil.
 
-## The two lower levels: Deep Sea and Hell
-John, 2026-12-04, two screenshots of the Below page, "for the 2 lower levels" (with his note
-above: a Deep Sea frame, and the skeleton going down to Hell). Not built: which settings a new
-place at the bottom of the Axis starts from is a step of its own. Amount 0 in both, so the Axis
-is the whole Amount. Every other control as in both unless said.
-- Deep Sea, Underwater, Axis -76.6: Press +24.0%, Drive +54.4%, Edge 100%, Tone 0, Cutoff
-  +0.44 oct, Slope place's own, Resonance +100%, Narrow +85.6%, Breathe +67.2% at +0.59 oct,
-  Weight +12.0 dB at 0 oct, Ring 0% at 0 oct, Soften +27.2%, Leak +48.8%, Warble +73.6% at
-  +1.91 oct, Smear 100%, Room +100%, Wide 100%, Drift 100% at +1.46 oct, Chorus 100% at
-  +1.40 oct, Vastness 100%, Vast Length +1.20 oct.
-- Hell, Underground, Axis -73.0: as Deep Sea but Press 0%, Breathe Speed 0 oct, Soften 0%,
-  Leak 0%, Room -50.4%, Chorus Speed 0 oct, Vastness +49.6%.
+## The two lower levels: built (D-99)
+Hell and Deep Sea are now at the bottom of the Axis. The art (a Deep Sea frame, the skeleton
+down to Hell) is still open, above.

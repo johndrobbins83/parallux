@@ -70,7 +70,7 @@ int main()
         check (std::fabs (heaven.width - 2.0f) < 1e-5 && heaven.lift == 1 && std::fabs (heaven.dist - 0.3f) < 1e-5 && std::fabs (heaven.send - 0.7f) < 1e-5
                && std::fabs (heaven.space.a.size - 0.8f) < 1e-5 && std::fabs (heaven.space.a.decay - 5.994f) < 0.01f && std::fabs (heaven.space.b.damp - 12000) < 2
                && std::fabs (heaven.echo.right - 0.15f) < 1e-5 && std::fabs (heaven.halo.centre - 0.5f) < 1e-5 && std::fabs (heaven.halo.left - 0.5f) < 1e-5, "Heaven is as proposed");
-        check (sky.placeGain == 1 && std::fabs (space.placeGain - 0.5957f) < 1e-4 && std::fabs (heaven.placeGain - 0.2985f) < 1e-4 && heaven.trimOut == 1, "and each is turned down by its trim, before the ceiling (D-79)");
+        check (sky.placeGain == 1 && std::fabs (space.placeGain - 0.5957f) < 1e-4 && std::fabs (heaven.placeGain - 0.3548f) < 1e-4 && heaven.trimOut == 1, "and each is turned down by its trim, before the ceiling (D-79)");
         check (heaven.widthLow == heaven.width && heaven.distHigh == heaven.dist && heaven.sendLow == heaven.send, "every band goes there");
         P set = at (2.0f / 3); set.send = 0.3f; set.space.a.decay = 3; set.width = 0.5f; set.below.amount = 0.4f;
         const P q = set.onAxis();
@@ -245,6 +245,14 @@ int main()
         check (worst (play (p, x), play (q, x)) > 1e-3, std::string ("Sky makes width from mono, with no Width Mode") + (bands ? ", in the high band by itself" : ""));
     }
     {
+        // Hell and Deep Sea (D-99): none above -70, all of it at the bottom, the place's own.
+        using D = px::Depths;
+        P h = at (-1), m = at (-0.85f), n = at (-0.69f), w = at (-1); w.below.place = px::Place::Underwater;
+        check (D::weight (0.69f) == 0 && D::weight (1) == 1 && std::fabs (D::weight (0.85f) - 0.5f) < 1e-5f
+               && n.onAxis().below.reso == 0 && h.onAxis().below.reso == 1 && std::fabs (m.onAxis().below.reso - 0.5f) < 1e-5f
+               && h.onAxis().below.room == D::hell().room && w.onAxis().below.room == D::deepSea().room && w.onAxis().below.press == D::deepSea().press
+               && at (0).onAxis().below.reso == 0 && at (1).onAxis().below.reso == 0,
+               "Hell under Underground and Deep Sea under Underwater: from -70, all of it at the bottom, nothing elsewhere");
         // Keep Level (D-87): below, the way down given back by a fixed amount, short of Land.
         using K = px::KeepLevel;
         const auto UG = px::Place::Underground, UW = px::Place::Underwater;
@@ -254,7 +262,7 @@ int main()
                && K::db (1, UG) == 6.45f && K::db (2, UW) == 5.9f && std::fabs (K::db (0.55f, UG) - 0.5f * (2.85f + 3.25f)) < 1e-5f,
                "Keep Level: nothing at 0, more each step down, 6.45 and 5.9 dB at the bottom, a straight line between");
         P off = at (-1); off.keepLevel = false;
-        check (std::fabs (at (-1).onAxis().keepGain - std::pow (10.0f, 6.45f / 20)) < 1e-5f && off.onAxis().keepGain == 1
+        check (std::fabs (at (-1).onAxis().keepGain - std::pow (10.0f, (6.45f + px::Depths::kKeepHellDb) / 20)) < 1e-4f && off.onAxis().keepGain == 1
                && at (0.5f).onAxis().keepGain == 1 && at (1).onAxis().keepGain == 1 && at (0).onAxis().keepGain == 1,
                "only below the Axis, and Off is off");
         // Heard: each tenth down, what the table says more than without it, and under Land still.
@@ -269,7 +277,8 @@ int main()
                 P no = on; no.keepLevel = false;
                 const double a = level (play (on, x)), b = level (play (no, x));
                 most = std::max (most, a - land);
-                wrong = std::max (wrong, std::fabs (a - b - double (K::db (k / 10.0f, place))));
+                const double hell = 20 * std::log10 (px::Depths::keep (px::Depths::weight (k / 10.0f), place));
+                wrong = std::max (wrong, std::fabs (a - b - double (K::db (k / 10.0f, place)) - hell));
             }
         check (wrong < 0.02 && most < 0, "each tenth down, given back as the table says (within " + num (wrong) + " dB) and never over Land (at most " + num (most) + " dB)");
         // A jump from Land to the bottom: nothing louder than Land on the way, as it rises with below.
@@ -309,18 +318,27 @@ int main()
         const float half = at (0.5f).onAxis().grain.mix, under = at (-0.9f).onAxis().grain.mix;
         check (std::fabs (half - 0.5f * CloudPlaces::space().mix) < 1e-3f && std::fabs (under - 0.5f * CloudPlaces::below().mix) < 1e-3f,
                "half way from Sky to Space, half his Space mix (" + num (half) + "); half Hell's at -90 (" + num (under) + ")");
-        // Every step of the way, end to end, its settings move without a jump (bar the shape,
-        // which turns half way from Space to Heaven).
-        double worstJump = 0;
+        // Every step of the way, end to end, its settings move without a jump while it is heard (bar
+        // the shape, which turns half way from Space to Heaven). Where it comes in, the place's cloud
+        // is there whole at once, under a mix of 0, so that only its mix fades it in (D-99).
+        double worstJump = 0; bool silentOnly = true;
         px::GrainParams last = at (-1).onAxis().grain;
         for (int i = -999; i <= 1000; ++i)
         {
             const px::GrainParams g = at (float (i) / 1000).onAxis().grain;
+            if (g.mix == 0.0f || last.mix == 0.0f)
+            {
+                // Only the mix may be off the place's at the edge: nothing else is heard there.
+                const bool off = std::fabs (g.mix - last.mix) > 0.005f;
+                silentOnly = silentOnly && ! off;
+                last = g;
+                continue;
+            }
             worstJump = std::max ({ worstJump, double (std::fabs (g.mix - last.mix)), double (std::fabs (g.sizeMs - last.sizeMs)) / 480,
                                     double (std::fabs (g.density - last.density)) / 39, double (std::fabs (g.reverse - last.reverse)) });
             last = g;
         }
-        check (worstJump < 0.005, "swept end to end, the cloud's settings never jump (at most " + num (worstJump) + " of their range a thousandth)");
+        check (worstJump < 0.005 && silentOnly, "swept end to end, the cloud's settings never jump while it is heard (at most " + num (worstJump) + " of their range a thousandth)");
         P own = at (1); own.grain.mix = 0.2f; own.grain.sizeMs = 60;
         const px::GrainParams g = own.onAxis().grain;
         check (std::fabs (g.mix - std::min (1.0f, 0.2f + CloudPlaces::heaven().mix)) < 1e-4f && std::fabs (g.sizeMs - (60 + CloudPlaces::heaven().sizeMs - 120)) < 1e-3f,

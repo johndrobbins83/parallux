@@ -126,9 +126,11 @@ struct Params
         if (a < 0.0f)
         {
             p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f);
+            // The lowest of it: Hell, or Deep Sea under the water, John's own (D-99).
+            Depths::add (p.below, Depths::weight (-a));
             // Turned back up by a fixed amount for the way down, after below and before the
             // ceiling, as a place above is turned down (D-87).
-            if (keepLevel) p.keepGain = KeepLevel::gain (p.below.amount, below.place);
+            if (keepLevel) p.keepGain = KeepLevel::gain (p.below.amount, below.place) * Depths::keep (Depths::weight (-a), below.place);
             addCloud (p, CloudPlaces::at (a));
             return p;
         }
@@ -170,7 +172,10 @@ struct Params
         if (! axisCloud || ! (c.weight > 0.0f)) return;
         const GrainParams d;
         const float w = c.weight;
-        auto add = [w] (float set, float place, float def, float lo, float hi) { return std::clamp (set + w * (place - def), lo, hi); };
+        // The place's cloud whole as soon as it is there, its mix alone fading it in (D-99): so a step
+        // of the Axis is the same grains a little louder, never other grains, and nothing on the
+        // way sits off the place's scale. Between Space and Heaven the place itself moves (at()).
+        auto add = [] (float set, float place, float def, float lo, float hi) { return std::clamp (set + (place - def), lo, hi); };
         p.grain.mix       = std::clamp (grain.mix + w * c.g.mix, 0.0f, 1.0f);
         p.grain.sizeMs    = add (grain.sizeMs, c.g.sizeMs, d.sizeMs, 20.0f, 500.0f);
         p.grain.density   = add (grain.density, c.g.density, d.density, 1.0f, 40.0f);
@@ -181,11 +186,8 @@ struct Params
         p.grain.reverse   = add (grain.reverse, c.g.reverse, d.reverse, 0.0f, 1.0f);
         p.grain.timing    = add (grain.timing, c.g.timing, d.timing, 0.0f, 1.0f);
         p.grain.room      = add (grain.room, c.g.room, d.room, 0.0f, 1.0f);
-        if (w >= 0.5f)
-        {
-            if (grain.scale == d.scale) p.grain.scale = c.g.scale;
-            if (grain.shape == d.shape) p.grain.shape = c.g.shape;
-        }
+        if (grain.scale == d.scale) p.grain.scale = c.g.scale;
+        if (grain.shape == d.shape) p.grain.shape = c.g.shape;
     }
 
     // Only a difference that can be heard counts: decorr acts in Ultra alone.

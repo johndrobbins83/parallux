@@ -2749,7 +2749,7 @@ void keep()
         for (int c = 0; c < 2; ++c) for (int k = 48000; k < o.getNumSamples(); ++k) { e += double (o.getSample (c, k)) * o.getSample (c, k); ei += double (in.getSample (c, k)) * in.getSample (c, k); }
         return 10 * std::log10 (e / ei); };
     const double off = level (-100.0f, 0.0f), on = level (-100.0f, 1.0f);
-    check (std::fabs (on - off - 6.45) < 0.1 && on < 0.0, "at the bottom it gives back 6.45 dB and stays under Land: " + std::to_string (off) + " to " + std::to_string (on) + " dB");
+    check (std::fabs (on - off - (6.45 + px::Depths::kKeepHellDb)) < 0.1 && on < 0.0, "at the bottom it gives back 6.45 + 4.5 dB in Hell (D-99) and stays under Land: " + std::to_string (off) + " to " + std::to_string (on) + " dB");
     // A version 11 project opens with it on, as John chose (D-87).
     ParalluxProcessor v; set (v, { { "width.mid", 130.0f }, { "axis.level", 0.0f } });
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));

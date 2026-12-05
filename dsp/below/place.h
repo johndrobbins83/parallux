@@ -59,4 +59,60 @@ struct Below
     }
 };
 
+// The two lower levels (D-99): John's own settings, 2026-12-04, from his two screenshots of the Below
+// page "for the 2 lower levels": Hell for Underground (taken at -73) and Deep Sea for Underwater (at
+// -76.6). What each adds to the place, at the bottom of the Axis; from -80 they come in, all of it at
+// -100, on top of what the Below page sets. In the units of Below: shares 0-1, dB, octaves.
+struct Depths
+{
+    static Below deepSea() noexcept
+    {
+        Below d;
+        d.press = 0.24f; d.drive = 0.544f; d.cutoff = 0.44f; d.reso = 1.0f; d.narrow = 0.856f;
+        d.breathe = 0.672f; d.breatheRate = 0.59f; d.weight = 12.0f; d.soft = 0.272f; d.leak = 0.488f;
+        d.warble = 0.736f; d.warbleRate = 1.91f; d.smear = 1.0f; d.room = 1.0f; d.wide = 1.0f;
+        d.drift = 1.0f; d.driftRate = 1.46f; d.chorus = 1.0f; d.chorusRate = 1.40f; d.vast = 1.0f; d.vastTime = 1.20f;
+        return d;
+    }
+    // As Deep Sea but Press 0, Breathe Speed 0, Soften 0, Leak 0, Room -50.4%, Chorus Speed 0, Vastness +49.6%.
+    static Below hell() noexcept
+    {
+        Below d = deepSea();
+        d.press = 0.0f; d.breatheRate = 0.0f; d.soft = 0.0f; d.leak = 0.0f; d.room = -0.504f; d.chorusRate = 0.0f; d.vast = 0.496f;
+        return d;
+    }
+    static constexpr float kFrom = 0.7f;    // none above -70: John took his shots at -73 and -76.6
+
+    // How much of it at a below-Land Axis of a (0 to 1 down).
+    static float weight (float a) noexcept
+    {
+        return std::clamp ((a - kFrom) / (1.0f - kFrom), 0.0f, 1.0f);
+    }
+
+    // With Keep Level on, the lower level turned back up by w of this, in dB: Hell on John's seven
+    // test tracks went 3.9 dB further under Land than the bottom did before (the middle one), and
+    // "poles are still a tad quiet compared to the land" (D-99). Deep Sea lost nothing: 0.
+    static constexpr float kKeepHellDb = 4.5f, kKeepDeepSeaDb = 0.0f;
+    static float keep (float w, Place place) noexcept
+    {
+        const float d = (place == Place::Underwater ? kKeepDeepSeaDb : kKeepHellDb) * std::clamp (w, 0.0f, 1.0f);
+        return d == 0.0f ? 1.0f : std::pow (10.0f, 0.05f * d);
+    }
+
+    // The place's own lower level, added to what is set, by w.
+    static void add (Below& b, float w) noexcept
+    {
+        if (! (w > 0.0f)) return;
+        const Below d = b.place == Place::Underwater ? deepSea() : hell();
+        b.cutoff += w * d.cutoff; b.ringAt += w * d.ringAt; b.warbleRate += w * d.warbleRate; b.weightAt += w * d.weightAt;
+        b.weight += w * d.weight;
+        b.reso += w * d.reso; b.narrow += w * d.narrow; b.ring += w * d.ring; b.warble += w * d.warble; b.smear += w * d.smear;
+        b.room += w * d.room; b.drive += w * d.drive;
+        b.tone += w * d.tone;
+        b.press += w * d.press; b.wide += w * d.wide; b.chorus += w * d.chorus; b.vast += w * d.vast; b.drift += w * d.drift;
+        b.soft += w * d.soft; b.leak += w * d.leak; b.breathe += w * d.breathe;
+        b.breatheRate += w * d.breatheRate; b.chorusRate += w * d.chorusRate; b.vastTime += w * d.vastTime; b.driftRate += w * d.driftRate;
+    }
+};
+
 } // namespace px
