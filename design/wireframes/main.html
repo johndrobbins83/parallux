@@ -57,6 +57,13 @@
       <li><b>The curve</b> is drawn inside the place. Drag CUTOFF (left-right opens it, up-down is resonance), WEIGHT, RING and the TONE handle. The dashed line is the bottom of the Axis: Hell, or the deep sea.</li>
       <li><b>The dials</b> show what the place does, 0 to 200%, with a white dot at the place's own; dragging adds or takes away. What this place barely uses is dimmed, never hidden.</li>
     </ul>
+    <h2>Wireframe 4: Room, Texture, Envelopes (round 1)</h2>
+    <p><a href="room.html" style="color:#ffb060">Room</a> · <a href="texture.html" style="color:#ffb060">Texture</a> · <a href="envelopes.html" style="color:#ffb060">Envelopes</a>, or the tabs under ADVANCED.</p>
+    <ul>
+      <li><b>Room</b>: the room drawn from above, around your head. At Link 100% it is one room, like any reverb; turn Link down and room B splits off for the right ear, with its own controls.</li>
+      <li><b>Texture</b>: the noise across the frequencies, then the last six seconds, sound in grey and the bed in orange, so Duck, Stop After and Fade show what they do. A small meter shows what it adds.</li>
+      <li><b>Envelopes</b>: four shapes, one each for width, position, distance and texture. Drag their points; the light blinks on each hit and a dot runs each shape.</li>
+    </ul>
     <h2>For John</h2>
     <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
   </div>
@@ -565,9 +572,9 @@ function miniDial(cx, cy, key, label, b, lo, hi, fmt, opts) {
   g.globalAlpha = dim ? 0.35 : 1;
   printed(label, cx, cy - 30, 10, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 1);
   dial(cx, cy, 16, (v - lo) / (hi - lo), opts.bipolar, hot);
-  printed(dim ? 'ULTRA ONLY' : fmt(v), cx, cy + 32, 10, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.3);
+  printed(dim ? (opts.dimText || 'ULTRA ONLY') : fmt(v), cx, cy + 32, 10, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.3);
   g.globalAlpha = 1;
-  reg([cx - 36, cy - 38, 72, 78], key, { get: opts.get || (() => F[b][key]), set: opts.set || ((x) => { F[b][key] = x; }), lo, hi, def: opts.def !== undefined ? opts.def : FDEF[b] && FDEF[b][key], dragFn: opts.dragFn });
+  reg([cx - 36, cy - 38, 72, 78], key, { help: opts.help, get: opts.get || (() => F[b][key]), set: opts.set || ((x) => { F[b][key] = x; }), lo, hi, def: opts.def !== undefined ? opts.def : FDEF[b] && FDEF[b][key], dragFn: opts.dragFn });
 }
 function seg(x, y, w, key, labels, get, set, label) {
   const hot = fhot(key), sw = w / labels.length;
@@ -849,6 +856,221 @@ function belowPage() {
   if (info) { printed(info[0].toUpperCase(), 266, 557, 10, '#ffd27a', 'left', 900, false, 1.5); wrap(info[1], 266, 574, 590, 11, '#d8dae6', 1); }
   else wrap('Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses.', 266, 557, 590, 11, '#9a9cb0', 2);
 }
+// ------------------------------------------------------------------ wireframe 4: Room, Texture and Envelopes
+const RM = { sizeA: 40, sizeB: 40, decayA: 1.8, decayB: 1.8, dampA: 6000, dampB: 6000, preA: 18, preB: 18, link: 100, morph: 0, pan: 0, width: 100, level: 100, horizon: 71 };
+const RMDEF = Object.assign({}, RM);
+const TX = { type: 1, level: -61, band: 0, width: 160, pos: 0, duck: 0, stop: 1500, fade: 300 };
+const TXDEF = Object.assign({}, TX);
+const ENV_NAMES = [['width', 'WIDTH'], ['pan', 'POSITION'], ['dist', 'DISTANCE'], ['tex', 'TEXTURE']];
+const EV = { trigger: 1, sens: 50 };
+for (const [k] of ENV_NAMES) EV[k] = { amount: 0, a: 20, d: 200, s: 100, r: 400 };
+const EVDEF = JSON.parse(JSON.stringify(EV));
+Object.assign(FHELP, {
+  r_sizeA: ['Size A', 'How big room A is, the left ear\u2019s. With Link at 100% it sets both rooms.'], r_sizeB: ['Size B', 'How big room B is, the right ear\u2019s. Follows A as far as Link says.'],
+  r_decayA: ['Decay A', 'How long room A takes to fall 60 dB. With Link at 100% it sets both rooms.'], r_decayB: ['Decay B', 'How long room B takes to fall 60 dB. Follows A as far as Link says.'],
+  r_dampA: ['Damping A', 'Above this, room A dies away more than twice as fast. Lower is darker.'], r_dampB: ['Damping B', 'Above this, room B dies away more than twice as fast. Lower is darker.'],
+  r_preA: ['Pre-Delay A', 'The gap before room A answers.'], r_preB: ['Pre-Delay B', 'The gap before room B answers.'],
+  r_link: ['Link', 'How far room B follows room A. 100% is one room for both ears, and B is not shown; turn it down for two rooms of their own.'],
+  r_morph: ['Morph', 'In the middle each ear hears its own room. Towards A both hear room A, towards B both hear room B.'],
+  r_pan: ['Room Pan', 'Moves the room left or right, and only the room.'], r_width: ['Room Width', 'Stereo width of the room alone. Over 100% it loses more in mono.'],
+  r_level: ['Room Level', 'How loud the room comes back. Nothing is heard until a Distance or a Send is up, on the Field page.'],
+  r_horizon: ['Horizon', 'How far away 100% Distance is. Further fades more, and makes the room bigger and longer.'],
+  t_type: ['Source', 'The noise the bed is made of: white, pink, air (a breath above 5 kHz) or tape (hiss that drifts slowly).'],
+  t_level: ['Level', 'How loud the bed of noise is beside the sound. Off at the bottom, where it adds nothing at all.'],
+  t_band: ['Band', 'Where the bed sits: low, middle or high at the crossovers, all of it, or Follow, which matches the sound\u2019s own balance.'],
+  t_width: ['Width', 'How wide the bed is. 0 is one noise in the middle, 100% two that share nothing, over that wider still.'],
+  t_pos: ['Position', 'Moves the bed left or right.'], t_duck: ['Duck', 'Pushes the bed down while the sound plays, so it fills the gaps. 36 dB at most at 100%.'],
+  t_stop: ['Stop After', 'How long the sound has to be silent before the bed stops. Shorter gaps are filled.'], t_fade: ['Fade Out', 'How long the bed takes to stop once it does. 0 is a hard stop.'],
+  e_trigger: ['Trigger', 'What starts the envelopes: each hit of the sound, each MIDI note sent to the plugin, or nothing.'],
+  e_sens: ['Sensitivity', 'How readily a hit is found: more finds softer hits, less only the hardest. The light blinks on each.'],
+  e_amount: ['Amount', 'How far each hit moves this: up at the envelope\u2019s top, the other way below 0. At 0 it does nothing.'],
+  e_a: ['Attack', 'Drag the top point left or right: how fast the envelope rises after a hit.'],
+  e_ds: ['Decay and Sustain', 'Drag the middle point: left and right is how long it falls, up and down the level it holds.'],
+  e_r: ['Release', 'Drag the last point: how long it takes to fall away at the end.'],
+});
+const logN = (v, lo, hi) => Math.log(v / lo) / Math.log(hi / lo), logV = (n, lo, hi) => lo * Math.pow(hi / lo, clamp(n, 0, 1));
+// A dial on a log scale: the dial works in 0-1 and the text shows the value.
+const LG = (obj, key, lo, hi, defs) => ({ get: () => logN(obj[key], lo, hi), set: (n) => { obj[key] = logV(n, lo, hi); }, def: logN(defs[key], lo, hi) });
+const ON = (obj, key, defs, extra) => Object.assign({ get: () => obj[key], set: (v) => { obj[key] = v; }, def: defs[key] }, extra || {});
+const fmtMs = (v) => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 2) + ' s' : Math.round(v) + ' ms';
+function helpBox(text) {
+  const hk = hoverF && (FH.find((it) => it.key === hoverF) || {}), info = hk && FHELP[hk.help || hk.key];
+  rrect(256, 546, 608, 40, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  if (info) { printed(info[0].toUpperCase(), 266, 557, 10, '#ffd27a', 'left', 900, false, 1.5); wrap(info[1], 266, 574, 590, 11, '#d8dae6', 1); }
+  else wrap(text, 266, 557, 590, 11, '#9a9cb0', 2);
+}
+const softInk = (fn) => { const keep = SH; SH = Object.assign({}, SH, { inkSoft: '#55586a' }); fn(); SH = keep; };
+
+// --- Room: two rooms, one per ear, that are one room until Link comes down.
+function roomPage() {
+  FH = [];
+  const px0 = 256, py0 = 100, pw = 608, ph = 168, k = 1 - RM.link / 100;
+  rrect(px0, py0, pw, ph, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  g.save(); rrect(px0, py0, pw, ph, 6); g.clip();
+  const B = (n) => RM[n + 'A'] + (RM[n + 'B'] - RM[n + 'A']) * k;                 // what room B really is
+  const hx = px0 + pw / 2 + RM.pan * 0.6, hy = py0 + ph / 2 + 6, wScale = Math.sqrt(RM.width / 100);
+  const room = (cx, size, decay, damp, pre, label, alpha) => {
+    const w = (70 + size * 2.2) * wScale, h = 44 + size * 0.9, warm = logN(damp, 1000, 20000);
+    const col = 'rgb(' + Math.round(255 - 70 * warm) + ',' + Math.round(150 + 60 * warm) + ',' + Math.round(70 + 185 * warm) + ')';
+    const rings = Math.round(1 + logN(decay, 0.2, 12) * 6);
+    for (let i = rings; i >= 1; i--) { g.globalAlpha = alpha * 0.5 * (1 - i / (rings + 1)); g.strokeStyle = col; g.lineWidth = 1; rrect(cx - w / 2 - i * 7, hy - h / 2 - i * 5, w + i * 14, h + i * 10, 8 + i * 2); g.stroke(); }
+    g.globalAlpha = alpha * 0.16; g.fillStyle = col; rrect(cx - w / 2, hy - h / 2, w, h, 8); g.fill();
+    g.globalAlpha = alpha; g.strokeStyle = col; g.lineWidth = 2; rrect(cx - w / 2, hy - h / 2, w, h, 8); g.stroke();
+    printed(label, cx - w / 2 + 8, hy - h / 2 + 10, 10, col, 'left', 900, false, 1.5);
+    g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.arc(hx, hy, 18 + pre * 0.12, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.globalAlpha = 1;
+  };
+  const split = k * 120 * wScale;
+  if (k > 0.01) room(hx + split, B('size'), B('decay'), B('damp'), B('pre'), 'B', Math.min(1, 0.2 + k * 2));
+  room(hx - split, RM.sizeA, RM.decayA, RM.dampA, RM.preA, k > 0.01 ? 'A' : 'ONE ROOM', 1);
+  // The listener, from above.
+  g.fillStyle = '#e8e6e0'; g.beginPath(); g.arc(hx, hy, 12, 0, Math.PI * 2); g.fill();
+  g.fillRect(hx - 15, hy - 4, 4, 8); g.fillRect(hx + 11, hy - 4, 4, 8); g.beginPath(); g.moveTo(hx - 4, hy - 11); g.lineTo(hx, hy - 17); g.lineTo(hx + 4, hy - 11); g.fill();
+  const m = RM.morph, hear = k < 0.01 ? 'BOTH EARS HEAR ONE ROOM' : m <= -99 ? 'BOTH EARS HEAR ROOM A' : m >= 99 ? 'BOTH EARS HEAR ROOM B' : Math.abs(m) < 1 ? 'LEFT EAR HEARS A, RIGHT EAR HEARS B' : 'EACH EAR ITS OWN ROOM, LEANING TO ' + (m < 0 ? 'A' : 'B') + ' ' + Math.abs(Math.round(m)) + '%';
+  printed(hear, px0 + pw / 2, py0 + ph - 12, 10, '#9a9cb0', 'center', 800, false, 1);
+  g.restore();
+  // Room A, Link, Room B.
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 278, 608, 1);
+  printed(k > 0.01 ? 'ROOM A  \u00b7  LEFT EAR' : 'THE ROOM', 270, 292, 10, '#ffd27a', 'left', 900, false, 2);
+  softInk(() => {
+    const row = 340, cA = [294, 362, 430, 498], cB = [622, 690, 758, 826];
+    const side = (s, cs, dimA) => {
+      miniDial(cs[0], row, 'r_size' + s, 'SIZE', null, 0, 100, (v) => Math.round(v) + '%', ON(RM, 'size' + s, RMDEF, { dim: dimA }));
+      miniDial(cs[1], row, 'r_decay' + s, 'DECAY', null, 0, 1, () => RM['decay' + s].toFixed(1) + ' s', Object.assign(LG(RM, 'decay' + s, 0.2, 12, RMDEF), { dim: dimA }));
+      miniDial(cs[2], row, 'r_damp' + s, 'DAMPING', null, 0, 1, () => fmtHz(RM['damp' + s]), Object.assign(LG(RM, 'damp' + s, 1000, 20000, RMDEF), { dim: dimA }));
+      miniDial(cs[3], row, 'r_pre' + s, 'PREDELAY', null, 0, 250, (v) => Math.round(v) + ' ms', ON(RM, 'pre' + s, RMDEF, { dim: dimA }));
+    };
+    side('A', cA, false);
+    miniDial(560, row, 'r_link', 'LINK', null, 0, 100, (v) => Math.round(v) + '%', ON(RM, 'link', RMDEF));
+    if (k > 0.01) { g.globalAlpha = Math.min(1, 0.25 + k * 3); side('B', cB, false); g.globalAlpha = 1; printed('ROOM B  \u00b7  RIGHT EAR', 850, 292, 10, '#ffd27a', 'right', 900, false, 2); }
+    else { rrect(600, 304, 248, 74, 8); g.strokeStyle = 'rgba(255,255,255,0.15)'; g.setLineDash([4, 4]); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+      printed('ONE ROOM FOR BOTH EARS', 724, 332, 11, '#c8cad8', 'center', 900, false, 1.5); printed('Turn LINK down for a second room', 724, 352, 10, '#6a6c80', 'center', 700, false, 0.3); }
+  });
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 398, 608, 1);
+  printed('WHAT COMES BACK', 270, 412, 10, '#ffd27a', 'left', 900, false, 2);
+  softInk(() => {
+    const row = 462;
+    miniDial(320, row, 'r_morph', 'MORPH', null, -100, 100, (v) => Math.abs(v) < 1 ? 'OWN' : (v < 0 ? 'A ' : 'B ') + Math.abs(Math.round(v)) + '%', ON(RM, 'morph', RMDEF, { bipolar: true, dim: k < 0.01, dimText: 'TWO ROOMS ONLY' }));
+    miniDial(430, row, 'r_pan', 'PAN', null, -100, 100, fmtPan, ON(RM, 'pan', RMDEF, { bipolar: true }));
+    miniDial(540, row, 'r_width', 'WIDTH', null, 0, 200, (v) => Math.round(v) + '%', ON(RM, 'width', RMDEF));
+    miniDial(650, row, 'r_level', 'LEVEL', null, 0, 100, (v) => Math.round(v) + '%', ON(RM, 'level', RMDEF));
+    miniDial(780, row, 'r_horizon', 'HORIZON', null, 0, 1, () => Math.round(RM.horizon) + ' m', LG(RM, 'horizon', 5, 1000, RMDEF));
+  });
+  helpBox('The picture is the room from above, around your head. Size draws it bigger, Decay adds echoes outside it, Damping turns it from bright to warm. Nothing is heard until a Distance or a Send is up, on the Field page.');
+}
+
+// --- Texture: a bed of noise beside the sound, which fills the gaps.
+const HITS = [[0, 0.9], [1.2, 1.6], [2.0, 2.4], [4.6, 5.8], [6.2, 6.5]];     // seconds, repeating every 8
+function texLevelAt(tau) {
+  const T = ((tau % 8) + 8) % 8; let playing = false, since = 99;
+  for (const [a, b] of HITS) { if (T >= a && T < b) playing = true; if (T >= b) since = Math.min(since, T - b); }
+  if (since === 99) since = T + 8 - HITS[HITS.length - 1][1];
+  if (playing) return { snd: 1, bed: Math.pow(10, -36 * TX.duck / 100 / 20) };
+  const over = since * 1000 - TX.stop;
+  return { snd: 0, bed: over <= 0 ? 1 : TX.fade <= 0 ? 0 : Math.max(0, 1 - over / TX.fade) };
+}
+function texturePage() {
+  FH = [];
+  const on = TX.level > -60.5, lvl = on ? (TX.level + 61) / 61 : 0;
+  // The noise across the frequencies: its colour from the source, its height from the level, its place from the band.
+  const sx = 256, sy = 100, sw = 608, sh = 120, xOf = (f) => sx + sw * Math.log(f / 20) / Math.log(1000);
+  rrect(sx, sy, sw, sh, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  g.save(); rrect(sx, sy, sw, sh, 6); g.clip();
+  for (const f of [100, 1000, 10000]) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(Math.round(xOf(f)), sy, 1, sh); printed(f < 1000 ? f + '' : f / 1000 + 'k', xOf(f) + 3, sy + sh - 9, 9, 'rgba(255,255,255,0.35)', 'left', 700, false, 0); }
+  const shape = (f) => { let d = [0, -3 * Math.log2(f / 1000), f < 5000 ? -30 : 0, -3 * Math.log2(f / 1000) - (f > 8000 ? 6 : 0)][TX.type];
+    const b = TX.band; if (b === 1) d -= f > F.xo1 ? 24 * Math.log2(f / F.xo1) : 0; if (b === 2) d -= f < F.xo1 ? 24 * Math.log2(F.xo1 / f) : f > F.xo2 ? 24 * Math.log2(f / F.xo2) : 0; if (b === 3) d -= f < F.xo2 ? 24 * Math.log2(F.xo2 / f) : 0;
+    if (b === 0) d += -2 * Math.log2(f / 500); return d; };
+  const now = texLevelAt(t / 60), r = rnd(Math.floor(t / 3));
+  for (let x = sx; x < sx + sw; x += 3) {
+    const f = 20 * Math.pow(1000, (x - sx) / sw), top = clamp(lvl * now.bed * (1 + shape(f) / 40), 0, 1) * (sh - 22);
+    for (let y = 0; y < top; y += 3) if (r() < 0.55) { g.fillStyle = ['rgba(240,240,255,', 'rgba(255,170,200,', 'rgba(150,220,255,', 'rgba(255,210,120,'][TX.type] + (0.25 + 0.5 * r()) + ')'; g.fillRect(x, sy + sh - 18 - y, 2, 2); }
+  }
+  if (!on) printed('OFF: TURN THE LEVEL UP', sx + sw / 2, sy + sh / 2, 12, '#55586a', 'center', 900, false, 2);
+  printed(['WHITE', 'PINK', 'AIR', 'TAPE'][TX.type] + '  \u00b7  ' + ['FOLLOWS THE SOUND', 'LOW BAND', 'MID BAND', 'HIGH BAND', 'FULL'][TX.band], sx + 10, sy + 12, 9, '#9a9cb0', 'left', 900, false, 1.5);
+  g.restore();
+  // The last six seconds: the sound (grey) and the bed (orange), so Duck, Stop After and Fade can be seen.
+  const lx = 256, ly = 228, lw = 608, lh = 64;
+  rrect(lx, ly, lw, lh, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  g.save(); rrect(lx, ly, lw, lh, 6); g.clip();
+  for (let x = 0; x < lw; x += 2) { const tau = t / 60 - 6 + 6 * x / lw, v = texLevelAt(tau);
+    if (v.snd) { g.fillStyle = 'rgba(200,202,216,0.35)'; g.fillRect(lx + x, ly + 8, 2, 22); }
+    if (on) { const hh = v.bed * (lh - 40) * (0.4 + 0.6 * lvl); g.fillStyle = SH.accent; g.globalAlpha = 0.75; g.fillRect(lx + x, ly + lh - 6 - hh, 2, hh); g.globalAlpha = 1; } }
+  g.fillStyle = '#ffffff'; g.fillRect(lx + lw - 2, ly, 2, lh);
+  printed('SOUND', lx + 8, ly + 19, 9, '#c8cad8', 'left', 900, false, 1); printed('BED', lx + 8, ly + lh - 12, 9, SH.accent, 'left', 900, false, 1);
+  g.restore();
+  // Controls.
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 304, 608, 1);
+  seg(256, 334, 210, 't_type', ['WHITE', 'PINK', 'AIR', 'TAPE'], () => TX.type, (i) => { TX.type = i; }, 'SOURCE');
+  seg(486, 334, 260, 't_band', ['FOLLOW', 'LOW', 'MID', 'HIGH', 'FULL'], () => TX.band, (i) => { TX.band = i; }, 'BAND');
+  softInk(() => {
+    miniDial(806, 344, 't_level', 'LEVEL', null, -61, 0, (v) => v <= -60.5 ? 'OFF' : Math.round(v) + ' dB', ON(TX, 'level', TXDEF));
+    const row = 450;
+    miniDial(300, row, 't_width', 'WIDTH', null, 0, 200, (v) => Math.round(v) + '%', ON(TX, 'width', TXDEF, { dim: !on, dimText: 'BED IS OFF' }));
+    miniDial(380, row, 't_pos', 'POSITION', null, -100, 100, fmtPan, ON(TX, 'pos', TXDEF, { bipolar: true, dim: !on, dimText: 'BED IS OFF' }));
+    miniDial(490, row, 't_duck', 'DUCK', null, 0, 100, (v) => Math.round(v) + '%', ON(TX, 'duck', TXDEF, { dim: !on, dimText: 'BED IS OFF' }));
+    miniDial(570, row, 't_stop', 'STOP AFTER', null, 0, 3000, (v) => fmtMs(v), ON(TX, 'stop', TXDEF, { dim: !on, dimText: 'BED IS OFF' }));
+    miniDial(650, row, 't_fade', 'FADE OUT', null, 0, 4000, (v) => fmtMs(v), ON(TX, 'fade', TXDEF, { dim: !on, dimText: 'BED IS OFF' }));
+  });
+  printed('IN THE PICTURE', 300, 400, 9, '#6a6c80', 'center', 900, false, 1.5); printed('IN THE GAPS', 570, 400, 9, '#6a6c80', 'center', 900, false, 1.5);
+  // What it adds: a small meter, as the plan asks.
+  const mx = 760, my = 410, mh = 110, add = on ? lvl * now.bed : 0;
+  printed('ADDS', mx + 34, my - 10, 9, '#c8cad8', 'center', 900, false, 1.5);
+  rrect(mx + 22, my, 24, mh, 4); g.fillStyle = '#16161a'; g.fill();
+  rrect(mx + 25, my + 3 + (mh - 6) * (1 - add), 18, (mh - 6) * add, 3); g.fillStyle = SH.accent; g.fill();
+  printed(on ? Math.round(TX.level + 20 * Math.log10(Math.max(1e-3, now.bed))) + ' dB' : 'OFF', mx + 34, my + mh + 12, 9, '#9a9cb0', 'center', 700, false, 0.3);
+  helpBox('Top: the noise across the frequencies. Under it, the last six seconds: grey is the sound, orange the bed, which ducks under the sound and stops when the gaps get long.');
+}
+
+// --- Envelopes: four shapes that each hit plays, moving width, position, distance and texture.
+let lastHit = -999, hitStrength = 0, nextHit = 0;
+function envLevel(e, ms) {
+  const gate = 260;
+  if (ms < 0) return 0;
+  if (ms < e.a) return ms / e.a;
+  if (ms < e.a + e.d) return 1 - (1 - e.s / 100) * (ms - e.a) / e.d;
+  const sus = e.s / 100; if (ms < gate) return sus;
+  const rr = ms - Math.max(gate, e.a + e.d); return Math.max(0, sus * (1 - rr / e.r));
+}
+function adsr(x, y, w, h, k, label) {
+  const e = EV[k], off = e.amount === 0 || EV.trigger === 0;
+  rrect(x, y, w, h, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  printed(label, x + 10, y + 13, 10, off ? '#6a6c80' : '#ffd27a', 'left', 900, false, 2);
+  const gx = x + 10, gy = y + 26, gw = w - 92, gh = h - 50;
+  g.globalAlpha = off ? 0.4 : 1;
+  const xa = gx + 0.25 * gw * Math.log(1 + e.a) / Math.log(2001), xd = xa + 0.25 * gw * Math.log(1 + e.d) / Math.log(4001), xs = xd + 0.18 * gw, xr = xs + 0.32 * gw * Math.log(1 + e.r) / Math.log(8001);
+  const top = gy + 4, base = gy + gh, ys = base - (base - top) * e.s / 100;
+  g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(gx, base, gw, 1);
+  g.beginPath(); g.moveTo(gx, base); g.lineTo(xa, top); g.lineTo(xd, ys); g.lineTo(xs, ys); g.lineTo(xr, base); g.closePath(); g.fillStyle = 'rgba(240,134,44,0.16)'; g.fill();
+  g.beginPath(); g.moveTo(gx, base); g.lineTo(xa, top); g.lineTo(xd, ys); g.lineTo(xs, ys); g.lineTo(xr, base); g.strokeStyle = SH.accent; g.lineWidth = 2; g.stroke();
+  // Where the envelope is now, after the last hit.
+  const ms = (t - lastHit) * 1000 / 60;
+  if (!off && ms < 4000) { const lv = envLevel(e, ms), px = ms < e.a ? gx + (xa - gx) * ms / e.a : ms < e.a + e.d ? xa + (xd - xa) * (ms - e.a) / e.d : ms < 260 ? xd + (xs - xd) * Math.min(1, (ms - e.a - e.d) / Math.max(1, 260 - e.a - e.d)) : xs + (xr - xs) * Math.min(1, (ms - Math.max(260, e.a + e.d)) / e.r);
+    if (lv > 0.001) { g.beginPath(); g.arc(px, base - (base - top) * lv, 4, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill(); } }
+  const pt = (px, py, key, abs) => { const hot = fhot(key); g.beginPath(); g.arc(px, py, hot ? 6 : 4.5, 0, Math.PI * 2); g.fillStyle = hot ? '#ffffff' : '#e8e6e0'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); reg([px - 9, py - 9, 18, 18], key, { help: key.replace(k + '_', 'e_'), abs, def: 0, set: () => {} }); };
+  const msAt = (mx, x0, share, max) => clamp(Math.exp((mx - x0) / (share * gw) * Math.log(max + 1)) - 1, 1, max);
+  pt(xa, top, k + '_a', (mx) => { e.a = msAt(mx, gx, 0.25, 2000); });
+  pt(xd, ys, k + '_ds', (mx, my) => { e.d = msAt(mx, xa, 0.25, 4000); e.s = clamp((base - my) / (base - top) * 100, 0, 100); });
+  pt(xr, base, k + '_r', (mx) => { e.r = msAt(mx, xs, 0.32, 8000); });
+  printed('A ' + fmtMs(e.a) + '   D ' + fmtMs(e.d) + '   S ' + Math.round(e.s) + '%   R ' + fmtMs(e.r), gx, y + h - 11, 9, '#9a9cb0', 'left', 700, false, 0.3);
+  g.globalAlpha = 1;
+  softInk(() => miniDial(x + w - 40, y + h / 2 + 4, k + '_amount', 'AMOUNT', null, -100, 100, (v) => Math.round(v) === 0 ? 'OFF' : (v > 0 ? '+' : '') + Math.round(v) + '%', Object.assign(ON(e, 'amount', EVDEF[k]), { bipolar: true, help: 'e_amount' })));
+  const last = FH[FH.length - 1]; last.help = 'e_amount';
+}
+function envelopesPage() {
+  FH = [];
+  // A hit now and then, found if it is louder than the sensitivity asks.
+  if (t >= nextHit) { const s = Math.random(); nextHit = t + 24 + Math.random() * 40; if (EV.trigger === 1 && s > 1 - EV.sens / 100 * 0.9 - 0.05) { lastHit = t; hitStrength = s; } if (EV.trigger === 2 && Math.random() < 0.5) lastHit = t; }
+  seg(256, 118, 210, 'e_trigger', ['OFF', 'TRANSIENT', 'MIDI'], () => EV.trigger, (i) => { EV.trigger = i; }, 'TRIGGER');
+  softInk(() => miniDial(520, 132, 'e_sens', 'SENSITIVITY', null, 0, 100, (v) => Math.round(v) + '%', ON(EV, 'sens', EVDEF, { dim: EV.trigger !== 1, dimText: 'TRANSIENT ONLY' })));
+  const lit = t - lastHit < 8 && EV.trigger !== 0;
+  g.beginPath(); g.arc(590, 130, 8, 0, Math.PI * 2); g.fillStyle = lit ? '#ffd23c' : '#3a3420'; g.fill();
+  if (lit) { g.beginPath(); g.arc(590, 130, 15, 0, Math.PI * 2); g.fillStyle = 'rgba(255,210,60,0.25)'; g.fill(); }
+  printed('HIT', 606, 130, 10, lit ? '#ffffff' : '#6a6c80', 'left', 900, false, 1.5);
+  wrap('Each hit plays all four shapes. Turn an AMOUNT up to let its shape move that part of the field.', 660, 116, 200, 9, '#6a6c80', 3);
+  const cw = 300, ch = 180;
+  ENV_NAMES.forEach(([k, n], i) => adsr(256 + (i % 2) * (cw + 8), 172 + Math.floor(i / 2) * (ch + 8), cw, ch, k, n));
+  helpBox('Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. The white dot runs the shape after each hit.');
+}
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
@@ -864,6 +1086,9 @@ function drawerPanel() {
   rrect(R.close[0], R.close[1], 32, 28, 14); g.fillStyle = hover === R.close ? '#2e2e34' : '#18181c'; g.fill(); printed('X', R.close[0] + 16, R.close[1] + 14, 13, '#e6e8f4');
   if (S.tab === 0) { fieldPage(x, y); return; }
   if (S.tab === 6) { belowPage(); return; }
+  if (S.tab === 1) { roomPage(); return; }
+  if (S.tab === 3) { texturePage(); return; }
+  if (S.tab === 5) { envelopesPage(); return; }
   const items = TABS[S.tab][1], cols = 6, cw = (w - 60) / cols;
   const keep = SH; SH = Object.assign({}, SH, { ink: '#e6e8f4', inkSoft: '#6e74a0' });
   items.forEach((n, i) => {
@@ -872,7 +1097,7 @@ function drawerPanel() {
     dial(cx, cy + 46, 20, 0.5, false, false);
   });
   SH = keep;
-  printed('THIS PAGE IS LAID OUT IN WIREFRAME 4', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
+  printed('NOT IN THE PLAN\u2019S WIREFRAMES: LAID OUT LIKE THE OTHERS LATER', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
 }
 
 // ------------------------------------------------------------------ the meters, made up from the controls
@@ -923,6 +1148,7 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';
+  else if (k === 'link') RM.link = +v; else if (k === 'tex') TX.level = +v; else if (k === 'envamt') for (const [n] of ENV_NAMES) EV[n].amount = +v;
   else if (k === 'focus') F.focus = v; else if (k === 'fmode') F.mode = +v; else if (k === 'solo') F.solo = +v;
   else if (k === 'bands') { const p = v.split(',').map(Number); F.low.width = p[0]; F.mid.width = p[1]; F.high.width = p[2]; F.low.pan = p[3] || 0; F.high.pan = p[4] || 0; F.mid.auto = p[5] || 0; }
   else if (k === 'menu') S.menu = true; else if (k === 'mono') S.mono = true; else if (k === 'ab') S.ab = v;
@@ -938,7 +1164,7 @@ function hit(x, y) {
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
-const fieldAt = (x, y) => { if (!S.drawer || (S.tab !== 0 && S.tab !== 6)) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
+const fieldAt = (x, y) => { if (!S.drawer || ![0, 1, 3, 5, 6].includes(S.tab)) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
 C.addEventListener('mousemove', (e) => {
   if (drag) return;
   const [x, y] = at(e);

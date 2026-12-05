@@ -1785,3 +1785,15 @@ sprite, tile or palette from any game.
   0-200%) with a white dot at the place's own, so a dial moves when the place changes. What the
   place barely uses is dimmed, never hidden. The curve is a drawing from the settings, not a
   measurement, and says so in the plugin.
+- John, 2026-12-05, wireframe 3: "keep the total". The Below dials show what the place does in all,
+  with the place's own marked. Wireframe 3 signed off.
+- Wireframe 4, round 1 (2026-12-05): Room, Texture and Envelopes, the drawer's tabs (room.html,
+  texture.html, envelopes.html). Room: the room drawn from above around the head (size, echo rings
+  for decay, bright-to-warm for damping, a ring for pre-delay); at Link 100% one room and a note in
+  place of B, as the plan asks, and room B splits off as Link comes down. Morph, pan, width, level
+  and Horizon under "What comes back". Texture: the noise across the frequencies by source and
+  band, and the last six seconds (sound grey, bed orange) so Duck, Stop After and Fade show; the
+  small meter is "Adds". Envelopes: trigger, sensitivity and a hit light; four ADSR shapes with
+  draggable points and their Amount, a dot running each shape after a hit. One colour (the accent)
+  for all four, so they do not borrow the band colours. L C R and Grains have no wireframe in the
+  plan; their tabs stay plain and get laid out like these later.

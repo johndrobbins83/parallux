@@ -267,7 +267,10 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   fold away with HIDE / SHOW. Signed off 2026-12-05 in the black shell.
 - Wireframe 2, the band editor (the drawer's Field page, main.html#drawer=0): signed off
   2026-12-05 with the pan lanes kept and the band colours settled. 
-- Wireframe 3, Below (the drawer's Below page, below.html): round 1 done, for John's look.
+- Wireframe 3, Below (the drawer's Below page, below.html): signed off 2026-12-05
+  ("keep the total"). 
+- Wireframe 4, Room, Texture, Envelopes (room.html, texture.html, envelopes.html): round 1 done,
+  for John's look.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
