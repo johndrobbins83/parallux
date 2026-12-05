@@ -1728,3 +1728,14 @@ sprite, tile or palette from any game.
   megabytes. Non-whole UI scales (75%, 150%) need the art drawn at the nearest whole multiple and
   the chrome laid out around it; decided with the wireframes. The plan's text is updated when the
   wireframes are approved, not before.
+- John, 2026-12-05, on wireframe 1 in the pixel look: "I love the 8bit animation for the graphic,
+  I dont liek it on the entire interface ... the rest of the plugin should look like a high def
+  gameboy or sega game gear. It needs to look like a vintage video game." So: pixel art for the
+  world only. Everything else is a handheld console drawn smoothly in high definition: a plastic
+  shell, the world as its screen in a bezel, a dialogue box under the screen for what is pointed
+  at, knurled dials, the Axis as a big slider, a D-pad for presets, round LAND and RAND buttons,
+  angled rubber pills, a speaker grille for the output level, an LED for the guard and a little LCD
+  for the correlation. Our own console: no maker's logo, name or exact shape. Round 1 also asked
+  for knobs with more detail, a bigger window (1120 x 700, was 900 x 560) and everything
+  intuitive (the dialogue box explains whatever is pointed at, in the plugin's own words).
+  Shell colour (grey, black or orange) is John's to pick.

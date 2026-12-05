@@ -258,7 +258,9 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   main window still shows Binaural (1.1, D-82) and Through the wall (not built).
   John: pixel art, "like a nintendo" (D-100). The mock now has Hell, Deep Sea and the devil.
   John on the mock: "looks good", once he stood on the island and went in and out of the water
-  without a jump. Wireframe 1, the main window, is design/wireframes/main.html, for John.
+  without a jump. Wireframe 1, the main window, is design/wireframes/main.html. Round 1 (D-100):
+  8-bit for the world only, the rest a high-definition vintage handheld console, bigger (1120 x
+  700), detailed dials, a dialogue box that explains what is pointed at. Round 2 is John's.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
