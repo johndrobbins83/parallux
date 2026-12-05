@@ -55,6 +55,7 @@
     <select id="hold"><option value="held">Held while the sound lasts, then released</option><option value="shot">One shot: released as soon as the decay is done</option></select><span></span></div>
   <div class="row"><label for="again">A new hit</label>
     <select id="again"><option value="smooth">Carries on from where the envelope is</option><option value="zero">Starts it again from nothing</option></select><span></span></div>
+  <p class="note">On short drum hits the envelope is let go within a few tens of milliseconds, so Sustain and Decay blur together: you mostly hear Attack, the peak and Release. On held notes and pads, Sustain is the level the field stays at while the note lasts.</p>
 
   <h2>Envelopes now</h2>
   <div class="bars" aria-hidden="true">
@@ -245,17 +246,21 @@ function testSound (ctx) {
   const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
-  for (let i = 0; i < sr * 4; ++i) { const t = i / sr; L[i] = 0.05 * (Math.sin (TAU0 * 220 * t) + Math.sin (TAU0 * 277 * t) + Math.sin (TAU0 * 330 * t)); }
+  // Stereo, so Width has a side to work on: the chord's notes spread left, centre and right; the
+  // hats alternate sides; the kick and snare in the middle.
+  const R = b.getChannelData (1);
+  for (let i = 0; i < sr * 4; ++i) { const t = i / sr, a = Math.sin (TAU0 * 220 * t), c = Math.sin (TAU0 * 277 * t), e = Math.sin (TAU0 * 330 * t); L[i] = 0.05 * (1.3 * a + c + 0.4 * e); R[i] = 0.05 * (0.4 * a + c + 1.3 * e); }
   for (let beat = 0; beat < 8; ++beat) {
     const at = Math.floor (beat * sr * 0.5);
     for (let i = 0; i < sr * 0.25 && at + i < L.length; ++i) {
       const t = i / sr;
-      L[at + i] += beat % 2 === 0 ? 0.6 * Math.sin (TAU0 * 55 * t * (1 + 2 * Math.exp (-t * 40))) * Math.exp (-t * 18) : 0.35 * rnd() * Math.exp (-t * 25) + 0.25 * Math.sin (TAU0 * 190 * t) * Math.exp (-t * 30);
+      const v = beat % 2 === 0 ? 0.6 * Math.sin (TAU0 * 55 * t * (1 + 2 * Math.exp (-t * 40))) * Math.exp (-t * 18) : 0.35 * rnd() * Math.exp (-t * 25) + 0.25 * Math.sin (TAU0 * 190 * t) * Math.exp (-t * 30);
+      L[at + i] += v; R[at + i] += v;
     }
     const hat = at + Math.floor (sr * 0.25);
-    for (let i = 0; i < sr * 0.05 && hat + i < L.length; ++i) L[hat + i] += 0.12 * rnd() * Math.exp (-i / sr * 90);
+    const side = beat % 2 === 0 ? L : R;
+    for (let i = 0; i < sr * 0.05 && hat + i < L.length; ++i) side[hat + i] += 0.12 * rnd() * Math.exp (-i / sr * 90);
   }
-  b.getChannelData (1).set (L);
   return b;
 }
 const TAU0 = 2 * Math.PI;
@@ -270,6 +275,13 @@ for (const f of FIELDS) {
   ALL.push ([f.id + 'Base', f.name + ' ' + f.base[0].toLowerCase(), f.base[1], f.base[2], f.base[3], f.base[5], 'Where ' + f.name.toLowerCase() + ' sits between hits.', f.base[0]]);
   for (const e of ENV) ALL.push ([f.id + '_' + e[0], f.name + ' ' + e[1].toLowerCase(), e[2], e[3], e[4], e[6], e[0] === 'amt' ? 'How far, and which way, the envelope moves ' + f.name.toLowerCase() + ': ' + f.reach + '.' : e[1] + ' of the ' + f.name.toLowerCase() + ' envelope.', e[1]]);
 }
+// What each field sounds like when it moves.
+const HEAR = {
+  width: 'Moves the sides: you hear the stereo open out and close. On a mono sound there are no sides, so it does nothing.',
+  pos: 'Moves the whole sound left or right.',
+  dist: 'Moves the sound back: quieter, darker and further into the room.',
+  tex: 'Moves a bed of noise beside the sound. Set Bed at above Off to hear it duck with a negative Amount.',
+};
 const show = (k, v) => {
   const c = ALL.find (x => x[0] === k);
   if (k === 'texBase') return v <= -61 ? 'Off' : v + ' dB';
@@ -289,6 +301,7 @@ row ('sens', $('sensRow'));
 for (const f of FIELDS) {
   const box = document.createElement ('div'), h = document.createElement ('h2');
   h.textContent = f.name; box.append (h); $('fields').append (box);
+  const note = document.createElement ('p'); note.className = 'note'; note.id = f.id + 'Note'; box.append (note);
   row (f.id + 'Base', box);
   for (const e of ENV) row (f.id + '_' + e[0], box);
 }
@@ -316,6 +329,13 @@ function refresh () {
   for (const id of ['trigger', 'hold', 'again']) $(id).value = state[id];
   for (const id of ['bypass', 'mono']) $(id).setAttribute ('aria-pressed', state[id]);
   $('sens').disabled = state.trigger !== 'transient';
+  // A field's attack, decay, sustain and release move nothing while its Amount is 0: say so, and
+  // grey them, so a control that does nothing is never a puzzle.
+  for (const f of FIELDS) {
+    const off = state[f.id + '_amt'] === 0;
+    for (const e of ENV.slice (1)) { $(f.id + '_' + e[0]).disabled = off; $(f.id + '_' + e[0]).closest ('.row').style.opacity = off ? 0.45 : 1; }
+    $(f.id + 'Note').textContent = (off ? 'Amount is 0, so this field does not move: turn Amount up or down to hear the four below it. ' : '') + HEAR[f.id];
+  }
   $('settings').value = 'Envelopes: trigger ' + state.trigger + ', sensitivity ' + state.sens + '%, sustain ' + state.hold + ', new hit ' + state.again + '\n'
     + FIELDS.map (f => f.name + ': ' + show (f.id + 'Base', state[f.id + 'Base']) + ', ' + ENV.map (e => e[1] + ' ' + show (f.id + '_' + e[0], state[f.id + '_' + e[0]])).join (', ')).join ('\n');
   if (graph) graph.set (state, false);
