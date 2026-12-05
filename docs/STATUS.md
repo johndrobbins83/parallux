@@ -35,8 +35,8 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-04 (session 56) - the Axis glitch John heard at +60 to +65 (D-85): the
-  rooms glide to their size and crossfade over 250 ms, and Below is gone above the centre. His
-  Deep Sea and Hell settings are in LATER.md.
+  rooms glide to their size and crossfade over 250 ms, and Below is gone above the centre. John, on the installed 17:06
+  build: "axis sounds good". His Deep Sea and Hell settings are in LATER.md.
 Session before: 2026-12-04 (session 55) - the texture field's DSP (D-84): dsp/above/texture.h,
   test_texture, wired into nothing, so nothing to install. 22 planted bugs, 21 caught once four
   checks were added; the last changes nothing.
@@ -217,9 +217,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John's listen to the Axis fix (D-85, the 17:06 build): drag through +55 to +70 and
-  up to Heaven and back; cross the centre with a Below Amount set. If it is right, then
-  Phase 5: the texture field on the host (D-84), with the new IDs tex.pan (John: yes),
+Next step: Phase 5: the texture field on the host (D-84), with the new IDs tex.pan (John: yes),
   tex.stop and tex.fade. The granular cloud and the field envelopes follow the same way: page,
   DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break

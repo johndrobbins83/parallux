@@ -1383,3 +1383,4 @@ gone at the centre (his choice of three).
 - The null holds; all 33 core suites and the plugin's tests pass. test_axis checks the glide
   (at most 1/600 of the range a 10 ms block, there in 2.4 s) and the fade; test_fdn's timings
   follow the 250 ms.
+John, on the installed 17:06 build (1f387f7): "axis sounds good".
