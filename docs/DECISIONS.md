@@ -1640,3 +1640,4 @@ so that Width has sides to move); then his two choices: Sustain "held", and a ne
 - The detector now listens even with every Amount at 0, at Land too, so that the light blinks while
   the sensitivity is set before anything is moved; with every Amount at 0 the envelopes give exactly
   0 and the plugin still nulls (tested).
+- John, 2026-12-05, on the 12:51 build: "all good proceed". Phase 5 signed off, tag phase-5.

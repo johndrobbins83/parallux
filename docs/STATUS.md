@@ -14,6 +14,8 @@ Phase 3 - Distance, space, below and the Axis: SIGNED OFF by John 2026-12-02 ("s
   phase 3"), tag phase-3, on the 13:27 build of 70e63c4 (D-81), installed.
 Phase 4 - Binaural: CUT TO 1.1 by John 2026-12-04 (D-82), the playbook's cut line.
   1.0 is Phases 1, 2, 3, 5 and 6.
+Phase 5 - Texture, granular cloud, field envelopes: SIGNED OFF by John 2026-12-05 ("all good
+  proceed"), tag phase-5, on the installed 12:51 build of 6db93fa (D-96).
 Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
@@ -237,9 +239,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John's listen to the field envelopes in FL (D-96), by the sound and by MIDI. That closes
-  Phase 5's modules. Then the envelopes page (D-91): the starts, Sensitivity, and the two ear
-  choices. Then their DSP and host. Still open: the cloud at Heaven and into the room (LATER.md).
+Next step: Phase 6, output routing (module 19): OUT 2 and OUT 3 as their own buses, and whether FL
+  routes them on John's machine (D-5, never answered); else the Field Select fallback.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
