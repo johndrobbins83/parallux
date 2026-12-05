@@ -493,6 +493,7 @@ public:
                 (void) decorr_.process (encode (px::finiteOrZero (left[i]), px::finiteOrZero (right[i])).mid);
                 // The cloud's buffer too, so that turned up it plays the sound of now, not of before.
                 (void) granular_.process (left[i], right[i]);
+                (void) envelopes_.process (left[i], right[i]);     // its light still blinks
             }
             return;
         }
@@ -521,7 +522,9 @@ public:
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
             // The field envelopes, from the sound as it comes in (D-95).
-            const FieldEnvelopes::Out mod = moved ? envelopes_.process (inL, inR) : FieldEnvelopes::Out {};
+            // With every Amount at 0 each is exactly 0, and nothing is moved; it still listens, so
+            // its light blinks while the sensitivity is set.
+            const FieldEnvelopes::Out mod = envelopes_.process (inL, inR);
             // Distance is far work to work out: every 32 samples, under its own 20 ms glide.
             if (moved && (i & 31) == 0 && envelopes_.armed (2))
             {

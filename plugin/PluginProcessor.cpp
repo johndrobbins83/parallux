@@ -24,10 +24,10 @@ namespace {
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
 //  11  Phase 5: the texture field (D-84), off in older projects
-constexpr int kStateVersion = 14;
+constexpr int kStateVersion = 15;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -128,6 +128,10 @@ void migrate (juce::ValueTree& tree)
 
     // Before Grain Room: the cloud dry, as it was (D-94).
     add (P::grainRoom, 0.0f);
+
+    // Before the field envelopes: nothing moved (D-95).
+    for (const auto* i : { &P::envWidthAmt, &P::envPanAmt, &P::envDistAmt, &P::envTexAmt })
+        add (*i, 0.0f);
 }
 }
 
@@ -335,6 +339,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::grainTiming, steps (0.0f, 100.0f, 10), 50.0f, pct, kGrain);
     fl (P::grainRoom, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainRoom);
 
+    // The field envelopes (D-95). Times read in ms, and in seconds from 1 s; typed either way.
+    auto time = [] (float v, int) { return v < 1000.0f ? String (roundToInt (v)) + " ms" : String (v / 1000.0f, 3) + " s"; };
+    std::function<float (const String&)> fromTime = [] (const String& s)
+    {
+        const auto t = s.trim().toLowerCase();
+        return t.endsWith ("ms") || ! t.endsWith ("s") ? t.getFloatValue() : t.getFloatValue() * 1000.0f;
+    };
+    auto signedPct = [] (float v, int) { return (v > 0.0f ? "+" : "") + String (v, 1) + " %"; };
+    choice (P::envTrigger, { "Off", "Transient", "MIDI" }, 1, kEnv);
+    fl (P::envSens, steps (0.0f, 100.0f, 10), 50.0f, pct, kEnv);
+    const P::Info* envs[4][5] { { &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR },
+                                { &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR },
+                                { &P::envDistAmt,  &P::envDistA,  &P::envDistD,  &P::envDistS,  &P::envDistR },
+                                { &P::envTexAmt,   &P::envTexA,   &P::envTexD,   &P::envTexS,   &P::envTexR } };
+    for (const auto& e : envs)
+    {
+        fl (*e[0], steps (-100.0f, 100.0f, 10), 0.0f, signedPct, kEnv);
+        fl (*e[1], range (1.0f, 2000.0f, 60.0f), 20.0f, time, kEnv, fromTime);
+        fl (*e[2], range (1.0f, 4000.0f, 250.0f), 200.0f, time, kEnv, fromTime);
+        fl (*e[3], steps (0.0f, 100.0f, 10), 100.0f, pct, kEnv);
+        fl (*e[4], range (1.0f, 8000.0f, 500.0f), 400.0f, time, kEnv, fromTime);
+    }
+
     return l;
 }
 
@@ -382,6 +409,12 @@ ParalluxProcessor::ParalluxProcessor()
     pTexType = raw (P::texType); pTexLevel = raw (P::texLevel); pTexBand = raw (P::texBand); pTexWidth = raw (P::texWidth);
     pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     pKeep = raw (P::keepLevel);
+    const P::Info* env[kEnvs] { &P::envTrigger, &P::envSens,
+                                &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR,
+                                &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR,
+                                &P::envDistAmt,  &P::envDistA,  &P::envDistD,  &P::envDistS,  &P::envDistR,
+                                &P::envTexAmt,   &P::envTexA,   &P::envTexD,   &P::envTexS,   &P::envTexR };
+    for (std::size_t k = 0; k < kEnvs; ++k) pEnv[k] = raw (*env[k]);
     const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
                                     &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming,
                                     &P::grainRoom };
@@ -536,6 +569,20 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.grain.shape     = px::GrainShape (juce::jlimit (0, 1, juce::roundToInt (grain (10))));
     p.grain.timing    = grain (11) / 100.0f;
     p.grain.room      = grain (12) / 100.0f;
+
+    auto env = [this] (std::size_t k) { return pEnv[k]->load(); };
+    p.env.trigger = px::EnvTrigger (juce::jlimit (0, 2, juce::roundToInt (env (0))));
+    p.env.sens    = env (1) / 100.0f;
+    px::EnvShape* shapes[4] { &p.env.width, &p.env.position, &p.env.distance, &p.env.texture };
+    for (std::size_t f = 0; f < 4; ++f)
+    {
+        const std::size_t k = 2 + 5 * f;
+        shapes[f]->amount    = env (k) / 100.0f;
+        shapes[f]->attackMs  = env (k + 1);
+        shapes[f]->decayMs   = env (k + 2);
+        shapes[f]->sustain   = env (k + 3) / 100.0f;
+        shapes[f]->releaseMs = env (k + 4);
+    }
 
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;
@@ -696,7 +743,22 @@ bool ParalluxProcessor::beginMetering (const px::Params& p) noexcept
     return wanted;
 }
 
-void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void ParalluxProcessor::run (float* l, float* r, int len, int from, const juce::MidiBuffer& midi) noexcept
+{
+    int done = 0;
+    for (const auto m : midi)
+    {
+        const int at = m.samplePosition - from;
+        if (at < 0 || at >= len) continue;
+        const auto& msg = m.getMessage();
+        if (! msg.isNoteOnOrOff()) continue;
+        if (at > done) { chain.process (l + done, r + done, std::size_t (at - done)); done = at; }
+        if (msg.isNoteOn()) chain.noteOn(); else chain.noteOff();
+    }
+    if (done < len) chain.process (l + done, r + done, std::size_t (len - done));
+}
+
+void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
 
@@ -721,7 +783,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     {
         if (measure)
             inThere.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
-        chain.process (buffer.getWritePointer (0), buffer.getWritePointer (1), std::size_t (n));
+        run (buffer.getWritePointer (0), buffer.getWritePointer (1), n, 0, midi);
         if (measure)
         {
             meter.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
@@ -730,6 +792,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             publishSignal();
         }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+        shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
         return;
     }
 
@@ -745,7 +808,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         std::copy_n (l, len, r);
         if (measure)
             inThere.process (l, r, std::size_t (len));
-        chain.process (l, r, std::size_t (len));
+        run (l, r, len, pos, midi);
         if (measure)
         {
             meter.process (l, r, std::size_t (len));
@@ -760,6 +823,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         publishSignal();
     }
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+    shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
 }
 
 int ParalluxProcessor::getNumPrograms() { return px::presets::kCount; }

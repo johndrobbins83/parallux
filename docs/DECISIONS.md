@@ -1624,3 +1624,19 @@ so that Width has sides to move); then his two choices: Sustain "held", and a ne
 - Every Amount at 0 is Land: the plugin nulls whatever else is set (tested, notes and all). Tests:
   dsp/tests/test_envelopes.cpp. The fastest a field may move is what its times say: a 1 ms attack is
   a snap by choice. External key and sidechain stay in LATER.md (Stage I-5).
+
+**D-96 · The field envelopes on the host.**
+- The plan's 22 IDs, as it names them: env.trigger (Off, Transient, MIDI; Transient), env.sens (50%),
+  and env.<field>.amount, .a, .d, .s, .r for width, pan, dist and tex (0%, 20 ms, 200 ms, 100%,
+  400 ms). Times read in ms below a second and in seconds to the millisecond above it, and may be
+  typed either way. State version 15; an older project opens with nothing moved.
+- MIDI: the plugin now takes MIDI in (NEEDS_MIDI_INPUT, acceptsMidi), only for the envelopes. The
+  block is split at each note on or off, so a note lands on its own sample; held while any note is.
+  In FL a note reaches an effect from a MIDI Out channel routed to it.
+- The page Envelopes, between Granular and Below: Trigger, Sensitivity and the hit light on the first
+  row; then a row each for Width, Position, Distance and Texture: Amount, Attack, Decay, Sustain,
+  Release. The tabs are narrowed to fit seven. The light (HitLight) blinks a tenth of a second on each
+  hit or note, has its own accessibility handler and tells a screen reader how many there have been.
+- The detector now listens even with every Amount at 0, at Land too, so that the light blinks while
+  the sensitivity is set before anything is moved; with every Amount at 0 the envelopes give exactly
+  0 and the plugin still nulls (tested).

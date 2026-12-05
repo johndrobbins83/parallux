@@ -27,6 +27,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (mixPage, P::pageMix, Page::Mix);
     setUp (texturePage, P::pageTexture, Page::Texture);
     setUp (granularPage, P::pageGranular, Page::Granular);
+    setUp (envelopesPage, P::pageEnvelopes, Page::Envelopes);
     setUp (belowPage, P::pageBelow, Page::Below);
     landButton.setButtonText (P::land.name);
     landButton.setTitle (P::land.name);
@@ -139,6 +140,16 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (grainReverse, P::grainReverse, rotary);
     setUp (grainTiming, P::grainTiming, rotary);
     setUp (grainRoom, P::grainRoom, rotary);
+    setUp (envTrigger, P::envTrigger);
+    setUp (envSens, P::envSens, rotary);
+    addAndMakeVisible (hitLight);
+    const P::Info* envInfo[4][5] { { &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR },
+                                   { &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR },
+                                   { &P::envDistAmt,  &P::envDistA,  &P::envDistD,  &P::envDistS,  &P::envDistR },
+                                   { &P::envTexAmt,   &P::envTexA,   &P::envTexD,   &P::envTexS,   &P::envTexR } };
+    for (int f = 0; f < 4; ++f)
+        for (int k = 0; k < 5; ++k)
+            setUp (envKnobs[f][k], *envInfo[f][k], rotary);
     setUp (grainShape, P::grainShape);
     setUp (grainFreeze, P::grainFreeze);
     setUp (belowAmount, P::belowAmount, rotary);
@@ -177,7 +188,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the cloud on the Axis",
+    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the field envelopes",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -242,6 +253,17 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         granularControls.push_back (&m->box);
         granularControls.push_back (&m->label);
     }
+    for (auto& f : envKnobs)
+        for (auto& k : f)
+        {
+            envelopeControls.push_back (&k.slider);
+            envelopeControls.push_back (&k.label);
+        }
+    envelopeControls.push_back (&envSens.slider);
+    envelopeControls.push_back (&envSens.label);
+    envelopeControls.push_back (&envTrigger.box);
+    envelopeControls.push_back (&envTrigger.label);
+    envelopeControls.push_back (&hitLight);
     for (auto* c : getChildren())
     {
         const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
@@ -254,6 +276,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
             && std::find (mixControls.begin(), mixControls.end(), c) == mixControls.end()
             && std::find (textureControls.begin(), textureControls.end(), c) == textureControls.end()
             && std::find (granularControls.begin(), granularControls.end(), c) == granularControls.end()
+            && std::find (envelopeControls.begin(), envelopeControls.end(), c) == envelopeControls.end()
             && std::find (belowControls.begin(), belowControls.end(), c) == belowControls.end())
             fieldControls.push_back (c);
     }
@@ -277,12 +300,14 @@ void ParalluxEditor::showPage (Page page)
     for (auto* c : mixControls) c->setVisible (page == Page::Mix);
     for (auto* c : textureControls) c->setVisible (page == Page::Texture);
     for (auto* c : granularControls) c->setVisible (page == Page::Granular);
+    for (auto* c : envelopeControls) c->setVisible (page == Page::Envelopes);
     for (auto* c : belowControls) c->setVisible (page == Page::Below);
     fieldPage.setToggleState (page == Page::Field, juce::dontSendNotification);
     roomPage.setToggleState (page == Page::Room, juce::dontSendNotification);
     mixPage.setToggleState (page == Page::Mix, juce::dontSendNotification);
     texturePage.setToggleState (page == Page::Texture, juce::dontSendNotification);
     granularPage.setToggleState (page == Page::Granular, juce::dontSendNotification);
+    envelopesPage.setToggleState (page == Page::Envelopes, juce::dontSendNotification);
     belowPage.setToggleState (page == Page::Below, juce::dontSendNotification);
 }
 
@@ -419,16 +444,18 @@ void ParalluxEditor::resized()
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
     auto tabs = r.removeFromTop (28).withTrimmedLeft (8);
-    fieldPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
-    tabs.removeFromLeft (8);
-    roomPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
-    tabs.removeFromLeft (8);
-    mixPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
-    tabs.removeFromLeft (8);
-    texturePage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
-    tabs.removeFromLeft (8);
-    granularPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
-    tabs.removeFromLeft (8);
+    fieldPage.setBounds (tabs.removeFromLeft (72).reduced (0, 2));
+    tabs.removeFromLeft (6);
+    roomPage.setBounds (tabs.removeFromLeft (148).reduced (0, 2));
+    tabs.removeFromLeft (6);
+    mixPage.setBounds (tabs.removeFromLeft (140).reduced (0, 2));
+    tabs.removeFromLeft (6);
+    texturePage.setBounds (tabs.removeFromLeft (80).reduced (0, 2));
+    tabs.removeFromLeft (6);
+    granularPage.setBounds (tabs.removeFromLeft (88).reduced (0, 2));
+    tabs.removeFromLeft (6);
+    envelopesPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
+    tabs.removeFromLeft (6);
     belowPage.setBounds (tabs.reduced (0, 2));
 
     // Five rows on each page. Field: the mode and crossovers, the bands, where
@@ -471,6 +498,18 @@ void ParalluxEditor::resized()
     place (q.removeFromTop (rowH), { &grainPosition.slider, &grainPan.slider, &grainReverse.slider, &grainTiming.slider, &grainShape.box, &grainFreeze.box });
     // Then where it goes: into the room (D-94), in the first column.
     place (q.removeFromTop (rowH).removeFromLeft (q.getWidth() / 6), { &grainRoom.slider });
+    // The field envelopes: what starts them and the light; then a row for each field, its amount
+    // and its four times.
+    q = r;
+    {
+        auto top = q.removeFromTop (rowH);
+        const int w = top.getWidth() / 5;
+        place (top.removeFromLeft (w), { &envTrigger.box });
+        place (top.removeFromLeft (w), { &envSens.slider });
+        hitLight.setBounds (top.removeFromLeft (w).reduced (8, 0));
+    }
+    for (auto& f : envKnobs)
+        place (q.removeFromTop (rowH), { &f[0].slider, &f[1].slider, &f[2].slider, &f[3].slider, &f[4].slider });
     // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
     place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });

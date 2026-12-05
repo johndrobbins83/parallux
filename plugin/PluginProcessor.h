@@ -25,7 +25,7 @@ public:
     bool hasEditor() const override { return true; }
 
     const juce::String getName() const override { return "Parallux"; }
-    bool acceptsMidi() const override { return false; }
+    bool acceptsMidi() const override { return true; }      // notes for the field envelopes (D-95)
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override;
@@ -47,6 +47,8 @@ public:
     px::Params settings() const noexcept { return readParams(); }
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
+    // How many hits or notes have started the envelopes, for the light (D-95).
+    int envelopeHits() const noexcept { return shownHits.load (std::memory_order_relaxed); }
 
     // The output's measurements, taken only while something is watching. All of
     // these are for the window's thread.
@@ -110,10 +112,17 @@ private:
     std::atomic<float> *pKeep {};
     static constexpr std::size_t kGrains = 13;
     std::array<std::atomic<float>*, kGrains> pGrain {};
+    // env.trigger, env.sens, then amount, a, d, s, r for width, pan, dist and tex (D-95).
+    static constexpr std::size_t kEnvs = 22;
+    std::array<std::atomic<float>*, kEnvs> pEnv {};
+
+    // The chain, with each MIDI note taken at its own sample (D-95).
+    void run (float* l, float* r, int len, int from, const juce::MidiBuffer& midi) noexcept;
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
     std::atomic<float> shownSweep { 0.0f };
+    std::atomic<int> shownHits { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

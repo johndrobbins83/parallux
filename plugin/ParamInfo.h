@@ -281,6 +281,55 @@ inline constexpr Info grainTiming   { "grain.timing", "Grain Timing",
 inline constexpr Info grainRoom     { "grain.room", "Grain Room",
     "How much of the cloud is sent into the room, the same reverb as the rest of the sound. The Axis sends more toward Heaven and at the bottom." };
 
+// The field envelopes (D-95): an envelope for each of four fields, started by each hit of the sound
+// or each MIDI note.
+inline constexpr Info envTrigger    { "env.trigger", "Env Trigger",
+    "What starts the envelopes: each hit of the sound, each MIDI note sent to the plugin, or nothing." };
+inline constexpr Info envSens       { "env.sens", "Env Sensitivity",
+    "How readily a hit is found: more finds softer hits, less only the hardest. The light blinks on each." };
+inline constexpr Info envWidthAmt   { "env.width.amount", "Env Width Amount",
+    "How far each hit moves the width: up to 100% wider at the envelope's top, narrower below 0. At 0 it does nothing." };
+inline constexpr Info envWidthA     { "env.width.a", "Env Width Attack",
+    "How long the width envelope takes to rise to its top." };
+inline constexpr Info envWidthD     { "env.width.d", "Env Width Decay",
+    "How long the width envelope takes to fall from its top to the sustain." };
+inline constexpr Info envWidthS     { "env.width.s", "Env Width Sustain",
+    "Where the width envelope stays while the sound or the note lasts, as a share of its top." };
+inline constexpr Info envWidthR     { "env.width.r", "Env Width Release",
+    "How long the width envelope takes to fall away once the sound or the note ends." };
+inline constexpr Info envPanAmt     { "env.pan.amount", "Env Position Amount",
+    "How far each hit moves the sound: all the way right at the envelope's top, left below 0. At 0 it does nothing." };
+inline constexpr Info envPanA       { "env.pan.a", "Env Position Attack",
+    "How long the position envelope takes to rise to its top." };
+inline constexpr Info envPanD       { "env.pan.d", "Env Position Decay",
+    "How long the position envelope takes to fall from its top to the sustain." };
+inline constexpr Info envPanS       { "env.pan.s", "Env Position Sustain",
+    "Where the position envelope stays while the sound or the note lasts, as a share of its top." };
+inline constexpr Info envPanR       { "env.pan.r", "Env Position Release",
+    "How long the position envelope takes to fall away once the sound or the note ends." };
+inline constexpr Info envDistAmt    { "env.dist.amount", "Env Distance Amount",
+    "How far each hit pushes the sound back: all the way at the envelope's top, nearer below 0. At 0 it does nothing." };
+inline constexpr Info envDistA      { "env.dist.a", "Env Distance Attack",
+    "How long the distance envelope takes to rise to its top. Distance glides over 20 ms at the fastest." };
+inline constexpr Info envDistD      { "env.dist.d", "Env Distance Decay",
+    "How long the distance envelope takes to fall from its top to the sustain." };
+inline constexpr Info envDistS      { "env.dist.s", "Env Distance Sustain",
+    "Where the distance envelope stays while the sound or the note lasts, as a share of its top." };
+inline constexpr Info envDistR      { "env.dist.r", "Env Distance Release",
+    "How long the distance envelope takes to fall away once the sound or the note ends." };
+inline constexpr Info envTexAmt     { "env.tex.amount", "Env Texture Amount",
+    "How far each hit moves the texture bed: 36 dB louder at the envelope's top, quieter below 0. A bed set off comes in with it. At 0 it does nothing." };
+inline constexpr Info envTexA       { "env.tex.a", "Env Texture Attack",
+    "How long the texture envelope takes to rise to its top." };
+inline constexpr Info envTexD       { "env.tex.d", "Env Texture Decay",
+    "How long the texture envelope takes to fall from its top to the sustain." };
+inline constexpr Info envTexS       { "env.tex.s", "Env Texture Sustain",
+    "Where the texture envelope stays while the sound or the note lasts, as a share of its top." };
+inline constexpr Info envTexR       { "env.tex.r", "Env Texture Release",
+    "How long the texture envelope takes to fall away once the sound or the note ends." };
+inline constexpr Info envLight      { "", "Env Hit Light",
+    "Blinks on each hit or note that starts the envelopes." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -306,6 +355,8 @@ inline constexpr Info pageTexture { "", "Texture",
     "Shows the texture field: a bed of noise beside the sound." };
 inline constexpr Info pageGranular { "", "Granular",
     "Shows the granular cloud: grains of the sound, scattered in pitch and across the field." };
+inline constexpr Info pageEnvelopes { "", "Envelopes",
+    "Shows the field envelopes: width, position, distance and texture moved by each hit or note." };
 inline constexpr Info pageBelow   { "", "Below",
     "Shows the Underground and Underwater controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",

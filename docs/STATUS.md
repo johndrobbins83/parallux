@@ -37,7 +37,7 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
 Last session: 2026-12-05 (session 63) - the cloud on the Axis and John's four cloud presets (D-92);
   then none below until Hell, a dark cloud there, and Heaven's at full mix (D-93); then Grain Room,
   the cloud into the room, on the Axis too (D-94); then the field envelopes' DSP, John's choices held
-  and carries on (D-95).
+  and carries on (D-95); and on the host, with MIDI and an Envelopes page (D-96).
 Session before: 2026-12-05 (session 62) - the field envelopes' page, web-proto/envelopes.html (D-91):
   four ADSRs on the transient detector, six starts, two ear choices. Nothing in the plugin changed.
 Session before: 2026-12-05 (session 61) - the granular cloud on the host (D-90): a Granular page
@@ -237,8 +237,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the field envelopes on the host (D-95): the 22 env.* IDs, MIDI notes split into the block,
-  a page with a hit light. Before it, John's listen to Grain Room (D-94), if he has more to say. Then the envelopes page (D-91): the starts, Sensitivity, and the two ear
+Next step: John's listen to the field envelopes in FL (D-96), by the sound and by MIDI. That closes
+  Phase 5's modules. Then the envelopes page (D-91): the starts, Sensitivity, and the two ear
   choices. Then their DSP and host. Still open: the cloud at Heaven and into the room (LATER.md).
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".

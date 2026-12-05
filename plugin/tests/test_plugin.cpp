@@ -51,7 +51,12 @@ const std::vector<const char*> kIds {
     "duck.amount", "duck.release", "trans.attack", "trans.sustain",
     "tex.type", "tex.level", "tex.band", "tex.width", "tex.pan", "tex.duck", "tex.stop", "tex.fade", "axis.level",
     "grain.mix", "grain.size", "grain.density", "grain.pitch", "grain.spread", "grain.scale", "grain.position", "grain.panSpread",
-    "grain.reverse", "grain.freeze", "grain.shape", "grain.timing", "grain.room" };
+    "grain.reverse", "grain.freeze", "grain.shape", "grain.timing", "grain.room",
+    "env.trigger", "env.sens",
+    "env.width.amount", "env.width.a", "env.width.d", "env.width.s", "env.width.r",
+    "env.pan.amount", "env.pan.a", "env.pan.d", "env.pan.s", "env.pan.r",
+    "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
+    "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -180,7 +185,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : 14), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : 15), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -200,6 +205,11 @@ void parameters()
                             { "tex.type", 1.0f }, { "tex.level", -61.0f }, { "tex.band", 0.0f }, { "tex.width", 160.0f }, { "tex.pan", 0.0f }, { "tex.duck", 0.0f }, { "tex.stop", 1500.0f }, { "tex.fade", 300.0f }, { "axis.level", 1.0f },
                             { "grain.mix", 0.0f }, { "grain.size", 120.0f }, { "grain.density", 8.0f }, { "grain.pitch", 0.0f }, { "grain.spread", 20.0f }, { "grain.scale", 2.0f },
                             { "grain.position", 30.0f }, { "grain.panSpread", 60.0f }, { "grain.reverse", 0.0f }, { "grain.freeze", 0.0f }, { "grain.shape", 0.0f }, { "grain.timing", 50.0f }, { "grain.room", 0.0f },
+                            { "env.trigger", 1.0f }, { "env.sens", 50.0f },
+                            { "env.width.amount", 0.0f }, { "env.width.a", 20.0f }, { "env.width.d", 200.0f }, { "env.width.s", 100.0f }, { "env.width.r", 400.0f },
+                            { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
+                            { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
+                            { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -313,7 +323,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 14, "projects are saved as version 14");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 15, "projects are saved as version 15");
     }
 
     // Things that are not a project, or only part of one.
@@ -711,9 +721,9 @@ void editor (const char* picture)
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == title) return b;
         return nullptr;
     };
-    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *texturePage = button ("Texture"), *granularPage = button ("Granular"), *belowPage = button ("Below");
-    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && texturePage != nullptr && granularPage != nullptr && belowPage != nullptr, "there is a button for each page");
-    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || texturePage == nullptr || granularPage == nullptr || belowPage == nullptr) return;
+    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *texturePage = button ("Texture"), *granularPage = button ("Granular"), *envelopesPage = button ("Envelopes"), *belowPage = button ("Below");
+    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && texturePage != nullptr && granularPage != nullptr && envelopesPage != nullptr && belowPage != nullptr, "there is a button for each page");
+    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || texturePage == nullptr || granularPage == nullptr || envelopesPage == nullptr || belowPage == nullptr) return;
     auto ofRoom = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
@@ -728,17 +738,22 @@ void editor (const char* picture)
     auto ofBelow = [] (juce::Component* c) { return c->getTitle().startsWith ("Below "); };
     auto ofTexture = [] (juce::Component* c) { return c->getTitle().startsWith ("Texture "); };
     auto ofGranular = [] (juce::Component* c) { return c->getTitle().startsWith ("Grain "); };
-    auto pageOf = [&] (juce::Component* c) { return ofBelow (c) ? belowPage : ofTexture (c) ? texturePage : ofGranular (c) ? granularPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
+    auto ofEnvelopes = [] (juce::Component* c) { return c->getTitle().startsWith ("Env "); };
+    auto pageOf = [&] (juce::Component* c) { return ofEnvelopes (c) ? envelopesPage : ofBelow (c) ? belowPage : ofTexture (c) ? texturePage : ofGranular (c) ? granularPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
+    HitLight* light = nullptr;
+    for (auto* c : e->getChildren()) if (auto* h = dynamic_cast<HitLight*> (c)) light = h;
+    check (light != nullptr, "there is a hit light");
     std::vector<juce::String> titles, descriptions;
     int shownOnce = 0;
-    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage, fieldPage, belowPage, granularPage, texturePage, mixPage, roomPage, fieldPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage, fieldPage, belowPage, envelopesPage, granularPage, texturePage, mixPage, roomPage, fieldPage })
     {
         // The first is the page it opens on, before anything is pressed.
         if (page != fieldPage || shownOnce > 0) page->onClick();
         ++shownOnce;
         const std::string on = " on the page " + page->getTitle().toStdString();
-        for (auto* b : { fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage })
+        for (auto* b : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
             check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
+        if (light != nullptr) check (light->isVisible() == (page == envelopesPage), "the hit light only with the envelopes" + on);
         for (auto* c : controls)
         {
             // The Axis and Keep Level under it are on every page.
@@ -756,8 +771,17 @@ void editor (const char* picture)
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 25, "and the third its twenty-five");
     check (std::count_if (controls.begin(), controls.end(), ofTexture) == 8, "the texture page its eight");
     check (std::count_if (controls.begin(), controls.end(), ofGranular) == 13, "the granular page its thirteen");
+    check (std::count_if (controls.begin(), controls.end(), ofEnvelopes) == 22, "the envelopes page its twenty-two");
+    if (light != nullptr)
+    {
+        envelopesPage->onClick();
+        check (light->getTitle().isNotEmpty() && light->getDescription().isNotEmpty() && light->createAccessibilityHandler() != nullptr
+               && ! light->getBounds().isEmpty() && e->getLocalBounds().contains (light->getBounds()), "the hit light can be read, and is in the window");
+        for (auto* o : controls)
+            check (! o->isVisible() || ! o->getBounds().intersects (light->getBounds()), "nothing covers the hit light: " + o->getTitle().toStdString());
+    }
     check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and Below its twenty-nine");
-    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage })
+    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
                && b->getWidth() >= 70 && e->getLocalBounds().contains (b->getBounds()), "a page button can be read: " + b->getTitle().toStdString());
@@ -767,7 +791,7 @@ void editor (const char* picture)
         titles.push_back (b->getTitle());
         descriptions.push_back (b->getDescription());
     }
-    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
     for (auto* c : controls)
     {
         page->onClick();
@@ -1993,7 +2017,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2289,7 +2313,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2514,7 +2538,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2639,7 +2663,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -2683,7 +2707,7 @@ void texture()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 10);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("tex.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("tex.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "tex.level", -10.0f }, { "tex.width", 50.0f } }); load (w, m);
     check (get (w, "tex.level") == -61.0f && get (w, "width.mid") == 130.0f, "a version 10 project opens with the texture off, and keeps the rest");
@@ -2714,7 +2738,7 @@ void keep()
     ParalluxProcessor v; set (v, { { "width.mid", 130.0f }, { "axis.level", 0.0f } });
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 11);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, "axis.level", 0.0f); load (w, m);
     check (get (w, "axis.level") == 1.0f && get (w, "width.mid") == 130.0f, "a version 11 project opens with Keep Level on, and keeps the rest");
@@ -2722,6 +2746,87 @@ void keep()
 
 // The granular cloud on the host (D-90): its twelve controls reach the chain, read as they
 // should, are silent by default and in older projects, and are heard when turned up.
+void envelopes()
+{
+    // Each control reaches the chain.
+    {
+        ParalluxProcessor p; set (p, { { "env.trigger", 2.0f }, { "env.sens", 80.0f }, { "env.width.amount", -40.0f }, { "env.pan.a", 150.0f },
+                                       { "env.dist.d", 900.0f }, { "env.tex.s", 25.0f }, { "env.tex.r", 3000.0f } });
+        const px::EnvParams e = p.settings().env;
+        check (e.trigger == px::EnvTrigger::midi && std::fabs (e.sens - 0.8f) < 1e-6f && std::fabs (e.width.amount + 0.4f) < 1e-6f && e.position.attackMs == 150.0f
+               && e.distance.decayMs == 900.0f && std::fabs (e.texture.sustain - 0.25f) < 1e-6f && e.texture.releaseMs == 3000.0f, "the envelopes' controls reach the chain");
+    }
+    // The ranges as the plan has them, and how they read.
+    struct R { const char* id; float lo, hi; const char *low, *high; };
+    for (const R r : { R { "env.trigger", 0, 2, "Off", "MIDI" }, { "env.sens", 0, 100, "0.0 %", "100.0 %" }, { "env.width.amount", -100, 100, "-100.0 %", "+100.0 %" },
+                       { "env.pan.a", 1, 2000, "1 ms", "2.000 s" }, { "env.dist.d", 1, 4000, "1 ms", "4.000 s" }, { "env.tex.s", 0, 100, "0.0 %", "100.0 %" },
+                       { "env.tex.r", 1, 8000, "1 ms", "8.000 s" } })
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter (r.id);
+        q->setValueNotifyingHost (0.0f); const bool low = get (p, r.id) == r.lo && q->getCurrentValueAsText() == r.low;
+        q->setValueNotifyingHost (1.0f);
+        check (low && get (p, r.id) == r.hi && q->getCurrentValueAsText() == r.high, std::string ("the range of ") + r.id + ": " + q->getCurrentValueAsText().toStdString());
+    }
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter ("env.width.r");
+        check (std::fabs (q->getValueForText ("1.5 s") - q->getValueForText ("1500 ms")) < 1e-6f && std::fabs (q->convertFrom0to1 (q->getValueForText ("1.5 s")) - 1500.0f) < 2.0f,
+               "a time typed in seconds or in ms");
+        check (q->getCurrentValueAsText() == "400 ms" && p.state().getParameter ("env.width.a")->getCurrentValueAsText() == "20 ms", "the defaults read 400 ms and 20 ms");
+    }
+    check (ParalluxProcessor().acceptsMidi(), "it takes MIDI, for the envelopes");
+    // By default the sound to the bit, whatever the times and the trigger.
+    const Audio in = noise (2, 48000);
+    {
+        ParalluxProcessor d; set (d, { { "env.trigger", 2.0f }, { "env.sens", 100.0f }, { "env.width.a", 1.0f } }); prepare (d, 2, 2, 256);
+        const Audio a = play (d, in, 2, 256);
+        check (largest (a, 0, in, 0) == 0.0 && largest (a, 1, in, 1) == 0.0, "every Amount at 0 nulls, set otherwise");
+    }
+    {
+        // A note lands where it was played: half way into a block, the sound goes right from there.
+        ParalluxProcessor p; set (p, { { "env.trigger", 2.0f }, { "env.pan.amount", 100.0f }, { "env.pan.a", 1.0f }, { "env.pan.d", 1.0f }, { "env.pan.r", 2000.0f } });
+        prepare (p, 2, 2, 512);
+        Audio b (2, 512);
+        double beforeL = 0, afterL = 0, afterIn = 0;
+        for (int block = 0; block < 4; ++block)
+        {
+            for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, in, c, block * 512, 512);
+            juce::MidiBuffer midi;
+            if (block == 3) midi.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 200);
+            p.processBlock (b, midi);
+            if (block == 3)
+            {
+                for (int i = 0; i < 200; ++i) beforeL = std::max (beforeL, std::fabs (double (b.getSample (0, i)) - in.getSample (0, 3 * 512 + i)));
+                for (int i = 300; i < 512; ++i) { afterL += double (b.getSample (0, i)) * b.getSample (0, i); afterIn += double (in.getSample (0, 3 * 512 + i)) * in.getSample (0, 3 * 512 + i); }
+            }
+        }
+        check (beforeL < 1e-5 && 10 * std::log10 (afterL / afterIn) < -30,
+               "a note at sample 200 moves the sound from there, not before (" + std::to_string (beforeL) + "; left after it " + std::to_string (10 * std::log10 (afterL / afterIn)) + " dB)");
+        check (p.envelopeHits() == 1, "and the light hears it");
+    }
+    {
+        // The light blinks with every Amount at 0, so the sensitivity can be set first.
+        ParalluxProcessor p; prepare (p, 2, 2, 256);
+        Audio k (2, 48000 * 2); k.clear();
+        for (int i = 0; i < k.getNumSamples(); ++i)
+        {
+            const double t = double (i % 24000) / 48000.0;
+            const float v = float (0.6 * std::sin (6.283185307179586 * 55 * t * (1 + 2 * std::exp (-t * 40))) * std::exp (-t * 18));
+            k.setSample (0, i, v); k.setSample (1, i, v);
+        }
+        const Audio a = play (p, k, 2, 256);
+        check (p.envelopeHits() == 4 && largest (a, 0, k, 0) == 0.0, "the light counts 4 kicks in 2 s with nothing moved (" + std::to_string (p.envelopeHits()) + "), and the sound nulls");
+    }
+    // A version 14 project opens with nothing moved.
+    ParalluxProcessor v; set (v, { { "width.mid", 130.0f }, { "grain.room", 40.0f } });
+    auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
+    xml->setAttribute ("stateVersion", 14);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
+    juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    ParalluxProcessor w; set (w, { { "env.width.amount", 50.0f }, { "env.tex.amount", -30.0f } }); load (w, m);
+    check (get (w, "env.width.amount") == 0.0f && get (w, "env.tex.amount") == 0.0f && get (w, "grain.room") == 40.0f && get (w, "width.mid") == 130.0f,
+           "a version 14 project opens with nothing moved, and keeps the rest");
+}
+
 void grain()
 {
     struct Move { const char* id; float to; std::function<bool (const px::GrainParams&)> ok; };
@@ -2764,7 +2869,7 @@ void grain()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 12);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("grain.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "grain.mix", 50.0f }, { "grain.size", 300.0f } }); load (w, m);
     check (get (w, "grain.mix") == 0.0f && get (w, "width.mid") == 130.0f, "a version 12 project opens with the cloud silent, and keeps the rest");
@@ -2818,6 +2923,7 @@ int main (int argc, char** argv)
     texture();
     keep();
     grain();
+    envelopes();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
