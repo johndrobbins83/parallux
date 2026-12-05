@@ -22,6 +22,7 @@
     <canvas id="ui" width="1120" height="700"></canvas>
     <div class="bar">
       <span>Shell: <button data-shell="black" class="sel">Black</button> <button data-shell="dark">Dark grey</button> <button data-shell="orange">Orange</button></span>
+      <span>Binaural notice (sketch): <button data-bin="off" class="sel">Off</button> <button data-bin="first">First time</button> <button data-bin="seen">After</button></span>
       <span>Size: <button data-z="0.75">75%</button> <button data-z="1" class="sel">100%</button> <button data-z="1.5">150%</button></span>
     </div>
   </div>
@@ -63,6 +64,13 @@
       <li><b>Room</b>: the room drawn from above, around your head. At Link 100% it is one room, like any reverb; turn Link down and room B splits off for the right ear, with its own controls.</li>
       <li><b>Texture</b>: the noise across the frequencies, then the last six seconds, sound in grey and the bed in orange, so Duck, Stop After and Fade show what they do. A small meter shows what it adds.</li>
       <li><b>Envelopes</b>: four shapes, one each for width, position, distance and texture. Drag their points; the light blinks on each hit and a dot runs each shape.</li>
+    </ul>
+    <h2>Wireframe 5: the mono check and the guard (round 1)</h2>
+    <ul>
+      <li><b>Too wide</b>: press WIDE on the D-pad past about 140%. The meter goes amber (thinner in mono), then red below 0 (it cancels): the needle blinks and the dialogue box says what mono loses.</li>
+      <li><b>Hold mono</b>: hold the meter. The world turns grey with a MONO tag, and the box says the cost and whether it holds up.</li>
+      <li><b>The guard</b>: set it to Soft or Hard (ADVANCED, Field, GUARD), then go wide again. The light glows amber, says how much it holds back, and a dotted ghost on the meter shows where it would have gone.</li>
+      <li><b>Binaural notice</b> (sketch, the mode is not built): the buttons under the window. The first time, a card; after GOT IT, a small badge.</li>
     </ul>
     <h2>For John</h2>
     <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
@@ -130,8 +138,10 @@ const HELP = {
   preset: ['Presets', 'Click for the list of factory presets, in groups. The arrows at the ends step to the one before or after.'],
   adv: ['Advanced', 'Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls.'],
   ab: ['A / B', 'Two whole setups to compare. Click to switch between them; each keeps its own settings, so you can try an idea on B and go back to A.'],
-  corr: ['Correlation (hold for mono)', 'How alike left and right are: +1 is mono, 0 is wide, below 0 the mono fold cancels. Hold it to hear the mono fold.'],
-  guard: ['Guard', 'Lights when the correlation guard is pulling the width back so the mono fold does not cancel.'],
+  corr: ['Correlation (hold for mono)', 'How alike left and right are. Safe on the right; amber, thinner in mono; red, below 0, it cancels and the needle blinks. Hold it to hear the mono fold.'],
+  guard: ['Guard', 'Lights amber while the correlation guard is pulling the width back so the mono fold does not cancel, and says by how much. Set it to Soft or Hard on the Field page, under ADVANCED.'],
+  bin: ['Binaural', 'The binaural mode is on: made for headphones. On speakers, use Stereo.'],
+  gotit: ['Got it', 'Hides the headphone notice for good; the badge stays on the screen while Binaural is on.'],
   grille: ['Output level', 'The speaker grille lights up with the level going out.'],
   screen: ['The world', 'Where the Axis has taken the sound. Move the Axis and the world moves with it.'],
 };
@@ -250,6 +260,7 @@ const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x
 function world() {
   const [ox, oy, ow, oh] = R.screen, a = S.axis;
   g.save(); g.beginPath(); g.rect(ox, oy, ow, oh); g.clip(); g.translate(ox, oy); g.imageSmoothingEnabled = false;
+  if (S.mono) g.filter = 'grayscale(1) brightness(0.8)';
   const sprite = (k, x, y) => { const im = IM[k]; if (im) g.drawImage(im, Math.round(x) * PXS, Math.round(y) * PXS, im.width * PXS, im.height * PXS); };
   const scrollY = a >= 0 ? SCROLL0 * (1 - a / 100) : a >= DEEP ? SCROLL0 + (ENTER - SCROLL0) * (a / DEEP) : ENTER + (COLH - VIEW - ENTER) * ((a - DEEP) / (-100 - DEEP));
   g.drawImage(IM[S.mode === 'earth' ? 'col_earth' : 'col_water'], 0, -Math.round(scrollY) * PXS, TW * PXS, COLH * PXS);
@@ -282,6 +293,8 @@ function world() {
   const gl = g.createLinearGradient(ox, oy, ox + ow * 0.6, oy + oh);
   gl.addColorStop(0, 'rgba(255,255,255,0.07)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.0)');
   g.fillStyle = gl; g.fillRect(ox, oy, ow, oh);
+  if (S.mono) { rrect(ox + 12, oy + 12, 92, 30, 15); g.fillStyle = SH.accent; g.fill(); printed('MONO', ox + 58, oy + 28, 15, '#111', 'center', 900, false, 2); }
+  binauralBadge(ox, oy, ow, oh);
 }
 function tipsButton() {
   const [x, y, w, h] = R.tips, hot = hover === R.tips;
@@ -290,6 +303,28 @@ function tipsButton() {
   g.fillStyle = '#e6e8f4'; g.beginPath(); const ax = x + w - 13, ay = y + h / 2;
   if (S.tips) { g.moveTo(ax - 4, ay - 2); g.lineTo(ax + 4, ay - 2); g.lineTo(ax, ay + 3); } else { g.moveTo(ax - 4, ay + 2); g.lineTo(ax + 4, ay + 2); g.lineTo(ax, ay - 3); }
   g.fill();
+}
+const BIN = { on: false, seen: false };
+function headphones(x, y, sc, col) {
+  g.strokeStyle = col; g.lineWidth = 2.5 * sc; g.beginPath(); g.arc(x, y, 9 * sc, Math.PI, 0); g.stroke();
+  g.fillStyle = col; rrect(x - 11 * sc, y - 1 * sc, 5 * sc, 9 * sc, 2 * sc); g.fill(); rrect(x + 6 * sc, y - 1 * sc, 5 * sc, 9 * sc, 2 * sc); g.fill();
+}
+function binauralBadge(ox, oy, ow) {
+  if (!BIN.on || !BIN.seen) return;
+  const r = [ox + ow - 132, oy + 12, 120, 30], hot = hover === R.bin; R.bin = r;
+  rrect(r[0], r[1], r[2], r[3], 15); g.fillStyle = hot ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.6)'; g.fill();
+  headphones(r[0] + 22, r[1] + 14, 0.9, '#ffffff'); printed('BINAURAL', r[0] + 74, r[1] + 16, 11, '#ffffff', 'center', 900, false, 1.5);
+}
+function binauralCard() {
+  if (!BIN.on || BIN.seen) return;
+  const [x, y, w, h] = R.box;
+  rrect(x, y, w, h, 10); g.fillStyle = '#000'; g.fill(); g.strokeStyle = SH.accent; g.lineWidth = 3; g.stroke();
+  headphones(x + 44, y + h / 2 - 2, 1.8, SH.accent);
+  printed('BINAURAL IS MADE FOR HEADPHONES', x + 84, y + 26, 15, '#ffffff', 'left', 900, false, 1);
+  wrap('On speakers it sounds coloured and narrow. Stereo is the mode for speakers. This shows once; after that, a small badge on the screen.', x + 84, y + 50, w - 220, 12, '#c8cad8', 2);
+  R.gotit = [x + w - 118, y + h / 2 - 17, 98, 34];
+  rrect(R.gotit[0], R.gotit[1], R.gotit[2], R.gotit[3], 17); g.fillStyle = hover === R.gotit ? '#ffffff' : SH.accent; g.fill();
+  printed('GOT IT', R.gotit[0] + 49, R.gotit[1] + 18, 13, '#111', 'center', 900, false, 1.5);
 }
 function textBox(m) {
   const [x, y, w, h] = R.box, k = hover && keyOf(hover), info = k && HELP[k];
@@ -306,7 +341,7 @@ function textBox(m) {
   if (S.mono) {
     printed('MONO', x + 22, y + 30, 18, '#ffffff', 'left', 800);
     printed(m.fold.toFixed(1) + ' dB  against stereo', x + 100, y + 30, 18, '#ffd27a', 'left', 700, false, 0.5);
-    printed('Let go to hear stereo again.', x + 22, y + 62, 14, '#b8bcd8', 'left', 500, false, 0.3);
+    printed((m.corr >= 0.3 ? 'It holds up in mono. ' : m.corr >= 0 ? 'A little thinner in mono. ' : 'The sides cancel: some of it disappears in mono. ') + 'Let go to hear stereo again.', x + 22, y + 62, 14, '#b8bcd8', 'left', 500, false, 0.3);
   } else if (recent) {
     printed('WIDTH  ' + Math.round(S.width) + '%', x + 22, y + 30, 18, '#ffffff', 'left', 800);
     printed('DEPTH  ' + Math.round(S.depth) + '%', x + 250, y + 30, 18, '#ffffff', 'left', 800);
@@ -318,9 +353,12 @@ function textBox(m) {
   } else {
     printed(zoneName.toUpperCase(), x + 22, y + 26, 18, '#ffffff', 'left', 800, false, 1.5);
     printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '     SETUP ' + S.ab, x + w - 96, y + 26, 15, '#ffd27a', 'right', 800);
-    printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
+    if (m.guard) printed('The guard is holding the width back ' + m.pulled + '% so the mono fold does not cancel.', x + 22, y + 60, 13, '#ffb020', 'left', 700, false, 0.3);
+    else if (m.corr < 0) printed('Wide enough to cancel in mono: ' + m.fold.toFixed(1) + ' dB. Hold the meter to hear it, or turn the guard on.', x + 22, y + 60, 13, '#ff9a70', 'left', 700, false, 0.3);
+    else printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
   }
   tipsButton();
+  if (BIN.on && !BIN.seen && S.tips) { binauralCard(); return; }
   if (Math.floor(t / 30) % 2) { g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(x + w - 26, y + h - 22); g.lineTo(x + w - 16, y + h - 22); g.lineTo(x + w - 21, y + h - 15); g.fill(); }
 }
 function wrap(s, x, y, maxW, size, col, lines) {
@@ -472,10 +510,12 @@ function keepToggle() {
 }
 function meters(m) {
   const [gx, gy] = R.guard;
-  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? '#ff3a2a' : '#3e1612'; g.fill();
-  if (m.guard) { g.beginPath(); g.arc(gx + 10, gy + 12, 13, 0, Math.PI * 2); g.fillStyle = 'rgba(255,60,40,0.25)'; g.fill(); }
+  const pulse = 0.75 + 0.25 * Math.sin(t / 6);
+  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? '#ffb020' : F.guard ? '#4a3a14' : '#2a2620'; g.fill();
+  if (m.guard) { g.beginPath(); g.arc(gx + 10, gy + 12, 14, 0, Math.PI * 2); g.fillStyle = 'rgba(255,176,32,' + (0.3 * pulse) + ')'; g.fill(); }
   g.beginPath(); g.arc(gx + 8, gy + 10, 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fill();
   printed('GUARD', gx + 24, gy + 12, 11, hover === R.guard ? SH.ink : SH.inkSoft, 'left', 800);
+  printed(m.guard ? 'HOLDING ' + m.pulled + '%' : F.guard ? ['', 'SOFT', 'HARD'][F.guard] : 'OFF', gx + 180, gy + 12, 9, m.guard ? '#ffb020' : SH.inkSoft, 'right', 800, false, 1);
   // Correlation: a little LCD, which is also the mono button: hold it.
   const [cx, cy, cw] = R.corr, hot = hover === R.corr;
   printed('CORRELATION', cx, cy + 4, 10, hot ? SH.ink : SH.inkSoft, 'left', 800, false, 1);
@@ -483,10 +523,17 @@ function meters(m) {
   rrect(cx, cy + 12, cw, 26, 5); g.fillStyle = S.mono ? '#2a1a0c' : '#1a1e14'; g.fill();
   if (hot || S.mono) { g.strokeStyle = S.mono ? SH.accent : 'rgba(255,255,255,0.4)'; g.lineWidth = 2; g.stroke(); }
   rrect(cx + 3, cy + 15, cw - 6, 20, 3); g.fillStyle = S.mono ? '#c89a50' : '#8fa070'; g.fill();
+  // Printed zones on the glass: below 0 the mono fold cancels, 0 to 0.3 it gets thinner.
+  if (!S.mono) { const zx = (c) => cx + 6 + (c + 1) / 2 * (cw - 12);
+    g.fillStyle = 'rgba(160,40,20,0.35)'; g.fillRect(cx + 4, cy + 30, zx(0) - cx - 4, 4);
+    g.fillStyle = 'rgba(200,130,20,0.45)'; g.fillRect(zx(0), cy + 30, zx(0.3) - zx(0), 4); }
   for (let i = 0; i <= 10; i++) { g.fillStyle = 'rgba(30,40,20,0.35)'; g.fillRect(cx + 6 + i * (cw - 12) / 10, cy + 17, 1, i === 5 ? 16 : 4); }
-  const corr = S.mono ? 1 : m.corr, mx = cx + 6 + (corr + 1) / 2 * (cw - 12);
-  g.fillStyle = '#1e2a14'; g.fillRect(mx - 3, cy + 16, 6, 18);
+  const corr = S.mono ? 1 : m.corr, mx = cx + 6 + (corr + 1) / 2 * (cw - 12), bad = !S.mono && corr < 0;
+  // Below 0 the needle blinks: a warning, not an alarm.
+  if (!bad || Math.floor(t / 15) % 2) { g.fillStyle = '#1e2a14'; g.fillRect(mx - 3, cy + 16, 6, 18); }
+  if (m.guard && !S.mono) { const fx = cx + 6 + (m.raw + 1) / 2 * (cw - 12); g.strokeStyle = 'rgba(30,42,20,0.7)'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.strokeRect(fx - 3, cy + 17, 6, 16); g.setLineDash([]); }
   printed('-1', cx + 2, cy + 46, 9, SH.inkSoft, 'left', 700, false, 0); printed('+1', cx + cw - 2, cy + 46, 9, SH.inkSoft, 'right', 700, false, 0);
+  printed(S.mono ? 'MONO' : corr < 0 ? 'CANCELS' : corr < 0.3 ? 'THIN IN MONO' : 'SAFE', cx + cw / 2, cy + 46, 9, S.mono ? SH.accent : corr < 0 ? '#ff7a50' : corr < 0.3 ? '#ffb020' : SH.inkSoft, 'center', 900, false, 1);
 }
 function grille() {
   const [x, y, w, h] = R.grille, lvl = Math.max(0, Math.min(1, 0.55 + 0.12 * Math.sin(t / 9) + 0.06 * Math.sin(t / 3.3) + S.out / 40));
@@ -1104,9 +1151,11 @@ function drawerPanel() {
 function model() {
   const above = Math.max(0, S.axis) / 100, below = Math.max(0, -S.axis) / 100;
   const width = Math.min(2, S.width / 100 + 0.7 * above) * (1 - 0.85 * below);
-  const corr = Math.max(-1, Math.min(1, 1 - 0.9 * Math.max(0, width - 1) - 0.06 * Math.max(0, width - 0.4)));
-  const guard = width > 1.6;
-  return { width, corr: guard ? Math.max(corr, 0.05) : corr, guard, fold: Math.min(0, -Math.max(0, width - 1) * 0.8) };
+  const raw = Math.max(-1, Math.min(1, 1 - 1.4 * Math.max(0, width - 1) - 0.06 * Math.max(0, width - 0.4)));
+  // The guard (off, soft, hard on the Field page) holds the correlation at its floor by pulling the width back.
+  const floor = [null, 0, 0.3][F.guard], guard = floor !== null && raw < floor, corr = guard ? floor : raw;
+  const pulled = guard ? Math.round(100 * (raw - floor) / (raw - 1 - 1e-9) * -1) : 0;
+  return { width, corr, raw, guard, pulled: Math.min(60, Math.abs(pulled)), fold: 10 * Math.log10(Math.max(0.01, (1 + corr) / 2)) };
 }
 
 function frame() {
@@ -1148,6 +1197,7 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';
+  else if (k === 'guard') F.guard = +v; else if (k === 'bin') { BIN.on = true; BIN.seen = v === 'seen'; }
   else if (k === 'link') RM.link = +v; else if (k === 'tex') TX.level = +v; else if (k === 'envamt') for (const [n] of ENV_NAMES) EV[n].amount = +v;
   else if (k === 'focus') F.focus = v; else if (k === 'fmode') F.mode = +v; else if (k === 'solo') F.solo = +v;
   else if (k === 'bands') { const p = v.split(',').map(Number); F.low.width = p[0]; F.mid.width = p[1]; F.high.width = p[2]; F.low.pan = p[3] || 0; F.high.pan = p[4] || 0; F.mid.auto = p[5] || 0; }
@@ -1158,7 +1208,7 @@ setTips(S.tips);
 const at = (e) => { const b = C.getBoundingClientRect(); return [(e.clientX - b.left) * 1120 / b.width, (e.clientY - b.top) * 700 / b.height]; };
 const KNOBS = { shimtex: [0, 100], grains: [0, 100], air: [0, 300], mix: [0, 100], out: [-24, 24] };
 const DRAGGABLE = ['axis', ...Object.keys(KNOBS)];
-const CLICKABLE = ['tips', 'land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
+const CLICKABLE = ['gotit', 'bin', 'tips', 'land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
 function hit(x, y) {
   if (S.drawer) { for (const tab of TABS) if (inside(tab.hit, x, y)) return tab.hit; for (const k of ['close', 'adv']) if (inside(R[k], x, y)) return R[k]; return null; }
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
@@ -1203,6 +1253,7 @@ C.addEventListener('mousedown', (e) => {
     const p = R.preset;
     if (x < p[0] + 34) load(S.preset - 1); else if (x > p[0] + p[2] - 34) load(S.preset + 1); else S.menu = true;
   }
+  if (BIN.on && !BIN.seen && inside(R.gotit, x, y)) { BIN.seen = true; return; }
   if (inside(R.tips, x, y)) { setTips(!S.tips); return; }
   if (inside(R.land, x, y)) { S.axis = 0; press('land'); }
   if (inside(R.rand, x, y)) { press('rand'); S.shimtex = Math.random() < 0.3 ? Math.round(Math.random() * 50) : 0; S.grains = Math.random() < 0.25 ? Math.round(Math.random() * 60) : 0; S.axis = Math.random() < 0.6 ? Math.round(Math.random() * 200 - 100) : 0; S.width = Math.round(80 + Math.random() * 100); S.depth = Math.round(Math.random() * 50); S.air = Math.round(50 + Math.random() * 150); S.mode = Math.random() < 0.5 ? 'earth' : 'water'; }
@@ -1232,6 +1283,7 @@ window.addEventListener('mousemove', (e) => {
 window.addEventListener('mouseup', () => { drag = null; S.mono = false; held = false; });
 C.addEventListener('dblclick', (e) => { const [x, y] = at(e); const fi = fieldAt(x, y); if (fi) { if (fi.def !== undefined && fi.set && !fi.click) fi.set(fi.def); return; } if (inside(R.axis, x, y)) S.axis = 0; for (const k in KNOBS) if (inside(R[k], x, y)) S[k] = DEFAULTS[k]; });
 document.querySelectorAll('[data-shell]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-shell]').forEach((o) => o.classList.toggle('sel', o === b)); SH = SHELLS[b.dataset.shell]; });
+document.querySelectorAll('[data-bin]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-bin]').forEach((o) => o.classList.toggle('sel', o === b)); BIN.on = b.dataset.bin !== 'off'; BIN.seen = b.dataset.bin === 'seen'; });
 document.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-z]').forEach((o) => o.classList.toggle('sel', o === b)); C.style.width = 1120 * +b.dataset.z + 'px'; C.style.height = 700 * +b.dataset.z + 'px'; });
 </script>
 </body>

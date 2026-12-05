@@ -1798,3 +1798,12 @@ sprite, tile or palette from any game.
   for all four, so they do not borrow the band colours. L C R and Grains have no wireframe in the
   plan; their tabs stay plain and get laid out like these later.
 - John, 2026-12-05, wireframe 4: "yes all looks great". Room, Texture and Envelopes signed off.
+- Wireframe 5, round 1 (2026-12-05), on the main window. Correlation: zones printed on the LCD
+  (red below 0, amber 0 to 0.3) and a word under it (Safe, Thin in mono, Cancels); below 0 the
+  needle blinks and the dialogue box says what mono loses, with the two ways out: hold the meter,
+  or turn the guard on. Mono held: the world turns grey with a MONO tag, and the box gives the fold
+  in dB and whether it holds up. Guard: amber, as the plan asks (a warning, not an error), with
+  Off/Soft/Hard beside it and "Holding n%" while it acts, a dotted ghost on the meter where the
+  needle would have gone, and a line in the box. Binaural notice, a sketch until the mode is built:
+  the first time a card over the dialogue box (GOT IT), after that a small badge on the screen.
+  The wireframe's numbers are made up from the controls; the plugin's come from the audio.

@@ -270,8 +270,9 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
 - Wireframe 3, Below (the drawer's Below page, below.html): signed off 2026-12-05
   ("keep the total"). 
 - Wireframe 4, Room, Texture, Envelopes (room.html, texture.html, envelopes.html): signed off
-  2026-12-05. Next: wireframe 5, the mono check and the guard (and L C R and Grains, laid out
-  like the others, if John wants them before the style frames).
+  2026-12-05. 
+- Wireframe 5, the mono check and the guard (main.html): round 1 done, for John's look. Then
+  L C R and Grains, laid out like the others.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
