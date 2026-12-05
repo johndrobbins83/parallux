@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parallux - style frames</title>
+<style>
+  body { margin: 0; background: #0c0c0e; color: #bbb; font: 14px/1.5 system-ui, sans-serif; padding: 24px; }
+  h1 { color: #eee; font-size: 20px; margin: 0 0 4px; }
+  .intro { max-width: 1180px; margin: 0 0 20px; }
+  .opt { margin: 0 0 34px; }
+  .opt h2 { color: #ffb060; font-size: 17px; margin: 0 0 2px; }
+  .opt p { margin: 0 0 10px; max-width: 1180px; }
+  .pair { display: flex; gap: 16px; flex-wrap: wrap; }
+  .frame { width: 588px; height: 368px; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 30px #000; }
+  .frame iframe { width: 1120px; height: 700px; border: 0; transform: scale(0.525); transform-origin: 0 0; pointer-events: none; }
+  .cap { font-size: 12px; color: #888; margin-top: 4px; }
+  a { color: #ffb060; }
+</style>
+</head>
+<body>
+<h1>Style frames: pick one</h1>
+<p class="intro">Three finishes for the approved window, each shown in two places on the Axis. The layout, the black shell, the orange and the game picture are the same in all three; what changes is the type, the knob caps and the finish of the shell. Click a frame to open it full size and play with it. The type in each is a stand-in from Windows; the font step finds an embeddable one in the same spirit.</p>
+
+<div class="opt">
+  <h2>A · Factory</h2>
+  <p>As the wireframes are: smooth black plastic, dark knob caps with an orange line, clean sans-serif labels. Quiet, and the picture does the talking.</p>
+  <div class="pair">
+    <div><a class="frame" href="../wireframes/main.html#style=A&axis=40" style="display:block"><iframe src="../wireframes/main.html#bare&style=A&axis=40"></iframe></a><div class="cap">Sky, +40</div></div>
+    <div><a class="frame" href="../wireframes/main.html#style=A&axis=-90" style="display:block"><iframe src="../wireframes/main.html#bare&style=A&axis=-90"></iframe></a><div class="cap">Hell, -90</div></div>
+  </div>
+</div>
+
+<div class="opt">
+  <h2>B · Studio</h2>
+  <p>Matte, slightly grainy black like the case of a piece of studio gear; brushed-aluminium knob caps; condensed, DIN-style labels like the panel of a synth. More hardware, less toy.</p>
+  <div class="pair">
+    <div><a class="frame" href="../wireframes/main.html#style=B&axis=70" style="display:block"><iframe src="../wireframes/main.html#bare&style=B&axis=70"></iframe></a><div class="cap">Space, +70</div></div>
+    <div><a class="frame" href="../wireframes/main.html#style=B&axis=-45&mode=water" style="display:block"><iframe src="../wireframes/main.html#bare&style=B&axis=-45&mode=water"></iframe></a><div class="cap">Underwater, -45</div></div>
+  </div>
+</div>
+
+<div class="opt">
+  <h2>C · Toy</h2>
+  <p>Glossy black with a shine across it like a new handheld; orange rubber knob caps that match the Land and Rand buttons; rounder, friendlier labels. The most playful.</p>
+  <div class="pair">
+    <div><a class="frame" href="../wireframes/main.html#style=C&axis=100" style="display:block"><iframe src="../wireframes/main.html#bare&style=C&axis=100"></iframe></a><div class="cap">Heaven, +100</div></div>
+    <div><a class="frame" href="../wireframes/main.html#style=C&axis=-90&mode=water" style="display:block"><iframe src="../wireframes/main.html#bare&style=C&axis=-90&mode=water"></iframe></a><div class="cap">The deep sea, -90</div></div>
+  </div>
+</div>
+</body>
+</html>

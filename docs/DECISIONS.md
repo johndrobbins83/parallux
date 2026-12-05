@@ -1825,3 +1825,11 @@ sprite, tile or palette from any game.
   check mode (main.html#check&<state>) that records every dial ring, text and switch drawn and
   lists any overlap; all 22 states checked report none. Stage F's layout should keep a check like
   it. The 10-15% larger window John offered was not needed. L C R and Grains approved with it.
+- Style frames (2026-12-05), design/style/frames.html: three finishes of the approved window, each
+  in two zones as the plan asks. Since John chose the layout, shell, colours and picture in the
+  wireframes, the options differ only in finish: A Factory (as the wireframes, smooth black, dark
+  caps, clean sans), B Studio (matte grainy black, aluminium caps, condensed DIN-style labels),
+  C Toy (gloss black, orange rubber caps matching Land and Rand, rounder labels). The type is a
+  Windows stand-in for each (Segoe UI, Bahnschrift, Trebuchet); the font step shortlists
+  embeddable fonts in the chosen spirit. main.html takes #style=A|B|C, and #bare for framing. The
+  overlap check passes in B and C as in A.

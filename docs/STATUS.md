@@ -274,6 +274,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
 - Wireframe 5, the mono check and the guard (main.html): approved 2026-12-05.
 - L C R and Grains (lcr.html, grains.html): approved 2026-12-05, after a pass that
   checks every page for overlaps (main.html#check). All wireframes are signed off.
+- Style frames (design/style/frames.html): three options, A Factory, B Studio, C Toy, for John to
+  pick one. Then the palette, the font shortlist and the logo.
   After them, Stage C's style frames, palette, font and logo.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
