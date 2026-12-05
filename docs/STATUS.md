@@ -257,7 +257,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   not Hell and Deep Sea (D-99, LATER), Heaven is a zone the plan does not have, and the plan's
   main window still shows Binaural (1.1, D-82) and Through the wall (not built).
   John: pixel art, "like a nintendo" (D-100). The mock now has Hell, Deep Sea and the devil.
-  Next: the main window's wireframe (simple view) in the same look, for John.
+  John on the mock: "looks good", once he stood on the island and went in and out of the water
+  without a jump. Wireframe 1, the main window, is design/wireframes/main.html, for John.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
