@@ -21,29 +21,26 @@
   <div>
     <canvas id="ui" width="1120" height="700"></canvas>
     <div class="bar">
-      <span>Shell: <button data-shell="grey" class="sel">Grey</button> <button data-shell="black">Black</button> <button data-shell="orange">Orange</button></span>
+      <span>Shell: <button data-shell="dark" class="sel">Dark grey</button> <button data-shell="black">Black</button> <button data-shell="orange">Orange</button></span>
       <span>Size: <button data-z="0.75">75%</button> <button data-z="1" class="sel">100%</button> <button data-z="1.5">150%</button></span>
     </div>
   </div>
   <div class="notes">
-    <h1>Wireframe 1: the main window (round 2)</h1>
-    <p>John: "I just want the graphic to be 8bit, the rest of the plugin should look like a high def gameboy or sega game gear. It needs to look like a vintage video game."</p>
-    <p>So the world stays 8-bit, as the console's screen, and everything else is a handheld console drawn smoothly: plastic shell, bezel, knurled dials, a D-pad, round buttons, rubber pills, a speaker grille. Our own console, not a copy of one. Bigger too: 1120 x 700.</p>
+    <h1>Wireframe 1: the main window (round 3)</h1>
+    <p>Round 2 asked for: a darker grey shell; better Advanced and Mono buttons, and something more useful than Mono; a preset menu on the interface, at the top of the screen under "As Above So Below"; the D-pad for width and distance; the logo inflated in the middle.</p>
     <h2>Try</h2>
     <ul>
-      <li><b>Point at anything</b>: the text box under the screen says what it does.</li>
-      <li><b>Axis</b>: the big slider on the left. Drag it; double-click, or press <b>LAND</b>, for 0.</li>
-      <li><b>D-pad</b>: left and right step through presets; up and down nudge the Axis.</li>
+      <li><b>Point at anything</b>: the dialogue box says what it does.</li>
+      <li><b>Presets</b>: the bar at the top of the screen. Click it for the list; the arrows at its ends step through.</li>
+      <li><b>D-pad</b>: left and right make it narrower or wider; up sends it farther away, down brings it nearer. Hold to keep going.</li>
+      <li><b>A / B</b>: two whole setups to compare. Click to switch between them; each keeps its own settings.</li>
+      <li><b>Mono</b>: hold the correlation display, top left.</li>
+      <li><b>Axis</b>: drag the big slider; double-click, or press <b>LAND</b>, for 0.</li>
       <li><b>Dials</b>: drag up or down; Shift for fine; double-click resets.</li>
-      <li><b>LAND</b> and <b>RAND</b>: the two round buttons.</li>
-      <li><b>EARTH / WATER</b>: the slide switch picks what is under the ground.</li>
-      <li><b>Hold MONO</b>: the mono level shows in the text box.</li>
-      <li>Turn <b>Width</b> past about 160%: the <b>guard</b> light comes on.</li>
       <li><b>ADVANCED</b> opens every other control.</li>
-      <li>The speaker grille lights up with the output level.</li>
     </ul>
     <h2>For John</h2>
-    <p>Which shell colour? What would you change? The meters are made up from the knobs, not from sound.</p>
+    <p>Round 3: by the playbook a screen is final after two rounds, or gets simpler. Is this it?</p>
   </div>
 </div>
 <script>
@@ -66,14 +63,21 @@ for (const k in SRC) {
 }
 
 // ------------------------------------------------------------------ the state
-const S = { axis: 0, mode: 'earth', keep: true, width: 100, depth: 0, air: 100, mix: 100, out: 0, mono: false, drawer: false, tab: 0, preset: 0 };
-const DEFAULTS = { width: 100, depth: 0, air: 100, mix: 100, out: 0 };
-const PRESETS = [
-  ['Init (Land)', { axis: 0 }], ['Underground: Buried', { axis: -100, mode: 'earth' }],
-  ['Underground: Under the Floor', { axis: -60, mode: 'earth' }], ['Underwater: Submerged', { axis: -100, mode: 'water' }],
-  ['Underwater: Shallow End', { axis: -55, mode: 'water' }], ['Cloud: Halo', { axis: 0, width: 140 }],
-  ['Sky: Overhead', { axis: 40, width: 130 }], ['Space: Far Away', { axis: 70, depth: 40 }], ['Heaven', { axis: 100 }],
+const DEFAULTS = { axis: 0, mode: 'earth', keep: true, width: 100, depth: 0, air: 100, mix: 100, out: 0 };
+const S = Object.assign({ mono: false, drawer: false, menu: false, tab: 0, preset: 0, ab: 'A' }, DEFAULTS);
+const SETUPS = { A: null, B: null };                     // the setup not being heard
+// The factory presets (plugin/Presets.h), by group; the Axis and width only roughly, for the picture.
+const GROUPS = [
+  ['Start', [['Init (Land)', {}]]],
+  ['Underground', [['Buried', { axis: -100 }], ['Under the Floor', { axis: -60 }], ['Basement Rave', { axis: -85 }], ['Six Feet Deep', { axis: -100 }]]],
+  ['Underwater', [['Submerged', { axis: -100, mode: 'water' }], ['Shallow End', { axis: -55, mode: 'water' }], ['Deep Sea', { axis: -100, mode: 'water' }], ['Bubbling', { axis: -80, mode: 'water' }]]],
+  ['Above', [['Sky', { axis: 33 }], ['Space', { axis: 67 }], ['Heaven', { axis: 100 }], ['Heaven: Maxed Out', { axis: 100 }], ['Heaven: Ascension', { axis: 100 }]]],
+  ['Show', [['Wide Mix', { width: 150 }], ['Mono to Stereo', { width: 140 }], ['180 Spread', { width: 160 }], ['Far Away', { depth: 60 }], ['Two Rooms', { depth: 20 }], ['Left Centre Right', { width: 120 }]]],
+  ['Pan', [['Orbit', {}], ['Split Spectrum', { width: 130 }], ['Random Walk', {}], ['Ping-Pong Galaxy', { width: 140 }], ['Haas Swing', { width: 120 }], ['Fast Spin', {}]]],
+  ['Cloud', [['Dry Crackle', {}], ['Halo', { width: 140 }], ['Backwards Choir', {}], ['Wide Scatter', { width: 160 }]]],
 ];
+const PRESETS = [];
+for (const [grp, list] of GROUPS) for (const [n, v] of list) PRESETS.push({ name: grp === 'Start' || grp === 'Above' ? n : grp + ': ' + n, short: n, grp, v });
 const TABS = [
   ['Field', ['Mode', 'Low / Mid', 'Mid / High', 'Width Low', 'Width Mid', 'Width High', 'Decorr', 'Haas', 'Pan Low', 'Pan Mid', 'Pan High', 'Auto-Pan', 'Rate', 'Shape', 'Bass Mono', 'Guard', 'Ceiling', 'Solo', 'Field Select']],
   ['Room', ['Dist Low', 'Dist Mid', 'Dist High', 'Horizon', 'Air', 'Send Low', 'Send Mid', 'Send High', 'Return', 'Size A', 'Decay A', 'Damp A', 'Pre A', 'Size B', 'Decay B', 'Damp B', 'Pre B', 'Link', 'Morph', 'Pan', 'Width']],
@@ -83,7 +87,7 @@ const TABS = [
   ['Envelopes', ['Trigger', 'Sens', 'Width', 'A', 'D', 'S', 'R', 'Position', 'A', 'D', 'S', 'R', 'Distance', 'A', 'D', 'S', 'R', 'Texture', 'A', 'D', 'S', 'R']],
   ['Below', ['Amount', 'Place', 'Cutoff', 'Slope', 'Resonance', 'Weight', 'Narrow', 'Ring', 'Warble', 'Smear', 'Room', 'Drive', 'Edge', 'Tone', 'Press', 'Soften', 'Leak', 'Breathe', 'Wide', 'Chorus', 'Vast', 'Drift']],
 ];
-// For the text box: the plugin's own descriptions (plugin/ParamInfo.h), shortened to fit.
+// For the dialogue box: the plugin's own descriptions (plugin/ParamInfo.h), shortened to fit.
 const HELP = {
   axis: ['Axis', 'Where the sound is. Up: Sky at +33, Space at +66, Heaven at +100. Down: under the ground, to Hell or the deep sea at -100. 0 is Land: untouched.'],
   land: ['Land', 'Puts the Axis back at 0, Land, at once. The other controls stay as they are.'],
@@ -95,10 +99,11 @@ const HELP = {
   keep: ['Keep Level', 'Below 0, turns the sound back up as it goes down, so it ends a little softer than Land instead of far quieter.'],
   mix: ['Dry/Wet', 'Blend between the untouched input and the processed sound.'],
   out: ['Out', 'Level out of the plugin, in dB.'],
-  dpad: ['Presets and Axis', 'Left and right: the previous or next preset. Up and down: nudge the Axis a step.'],
+  dpad: ['Width and distance', 'Left: narrower. Right: wider. Up: farther away. Down: nearer. Hold to keep going. It moves the Width and Depth dials.'],
+  preset: ['Presets', 'Click for the list of factory presets, in groups. The arrows at the ends step to the one before or after.'],
   adv: ['Advanced', 'Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls.'],
-  mono: ['Mono (hold)', 'Hold to hear the mono fold. The number is how much quieter it is in mono than in stereo.'],
-  corr: ['Correlation', 'How alike left and right are. +1 is mono, 0 is wide; below 0 the mono fold starts to cancel.'],
+  ab: ['A / B', 'Two whole setups to compare. Click to switch between them; each keeps its own settings, so you can try an idea on B and go back to A.'],
+  corr: ['Correlation (hold for mono)', 'How alike left and right are: +1 is mono, 0 is wide, below 0 the mono fold cancels. Hold it to hear the mono fold.'],
   guard: ['Guard', 'Lights when the correlation guard is pulling the width back so the mono fold does not cancel.'],
   grille: ['Output level', 'The speaker grille lights up with the level going out.'],
   screen: ['The world', 'Where the Axis has taken the sound. Move the Axis and the world moves with it.'],
@@ -106,26 +111,26 @@ const HELP = {
 
 // ------------------------------------------------------------------ the shells
 const SHELLS = {
-  grey:   { body: ['#d8d4cb', '#c4bfb4', '#aaa498'], edge: '#8e887c', ink: '#3b3a52', inkSoft: '#6e6c80', bezel: '#4a4a56', bezel2: '#3a3a44',
-            a: ['#a8325a', '#7e1f40'], dial: ['#5a5a66', '#2e2e36'], pill: ['#8a8890', '#5e5c66'], dpad: ['#3a3a40', '#1c1c20'], accent: '#e87c26', slot: '#7a7468' },
-  black:  { body: ['#3a3a3e', '#2b2b2f', '#1f1f22'], edge: '#111113', ink: '#d6d4cc', inkSoft: '#8c8a84', bezel: '#18181b', bezel2: '#101012',
-            a: ['#3a6ad0', '#1f3f8a'], dial: ['#5c5c62', '#26262a'], pill: ['#55555a', '#2c2c30'], dpad: ['#4a4a50', '#18181c'], accent: '#e87c26', slot: '#0e0e10' },
-  orange: { body: ['#f09040', '#e07a26', '#bd5e14'], edge: '#8a4010', ink: '#2a1408', inkSoft: '#6a3814', bezel: '#2a1d16', bezel2: '#1d140f',
-            a: ['#fce2ba', '#d8b888'], dial: ['#3a2a20', '#1a120c'], pill: ['#3a2a20', '#20160f'], dpad: ['#2e2018', '#140e0a'], accent: '#fce2ba', slot: '#7a3a0c' },
+  dark:   { body: ['#76767c', '#626268', '#4c4c52'], edge: '#2e2e32', ink: '#ecebe6', inkSoft: '#b9b8b2', emboss: 'rgba(0,0,0,0.45)', bezel: '#26262b', bezel2: '#1a1a1e',
+            a: ['#c23a66', '#7e1f40'], dial: ['#4c4c54', '#1e1e24'], pill: ['#3c3c42', '#1e1e22'], dpad: ['#303036', '#141418'], accent: '#f0862c', slot: '#2a2a2e', tray: 'rgba(0,0,0,0.22)' },
+  black:  { body: ['#3a3a3e', '#2b2b2f', '#1f1f22'], edge: '#111113', ink: '#dddbd3', inkSoft: '#8c8a84', emboss: 'rgba(0,0,0,0.6)', bezel: '#18181b', bezel2: '#101012',
+            a: ['#3a6ad0', '#1f3f8a'], dial: ['#5c5c62', '#26262a'], pill: ['#4a4a50', '#222226'], dpad: ['#4a4a50', '#18181c'], accent: '#f0862c', slot: '#0e0e10', tray: 'rgba(0,0,0,0.3)' },
+  orange: { body: ['#f09040', '#e07a26', '#bd5e14'], edge: '#8a4010', ink: '#2a1408', inkSoft: '#6a3814', emboss: 'rgba(255,255,255,0.3)', bezel: '#2a1d16', bezel2: '#1d140f',
+            a: ['#fce2ba', '#d8b888'], dial: ['#3a2a20', '#1a120c'], pill: ['#3a2a20', '#20160f'], dpad: ['#2e2018', '#140e0a'], accent: '#fce2ba', slot: '#7a3a0c', tray: 'rgba(0,0,0,0.15)' },
 };
-let SH = SHELLS.grey;
+let SH = SHELLS.dark;
 
 // ------------------------------------------------------------------ layout (the canvas is 1120 x 700)
 const C = document.getElementById('ui'), g = C.getContext('2d');
 const R = {
-  bezel: [224, 26, 672, 552], screen: [240, 44, 640, 416], box: [240, 470, 640, 92],
-  guard: [30, 40, 180, 26], corr: [30, 74, 180, 40],
-  axis: [40, 162, 160, 350], dpad: [62, 548, 110, 110],
+  bezel: [224, 20, 672, 584], preset: [240, 42, 640, 32], screen: [240, 82, 640, 416], box: [240, 506, 640, 86],
+  guard: [30, 36, 180, 26], corr: [30, 70, 180, 52],
+  axis: [40, 170, 160, 340], dpad: [62, 552, 110, 110],
   width: [924, 30, 168, 120], depth: [924, 150, 168, 120], air: [924, 270, 168, 120],
   below: [936, 404, 144, 34], keep: [936, 448, 144, 26],
   land: [930, 494, 64, 64], rand: [1012, 474, 64, 64],
-  adv: [372, 640, 104, 30], mono: [500, 640, 104, 30],
-  mix: [664, 612, 90, 84], out: [764, 612, 90, 84],
+  adv: [248, 630, 132, 34], ab: [392, 630, 96, 34],
+  mix: [716, 610, 84, 86], out: [806, 610, 84, 86],
   grille: [936, 588, 150, 96],
 };
 const inside = (r, x, y) => r && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
@@ -139,33 +144,64 @@ function printed(s, x, y, size, col, align, weight, italic, spacing) {
   g.fillText(s, x, y);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
 }
-// Printed into the plastic: a light line under dark ink, as moulded lettering catches the light.
-function moulded(s, x, y, size, align, italic) { printed(s, x, y + 1, size, 'rgba(255,255,255,0.25)', align, 800, italic); printed(s, x, y, size, SH.ink, align, 800, italic); }
+function moulded(s, x, y, size, align, italic) { printed(s, x, y + 1, size, SH.emboss, align, 800, italic); printed(s, x, y, size, SH.ink, align, 800, italic); }
 
-// ------------------------------------------------------------------ the shell and the bezel
+// ------------------------------------------------------------------ the shell, the bezel and the preset bar
 function shell() {
   g.fillStyle = '#0c0c0e'; g.fillRect(0, 0, 1120, 700);
   const gr = g.createLinearGradient(0, 0, 0, 700);
   gr.addColorStop(0, SH.body[0]); gr.addColorStop(0.55, SH.body[1]); gr.addColorStop(1, SH.body[2]);
   rrect(4, 4, 1112, 692, 34); g.fillStyle = gr; g.fill();
   g.strokeStyle = SH.edge; g.lineWidth = 3; g.stroke();
-  // A soft highlight along the top edge, and a parting line round the sides.
-  rrect(10, 8, 1100, 30, 26); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fill();
-  g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; rrect(14, 14, 1092, 672, 28); g.stroke();
-  // Two grip ridges at the bottom corners.
-  for (const x0 of [24, 1036]) for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(0,0,0,0.10)'; rrect(x0 + i * 12, 668, 6, 18, 3); g.fill(); }
+  rrect(10, 8, 1100, 30, 26); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; rrect(14, 14, 1092, 672, 28); g.stroke();
+  for (const x0 of [24, 1036]) for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(0,0,0,0.16)'; rrect(x0 + i * 12, 668, 6, 18, 3); g.fill(); }
 }
 function bezel() {
   const [x, y, w, h] = R.bezel;
-  g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
   rrect(x, y, w, h, 18); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, SH.bezel); gr.addColorStop(1, SH.bezel2); g.fillStyle = gr; g.fill(); g.restore();
-  // The screen sits in a recess.
   const [sx, sy, sw, sh] = R.screen;
   g.fillStyle = '#000'; g.fillRect(sx - 4, sy - 4, sw + 8, sh + 8);
-  // Two thin printed lines across the top of the bezel, with the name between them.
   g.fillStyle = SH.accent; g.fillRect(x + 18, y + 9, 200, 2); g.fillRect(x + w - 218, y + 9, 200, 2);
-  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + 18, y + 13, 200, 1); g.fillRect(x + w - 218, y + 13, 200, 1);
+  g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(x + 18, y + 13, 200, 1); g.fillRect(x + w - 218, y + 13, 200, 1);
   printed('AS  ABOVE  SO  BELOW', x + w / 2, y + 11, 10, 'rgba(255,255,255,0.6)', 'center', 700, true, 3);
+}
+// The preset bar: right under "As Above So Below", across the top of the screen.
+function presetBar() {
+  const [x, y, w, h] = R.preset, hot = hover === R.preset || S.menu, p = PRESETS[S.preset];
+  rrect(x, y, w, h, 7); g.fillStyle = '#10142a'; g.fill(); g.strokeStyle = hot ? '#ffffff' : '#9ea2c4'; g.lineWidth = 2; g.stroke();
+  // The step arrows at the ends, each in its own little cell.
+  for (const [cx, dir, k] of [[x + 18, -1, 'pl'], [x + w - 18, 1, 'pr']]) {
+    g.fillStyle = hoverArrow === k ? '#2c3260' : '#1a1f3e'; rrect(cx - 14, y + 4, 28, h - 8, 5); g.fill();
+    g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(cx + 5 * dir, y + h / 2); g.lineTo(cx - 4 * dir, y + h / 2 - 6); g.lineTo(cx - 4 * dir, y + h / 2 + 6); g.fill();
+  }
+  printed('PRESET', x + 44, y + h / 2, 10, '#7e84b0', 'left', 800, false, 2);
+  printed(p.name, x + w / 2, y + h / 2, 15, '#ffffff', 'center', 800, false, 0.6);
+  // The menu triangle: it opens.
+  g.fillStyle = hot ? '#ffd27a' : '#9ea2c4'; g.beginPath(); g.moveTo(x + w - 52, y + h / 2 - 3); g.lineTo(x + w - 40, y + h / 2 - 3); g.lineTo(x + w - 46, y + h / 2 + 4); g.fill();
+  printed((S.preset + 1) + ' / ' + PRESETS.length, x + w - 62, y + h / 2, 10, '#7e84b0', 'right', 700, false, 0.5);
+}
+function presetMenu() {
+  const [x, y, w] = R.screen, h = 416;
+  rrect(x, y, w, h, 6); g.fillStyle = 'rgba(12,15,34,0.96)'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
+  menuHits = [];
+  const cols = [[0, 1], [2, 6], [3], [4], [5]], cw = (w - 24) / cols.length;
+  cols.forEach((gs, c) => {
+    let yy = y + 20;
+    for (const gi of gs) {
+      const [grp, list] = GROUPS[gi];
+      printed(grp.toUpperCase(), x + 14 + c * cw + 8, yy, 11, '#ffd27a', 'left', 800, false, 1.5); yy += 22;
+      for (const [n] of list) {
+        const idx = PRESETS.findIndex((p) => p.grp === grp && p.short === n), r = [x + 14 + c * cw, yy - 11, cw - 8, 22];
+        const on = idx === S.preset, hv = hoverMenu === idx;
+        if (on || hv) { rrect(r[0], r[1], r[2], r[3], 5); g.fillStyle = on ? '#e8e8f0' : '#2c3260'; g.fill(); }
+        printed(n, r[0] + 8, yy, 12, on ? '#10142a' : '#e6e8f4', 'left', 600, false, 0.2);
+        menuHits.push([r, idx]); yy += 24;
+      }
+      yy += 12;
+    }
+  });
 }
 
 // ------------------------------------------------------------------ the screen: the 8-bit world, at 4x
@@ -209,29 +245,32 @@ function world() {
     else if (i < 12 && Math.sin((t + ph * 7) / 23) > -0.2) { const y = deepTop + 30 + ((ph + 40 * Math.sin((t * sp + ph) / 90)) % 56), x = Math.round((x0 + t * sp * 0.2) % TW); g.fillStyle = k < 0.75 ? '#60f0dc' : '#ec78c8'; if (Math.abs(x - 80) > 14) g.fillRect(x * PXS, Math.round(y) * PXS, PXS, PXS); } } }
   zoneName = a === 0 ? 'Land' : ['Heaven', 'Space', 'Sky', 'Land', S.mode === 'earth' ? 'Underground' : 'Underwater', S.mode === 'earth' ? 'Hell' : 'Deep Sea'][zi];
   g.restore();
-  // A faint glass sheen over the screen.
   const gl = g.createLinearGradient(ox, oy, ox + ow * 0.6, oy + oh);
   gl.addColorStop(0, 'rgba(255,255,255,0.07)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.0)');
   g.fillStyle = gl; g.fillRect(ox, oy, ow, oh);
 }
-// The text box under the screen, like a game's dialogue box: what is where, or what you point at.
 function textBox(m) {
   const [x, y, w, h] = R.box, k = hover && keyOf(hover), info = k && HELP[k];
   rrect(x, y, w, h, 10); g.fillStyle = '#10142a'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
-  rrect(x + 5, y + 5, w - 10, h - 10, 7); g.strokeStyle = 'rgba(232,232,240,0.35)'; g.lineWidth = 1; g.stroke();
+  rrect(x + 5, y + 5, w - 10, h - 10, 7); g.strokeStyle = 'rgba(232,232,240,0.3)'; g.lineWidth = 1; g.stroke();
+  const recent = pressed && pressed.what === 'dpad';
   if (S.mono) {
     printed('MONO', x + 22, y + 30, 18, '#ffffff', 'left', 800);
     printed(m.fold.toFixed(1) + ' dB  against stereo', x + 100, y + 30, 18, '#ffd27a', 'left', 700, false, 0.5);
     printed('Let go to hear stereo again.', x + 22, y + 62, 14, '#b8bcd8', 'left', 500, false, 0.3);
+  } else if (recent) {
+    printed('WIDTH  ' + Math.round(S.width) + '%', x + 22, y + 30, 18, '#ffffff', 'left', 800);
+    printed('DEPTH  ' + Math.round(S.depth) + '%', x + 250, y + 30, 18, '#ffffff', 'left', 800);
+    printed({ l: 'Narrower', r: 'Wider', u: 'Farther away', d: 'Nearer' }[pressed.dir], x + w - 22, y + 30, 16, '#ffd27a', 'right', 800);
+    printed('Hold to keep going.', x + 22, y + 62, 14, '#b8bcd8', 'left', 500, false, 0.3);
   } else if (info) {
     printed(info[0].toUpperCase(), x + 22, y + 24, 15, '#ffd27a', 'left', 800);
-    wrap(info[1], x + 22, y + 48, w - 44, 14, '#e6e8f4', 2);
+    wrap(info[1], x + 22, y + 50, w - 44, 14, '#e6e8f4', 2);
   } else {
-    printed(PRESETS[S.preset][0], x + 22, y + 24, 16, '#ffffff', 'left', 800, false, 0.5);
-    printed(zoneName.toUpperCase() + '   ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis), x + w - 22, y + 24, 16, '#ffd27a', 'right', 800);
-    printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 58, 13, '#9ea2c4', 'left', 500, false, 0.3);
+    printed(zoneName.toUpperCase(), x + 22, y + 26, 18, '#ffffff', 'left', 800, false, 1.5);
+    printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '     SETUP ' + S.ab, x + w - 22, y + 26, 15, '#ffd27a', 'right', 800);
+    printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
   }
-  // The blinking arrow in the corner.
   if (Math.floor(t / 30) % 2) { g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(x + w - 26, y + h - 22); g.lineTo(x + w - 16, y + h - 22); g.lineTo(x + w - 21, y + h - 15); g.fill(); }
 }
 function wrap(s, x, y, maxW, size, col, lines) {
@@ -244,15 +283,14 @@ function wrap(s, x, y, maxW, size, col, lines) {
 // ------------------------------------------------------------------ the controls, drawn as hardware
 function dial(cx, cy, r, f, bipolar, hot) {
   const a0 = 0.75 * Math.PI, span = 1.5 * Math.PI, turn = a0 + span * f;
-  // The printed scale round it, lit up to the value in the accent colour.
   for (let i = 0; i <= 20; i++) {
     const p = i / 20, an = a0 + span * p, big = i % 5 === 0;
     const lo = bipolar ? Math.min(0.5, f) : 0, hi = bipolar ? Math.max(0.5, f) : f, lit = p >= lo - 1e-6 && p <= hi + 1e-6;
-    g.strokeStyle = lit ? SH.accent : SH.inkSoft; g.lineWidth = big ? 3 : 2; g.lineCap = 'round';
+    g.strokeStyle = lit ? SH.accent : SH.inkSoft; g.globalAlpha = lit ? 1 : 0.55; g.lineWidth = big ? 3 : 2; g.lineCap = 'round';
     g.beginPath(); g.moveTo(cx + Math.cos(an) * (r + 6), cy + Math.sin(an) * (r + 6)); g.lineTo(cx + Math.cos(an) * (r + (big ? 13 : 10)), cy + Math.sin(an) * (r + (big ? 13 : 10))); g.stroke();
+    g.globalAlpha = 1;
   }
-  // Its shadow, then the knurled skirt, then the cap.
-  g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
   g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = SH.dial[1]; g.fill(); g.restore();
   const n = 36;
   for (let i = 0; i < n; i++) {
@@ -264,38 +302,34 @@ function dial(cx, cy, r, f, bipolar, hot) {
   cap.addColorStop(0, hot ? '#9a9aa6' : '#82828e'); cap.addColorStop(0.6, SH.dial[0]); cap.addColorStop(1, SH.dial[1]);
   g.beginPath(); g.arc(cx, cy, r * 0.74, 0, Math.PI * 2); g.fillStyle = cap; g.fill();
   g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1.5; g.stroke();
-  // The pointer: an inlaid line.
   g.strokeStyle = '#000'; g.lineWidth = 6; g.lineCap = 'round';
   g.beginPath(); g.moveTo(cx + Math.cos(turn) * r * 0.2, cy + Math.sin(turn) * r * 0.2); g.lineTo(cx + Math.cos(turn) * r * 0.66, cy + Math.sin(turn) * r * 0.66); g.stroke();
   g.strokeStyle = SH.accent; g.lineWidth = 3.5;
   g.beginPath(); g.moveTo(cx + Math.cos(turn) * r * 0.2, cy + Math.sin(turn) * r * 0.2); g.lineTo(cx + Math.cos(turn) * r * 0.66, cy + Math.sin(turn) * r * 0.66); g.stroke();
 }
 function dialControl(key, label, value, lo, hi, show, bipolar, big) {
-  const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key);
-  const rad = big ? 30 : 20, cx = x + w / 2, cy = y + (big ? 58 : 40);
-  moulded(label, cx, y + (big ? 10 : 6), big ? 14 : 11);
+  const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key) || (key === 'width' || key === 'depth') && pressed && pressed.what === 'dpad';
+  const rad = big ? 30 : 20, cx = x + w / 2, cy = y + (big ? 58 : 42);
+  moulded(label, cx, y + (big ? 10 : 8), big ? 14 : 11);
   dial(cx, cy, rad, (value - lo) / (hi - lo), bipolar, hot);
-  printed(show, cx, y + h - (big ? 12 : 8), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
+  printed(show, cx, y + h - (big ? 12 : 10), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
 }
+const AX = { top: 0, bot: 0 };
 function axisControl() {
   const [x, y, w, h] = R.axis, hot = hover === R.axis || (drag && drag.what === 'axis');
-  moulded('AXIS', x + w / 2, y - 12, 15);
+  moulded('AXIS', x + w / 2, y - 14, 15);
   const tx = x + w - 46, top = y + 14, bot = y + h - 14, at = (v) => top + (bot - top) * (1 - (v + 100) / 200);
   AX.top = top; AX.bot = bot;
-  // The printed scale.
   const marks = [[100, 'HEAVEN'], [67, 'SPACE'], [33, 'SKY'], [0, 'LAND'], [-35, S.mode === 'earth' ? 'UNDERGROUND' : 'UNDERWATER'], [-85, S.mode === 'earth' ? 'HELL' : 'DEEP SEA']];
   for (const [v, n] of marks) {
     const yy = at(v); g.fillStyle = v === 0 ? SH.ink : SH.inkSoft; g.fillRect(tx - 22, yy - (v === 0 ? 1.5 : 1), 14, v === 0 ? 3 : 2);
     printed(n, tx - 28, yy, v === 0 ? 13 : 10, Math.abs(S.axis - v) < 9 || v === 0 ? SH.ink : SH.inkSoft, 'right', 800, false, 1);
   }
   for (let v = -100; v <= 100; v += 10) { const yy = at(v); g.fillStyle = SH.inkSoft; g.fillRect(tx - 14, yy - 0.5, 6, 1); }
-  // The slot, recessed.
   rrect(tx - 2, top - 8, 20, bot - top + 16, 10); g.fillStyle = '#141416'; g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1; rrect(tx - 2.5, top - 7.5, 21, bot - top + 16, 10); g.stroke();
-  // From Land to where it is, lit.
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 1; rrect(tx - 2.5, top - 7.5, 21, bot - top + 16, 10); g.stroke();
   const yy = at(S.axis), y0 = at(0);
   g.fillStyle = SH.accent; g.fillRect(tx + 6, Math.min(yy, y0), 4, Math.abs(yy - y0));
-  // The cap: a chunky ridged block.
   g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
   const cw = 52, ch = 34, cx = tx + 8 - cw / 2, cy = yy - ch / 2;
   rrect(cx, cy, cw, ch, 7); const cg = g.createLinearGradient(0, cy, 0, cy + ch);
@@ -303,44 +337,65 @@ function axisControl() {
   for (let i = -2; i <= 2; i++) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(cx + 8, yy + i * 5 - 1, cw - 16, 2); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(cx + 8, yy + i * 5 + 1, cw - 16, 1); }
   g.fillStyle = SH.accent; g.fillRect(cx + 2, yy - 1, 5, 2); g.fillRect(cx + cw - 7, yy - 1, 5, 2);
 }
-const AX = { top: 0, bot: 0 };
+// The D-pad: left and right for width, up and down for distance.
 function dpad() {
   const [x, y, w, h] = R.dpad, cx = x + w / 2, cy = y + h / 2, arm = 18, len = 52, hot = hover === R.dpad;
-  g.beginPath(); g.arc(cx, cy, 58, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.10)'; g.fill();
+  g.beginPath(); g.arc(cx, cy, 58, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fill();
   g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
   g.beginPath();
   g.moveTo(cx - arm, cy - len); g.lineTo(cx + arm, cy - len); g.lineTo(cx + arm, cy - arm); g.lineTo(cx + len, cy - arm); g.lineTo(cx + len, cy + arm);
   g.lineTo(cx + arm, cy + arm); g.lineTo(cx + arm, cy + len); g.lineTo(cx - arm, cy + len); g.lineTo(cx - arm, cy + arm); g.lineTo(cx - len, cy + arm);
   g.lineTo(cx - len, cy - arm); g.lineTo(cx - arm, cy - arm); g.closePath();
   const dg = g.createLinearGradient(0, cy - len, 0, cy + len); dg.addColorStop(0, SH.dpad[0]); dg.addColorStop(1, SH.dpad[1]); g.fillStyle = dg; g.fill(); g.restore();
-  // Pressed direction, the arrows, and the dimple in the middle.
-  if (pressed && pressed.what === 'dpad') { g.fillStyle = 'rgba(0,0,0,0.35)'; const d = pressed.dir; g.fillRect(d === 'l' ? cx - len : d === 'r' ? cx + arm : cx - arm, d === 'u' ? cy - len : d === 'd' ? cy + arm : cy - arm, d === 'l' || d === 'r' ? len - arm : arm * 2, d === 'u' || d === 'd' ? len - arm : arm * 2); }
-  g.fillStyle = hot ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.45)';
+  if (pressed && pressed.what === 'dpad' && held) { g.fillStyle = 'rgba(0,0,0,0.35)'; const d = pressed.dir; g.fillRect(d === 'l' ? cx - len : d === 'r' ? cx + arm : cx - arm, d === 'u' ? cy - len : d === 'd' ? cy + arm : cy - arm, d === 'l' || d === 'r' ? len - arm : arm * 2, d === 'u' || d === 'd' ? len - arm : arm * 2); }
+  g.fillStyle = hot ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.5)';
   const tri = (ax, ay, bx, by, qx, qy) => { g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(qx, qy); g.fill(); };
   tri(cx, cy - len + 8, cx - 7, cy - len + 18, cx + 7, cy - len + 18); tri(cx, cy + len - 8, cx - 7, cy + len - 18, cx + 7, cy + len - 18);
   tri(cx - len + 8, cy, cx - len + 18, cy - 7, cx - len + 18, cy + 7); tri(cx + len - 8, cy, cx + len - 18, cy - 7, cx + len - 18, cy + 7);
   g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fill();
-  printed('PRESET', cx - len - 6, cy + 32, 10, SH.inkSoft, 'right', 800, false, 1);
-  printed('AXIS', cx + len + 6, cy - 32, 10, SH.inkSoft, 'left', 800, false, 1);
+  printed('FAR', cx, cy - len - 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
+  printed('NEAR', cx, cy + len + 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
+  printed('NARROW', cx - len - 8, cy, 10, SH.inkSoft, 'right', 800, false, 1);
+  printed('WIDE', cx + len + 8, cy, 10, SH.inkSoft, 'left', 800, false, 1);
 }
 function roundButton(key, label, col) {
   const [x, y, w] = R[key], cx = x + w / 2, cy = y + w / 2, r = w / 2 - 4, down = pressed && pressed.what === key, hot = hover === R[key];
-  g.beginPath(); g.arc(cx, cy, r + 5, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fill();
+  g.beginPath(); g.arc(cx, cy, r + 5, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fill();
   g.save(); if (!down) { g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4; }
   const bg = g.createRadialGradient(cx - r * 0.35, cy - r * 0.4 + (down ? 2 : 0), r * 0.15, cx, cy + (down ? 2 : 0), r);
   bg.addColorStop(0, hot ? '#ffffff' : 'rgba(255,255,255,0.85)'); bg.addColorStop(0.18, col[0]); bg.addColorStop(1, col[1]);
   g.beginPath(); g.arc(cx, cy + (down ? 2 : 0), r, 0, Math.PI * 2); g.fillStyle = bg; g.fill(); g.restore();
   moulded(label, cx, y + w + 10, 13, 'center', true);
 }
-function pill(key, label) {
-  const [x, y, w, h] = R[key], cx = x + w / 2, cy = y + h / 2, down = (pressed && pressed.what === key) || (key === 'mono' && S.mono) || (key === 'adv' && S.drawer), hot = hover === R[key];
-  g.save(); g.translate(cx, cy); g.rotate(-0.42);
-  rrect(-w / 2 - 6, -12, w + 12, 24, 12); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fill();
-  if (!down) { g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 5; g.shadowOffsetY = 3; }
-  rrect(-w / 2 + 6, -8 + (down ? 1.5 : 0), w - 12, 16, 8);
-  const pg = g.createLinearGradient(0, -8, 0, 8); pg.addColorStop(0, hot ? '#aaa8b2' : SH.pill[0]); pg.addColorStop(1, SH.pill[1]); g.fillStyle = pg; g.fill();
-  g.restore();
-  moulded(label, cx, cy + 30, 12, 'center', true);
+// The two rubber buttons, in a tray: each says what it is on its face and lights when it is on.
+function tray() {
+  const x0 = R.adv[0] - 10, y0 = R.adv[1] - 10, w = R.ab[0] + R.ab[2] - R.adv[0] + 20, h = R.adv[3] + 20;
+  rrect(x0, y0, w, h, h / 2); g.fillStyle = SH.tray; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 1; rrect(x0 + 0.5, y0 + 1.5, w - 1, h - 1, h / 2); g.stroke();
+}
+function rubber(key, draw, on) {
+  const [x, y, w, h] = R[key], hot = hover === R[key], down = pressed && pressed.what === key;
+  g.save(); if (!down) { g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 5; g.shadowOffsetY = 3; }
+  rrect(x, y + (down ? 2 : 0), w, h, h / 2);
+  const pg = g.createLinearGradient(0, y, 0, y + h); pg.addColorStop(0, hot ? '#5a5a62' : SH.pill[0]); pg.addColorStop(1, SH.pill[1]); g.fillStyle = pg; g.fill(); g.restore();
+  // A matte rubber sheen along the top.
+  rrect(x + 6, y + 3 + (down ? 2 : 0), w - 12, h / 2 - 4, (h / 2 - 4) / 2); g.fillStyle = 'rgba(255,255,255,0.07)'; g.fill();
+  draw(x, y + (down ? 2 : 0), w, h, on);
+}
+function advFace(x, y, w, h, on) {
+  // Three little sliders: the sign for "more controls".
+  for (let i = 0; i < 3; i++) { const lx = x + 20 + i * 8; g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(lx, y + 9, 2, h - 18); g.fillStyle = on ? SH.accent : '#e8e6e0'; g.fillRect(lx - 3, y + 10 + [8, 2, 12][i], 8, 4); }
+  printed('ADVANCED', x + 50, y + h / 2, 12, on ? SH.accent : '#e8e6e0', 'left', 800, false, 1);
+}
+function abFace(x, y, w, h) {
+  // A and B, the one being heard lit.
+  for (const [k, cx] of [['A', x + w * 0.3], ['B', x + w * 0.7]]) {
+    const on = S.ab === k;
+    g.beginPath(); g.arc(cx, y + h / 2, 12, 0, Math.PI * 2); g.fillStyle = on ? SH.accent : 'rgba(0,0,0,0.35)'; g.fill();
+    if (on) { g.beginPath(); g.arc(cx, y + h / 2, 17, 0, Math.PI * 2); g.fillStyle = 'rgba(240,134,44,0.18)'; g.fill(); }
+    printed(k, cx, y + h / 2 + 1, 14, on ? '#1a1a1e' : '#c8c6c0', 'center', 900, false, 0);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + w / 2 - 1, y + 9, 2, h - 18);
 }
 function slideSwitch() {
   const [x, y, w, h] = R.below, hot = hover === R.below;
@@ -354,30 +409,29 @@ function slideSwitch() {
   printed('WATER', x + half * 1.5, y + h + 9, 10, S.mode === 'water' ? SH.ink : SH.inkSoft, 'center', 800);
 }
 function keepToggle() {
-  const [x, y, w, h] = R.keep, hot = hover === R.keep;
-  const lx = x + 10, ly = y + h / 2;
-  g.beginPath(); g.arc(lx, ly + 6, 5, 0, Math.PI * 2);
-  g.fillStyle = S.keep ? '#ffb040' : '#4a3a2a'; g.fill();
+  const [x, y, w, h] = R.keep, hot = hover === R.keep, lx = x + 10, ly = y + h / 2;
+  g.beginPath(); g.arc(lx, ly + 6, 5, 0, Math.PI * 2); g.fillStyle = S.keep ? '#ffb040' : '#3a2e22'; g.fill();
   if (S.keep) { g.beginPath(); g.arc(lx, ly + 6, 10, 0, Math.PI * 2); g.fillStyle = 'rgba(255,176,64,0.25)'; g.fill(); }
   printed('KEEP LEVEL', lx + 16, ly + 6, 11, hot ? SH.ink : SH.inkSoft, 'left', 800);
   printed(S.keep ? 'ON' : 'OFF', x + w - 4, ly + 6, 11, S.keep ? SH.ink : SH.inkSoft, 'right', 800);
 }
 function meters(m) {
-  // The guard: an LED, as a console's power light.
   const [gx, gy] = R.guard;
-  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? '#ff3a2a' : '#4a1814'; g.fill();
+  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? '#ff3a2a' : '#3e1612'; g.fill();
   if (m.guard) { g.beginPath(); g.arc(gx + 10, gy + 12, 13, 0, Math.PI * 2); g.fillStyle = 'rgba(255,60,40,0.25)'; g.fill(); }
   g.beginPath(); g.arc(gx + 8, gy + 10, 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fill();
   printed('GUARD', gx + 24, gy + 12, 11, hover === R.guard ? SH.ink : SH.inkSoft, 'left', 800);
-  // Correlation: a little LCD.
-  const [cx, cy, cw, ch] = R.corr;
-  printed('CORRELATION', cx, cy + 4, 10, hover === R.corr ? SH.ink : SH.inkSoft, 'left', 800, false, 1);
-  rrect(cx, cy + 12, cw, 24, 4); g.fillStyle = '#20241a'; g.fill();
-  rrect(cx + 3, cy + 15, cw - 6, 18, 2); g.fillStyle = '#8fa070'; g.fill();
-  for (let i = 0; i <= 10; i++) { g.fillStyle = 'rgba(30,40,20,0.35)'; g.fillRect(cx + 6 + i * (cw - 12) / 10, cy + 17, 1, i === 5 ? 14 : 4); }
-  const mx = cx + 6 + (m.corr + 1) / 2 * (cw - 12);
-  g.fillStyle = '#1e2a14'; g.fillRect(mx - 3, cy + 16, 6, 16);
-  printed('-1', cx + 2, cy + 44, 9, SH.inkSoft, 'left', 700, false, 0); printed('+1', cx + cw - 2, cy + 44, 9, SH.inkSoft, 'right', 700, false, 0);
+  // Correlation: a little LCD, which is also the mono button: hold it.
+  const [cx, cy, cw] = R.corr, hot = hover === R.corr;
+  printed('CORRELATION', cx, cy + 4, 10, hot ? SH.ink : SH.inkSoft, 'left', 800, false, 1);
+  printed(S.mono ? 'MONO' : 'HOLD: MONO', cx + cw, cy + 4, 9, S.mono ? SH.accent : SH.inkSoft, 'right', 800, false, 1);
+  rrect(cx, cy + 12, cw, 26, 5); g.fillStyle = S.mono ? '#2a1a0c' : '#1a1e14'; g.fill();
+  if (hot || S.mono) { g.strokeStyle = S.mono ? SH.accent : 'rgba(255,255,255,0.4)'; g.lineWidth = 2; g.stroke(); }
+  rrect(cx + 3, cy + 15, cw - 6, 20, 3); g.fillStyle = S.mono ? '#c89a50' : '#8fa070'; g.fill();
+  for (let i = 0; i <= 10; i++) { g.fillStyle = 'rgba(30,40,20,0.35)'; g.fillRect(cx + 6 + i * (cw - 12) / 10, cy + 17, 1, i === 5 ? 16 : 4); }
+  const corr = S.mono ? 1 : m.corr, mx = cx + 6 + (corr + 1) / 2 * (cw - 12);
+  g.fillStyle = '#1e2a14'; g.fillRect(mx - 3, cy + 16, 6, 18);
+  printed('-1', cx + 2, cy + 46, 9, SH.inkSoft, 'left', 700, false, 0); printed('+1', cx + cw - 2, cy + 46, 9, SH.inkSoft, 'right', 700, false, 0);
 }
 function grille() {
   const [x, y, w, h] = R.grille, lvl = Math.max(0, Math.min(1, 0.55 + 0.12 * Math.sin(t / 9) + 0.06 * Math.sin(t / 3.3) + S.out / 40));
@@ -386,17 +440,33 @@ function grille() {
     g.save(); g.translate(sx, y + h / 2); g.rotate(-0.42);
     rrect(-5, -h / 2 + 8, 10, h - 16, 5); g.fillStyle = SH.slot; g.fill();
     if (lit) { rrect(-3, -h / 2 + 10, 6, h - 20, 3); g.fillStyle = i >= 5 ? 'rgba(255,90,60,0.9)' : 'rgba(255,170,70,' + (0.45 + 0.4 * lvl) + ')'; g.fill(); }
-    rrect(-5, -h / 2 + 8, 10, h - 16, 5); g.strokeStyle = 'rgba(255,255,255,0.2)'; g.lineWidth = 1; g.stroke();
+    rrect(-5, -h / 2 + 8, 10, h - 16, 5); g.strokeStyle = 'rgba(255,255,255,0.15)'; g.lineWidth = 1; g.stroke();
     g.restore();
   }
 }
+// The wordmark, inflated: each letter bigger towards the middle, the baseline bowed, filled with a
+// gradient and a glossy highlight like a blown-up balloon, in a thick dark outline.
 function logo() {
-  const cx = R.bezel[0] + R.bezel[2] / 2;
-  // The wordmark with the house stripes (design/logo), as a console's name is moulded under its screen.
-  printed('PARALLUX', cx - 120, 602, 30, 'rgba(255,255,255,0.25)', 'left', 900, true, 3);
-  printed('PARALLUX', cx - 120, 600, 30, SH.ink, 'left', 900, true, 3);
-  const stripes = ['#f8aa48', '#e87c26', '#ba561a', '#683618'];
-  stripes.forEach((c, i) => { g.fillStyle = c; g.fillRect(cx - 192 + i * 2, 590 + i * 5, 60, 4); });
+  const word = 'PARALLUX', cx = 600, base = 656, n = word.length;
+  g.font = 'italic 900 30px "Arial Black", "Segoe UI Black", Arial, sans-serif';
+  const scales = [], widths = [];
+  for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) / ((n - 1) / 2); scales.push(0.86 + 0.5 * (1 - u * u)); }
+  let total = 0; for (let i = 0; i < n; i++) { g.font = 'italic 900 ' + (30 * scales[i]).toFixed(1) + 'px "Arial Black", "Segoe UI Black", Arial, sans-serif'; widths.push(g.measureText(word[i]).width * 0.92); total += widths[i]; }
+  let x = cx - total / 2;
+  for (let i = 0; i < n; i++) {
+    // Every letter centred on one line, so the middle ones swell up and down at once.
+    const s = scales[i], size = 30 * s, lx = x + widths[i] / 2, ly = base - 11 + size * 0.36;
+    g.font = 'italic 900 ' + size.toFixed(1) + 'px "Arial Black", "Segoe UI Black", Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#141418'; g.strokeText(word[i], lx + 1, ly + 2);
+    const fg = g.createLinearGradient(0, ly - size * 0.8, 0, ly);
+    fg.addColorStop(0, '#ffd08a'); fg.addColorStop(0.45, '#f0862c'); fg.addColorStop(1, '#9c4410');
+    g.fillStyle = fg; g.fillText(word[i], lx, ly);
+    // The gloss: the top of each letter, lightened.
+    g.save(); g.beginPath(); g.rect(lx - size, ly - size * 0.78, size * 2, size * 0.28); g.clip();
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(word[i], lx, ly); g.restore();
+    x += widths[i];
+  }
 }
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
@@ -433,6 +503,8 @@ function model() {
 
 function frame() {
   t++;
+  // The D-pad repeats while held.
+  if (held && pressed && pressed.what === 'dpad' && (t - pressed.at) > 18 && t % 4 === 0) step(pressed.dir);
   const m = model();
   shell();
   meters(m);
@@ -440,6 +512,8 @@ function frame() {
   dpad();
   bezel();
   world();
+  presetBar();
+  if (S.menu) presetMenu();
   textBox(m);
   logo();
   dialControl('width', 'WIDTH', S.width, 0, 200, Math.round(S.width) + '%', false, true);
@@ -449,63 +523,85 @@ function frame() {
   keepToggle();
   roundButton('land', 'LAND', SH.a);
   roundButton('rand', 'RAND', SH.a);
-  pill('adv', 'ADVANCED');
-  pill('mono', 'MONO');
+  tray();
+  rubber('adv', advFace, S.drawer);
+  rubber('ab', abFace);
   dialControl('mix', 'DRY/WET', S.mix, 0, 100, Math.round(S.mix) + '%', false, false);
   dialControl('out', 'OUT', S.out, -24, 24, (S.out > 0 ? '+' : '') + S.out.toFixed(1) + ' dB', true, false);
   grille();
   if (S.drawer) drawerPanel();
-  if (pressed && pressed.until && t > pressed.until) pressed = null;
+  if (pressed && !held && t > pressed.until) pressed = null;
   requestAnimationFrame(frame);
 }
 
 // ------------------------------------------------------------------ the mouse
-let hover = null, drag = null, pressed = null;
+let hover = null, drag = null, pressed = null, held = false, hoverArrow = null, hoverMenu = -1, menuHits = [];
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
-  else if (k === 'mono') S.mono = true; else if (k in S && typeof S[k] === 'number') S[k] = +v;
+  else if (k === 'menu') S.menu = true; else if (k === 'mono') S.mono = true; else if (k === 'ab') S.ab = v;
+  else if (k in S && typeof S[k] === 'number') S[k] = +v;
 }
 const at = (e) => { const b = C.getBoundingClientRect(); return [(e.clientX - b.left) * 1120 / b.width, (e.clientY - b.top) * 700 / b.height]; };
 const KNOBS = { width: [0, 200], depth: [0, 100], air: [0, 300], mix: [0, 100], out: [-24, 24] };
 const DRAGGABLE = ['axis', ...Object.keys(KNOBS)];
-const CLICKABLE = ['land', 'rand', 'below', 'keep', 'mono', 'adv', 'dpad'];
+const CLICKABLE = ['land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
 function hit(x, y) {
-  if (S.drawer) { for (const tab of TABS) if (inside(tab.hit, x, y)) return tab.hit; for (const k of ['close', 'adv', 'mono']) if (inside(R[k], x, y)) return R[k]; return null; }
-  for (const k of [...DRAGGABLE, ...CLICKABLE, 'corr', 'guard', 'grille', 'screen']) if (inside(R[k], x, y)) return R[k];
+  if (S.drawer) { for (const tab of TABS) if (inside(tab.hit, x, y)) return tab.hit; for (const k of ['close', 'adv']) if (inside(R[k], x, y)) return R[k]; return null; }
+  for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
 C.addEventListener('mousemove', (e) => {
   if (drag) return;
-  const [x, y] = at(e); hover = hit(x, y); const k = hover && keyOf(hover);
-  C.style.cursor = k && DRAGGABLE.includes(k) ? 'ns-resize' : hover && (CLICKABLE.includes(k) || k === 'close' || TABS.some((tb) => tb.hit === hover)) ? 'pointer' : 'default';
+  const [x, y] = at(e);
+  hoverMenu = -1; if (S.menu) for (const [r, i] of menuHits) if (inside(r, x, y)) hoverMenu = i;
+  hover = S.menu && inside(R.screen, x, y) ? null : hit(x, y);
+  const p = R.preset; hoverArrow = inside(p, x, y) ? (x < p[0] + 34 ? 'pl' : x > p[0] + p[2] - 34 ? 'pr' : null) : null;
+  const k = hover && keyOf(hover);
+  C.style.cursor = hoverMenu >= 0 ? 'pointer' : k && DRAGGABLE.includes(k) ? 'ns-resize' : hover && (CLICKABLE.includes(k) || k === 'close' || TABS.some((tb) => tb.hit === hover)) ? 'pointer' : 'default';
 });
 C.addEventListener('mouseleave', () => { if (!drag) hover = null; });
+function current() { const o = {}; for (const k in DEFAULTS) o[k] = S[k]; return o; }
+function step(dir) {
+  if (dir === 'l' || dir === 'r') S.width = Math.max(0, Math.min(200, S.width + (dir === 'r' ? 5 : -5)));
+  else S.depth = Math.max(0, Math.min(100, S.depth + (dir === 'u' ? 5 : -5)));
+  pressed.until = t + 60;
+}
 C.addEventListener('mousedown', (e) => {
   const [x, y] = at(e);
+  if (S.menu) {
+    for (const [r, i] of menuHits) if (inside(r, x, y)) load(i);
+    S.menu = false; return;
+  }
   if (S.drawer) {
     TABS.forEach((tab, i) => { if (inside(tab.hit, x, y)) S.tab = i; });
     if (inside(R.close, x, y) || inside(R.adv, x, y)) S.drawer = false;
-    if (inside(R.mono, x, y)) S.mono = true;
     return;
   }
   if (inside(R.axis, x, y)) { drag = { what: 'axis', y, v: S.axis }; return; }
   for (const k in KNOBS) if (inside(R[k], x, y)) { drag = { what: k, y, v: S[k] }; return; }
-  const press = (what, extra) => { pressed = Object.assign({ what, until: t + 8 }, extra); };
+  const press = (what, extra) => { pressed = Object.assign({ what, until: t + 8, at: t }, extra); };
+  if (inside(R.preset, x, y)) {
+    const p = R.preset;
+    if (x < p[0] + 34) load(S.preset - 1); else if (x > p[0] + p[2] - 34) load(S.preset + 1); else S.menu = true;
+  }
   if (inside(R.land, x, y)) { S.axis = 0; press('land'); }
   if (inside(R.rand, x, y)) { press('rand'); S.axis = Math.random() < 0.6 ? Math.round(Math.random() * 200 - 100) : 0; S.width = Math.round(80 + Math.random() * 100); S.depth = Math.round(Math.random() * 50); S.air = Math.round(50 + Math.random() * 150); S.mode = Math.random() < 0.5 ? 'earth' : 'water'; }
   if (inside(R.below, x, y)) S.mode = S.mode === 'earth' ? 'water' : 'earth';
   if (inside(R.keep, x, y)) S.keep = !S.keep;
-  if (inside(R.mono, x, y)) S.mono = true;
+  if (inside(R.corr, x, y)) S.mono = true;
   if (inside(R.adv, x, y)) { S.drawer = true; press('adv'); }
+  if (inside(R.ab, x, y)) {
+    // Keep what is heard, bring back the other (the first time, the other is a copy of this one).
+    press('ab'); const other = S.ab === 'A' ? 'B' : 'A';
+    SETUPS[S.ab] = current(); Object.assign(S, SETUPS[other] || current()); S.ab = other;
+  }
   if (inside(R.dpad, x, y)) {
     const dx = x - (R.dpad[0] + 55), dy = y - (R.dpad[1] + 55), dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : (dy < 0 ? 'u' : 'd');
-    press('dpad', { dir });
-    if (dir === 'l') load(S.preset - 1); else if (dir === 'r') load(S.preset + 1);
-    else S.axis = Math.max(-100, Math.min(100, S.axis + (dir === 'u' ? 5 : -5)));
+    press('dpad', { dir }); held = true; step(dir);
   }
 });
-function load(i) { S.preset = (i + PRESETS.length) % PRESETS.length; Object.assign(S, { axis: 0, mode: 'earth' }, DEFAULTS, PRESETS[S.preset][1]); }
+function load(i) { S.preset = (i + PRESETS.length) % PRESETS.length; Object.assign(S, DEFAULTS, PRESETS[S.preset].v); }
 window.addEventListener('mousemove', (e) => {
   if (!drag) return;
   const [, y] = at(e), fine = e.shiftKey ? 0.2 : 1;
@@ -513,7 +609,7 @@ window.addEventListener('mousemove', (e) => {
   const [lo, hi] = KNOBS[drag.what];
   S[drag.what] = Math.max(lo, Math.min(hi, drag.v + (drag.y - y) / 200 * (hi - lo) * fine));
 });
-window.addEventListener('mouseup', () => { drag = null; S.mono = false; });
+window.addEventListener('mouseup', () => { drag = null; S.mono = false; held = false; });
 C.addEventListener('dblclick', (e) => { const [x, y] = at(e); if (inside(R.axis, x, y)) S.axis = 0; for (const k in KNOBS) if (inside(R[k], x, y)) S[k] = DEFAULTS[k]; });
 document.querySelectorAll('[data-shell]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-shell]').forEach((o) => o.classList.toggle('sel', o === b)); SH = SHELLS[b.dataset.shell]; });
 document.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-z]').forEach((o) => o.classList.toggle('sel', o === b)); C.style.width = 1120 * +b.dataset.z + 'px'; C.style.height = 700 * +b.dataset.z + 'px'; });

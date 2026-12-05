@@ -1739,3 +1739,13 @@ sprite, tile or palette from any game.
   for knobs with more detail, a bigger window (1120 x 700, was 900 x 560) and everything
   intuitive (the dialogue box explains whatever is pointed at, in the plugin's own words).
   Shell colour (grey, black or orange) is John's to pick.
+- John, 2026-12-05, round 2 of wireframe 1: a darker grey shell; better Advanced and Mono buttons
+  ("is there a better funtion we can put there"); a preset menu at the top of the screen, right
+  under "As Above So Below"; the D-pad "left and right increased the width/vastness and the up down
+  controles the z distance close and far"; the logo "inflated" in the middle. Done: dark grey is
+  the default shell (black and orange still offered); presets are a bar across the top of the
+  screen with step arrows and a grouped list of all 30; the D-pad moves Width (left, right) and
+  Depth (up farther, down nearer), held it repeats; the wordmark swells towards the middle, glossy.
+  Claude's call on the button: A/B in place of Mono, two whole setups to flip between, the most
+  used comparison in a mix; the mono check moves onto the correlation display, held. A/B is new:
+  it needs no audio code (the plugin holds two states), and goes into the plan with the wireframe.

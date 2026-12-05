@@ -260,7 +260,9 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   John on the mock: "looks good", once he stood on the island and went in and out of the water
   without a jump. Wireframe 1, the main window, is design/wireframes/main.html. Round 1 (D-100):
   8-bit for the world only, the rest a high-definition vintage handheld console, bigger (1120 x
-  700), detailed dials, a dialogue box that explains what is pointed at. Round 2 is John's.
+  700), detailed dials, a dialogue box that explains what is pointed at. Round 2 done (D-100): dark
+  grey shell, preset bar and list on the screen, the D-pad for width and distance, A/B, mono on the
+  correlation display, the inflated logo. John says whether it is final.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
