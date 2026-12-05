@@ -21,12 +21,12 @@
   <div>
     <canvas id="ui" width="1120" height="700"></canvas>
     <div class="bar">
-      <span>Shell: <button data-shell="dark" class="sel">Dark grey</button> <button data-shell="black">Black</button> <button data-shell="orange">Orange</button></span>
+      <span>Shell: <button data-shell="black" class="sel">Black</button> <button data-shell="dark">Dark grey</button> <button data-shell="orange">Orange</button></span>
       <span>Size: <button data-z="0.75">75%</button> <button data-z="1" class="sel">100%</button> <button data-z="1.5">150%</button></span>
     </div>
   </div>
   <div class="notes">
-    <h1>Wireframe 1: the main window (round 3)</h1>
+    <h1>Wireframe 1: the main window (signed off)</h1>
     <p>Round 2 asked for: a darker grey shell; better Advanced and Mono buttons, and something more useful than Mono; a preset menu on the interface, at the top of the screen under "As Above So Below"; the D-pad for width and distance; the logo inflated in the middle.</p>
     <h2>Try</h2>
     <ul>
@@ -41,7 +41,7 @@
       <li><b>HIDE</b>, on the dialogue box, folds the instructions to one line; <b>SHOW</b> brings them back.</li>
     </ul>
     <h2>For John</h2>
-    <p>Round 3: by the playbook a screen is final after two rounds, or gets simpler. Is this it?</p>
+    <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
   </div>
 </div>
 <script>
@@ -121,7 +121,7 @@ const SHELLS = {
   orange: { body: ['#f09040', '#e07a26', '#bd5e14'], edge: '#8a4010', ink: '#2a1408', inkSoft: '#6a3814', emboss: 'rgba(255,255,255,0.3)', bezel: '#2a1d16', bezel2: '#1d140f',
             a: ['#fce2ba', '#d8b888'], dial: ['#3a2a20', '#1a120c'], pill: ['#3a2a20', '#20160f'], dpad: ['#2e2018', '#140e0a'], accent: '#fce2ba', slot: '#7a3a0c', tray: 'rgba(0,0,0,0.15)' },
 };
-let SH = SHELLS.dark;
+let SH = SHELLS.black;
 
 // ------------------------------------------------------------------ layout (the canvas is 1120 x 700)
 const C = document.getElementById('ui'), g = C.getContext('2d');

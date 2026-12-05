@@ -1758,3 +1758,6 @@ sprite, tile or palette from any game.
   advanced pages with them) on black; the instructions get a hide toggle. Claude's call: hidden,
   the box folds to one line (where it is, the Axis, the setup, the mono reading while held) and
   the world grows into the room; the toggle is remembered with the window state, not a parameter.
+- John, 2026-12-05: wireframe 1 signed off ("looks great"), in the black shell: black body, blue
+  Land and Rand buttons, orange accents. Dark grey and orange stay in the wireframe for comparison
+  only; the plugin ships one shell.

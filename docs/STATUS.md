@@ -264,7 +264,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   grey shell, preset bar and list on the screen, the D-pad for width and distance, A/B, mono on the
   correlation display, the inflated logo; then the top dials became Shimmer · Texture and Grains,
   Width and Depth on the D-pad with an LCD readout; text panels on black, and the instructions
-  fold away with HIDE / SHOW. John says whether it is final.
+  fold away with HIDE / SHOW. Signed off 2026-12-05 in the black shell. Next: wireframe 2, the
+  band editor.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
