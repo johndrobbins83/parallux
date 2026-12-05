@@ -16,6 +16,10 @@ Phase 4 - Binaural: CUT TO 1.1 by John 2026-12-04 (D-82), the playbook's cut lin
   1.0 is Phases 1, 2, 3, 5 and 6.
 Phase 5 - Texture, granular cloud, field envelopes: SIGNED OFF by John 2026-12-05 ("all good
   proceed"), tag phase-5, on the installed 12:51 build of 6db93fa (D-96).
+Phase 6 - Routing, Rand, the Axis's ends: SIGNED OFF by John 2026-12-05 ("sign off on it"), tag
+  phase-6, on the installed 15:08 build of 364ed2c: OUT 2, OUT 3 and Field Select (D-97), Rand
+  (D-98), Hell and Deep Sea at the bottom and the poles louder (D-99). Stage E (Phases 1-6) done;
+  Phase 4 is in 1.1 (D-82).
 Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 build, aa9de97),
   not signed off. Distance to the horizon (D-58) is installed (11:04 build, c4b8a3d); John,
   2026-11-30: "Distance sounds good in FL". Of the L/C/R page's shimmer: "It is in tune
@@ -243,9 +247,9 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John in FL: Hell and Deep Sea at the bottom, Heaven's and Hell's levels against Land
-  (D-99); and Rand twenty times (D-98). Then sign off Phase 6.
-  Then the rest of Phase 6: the final Axis and trim curves, Init and Rand ranges.
+Next step: Stage F, presets and polish. Its step 3 (the Axis curves, a trim never fighting the
+  Axis at its ends) carries on from D-99, by ear. Stage C (design) has not been audited; the
+  final art in Stage F needs it first.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break

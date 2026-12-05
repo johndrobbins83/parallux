@@ -1710,3 +1710,4 @@ compared to the land".
   settings change at once only where its mix is exactly 0; the test that they never jump (D-94)
   now holds wherever the cloud is heard, at the same 0.005, and checks the switch is silent.
   Between Space and Heaven nothing changes: the place itself moves there, as before.
+- John, 2026-12-05, on the 15:08 build (364ed2c): "sign off on it". Phase 6 signed off, tag phase-6.
