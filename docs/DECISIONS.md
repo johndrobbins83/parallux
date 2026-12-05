@@ -1770,3 +1770,7 @@ sprite, tile or palette from any game.
   auto-pan Sync, Rate or Speed, Shape, Bass Mono, Guard). Ultra-only controls dim, not hide.
   Band colours proposed from Okabe-Ito, safe for colour-blind eyes and clear of the orange accent:
   low #CC79A7 pink, mid #F0E442 yellow, high #56B4E9 sky blue; the palette step confirms them.
+- John, 2026-12-05, wireframe 2: "keep the pan lanes, colours are good". The pan lanes stay in
+  the band editor (an addition to the plan's version, so docs/plan's wireframe 2 now reads with
+  them), and the band colours are settled: low #CC79A7, mid #F0E442, high #56B4E9, used the same
+  in the field display and the meters. Wireframe 2 signed off on that.
