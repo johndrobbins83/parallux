@@ -1711,3 +1711,20 @@ compared to the land".
   now holds wherever the cloud is heard, at the same 0.005, and checks the switch is silent.
   Between Space and Heaven nothing changes: the place itself moves there, as before.
 - John, 2026-12-05, on the 15:08 build (364ed2c): "sign off on it". Phase 6 signed off, tag phase-6.
+
+**D-100 · The look is pixel art.**
+John, 2026-12-05, asked whether the pixel-art mock (design/zones, 2026-11-28) is the direction:
+"Yes its pixel art like a nintendo". The 8-bit console look: few colours, hard edges, dithering
+for gradients, sprites on a scrolling world, as in the mock. Our own art throughout: no character,
+sprite, tile or palette from any game.
+- The mock's bottom tiles are now Hell (earth) and Deep Sea (water), lined up with the sound: the
+  window's centre enters them at -70, where Hell and Deep Sea come in (D-99). In Hell the
+  skeleton turns into a little devil (John, 2026-12-04, LATER); embers rise. Deep Sea opens off
+  the shelf under Underwater, near black, with a few cold lights. Generator: design/zones/depths.js.
+- What it changes in the plan (Claude's call, recorded here; the look is John's): the playbook's
+  zone backgrounds were one painted 1800 x 5600 column in three layers. Pixel art is drawn at its
+  own small size and scaled by whole numbers with no smoothing, so a 2x master is not needed, it
+  stays sharp at any scale that is a whole multiple, and the column costs kilobytes, not
+  megabytes. Non-whole UI scales (75%, 150%) need the art drawn at the nearest whole multiple and
+  the chrome laid out around it; decided with the wireframes. The plan's text is updated when the
+  wireframes are approved, not before.

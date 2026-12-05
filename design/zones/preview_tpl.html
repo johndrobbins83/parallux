@@ -167,8 +167,12 @@ function start() {
     // was still in the field at -70, which is wrong.
     const GROUND = TH * 3 + 70;                      // the ground line, in column px
     const SCROLL0 = GROUND - 74;                     // scroll that puts it under his feet
+    // Below, the bottom tile is Hell or Deep Sea, which the sound reaches from -70 (D-99): the
+    // window's centre crosses into it at -70 and its foot is at -100.
+    const DEEP = -70, ENTER = TH * 5 - VIEW / 2;     // the scroll at which the centre enters it
     const scrollY = a >= 0 ? SCROLL0 * (1 - a / 100)
-                           : SCROLL0 + (COLH - VIEW - SCROLL0) * (-a / 100);
+                  : a >= DEEP ? SCROLL0 + (ENTER - SCROLL0) * (a / DEEP)
+                  : ENTER + (COLH - VIEW - ENTER) * ((a - DEEP) / (-100 - DEEP));
 
     const col = px[mode === 'earth' ? 'col_earth' : 'col_water'];
     g.clearRect(0, 0, c.width, c.height);
@@ -179,7 +183,7 @@ function start() {
     const zi = Math.min(5, Math.floor(centre / TH));
     const names = ['HEAVEN','SPACE','SKY','LAND',
                    mode === 'earth' ? 'UNDERGROUND' : 'UNDERWATER',
-                   mode === 'earth' ? 'DEEP ROCK'   : 'THE DEEP'];
+                   mode === 'earth' ? 'HELL'        : 'DEEP SEA'];
     $('zoneName').textContent = names[zi];
     $('axisName').textContent = (a > 0 ? '+' : '') + a;
     $('axisV').textContent = a;
@@ -208,13 +212,15 @@ function start() {
     // under the soil he is bones, the moment he is under the water he is fish.
     const below = mode === 'earth' ? 'underground' : 'underwater';
     let key = a < -2 ? below : ['heaven','space','sky','land', below, below][zi];
+    // At the bottom the skeleton turns into a little devil (John, 2026-12-04), as Hell comes in.
+    if (mode === 'earth' && a <= DEEP) key = 'hell';
     if (key === 'sky') key = (Math.floor(t / 10) % 2) ? 'sky2' : 'sky';
     const im = px[key];
     const figX = 80 - im.width / 2;
     // above ground he floats in the middle of the window; below it he is pushed
     // down the shaft, so his depth tracks the Axis rather than the zone
     const figY = a >= 0 ? (VIEW / 2 - im.height / 2)
-                        : (GROUND + 6 + (-a / 100) * (COLH - VIEW - SCROLL0) - scrollY);
+                        : (GROUND + 6 + (scrollY - SCROLL0) - scrollY);
 
     if (mode === 'earth' && a < -2) hole(GROUND, 0, figY + scrollY + im.height - 4, scrollY);
     if (aboveAmt > 0.02) aura(80, figY + im.height / 2, aboveAmt);
@@ -229,6 +235,27 @@ function start() {
       sprite('splash_' + f, 75, sy);
       sprite('splash_' + f, 63, sy + 1);
       sprite('splash_' + f, 87, sy + 1);
+    }
+
+    // Hell: embers rising from the lake. Deep Sea: cold lights drifting. Both only in their tile.
+    const deepTop = TH * 5 - scrollY;
+    if (deepTop < VIEW) {
+      const r = rnd(7);
+      for (let i = 0; i < 26; i++) {
+        const x0 = r() * TW, speed = 0.15 + r() * 0.35, phase = r() * 200, k = r();
+        if (mode === 'earth') {
+          const y = deepTop + 90 - ((t * speed + phase) % 90);
+          const x = Math.round(x0 + 2 * Math.sin((t + phase) / 17));
+          g.fillStyle = k < 0.3 ? '#fff4be' : (k < 0.7 ? '#ffce60' : '#e86020');
+          if (y > deepTop && y < VIEW) g.fillRect(x * S, Math.round(y) * S, S, S);
+        } else if (i < 12) {
+          const y = deepTop + 30 + ((phase + 40 * Math.sin((t * speed + phase) / 90)) % 56);
+          const x = Math.round((x0 + t * speed * 0.2) % TW);
+          const on = Math.sin((t + phase * 7) / 23) > -0.2;
+          g.fillStyle = k < 0.75 ? '#60f0dc' : '#ec78c8';
+          if (on && y < VIEW && Math.abs(x - 80) > 14) g.fillRect(x * S, Math.round(y) * S, S, S);
+        }
+      }
     }
 
     $('auraV').textContent = Math.round(aboveAmt * 100) + '%';

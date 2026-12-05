@@ -80,6 +80,5 @@ John, 2026-12-04:
 - Underground: at the bottom of the Axis the skeleton could push down to Hell and turn into a
   little devil.
 
-## The two lower levels: built (D-99)
-Hell and Deep Sea are now at the bottom of the Axis. The art (a Deep Sea frame, the skeleton
-down to Hell) is still open, above.
+## The two lower levels: built (D-99), and in the mock (D-100)
+Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the little devil.

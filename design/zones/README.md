@@ -16,14 +16,21 @@ ground line, and Auto sweeps it end to end.
 | `zone_<name>_x1.png` | Eight zones at 1x, 160 x 104 each |
 | `char_<stage>_x1.png` | Character states; `sky`/`sky2` are the two cape frames |
 | `npc_<kind>_<n>.png` | NPC frames: fish, shark, bird, ufo, sat, angel, splash |
-| `column_earth_x1.png` | heaven - space - sky - land - underground - deep rock |
-| `column_water_x1.png` | heaven - space - sky - island - underwater - the deep |
+| `column_earth_x1.png` | heaven - space - sky - land - underground - hell |
+| `column_water_x1.png` | heaven - space - sky - island - underwater - deep sea |
+| `zone_hell_x1.png`, `zone_deep_sea_x1.png` | The two lower levels (D-99, D-100), which replace deep rock and the deep at the foot of the columns |
+| `char_hell_x1.png` | The little devil the skeleton turns into in Hell |
+| `depths_check.png` | Hell with the devil and Deep Sea with the merman, at 4x |
+| `depths.js` | Their generator, in Node (no Python on this machine): `node depths.js` redraws them, puts them in both columns and rebuilds the preview from `preview_tpl.html` |
 | `sky_flap.gif` | The cape flap on its own, for checking the timing |
 | `pal.py` `draw.py` `zones.py` `chars.py` `npcs.py` | The generators |
 | `build_preview.py` | Re-embeds the PNGs into the preview after a regenerate |
 
 Regenerate: edit a colour in `pal.py` or a sprite in `chars.py`, re-run the
-generators, then `python build_preview.py`.
+generators, then `python build_preview.py`; then `node depths.js`, which puts
+Hell and Deep Sea back at the foot of the columns and rebuilds the preview.
+(`zone_underground_deep_x1.png` and `zone_underwater_deep_x1.png` are the old
+bottom tiles, kept for reference.)
 
 ## The motion
 
@@ -38,6 +45,11 @@ generators, then `python build_preview.py`.
   at the waterline.
 - **He changes at the ground line**, not at a zone boundary: under the soil he
   is bones, under the water he is a merman.
+- **The bottom.** From -70, where Hell and Deep Sea come into the sound (D-99),
+  the window's centre is in the bottom tile; at -100 it is at its foot. In Hell
+  the skeleton turns into a little devil and embers rise off the lava lake; in
+  Deep Sea the merman sinks off the shelf edge into the dark, among a few cold
+  lights.
 - **NPCs.** Birds in the sky, UFOs and satellites in space, angels in heaven,
   fish at both water depths and a shark that passes every few seconds.
 - **The cape** is two frames at about six a second, and only animates in the sky.
