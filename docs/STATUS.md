@@ -223,7 +223,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John's listen to Keep Level in FL (D-87): the bottom of the Axis, on and off.
+Next step: the granular cloud and the field envelopes, as the texture field went: page, DSP, host.
+  John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   Then the granular cloud and the field envelopes, the same way: page, DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in

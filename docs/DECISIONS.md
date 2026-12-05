@@ -1435,3 +1435,4 @@ run a tube amp to turn it up".
   on; version 11 projects open with it on and so are louder below). A menu under the Land button,
   on every page. Project version 12.
 - Planted bugs: 2, both caught (the snap above; Off ignored).
+- John, 2026-12-05, on the installed 06:47 build: "SOunds great. proceed".
