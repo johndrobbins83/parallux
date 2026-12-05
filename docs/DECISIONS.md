@@ -1774,3 +1774,14 @@ sprite, tile or palette from any game.
   the band editor (an addition to the plan's version, so docs/plan's wireframe 2 now reads with
   them), and the band colours are settled: low #CC79A7, mid #F0E442, high #56B4E9, used the same
   in the field display and the meters. Wireframe 2 signed off on that.
+- Wireframe 3, round 1 (2026-12-05): the Below page of the drawer (main.html#drawer=6, or
+  below.html). The plan's three modes are the two places built (Earth, Water; Through the wall was
+  not built), picked from two cards that show a slice of the place and of its bottom. The curve is
+  drawn inside the place (earth or water behind it) and glides to the new place when it changes,
+  as the plan asks: cutoff with resonance, weight, ring and the last tone are dots dragged on it,
+  the leak is its own small dotted hump at 2-4 kHz, and a dashed line shows the bottom of the Axis
+  (Hell, or the deep sea, from Depths). Slope underneath. The other controls in four groups,
+  Shape, Grit, Motion, Water; each dial shows what the place does in all (own plus what is added,
+  0-200%) with a white dot at the place's own, so a dial moves when the place changes. What the
+  place barely uses is dimmed, never hidden. The curve is a drawing from the settings, not a
+  measurement, and says so in the plugin.

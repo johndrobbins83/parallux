@@ -50,6 +50,13 @@
       <li>Underneath, what all three share: width mode, Haas, the auto-pan's sync, rate and shape, bass mono and the guard.</li>
       <li>Band colours, proposed: pink low, yellow mid, sky-blue high, safe for colour-blind eyes.</li>
     </ul>
+    <h2>Wireframe 3: Below (round 1)</h2>
+    <p><a href="below.html" style="color:#ffb060">Open it</a>, or ADVANCED, then BELOW.</p>
+    <ul>
+      <li><b>The place</b>: Earth or Water, each with a slice of its world. Switch and watch the curve and the dials move to the new place.</li>
+      <li><b>The curve</b> is drawn inside the place. Drag CUTOFF (left-right opens it, up-down is resonance), WEIGHT, RING and the TONE handle. The dashed line is the bottom of the Axis: Hell, or the deep sea.</li>
+      <li><b>The dials</b> show what the place does, 0 to 200%, with a white dot at the place's own; dragging adds or takes away. What this place barely uses is dimmed, never hidden.</li>
+    </ul>
     <h2>For John</h2>
     <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
   </div>
@@ -676,6 +683,172 @@ function fieldPage(x0, y0) {
   if (info) { printed(info[0].toUpperCase(), 266, 557, 10, '#ffd27a', 'left', 900, false, 1.5); wrap(info[1], 266, 574, 590, 11, '#d8dae6', 1); }
   else wrap('Drag a dot up or down for that band\u2019s width, a handle for a crossover, a lane for pan. Click a band for its other controls. Double-click resets.', 266, 557, 590, 11, '#9a9cb0', 2);
 }
+// ------------------------------------------------------------------ wireframe 3: the Below page
+// Every Below control adds to what the place itself does (dsp/below/subterranean.h); these are the places' own.
+const OWN = {
+  earth: { fc: 180, last: 1500, reso: 0.05, weight: 4, narrow: 1, drive: 0.05, press: 0.6, soft: 0.5, leak: 0.5, ring: 0, ringHz: 120, warble: 0, smear: 0, room: 0, wide: 0, chorus: 0, vast: 0, drift: 0, breathe: 0 },
+  water: { fc: 245, last: 6000, reso: 0.15, weight: 0, narrow: 0.92, drive: 0, press: 0, soft: 0.4, leak: 0, ring: 0.35, ringHz: 300, warble: 0.25, smear: 0.7, room: 0.4, wide: 0.4, chorus: 0.5, vast: 0.22, drift: 0.15, breathe: 0.4 },
+};
+const BDEF = { amount: 0, cutoff: 0, slope: 0, reso: 0, weight: 0, weightAt: 0, narrow: 0, ring: 0, ringAt: 0, warble: 0, warbleRate: 0, smear: 0, room: 0, drive: 0, edge: 100,
+  tone: 0, press: 0, wide: 0, chorus: 0, chorusRate: 0, vast: 0, vastTime: 0, drift: 0, driftRate: 0, soft: 0, leak: 0, breathe: 0, breatheRate: 0 };
+const BB = Object.assign({}, BDEF), BSHOW = {};
+Object.assign(FHELP, {
+  b_earth: ['Earth: Underground', 'Mono, dark, pressed together, a little broken. At the bottom of the Axis, Hell.'],
+  b_water: ['Water: Underwater', 'Wide, wet and drifting, with the sub in the middle. At the bottom of the Axis, the deep sea.'],
+  b_amount: ['Amount', 'How far down the sound goes into the place. 0% is Land, and changes nothing. The Axis takes it down too.'],
+  b_cut: ['Cutoff and resonance', 'Drag the dot: left and right open or close the place\u2019s low-pass, up and down add resonance at the cutoff.'],
+  b_weight: ['Weight', 'Drag the dot: up and down add low weight, in dB; left and right move where it sits.'],
+  b_ring: ['Ring', 'Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch.'],
+  b_tone: ['Tone', 'Drag the handle: moves the place\u2019s last low-pass, after the drive.'],
+  b_slope: ['Slope', 'How steep the low-pass is, per octave. The place\u2019s own is 48 dB in both.'],
+  b_press: ['Press', 'How far the place squashes the hits down. Underground is pressed, Underwater is not. Nothing is turned up.'],
+  b_soft: ['Soften', 'How far the place holds back the attacks, before the low-pass. Nothing is turned up.'],
+  b_smear: ['Smear', 'How far the place blurs the edges of the sound.'],
+  b_narrow: ['Narrow', 'How far the place pulls the track\u2019s own sides in. Underground is fully mono; turn it down to keep some width.'],
+  b_room: ['Room', 'The small sealed space of the place.'],
+  b_drive: ['Drive', 'The clipping at the end. Underground has a touch. Mono, and its loudness is kept. Underwater has none.'],
+  b_edge: ['Edge', 'How sharp the drive\u2019s clipping is. 100% is hard.'],
+  b_leak: ['Leak', 'The whisper of the source at 2 to 4 kHz that gets through: the band on the curve. Underground has some, Underwater none.'],
+  b_warble: ['Warble', 'A slow drift in pitch. Underground has none, Underwater a quarter.'],
+  b_breathe: ['Breathe', 'How far the low-pass drifts by itself. Underwater has some, Underground none.'],
+  b_drift: ['Drift', 'How far the sound wanders from side to side.'],
+  b_warbleRate: ['Warble Speed', 'Makes the warble slower or faster, in octaves.'], b_breatheRate: ['Breathe Speed', 'Makes the breathing slower or faster, in octaves.'],
+  b_driftRate: ['Drift Speed', 'Makes the drift and the width turn slower or faster, in octaves.'],
+  b_wide: ['Wide', 'Width made even from a mono sound. Notes wander to different sides, and in mono none of it is there.'],
+  b_chorus: ['Chorus', 'The chorus that makes water sound wet.'], b_chorusRate: ['Chorus Speed', 'Makes the chorus slower or faster, in octaves.'],
+  b_vast: ['Vastness', 'A large, dark reverb. Underwater has some, Underground none.'], b_vastTime: ['Vast Length', 'Makes the large reverb shorter or longer, in octaves.'],
+});
+// What the curve shows: the place's own, plus what the page adds; `deep` adds the bottom of the Axis.
+function belowCurve(place, deep) {
+  const o = OWN[place], d = deep ? 1 : 0;
+  return { fc: o.fc * Math.pow(2, BB.cutoff + 0.44 * d), N: [8, 2, 4, 6, 8][BB.slope], reso: clamp(o.reso + BB.reso / 100 + d, 0, 2.5),
+    wDb: o.weight + BB.weight + 12 * d, wHz: 40 * Math.pow(2, BB.weightAt), ring: clamp(o.ring + BB.ring / 100, 0, 2), ringHz: o.ringHz * Math.pow(2, BB.ringAt),
+    last: o.last * Math.pow(2, BB.tone), leak: clamp(o.leak + BB.leak / 100 + (deep && place === 'water' ? 0.488 : 0), 0, 2) };
+}
+function curveDb(f, P) {
+  const oct = Math.log2(f / P.fc);
+  let c = -10 * Math.log10(1 + Math.pow(f / P.fc, 2 * P.N)) + P.reso * 9 * Math.exp(-oct * oct / (2 * 0.16 * 0.16));
+  c += P.wDb / (1 + Math.pow(f / P.wHz, 2));
+  const ro = Math.log2(f / P.ringHz); c += P.ring * 12 * Math.exp(-ro * ro / (2 * 0.07 * 0.07));
+  c += -10 * Math.log10(1 + Math.pow(f / P.last, 4));
+  return Math.max(-60, c);
+}
+const lerpObj = (cur, to, k) => { for (const n in to) cur[n] = cur[n] === undefined ? to[n] : cur[n] + (to[n] - cur[n]) * k; return cur; };
+const SHOWN = { now: null, deep: null };
+function bDial(cx, cy, key, label, kind, opts) {
+  opts = opts || {};
+  const place = S.mode, own = OWN[place][key], hot = fhot('b_' + key);
+  // more: the dial shows the total, 0-200%, with a tick at the place's own; the drag moves what is added.
+  const target = kind === 'more' ? clamp(own * 100 + BB[key], 0, 200) / 200 : kind === 'oct' ? (BB[key] - opts.lo) / (opts.hi - opts.lo) : kind === 'db' ? (BB[key] + 12) / 24 : BB[key] / 100;
+  BSHOW[key] = BSHOW[key] === undefined ? target : BSHOW[key] + (target - BSHOW[key]) * 0.18;
+  const dim = opts.dim !== undefined ? opts.dim : kind === 'more' && own === 0 && BB[key] === 0;
+  g.globalAlpha = dim ? 0.38 : 1;
+  printed(label, cx, cy - 25, 9, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 0.8);
+  dial(cx, cy, 13, BSHOW[key], kind === 'oct', hot);
+  if (kind === 'more') { const an = 0.75 * Math.PI + 1.5 * Math.PI * own / 2; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx + Math.cos(an) * 29, cy + Math.sin(an) * 29, 2.2, 0, Math.PI * 2); g.fill(); }
+  const v = BB[key], txt = kind === 'more' ? Math.round(clamp(own * 100 + v, 0, 200)) + '%' : kind === 'oct' ? (v === 0 ? 'OWN' : (v > 0 ? '+' : '') + v.toFixed(2) + ' oct') : kind === 'db' ? (v > 0 ? '+' : '') + v.toFixed(1) + ' dB' : Math.round(v) + '%';
+  printed(txt, cx, cy + 25, 9, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.2);
+  g.globalAlpha = 1;
+  const lo = kind === 'more' ? -100 : kind === 'oct' ? opts.lo : kind === 'db' ? -12 : 0, hi = kind === 'more' ? 100 : kind === 'oct' ? opts.hi : kind === 'db' ? 12 : 100;
+  reg([cx - 27, cy - 32, 54, 66], 'b_' + key, { get: () => BB[key], set: (x) => { BB[key] = x; }, lo, hi, def: BDEF[key] });
+}
+function placeCard(x, y, w, h, place) {
+  const on = S.mode === place, hot = fhot('b_' + place);
+  rrect(x, y, w, h, 8); g.fillStyle = on ? '#16161a' : '#0b0b0e'; g.fill();
+  g.strokeStyle = on ? SH.accent : hot ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.18)'; g.lineWidth = on ? 2.5 : 1; g.stroke();
+  // A slice of the world itself, from the zone pictures: the place is a place.
+  const im = IM[place === 'earth' ? 'col_earth' : 'col_water'];
+  g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = on ? 1 : 0.5;
+  const hw = (w - 18) / 2;
+  g.drawImage(im, 40, 440, 40, 22, x + 8, y + 8, hw, 44); g.drawImage(im, 60, 586, 40, 22, x + 10 + hw, y + 8, hw, 44); g.restore();
+  printed(place === 'earth' ? 'EARTH' : 'WATER', x + 10, y + 64, 13, on ? '#ffffff' : '#9a9cb0', 'left', 900, false, 2);
+  printed(place === 'earth' ? 'UNDERGROUND \u00b7 HELL' : 'UNDERWATER \u00b7 DEEP SEA', x + 10, y + 78, 8.5, on ? SH.accent : '#6a6c80', 'left', 800, false, 0.8);
+  reg([x, y, w, h], 'b_' + place, { click: () => { S.mode = place; } });
+}
+function belowPage() {
+  FH = [];
+  const place = S.mode;
+  placeCard(256, 100, 176, 88, 'earth'); placeCard(256, 196, 176, 88, 'water');
+  // Amount.
+  { const keep = SH; SH = Object.assign({}, SH, { inkSoft: '#55586a' });
+    const hot = fhot('b_amount'); printed('AMOUNT', 290, 300, 10, hot ? '#fff' : '#c8cad8', 'center', 800, false, 1);
+    dial(290, 334, 17, BB.amount / 100, false, hot); printed(Math.round(BB.amount) + '%', 290, 366, 10, '#9a9cb0', 'center', 700, false, 0.3);
+    reg([254, 292, 72, 80], 'b_amount', { get: () => BB.amount, set: (x) => { BB.amount = x; }, lo: 0, hi: 100, def: 0 }); SH = keep; }
+  wrap('Or the Axis below 0. The rest of this page is what the place sounds like when you get there.', 330, 310, 102, 9, '#6a6c80', 5);
+  // The curve, drawn inside the place.
+  const gx = 446, gy = 100, gw = 418, gh = 196, xOf = (f) => gx + gw * Math.log(f / 20) / Math.log(1000), fOf = (px) => 20 * Math.pow(1000, (px - gx) / gw), yOf = (db) => gy + (24 - db) / 84 * gh, dbOf = (py) => 24 - (py - gy) / gh * 84;
+  g.save(); rrect(gx, gy, gw, gh, 6); g.clip();
+  const bg = g.createLinearGradient(0, gy, 0, gy + gh);
+  if (place === 'earth') { bg.addColorStop(0, '#2a1a10'); bg.addColorStop(1, '#0c0705'); } else { bg.addColorStop(0, '#0b2c48'); bg.addColorStop(1, '#030e1a'); }
+  g.fillStyle = bg; g.fillRect(gx, gy, gw, gh);
+  { const r = rnd(place === 'earth' ? 5 : 9); for (let i = 0; i < 70; i++) { const x = gx + r() * gw, sp = 0.2 + r() * 0.5, ph = r() * gh;
+      if (place === 'earth') { g.fillStyle = r() < 0.5 ? 'rgba(120,80,50,0.35)' : 'rgba(60,40,25,0.5)'; g.fillRect(Math.round(x / 3) * 3, Math.round((gy + r() * gh) / 3) * 3, 3, 3); }
+      else if (i < 26) { const y = gy + gh - ((t * sp + ph) % gh); g.fillStyle = 'rgba(160,220,255,0.35)'; g.fillRect(Math.round(x + 2 * Math.sin((t + ph) / 20)), Math.round(y), 2, 2); } } }
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(Math.round(xOf(f)), gy, 1, gh); printed(f < 1000 ? f + '' : f / 1000 + 'k', xOf(f) + 3, gy + gh - 9, 9, 'rgba(255,255,255,0.35)', 'left', 700, false, 0); }
+  g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(gx, yOf(0)); g.lineTo(gx + gw, yOf(0)); g.stroke(); g.setLineDash([]);
+  printed('0 dB  LAND', gx + gw - 6, yOf(0) - 8, 9, 'rgba(255,255,255,0.5)', 'right', 800, false, 0.5);
+  // The curves glide to the new place when it changes, so the change is seen.
+  SHOWN.now = lerpObj(SHOWN.now || {}, belowCurve(place, false), 0.16); SHOWN.deep = lerpObj(SHOWN.deep || {}, belowCurve(place, true), 0.16);
+  const col = place === 'earth' ? '#e0a050' : '#60d0f0', deepCol = place === 'earth' ? '#ff5a3c' : '#60f0dc';
+  g.setLineDash([5, 4]); g.strokeStyle = deepCol; g.lineWidth = 1.5; g.globalAlpha = 0.8; g.beginPath();
+  for (let px = gx; px <= gx + gw; px += 2) { const yy = yOf(curveDb(fOf(px), SHOWN.deep)); px === gx ? g.moveTo(px, yy) : g.lineTo(px, yy); } g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  g.beginPath(); g.moveTo(gx, gy + gh);
+  for (let px = gx; px <= gx + gw; px += 2) g.lineTo(px, yOf(curveDb(fOf(px), SHOWN.now)));
+  g.lineTo(gx + gw, gy + gh); g.closePath(); g.globalAlpha = 0.22; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath();
+  for (let px = gx; px <= gx + gw; px += 2) { const yy = yOf(curveDb(fOf(px), SHOWN.now)); px === gx ? g.moveTo(px, yy) : g.lineTo(px, yy); } g.stroke();
+  // The leak: the whisper at 2 to 4 kHz, a small dotted hump of its own.
+  if (SHOWN.now.leak > 0.01) {
+    const lk = (fq) => { const lo = Math.log2(fq / 2830); return 20 * Math.log10(SHOWN.now.leak * 0.035) - 6 * lo * lo / 0.25; };
+    g.beginPath(); g.moveTo(xOf(1000), gy + gh); for (let fq = 1000; fq <= 8000; fq *= 1.05) g.lineTo(xOf(fq), yOf(Math.max(-60, lk(fq)))); g.lineTo(xOf(8000), gy + gh); g.closePath();
+    g.globalAlpha = 0.18; g.fillStyle = col; g.fill(); g.globalAlpha = 0.8; g.setLineDash([2, 3]); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    printed('LEAK', xOf(2830), yOf(lk(2830)) - 9, 9, col, 'center', 900, false, 1);
+  }
+  printed(place === 'earth' ? 'HELL' : 'DEEP SEA', gx + 12, yOf(curveDb(30, SHOWN.deep)) - 10, 9, deepCol, 'left', 900, false, 1.5);
+  printed(place === 'earth' ? 'UNDERGROUND' : 'UNDERWATER', gx + 12, yOf(curveDb(30, SHOWN.now)) + 12, 9, col, 'left', 900, false, 1.5);
+  g.restore();
+  // The handles: cutoff with resonance, weight, ring, and the last tone.
+  const P = belowCurve(place, false), o = OWN[place];
+  const node = (key, hz, db, colr, label, abs, dim) => {
+    const cx = clamp(xOf(hz), gx + 8, gx + gw - 8), cy = clamp(yOf(db), gy + 8, gy + gh - 8), hot = fhot(key);
+    g.globalAlpha = dim ? 0.4 : 1;
+    g.beginPath(); g.arc(cx, cy, hot ? 9 : 7, 0, Math.PI * 2); g.fillStyle = colr; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#000'; g.stroke();
+    printed(label, cx, key === 'b_ring' ? cy + 16 : cy - 15, 9, '#ffffff', 'center', 900, false, 1); g.globalAlpha = 1;
+    reg([cx - 12, cy - 12, 24, 24], key, { abs, def: 0, set: () => {} });
+  };
+  node('b_weight', P.wHz, P.wDb, '#c8cad8', 'WEIGHT', (mx, my) => { BB.weightAt = clamp(Math.log2(fOf(mx) / 40), -0.4, 2); BB.weight = clamp(dbOf(my) - o.weight, -12, 12); }, P.wDb === 0 && BB.weight === 0);
+  node('b_ring', P.ringHz, curveDb(P.ringHz, P), '#c8cad8', 'RING', (mx, my) => { BB.ringAt = clamp(Math.log2(fOf(mx) / o.ringHz), -2, 2); BB.ring = clamp((dbOf(my) - curveDb(P.ringHz, Object.assign({}, P, { ring: 0 }))) / 12 * 100 - o.ring * 100, -100, 100); }, o.ring === 0 && BB.ring === 0);
+  node('b_cut', P.fc, curveDb(P.fc, P), SH.accent, 'CUTOFF', (mx, my) => { BB.cutoff = clamp(Math.log2(fOf(mx) / o.fc), -1, 6); BB.reso = clamp((dbOf(my) + 3) / 9 * 100 - o.reso * 100, -100, 100); });
+  { const tx = clamp(xOf(P.last), gx + 8, gx + gw - 8), hot = fhot('b_tone'), ty = gy + gh - 4;
+    g.fillStyle = hot ? '#ffffff' : '#c8cad8'; g.beginPath(); g.moveTo(tx, ty - 12); g.lineTo(tx - 7, ty); g.lineTo(tx + 7, ty); g.fill();
+    printed('TONE', tx, ty - 20, 8, '#c8cad8', 'center', 900, false, 1);
+    reg([tx - 10, ty - 26, 20, 28], 'b_tone', { abs: (mx) => { BB.tone = clamp(Math.log2(fOf(mx) / o.last), -1.5, 3); }, def: 0, set: (v) => { BB.tone = v; } }); }
+  // Under the curve: slope, and what the dot says.
+  seg(446, 318, 210, 'b_slope', ['OWN', '12', '24', '36', '48'], () => BB.slope, (i) => { BB.slope = i; }, 'SLOPE  dB / OCT');
+  printed('CUTOFF ' + fmtHz(P.fc) + '   RES ' + Math.round(P.reso * 100) + '%   WEIGHT ' + (P.wDb > 0 ? '+' : '') + P.wDb.toFixed(1) + ' dB', 864, 330, 9, '#9a9cb0', 'right', 800, false, 0.5);
+  // The character of the place, in four groups; what this place barely uses is dimmed, never hidden.
+  const keep = SH; SH = Object.assign({}, SH, { inkSoft: '#55586a' });
+  const cw = 608 / 11, cx = (i) => 256 + cw * (i + 0.5), r1 = 430, r2 = 498;
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 380, 608, 1);
+  [['SHAPE', 0, 3], ['GRIT', 3, 2], ['MOTION', 5, 3], ['WATER', 8, 3]].forEach(([n, c0, k], gi) => {
+    printed(n, 256 + cw * c0 + 4, 392, 9, '#ffd27a', 'left', 900, false, 2);
+    if (gi) { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(Math.round(256 + cw * c0) - 1, 386, 1, 150); }
+  });
+  bDial(cx(0), r1, 'press', 'PRESS', 'more'); bDial(cx(1), r1, 'soft', 'SOFTEN', 'more'); bDial(cx(2), r1, 'smear', 'SMEAR', 'more');
+  bDial(cx(0), r2, 'narrow', 'NARROW', 'more'); bDial(cx(1), r2, 'room', 'ROOM', 'more');
+  bDial(cx(3), r1, 'drive', 'DRIVE', 'more'); bDial(cx(4), r1, 'edge', 'EDGE', 'pct', { dim: o.drive === 0 && BB.drive <= 0 }); bDial(cx(3), r2, 'leak', 'LEAK', 'more');
+  bDial(cx(5), r1, 'warble', 'WARBLE', 'more'); bDial(cx(6), r1, 'breathe', 'BREATHE', 'more'); bDial(cx(7), r1, 'drift', 'DRIFT', 'more');
+  const off = (k) => OWN[place][k] === 0 && BB[k] <= 0;
+  bDial(cx(5), r2, 'warbleRate', 'SPEED', 'oct', { lo: -3, hi: 4, dim: off('warble') }); bDial(cx(6), r2, 'breatheRate', 'SPEED', 'oct', { lo: -2.8, hi: 2.7, dim: off('breathe') }); bDial(cx(7), r2, 'driftRate', 'SPEED', 'oct', { lo: -2, hi: 2, dim: off('drift') && off('wide') });
+  bDial(cx(8), r1, 'wide', 'WIDE', 'more'); bDial(cx(9), r1, 'chorus', 'CHORUS', 'more'); bDial(cx(10), r1, 'vast', 'VAST', 'more');
+  bDial(cx(9), r2, 'chorusRate', 'SPEED', 'oct', { lo: -4, hi: 1.4, dim: off('chorus') }); bDial(cx(10), r2, 'vastTime', 'LENGTH', 'oct', { lo: -2, hi: 1.2, dim: off('vast') });
+  SH = keep;
+  // Help.
+  const hk = hoverF && (FH.find((it) => it.key === hoverF) || {}), info = hk && FHELP[hk.help || hk.key];
+  rrect(256, 546, 608, 40, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  if (info) { printed(info[0].toUpperCase(), 266, 557, 10, '#ffd27a', 'left', 900, false, 1.5); wrap(info[1], 266, 574, 590, 11, '#d8dae6', 1); }
+  else wrap('Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses.', 266, 557, 590, 11, '#9a9cb0', 2);
+}
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
@@ -690,6 +863,7 @@ function drawerPanel() {
   R.close = [x + w - 64, y + 36, 32, 28];
   rrect(R.close[0], R.close[1], 32, 28, 14); g.fillStyle = hover === R.close ? '#2e2e34' : '#18181c'; g.fill(); printed('X', R.close[0] + 16, R.close[1] + 14, 13, '#e6e8f4');
   if (S.tab === 0) { fieldPage(x, y); return; }
+  if (S.tab === 6) { belowPage(); return; }
   const items = TABS[S.tab][1], cols = 6, cw = (w - 60) / cols;
   const keep = SH; SH = Object.assign({}, SH, { ink: '#e6e8f4', inkSoft: '#6e74a0' });
   items.forEach((n, i) => {
@@ -698,7 +872,7 @@ function drawerPanel() {
     dial(cx, cy + 46, 20, 0.5, false, false);
   });
   SH = keep;
-  printed('THIS PAGE IS LAID OUT IN WIREFRAMES 3 AND 4', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
+  printed('THIS PAGE IS LAID OUT IN WIREFRAME 4', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
 }
 
 // ------------------------------------------------------------------ the meters, made up from the controls
@@ -764,7 +938,7 @@ function hit(x, y) {
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
-const fieldAt = (x, y) => { if (!S.drawer || S.tab !== 0) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
+const fieldAt = (x, y) => { if (!S.drawer || (S.tab !== 0 && S.tab !== 6)) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
 C.addEventListener('mousemove', (e) => {
   if (drag) return;
   const [x, y] = at(e);
