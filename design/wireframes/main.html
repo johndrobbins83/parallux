@@ -38,6 +38,7 @@
       <li><b>Axis</b>: drag the big slider; double-click, or press <b>LAND</b>, for 0.</li>
       <li><b>Dials</b>: Shimmer · Texture, Grains and Air. Drag up or down; Shift for fine; double-click resets.</li>
       <li><b>ADVANCED</b> opens every other control.</li>
+      <li><b>HIDE</b>, on the dialogue box, folds the instructions to one line; <b>SHOW</b> brings them back.</li>
     </ul>
     <h2>For John</h2>
     <p>Round 3: by the playbook a screen is final after two rounds, or gets simpler. Is this it?</p>
@@ -64,7 +65,7 @@ for (const k in SRC) {
 
 // ------------------------------------------------------------------ the state
 const DEFAULTS = { axis: 0, mode: 'earth', keep: true, width: 100, depth: 0, air: 100, mix: 100, out: 0, shimtex: 0, grains: 0 };
-const S = Object.assign({ mono: false, drawer: false, menu: false, tab: 0, preset: 0, ab: 'A' }, DEFAULTS);
+const S = Object.assign({ tips: true, mono: false, drawer: false, menu: false, tab: 0, preset: 0, ab: 'A' }, DEFAULTS);
 const SETUPS = { A: null, B: null };                     // the setup not being heard
 // The factory presets (plugin/Presets.h), by group; the Axis and width only roughly, for the picture.
 const GROUPS = [
@@ -94,6 +95,7 @@ const HELP = {
   rand: ['Rand', 'A random setting within musical ranges. Levels and the guard stay as they are.'],
   shimtex: ['Shimmer and texture', 'Brings in the shimmer (the sound an octave or a fifth up, in the room) and the texture bed (noise beside the sound) together. 0% is neither.'],
   grains: ['Grains', 'How much of the granular cloud: grains of the sound, scattered in pitch and across the field. 0% is none.'],
+  tips: ['Hide or show', 'Folds these instructions away to one line and gives the world more room; click again to bring them back.'],
   dlcd: ['Width and distance', 'What the D-pad has set: Width, 100% as it is, 0% mono, 200% twice as wide; Depth, how far away, 0% right here.'],
   air: ['Air', 'How much treble the air takes on the way. 100% is about what air does. Does nothing while Depth is 0%.'],
   below: ['Below is', 'What is under the ground. Earth: Underground, mono, dark, pressed together, Hell at the bottom. Water: Underwater, wide, wet and drifting, the deep sea at the bottom.'],
@@ -171,10 +173,10 @@ function bezel() {
 // The preset bar: right under "As Above So Below", across the top of the screen.
 function presetBar() {
   const [x, y, w, h] = R.preset, hot = hover === R.preset || S.menu, p = PRESETS[S.preset];
-  rrect(x, y, w, h, 7); g.fillStyle = '#10142a'; g.fill(); g.strokeStyle = hot ? '#ffffff' : '#9ea2c4'; g.lineWidth = 2; g.stroke();
+  rrect(x, y, w, h, 7); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = hot ? '#ffffff' : '#9ea2c4'; g.lineWidth = 2; g.stroke();
   // The step arrows at the ends, each in its own little cell.
   for (const [cx, dir, k] of [[x + 18, -1, 'pl'], [x + w - 18, 1, 'pr']]) {
-    g.fillStyle = hoverArrow === k ? '#2c3260' : '#1a1f3e'; rrect(cx - 14, y + 4, 28, h - 8, 5); g.fill();
+    g.fillStyle = hoverArrow === k ? '#2e2e34' : '#18181c'; rrect(cx - 14, y + 4, 28, h - 8, 5); g.fill();
     g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(cx + 5 * dir, y + h / 2); g.lineTo(cx - 4 * dir, y + h / 2 - 6); g.lineTo(cx - 4 * dir, y + h / 2 + 6); g.fill();
   }
   printed('PRESET', x + 44, y + h / 2, 10, '#7e84b0', 'left', 800, false, 2);
@@ -184,8 +186,8 @@ function presetBar() {
   printed((S.preset + 1) + ' / ' + PRESETS.length, x + w - 62, y + h / 2, 10, '#7e84b0', 'right', 700, false, 0.5);
 }
 function presetMenu() {
-  const [x, y, w] = R.screen, h = 416;
-  rrect(x, y, w, h, 6); g.fillStyle = 'rgba(12,15,34,0.96)'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
+  const [x, y, w, h] = R.screen;
+  rrect(x, y, w, h, 6); g.fillStyle = 'rgba(0,0,0,0.95)'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
   menuHits = [];
   const cols = [[0, 1], [2, 6], [3], [4], [5]], cw = (w - 24) / cols.length;
   cols.forEach((gs, c) => {
@@ -196,8 +198,8 @@ function presetMenu() {
       for (const [n] of list) {
         const idx = PRESETS.findIndex((p) => p.grp === grp && p.short === n), r = [x + 14 + c * cw, yy - 11, cw - 8, 22];
         const on = idx === S.preset, hv = hoverMenu === idx;
-        if (on || hv) { rrect(r[0], r[1], r[2], r[3], 5); g.fillStyle = on ? '#e8e8f0' : '#2c3260'; g.fill(); }
-        printed(n, r[0] + 8, yy, 12, on ? '#10142a' : '#e6e8f4', 'left', 600, false, 0.2);
+        if (on || hv) { rrect(r[0], r[1], r[2], r[3], 5); g.fillStyle = on ? '#e8e8f0' : '#2e2e34'; g.fill(); }
+        printed(n, r[0] + 8, yy, 12, on ? '#000000' : '#e6e8f4', 'left', 600, false, 0.2);
         menuHits.push([r, idx]); yy += 24;
       }
       yy += 12;
@@ -206,8 +208,15 @@ function presetMenu() {
 }
 
 // ------------------------------------------------------------------ the screen: the 8-bit world, at 4x
-const TW = 160, TH = 104, VIEW = 104, COLH = TH * 6, PXS = 4;
-const GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70, ENTER = TH * 5 - VIEW / 2;
+const TW = 160, TH = 104, COLH = TH * 6, PXS = 4;
+const GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70;
+let VIEW = 104, ENTER = TH * 5 - VIEW / 2;
+function setTips(on) {
+  S.tips = on; VIEW = on ? 104 : 120; ENTER = TH * 5 - VIEW / 2;
+  R.screen[3] = VIEW * PXS;
+  R.box = on ? [240, 506, 640, 86] : [240, 570, 640, 26];
+  R.tips = on ? [806, 514, 62, 20] : [806, 573, 62, 20];
+}
 const rnd = (seed) => { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; };
 function flock(n, seed, y0, y1, v) { const r = rnd(seed), o = []; for (let i = 0; i < n; i++) o.push({ x: r() * TW, y: y0 + r() * (y1 - y0), v: v * (0.6 + r() * 0.8) * (r() < 0.5 ? -1 : 1), p: r() * 10 }); return o; }
 const BIRDS = flock(5, 7, 14, 70, 0.22), FISH = flock(7, 13, 20, 80, 0.16), UFOS = flock(2, 29, 18, 60, 0.1),
@@ -250,9 +259,24 @@ function world() {
   gl.addColorStop(0, 'rgba(255,255,255,0.07)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.0)');
   g.fillStyle = gl; g.fillRect(ox, oy, ow, oh);
 }
+function tipsButton() {
+  const [x, y, w, h] = R.tips, hot = hover === R.tips;
+  rrect(x, y, w, h, h / 2); g.fillStyle = hot ? '#2e2e34' : '#18181c'; g.fill(); g.strokeStyle = 'rgba(232,232,240,0.5)'; g.lineWidth = 1; g.stroke();
+  printed(S.tips ? 'HIDE' : 'SHOW', x + w / 2 - 6, y + h / 2 + 1, 10, '#e6e8f4', 'center', 800, false, 1.5);
+  g.fillStyle = '#e6e8f4'; g.beginPath(); const ax = x + w - 13, ay = y + h / 2;
+  if (S.tips) { g.moveTo(ax - 4, ay - 2); g.lineTo(ax + 4, ay - 2); g.lineTo(ax, ay + 3); } else { g.moveTo(ax - 4, ay + 2); g.lineTo(ax + 4, ay + 2); g.lineTo(ax, ay - 3); }
+  g.fill();
+}
 function textBox(m) {
   const [x, y, w, h] = R.box, k = hover && keyOf(hover), info = k && HELP[k];
-  rrect(x, y, w, h, 10); g.fillStyle = '#10142a'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
+  if (!S.tips) {
+    // Folded: only where it is, the setup, and the mono reading while it is held.
+    rrect(x, y, w, h, 6); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 2; g.stroke();
+    printed(S.mono ? 'MONO  ' + m.fold.toFixed(1) + ' dB' : zoneName.toUpperCase(), x + 14, y + h / 2 + 1, 12, S.mono ? '#ffd27a' : '#ffffff', 'left', 800, false, 1.5);
+    printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '    SETUP ' + S.ab, x + w - 86, y + h / 2 + 1, 12, '#ffd27a', 'right', 800);
+    tipsButton(); return;
+  }
+  rrect(x, y, w, h, 10); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
   rrect(x + 5, y + 5, w - 10, h - 10, 7); g.strokeStyle = 'rgba(232,232,240,0.3)'; g.lineWidth = 1; g.stroke();
   const recent = pressed && pressed.what === 'dpad';
   if (S.mono) {
@@ -262,16 +286,17 @@ function textBox(m) {
   } else if (recent) {
     printed('WIDTH  ' + Math.round(S.width) + '%', x + 22, y + 30, 18, '#ffffff', 'left', 800);
     printed('DEPTH  ' + Math.round(S.depth) + '%', x + 250, y + 30, 18, '#ffffff', 'left', 800);
-    printed({ l: 'Narrower', r: 'Wider', u: 'Farther away', d: 'Nearer' }[pressed.dir], x + w - 22, y + 30, 16, '#ffd27a', 'right', 800);
+    printed({ l: 'Narrower', r: 'Wider', u: 'Farther away', d: 'Nearer' }[pressed.dir], x + w - 96, y + 30, 16, '#ffd27a', 'right', 800);
     printed('Hold to keep going.', x + 22, y + 62, 14, '#b8bcd8', 'left', 500, false, 0.3);
   } else if (info) {
     printed(info[0].toUpperCase(), x + 22, y + 24, 15, '#ffd27a', 'left', 800);
     wrap(info[1], x + 22, y + 50, w - 44, 14, '#e6e8f4', 2);
   } else {
     printed(zoneName.toUpperCase(), x + 22, y + 26, 18, '#ffffff', 'left', 800, false, 1.5);
-    printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '     SETUP ' + S.ab, x + w - 22, y + 26, 15, '#ffd27a', 'right', 800);
+    printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '     SETUP ' + S.ab, x + w - 96, y + 26, 15, '#ffd27a', 'right', 800);
     printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
   }
+  tipsButton();
   if (Math.floor(t / 30) % 2) { g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(x + w - 26, y + h - 22); g.lineTo(x + w - 16, y + h - 22); g.lineTo(x + w - 21, y + h - 15); g.fill(); }
 }
 function wrap(s, x, y, maxW, size, col, lines) {
@@ -477,16 +502,16 @@ function logo() {
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
-  rrect(x + 14, y + 22, w - 28, h - 36, 10); g.fillStyle = '#10142a'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
+  rrect(x + 14, y + 22, w - 28, h - 36, 10); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
   let tx = x + 30;
   TABS.forEach(([n], i) => {
     g.font = '800 13px "Segoe UI", Arial'; const tw = g.measureText(n.toUpperCase()).width + 26, r = [tx, y + 36, tw, 28];
-    rrect(r[0], r[1], r[2], r[3], 14); g.fillStyle = S.tab === i ? '#e8e8f0' : hover === r ? '#2c3260' : '#1c2142'; g.fill();
-    printed(n.toUpperCase(), r[0] + r[2] / 2, r[1] + 14, 12, S.tab === i ? '#10142a' : '#e6e8f4', 'center', 800, false, 1);
+    rrect(r[0], r[1], r[2], r[3], 14); g.fillStyle = S.tab === i ? '#e8e8f0' : hover === r ? '#2e2e34' : '#18181c'; g.fill();
+    printed(n.toUpperCase(), r[0] + r[2] / 2, r[1] + 14, 12, S.tab === i ? '#000000' : '#e6e8f4', 'center', 800, false, 1);
     TABS[i].hit = r; tx += tw + 6;
   });
   R.close = [x + w - 64, y + 36, 32, 28];
-  rrect(R.close[0], R.close[1], 32, 28, 14); g.fillStyle = hover === R.close ? '#2c3260' : '#1c2142'; g.fill(); printed('X', R.close[0] + 16, R.close[1] + 14, 13, '#e6e8f4');
+  rrect(R.close[0], R.close[1], 32, 28, 14); g.fillStyle = hover === R.close ? '#2e2e34' : '#18181c'; g.fill(); printed('X', R.close[0] + 16, R.close[1] + 14, 13, '#e6e8f4');
   const items = TABS[S.tab][1], cols = 6, cw = (w - 60) / cols;
   const keep = SH; SH = Object.assign({}, SH, { ink: '#e6e8f4', inkSoft: '#6e74a0' });
   items.forEach((n, i) => {
@@ -545,13 +570,15 @@ let hover = null, drag = null, pressed = null, held = false, hoverArrow = null, 
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
+  else if (k === 'tips') S.tips = v !== '0';
   else if (k === 'menu') S.menu = true; else if (k === 'mono') S.mono = true; else if (k === 'ab') S.ab = v;
   else if (k in S && typeof S[k] === 'number') S[k] = +v;
 }
+setTips(S.tips);
 const at = (e) => { const b = C.getBoundingClientRect(); return [(e.clientX - b.left) * 1120 / b.width, (e.clientY - b.top) * 700 / b.height]; };
 const KNOBS = { shimtex: [0, 100], grains: [0, 100], air: [0, 300], mix: [0, 100], out: [-24, 24] };
 const DRAGGABLE = ['axis', ...Object.keys(KNOBS)];
-const CLICKABLE = ['land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
+const CLICKABLE = ['tips', 'land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
 function hit(x, y) {
   if (S.drawer) { for (const tab of TABS) if (inside(tab.hit, x, y)) return tab.hit; for (const k of ['close', 'adv']) if (inside(R[k], x, y)) return R[k]; return null; }
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
@@ -591,6 +618,7 @@ C.addEventListener('mousedown', (e) => {
     const p = R.preset;
     if (x < p[0] + 34) load(S.preset - 1); else if (x > p[0] + p[2] - 34) load(S.preset + 1); else S.menu = true;
   }
+  if (inside(R.tips, x, y)) { setTips(!S.tips); return; }
   if (inside(R.land, x, y)) { S.axis = 0; press('land'); }
   if (inside(R.rand, x, y)) { press('rand'); S.shimtex = Math.random() < 0.3 ? Math.round(Math.random() * 50) : 0; S.grains = Math.random() < 0.25 ? Math.round(Math.random() * 60) : 0; S.axis = Math.random() < 0.6 ? Math.round(Math.random() * 200 - 100) : 0; S.width = Math.round(80 + Math.random() * 100); S.depth = Math.round(Math.random() * 50); S.air = Math.round(50 + Math.random() * 150); S.mode = Math.random() < 0.5 ? 'earth' : 'water'; }
   if (inside(R.below, x, y)) S.mode = S.mode === 'earth' ? 'water' : 'earth';

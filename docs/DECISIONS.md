@@ -1754,3 +1754,7 @@ sprite, tile or palette from any game.
   it showing W and D. Claude's calls: the first dial is one macro for both, 0% neither (in the
   plugin a new parameter ID, `macro.shimtex`, scaling the shimmer sends and the texture level from
   where the advanced page sets them; no existing ID changes); the second drives `grain.mix`.
+- John, 2026-12-05, wireframe 1, last change: the text panels (presets, instructions, and the
+  advanced pages with them) on black; the instructions get a hide toggle. Claude's call: hidden,
+  the box folds to one line (where it is, the Axis, the setup, the mono reading while held) and
+  the world grows into the room; the toggle is remembered with the window state, not a parameter.
