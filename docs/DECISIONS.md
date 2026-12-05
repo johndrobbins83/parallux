@@ -1474,3 +1474,29 @@ IDs, as the texture field went (D-83): the page first, for John's ears; not sett
   - `grain.timing`, 0 to 100%: evenly at 0, at 100% each gap anywhere from a quarter to 1.75 of
     the density's; 50% by default, between the two. It moves the level under 1 dB.
   - The plan's table has the two rows (rule 11).
+
+**D-89 · The granular cloud's DSP.**
+John, 2026-12-05: "go", after D-88. dsp/above/granular.h and test_granular, wired into nothing
+(as the texture field's DSP was, D-84), so there is nothing to install.
+- As the page, with John's choices: a grain never louder than the sound, Smooth or Clear, Timing
+  from even to random. A 4 s buffer of the middle of the sound and 64 grains, made in prepare();
+  the windows are tables, read between points; reads are four-point (Hermite). The sound is
+  written even at Mix 0, so turned up it has something to play at once; at Mix 0 no grain starts.
+- Two things found while building it, mended here and on the page:
+  - The scales mirrored their steps below the root, so Major below was not major (2 above gave
+    -2, a step outside it). Now each scale is its own steps in every octave: fifths is -24, -17,
+    -12, -5, 0, 7, 12, 19, 24. The presets John liked are unchanged but for the steps below.
+  - Freeze stopped the writing under grains begun before it, and one moving faster than the sound
+    read past the newest of it, into what was there 4 s before. Now the writing stops once those
+    have ended, a grain's length at most; grains begun after Freeze is asked for are placed for it.
+- Measured (test_granular): Mix 0, not a sample and no grain; at 100% never over the sound (at
+  most +0.27 dB); dense, matched within 0.27 dB; at the defaults Smooth -5.5 dB, Clear -2.8; +12
+  an octave up 64 dB over the note, -12 down 49; an octave scatter on octaves 49 dB over the steps
+  between; Backwards 30% gave 28% of 1202 grains, and backwards is heard backwards; Timing 0 every
+  gap exact, 100% from 0.25 to 1.75; frozen, held within 0.04 dB; not frozen, silent 2.6 s after
+  the sound; two octaves up, 500 ms, a second back, never past the newest sound, frozen or not;
+  pan scatter 100%: left and right within 0.2 dB, correlation 0.65, folds 0.84 dB; bounded at 1
+  with sound 4 times full scale and bad numbers in; bad settings ignored, too-large ones held at
+  the ends; the same every time; no step turned up or down.
+- Planted bugs: 14, all caught, two after checks were added (pan to one side only; grains run at
+  Mix 0).

@@ -96,8 +96,8 @@ const SCALES = {
 function steps (scale) {
   if (scale === 'off') return null;
   const s = SCALES[scale], all = new Set();
-  for (const o of [-24, -12, 0, 12]) for (const n of s) { const v = o + n; if (v >= -24 && v <= 24) all.add (v); }
-  for (const v of [...all]) all.add (-v);
+  // The scale's own steps in every octave: below the root they are the steps an octave down.
+  for (const o of [-36, -24, -12, 0, 12, 24]) for (const n of s) { const v = o + n; if (v >= -24 && v <= 24) all.add (v); }
   return [...all].sort ((a, b) => a - b);
 }
 const SECONDS = 4, GRAINS = 128;
@@ -108,7 +108,9 @@ class Cloud extends AudioWorkletProcessor {
     this.n = Math.ceil (SECONDS * sampleRate); this.buf = new Float32Array (this.n); this.w = 0;
     this.rng = new Rng (0x9e3779b9);
     // A fixed set of grains, made once: nothing is made while it plays.
-    this.g = Array.from ({ length: GRAINS }, () => ({ on: false, at: 0, step: 0, len: 0, t: 0, l: 0, r: 0 }));
+    this.g = Array.from ({ length: GRAINS }, () => ({ on: false, at: 0, step: 0, len: 0, t: 0, l: 0, r: 0, moving: false }));
+    // Grains begun while the sound was written: Freeze waits for them to end (D-88).
+    this.moving = 0;
     this.wait = 0; this.mix = 0; this.playing = 0; this.tell = 0;
     this.set (o.processorOptions, true);
     this.port.onmessage = e => this.set (e.data, false);
@@ -150,7 +152,7 @@ class Cloud extends AudioWorkletProcessor {
     const ahead = back ? 0 : (s.freeze ? rate : Math.max (0, rate - 1)) * len;
     const from = this.w - near - ahead - reach;
     g.at = ((from % this.n) + this.n) % this.n; g.step = back ? -rate : rate;
-    g.len = len; g.t = 0; g.on = true;
+    g.len = len; g.t = 0; g.on = true; g.moving = ! s.freeze; if (g.moving) ++this.moving;
     const p = (rng.next() * 2 - 1) * s.pan / 100, th = (p + 1) * Math.PI / 4;
     g.l = Math.cos (th) * Math.SQRT2; g.r = Math.sin (th) * Math.SQRT2;
   }
@@ -158,7 +160,7 @@ class Cloud extends AudioWorkletProcessor {
     const i = inputs[0], o = outputs[0], s = this.s, sr = sampleRate, n = o[0].length, glide = 1 / (0.02 * sr);
     for (let j = 0; j < n; ++j) {
       const L = i.length ? i[0][j] : 0, R = i.length ? (i[1] || i[0])[j] : 0;
-      if (! s.freeze) { this.buf[this.w] = 0.5 * (L + R); this.w = (this.w + 1) % this.n; }
+      if (! s.freeze || this.moving > 0) { this.buf[this.w] = 0.5 * (L + R); this.w = (this.w + 1) % this.n; }
       if (--this.wait <= 0) {
         this.start();
         const every = sr / s.density;
@@ -172,7 +174,7 @@ class Cloud extends AudioWorkletProcessor {
         const v = this.read (g.at) * this.win (g.t / g.len);
         l += v * g.l; r += v * g.r; ++on;
         g.at += g.step; if (g.at < 0) g.at += this.n; if (g.at >= this.n) g.at -= this.n;
-        if (++g.t >= g.len) g.on = false;
+        if (++g.t >= g.len) { g.on = false; if (g.moving) --this.moving; }
       }
       this.playing = on;
       const k = this.mix * this.norm;
