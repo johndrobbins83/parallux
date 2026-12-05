@@ -1749,3 +1749,8 @@ sprite, tile or palette from any game.
   Claude's call on the button: A/B in place of Mono, two whole setups to flip between, the most
   used comparison in a mix; the mono check moves onto the correlation display, held. A/B is new:
   it needs no audio code (the plugin holds two states), and goes into the plan with the wireframe.
+- John, 2026-12-05, wireframe 1: the top two dials on the right become "Shimmer/texture mix on
+  one and Grains mix on the other"; Width and Depth live on the D-pad alone, with a small LCD over
+  it showing W and D. Claude's calls: the first dial is one macro for both, 0% neither (in the
+  plugin a new parameter ID, `macro.shimtex`, scaling the shimmer sends and the texture level from
+  where the advanced page sets them; no existing ID changes); the second drives `grain.mix`.

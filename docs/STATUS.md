@@ -262,7 +262,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   8-bit for the world only, the rest a high-definition vintage handheld console, bigger (1120 x
   700), detailed dials, a dialogue box that explains what is pointed at. Round 2 done (D-100): dark
   grey shell, preset bar and list on the screen, the D-pad for width and distance, A/B, mono on the
-  correlation display, the inflated logo. John says whether it is final.
+  correlation display, the inflated logo; then the top dials became Shimmer · Texture and Grains,
+  Width and Depth on the D-pad with an LCD readout. John says whether it is final.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".

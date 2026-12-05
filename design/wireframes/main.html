@@ -36,7 +36,7 @@
       <li><b>A / B</b>: two whole setups to compare. Click to switch between them; each keeps its own settings.</li>
       <li><b>Mono</b>: hold the correlation display, top left.</li>
       <li><b>Axis</b>: drag the big slider; double-click, or press <b>LAND</b>, for 0.</li>
-      <li><b>Dials</b>: drag up or down; Shift for fine; double-click resets.</li>
+      <li><b>Dials</b>: Shimmer · Texture, Grains and Air. Drag up or down; Shift for fine; double-click resets.</li>
       <li><b>ADVANCED</b> opens every other control.</li>
     </ul>
     <h2>For John</h2>
@@ -63,7 +63,7 @@ for (const k in SRC) {
 }
 
 // ------------------------------------------------------------------ the state
-const DEFAULTS = { axis: 0, mode: 'earth', keep: true, width: 100, depth: 0, air: 100, mix: 100, out: 0 };
+const DEFAULTS = { axis: 0, mode: 'earth', keep: true, width: 100, depth: 0, air: 100, mix: 100, out: 0, shimtex: 0, grains: 0 };
 const S = Object.assign({ mono: false, drawer: false, menu: false, tab: 0, preset: 0, ab: 'A' }, DEFAULTS);
 const SETUPS = { A: null, B: null };                     // the setup not being heard
 // The factory presets (plugin/Presets.h), by group; the Axis and width only roughly, for the picture.
@@ -92,8 +92,9 @@ const HELP = {
   axis: ['Axis', 'Where the sound is. Up: Sky at +33, Space at +66, Heaven at +100. Down: under the ground, to Hell or the deep sea at -100. 0 is Land: untouched.'],
   land: ['Land', 'Puts the Axis back at 0, Land, at once. The other controls stay as they are.'],
   rand: ['Rand', 'A random setting within musical ranges. Levels and the guard stay as they are.'],
-  width: ['Width', 'Stereo width. 100% leaves it as it is, 0% is mono, 200% is twice as wide. The mono fold keeps its level.'],
-  depth: ['Depth', 'How far away the sound is, from in front of you to the horizon: it fades, dulls, and the room takes over.'],
+  shimtex: ['Shimmer and texture', 'Brings in the shimmer (the sound an octave or a fifth up, in the room) and the texture bed (noise beside the sound) together. 0% is neither.'],
+  grains: ['Grains', 'How much of the granular cloud: grains of the sound, scattered in pitch and across the field. 0% is none.'],
+  dlcd: ['Width and distance', 'What the D-pad has set: Width, 100% as it is, 0% mono, 200% twice as wide; Depth, how far away, 0% right here.'],
   air: ['Air', 'How much treble the air takes on the way. 100% is about what air does. Does nothing while Depth is 0%.'],
   below: ['Below is', 'What is under the ground. Earth: Underground, mono, dark, pressed together, Hell at the bottom. Water: Underwater, wide, wet and drifting, the deep sea at the bottom.'],
   keep: ['Keep Level', 'Below 0, turns the sound back up as it goes down, so it ends a little softer than Land instead of far quieter.'],
@@ -126,7 +127,7 @@ const R = {
   bezel: [224, 20, 672, 584], preset: [240, 42, 640, 32], screen: [240, 82, 640, 416], box: [240, 506, 640, 86],
   guard: [30, 36, 180, 26], corr: [30, 70, 180, 52],
   axis: [40, 170, 160, 340], dpad: [62, 552, 110, 110],
-  width: [924, 30, 168, 120], depth: [924, 150, 168, 120], air: [924, 270, 168, 120],
+  shimtex: [924, 30, 168, 120], grains: [924, 150, 168, 120], air: [924, 270, 168, 120], dlcd: [40, 516, 160, 22],
   below: [936, 404, 144, 34], keep: [936, 448, 144, 26],
   land: [930, 494, 64, 64], rand: [1012, 474, 64, 64],
   adv: [248, 630, 132, 34], ab: [392, 630, 96, 34],
@@ -308,7 +309,7 @@ function dial(cx, cy, r, f, bipolar, hot) {
   g.beginPath(); g.moveTo(cx + Math.cos(turn) * r * 0.2, cy + Math.sin(turn) * r * 0.2); g.lineTo(cx + Math.cos(turn) * r * 0.66, cy + Math.sin(turn) * r * 0.66); g.stroke();
 }
 function dialControl(key, label, value, lo, hi, show, bipolar, big) {
-  const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key) || (key === 'width' || key === 'depth') && pressed && pressed.what === 'dpad';
+  const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key) ;
   const rad = big ? 30 : 20, cx = x + w / 2, cy = y + (big ? 58 : 42);
   moulded(label, cx, y + (big ? 10 : 8), big ? 14 : 11);
   dial(cx, cy, rad, (value - lo) / (hi - lo), bipolar, hot);
@@ -353,6 +354,11 @@ function dpad() {
   tri(cx, cy - len + 8, cx - 7, cy - len + 18, cx + 7, cy - len + 18); tri(cx, cy + len - 8, cx - 7, cy + len - 18, cx + 7, cy + len - 18);
   tri(cx - len + 8, cy, cx - len + 18, cy - 7, cx - len + 18, cy + 7); tri(cx + len - 8, cy, cx + len - 18, cy - 7, cx + len - 18, cy + 7);
   g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fill();
+  const [lx, ly, lw, lh] = R.dlcd, moving = pressed && pressed.what === 'dpad';
+  rrect(lx, ly, lw, lh, 4); g.fillStyle = '#1a1e14'; g.fill();
+  rrect(lx + 2, ly + 2, lw - 4, lh - 4, 3); g.fillStyle = moving ? '#b8c890' : '#8fa070'; g.fill();
+  printed('W ' + Math.round(S.width) + '%', lx + 10, ly + lh / 2 + 1, 12, '#1e2a14', 'left', 800, false, 0.5);
+  printed('D ' + Math.round(S.depth) + '%', lx + lw - 10, ly + lh / 2 + 1, 12, '#1e2a14', 'right', 800, false, 0.5);
   printed('FAR', cx, cy - len - 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
   printed('NEAR', cx, cy + len + 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
   printed('NARROW', cx - len - 8, cy, 10, SH.inkSoft, 'right', 800, false, 1);
@@ -516,8 +522,8 @@ function frame() {
   if (S.menu) presetMenu();
   textBox(m);
   logo();
-  dialControl('width', 'WIDTH', S.width, 0, 200, Math.round(S.width) + '%', false, true);
-  dialControl('depth', 'DEPTH', S.depth, 0, 100, Math.round(S.depth) + '%', false, true);
+  dialControl('shimtex', 'SHIMMER · TEXTURE', S.shimtex, 0, 100, Math.round(S.shimtex) + '%', false, true);
+  dialControl('grains', 'GRAINS', S.grains, 0, 100, Math.round(S.grains) + '%', false, true);
   dialControl('air', 'AIR', S.air, 0, 300, Math.round(S.air) + '%', false, true);
   slideSwitch();
   keepToggle();
@@ -543,12 +549,12 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   else if (k in S && typeof S[k] === 'number') S[k] = +v;
 }
 const at = (e) => { const b = C.getBoundingClientRect(); return [(e.clientX - b.left) * 1120 / b.width, (e.clientY - b.top) * 700 / b.height]; };
-const KNOBS = { width: [0, 200], depth: [0, 100], air: [0, 300], mix: [0, 100], out: [-24, 24] };
+const KNOBS = { shimtex: [0, 100], grains: [0, 100], air: [0, 300], mix: [0, 100], out: [-24, 24] };
 const DRAGGABLE = ['axis', ...Object.keys(KNOBS)];
 const CLICKABLE = ['land', 'rand', 'below', 'keep', 'corr', 'adv', 'ab', 'dpad', 'preset'];
 function hit(x, y) {
   if (S.drawer) { for (const tab of TABS) if (inside(tab.hit, x, y)) return tab.hit; for (const k of ['close', 'adv']) if (inside(R[k], x, y)) return R[k]; return null; }
-  for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen']) if (inside(R[k], x, y)) return R[k];
+  for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
 C.addEventListener('mousemove', (e) => {
@@ -586,7 +592,7 @@ C.addEventListener('mousedown', (e) => {
     if (x < p[0] + 34) load(S.preset - 1); else if (x > p[0] + p[2] - 34) load(S.preset + 1); else S.menu = true;
   }
   if (inside(R.land, x, y)) { S.axis = 0; press('land'); }
-  if (inside(R.rand, x, y)) { press('rand'); S.axis = Math.random() < 0.6 ? Math.round(Math.random() * 200 - 100) : 0; S.width = Math.round(80 + Math.random() * 100); S.depth = Math.round(Math.random() * 50); S.air = Math.round(50 + Math.random() * 150); S.mode = Math.random() < 0.5 ? 'earth' : 'water'; }
+  if (inside(R.rand, x, y)) { press('rand'); S.shimtex = Math.random() < 0.3 ? Math.round(Math.random() * 50) : 0; S.grains = Math.random() < 0.25 ? Math.round(Math.random() * 60) : 0; S.axis = Math.random() < 0.6 ? Math.round(Math.random() * 200 - 100) : 0; S.width = Math.round(80 + Math.random() * 100); S.depth = Math.round(Math.random() * 50); S.air = Math.round(50 + Math.random() * 150); S.mode = Math.random() < 0.5 ? 'earth' : 'water'; }
   if (inside(R.below, x, y)) S.mode = S.mode === 'earth' ? 'water' : 'earth';
   if (inside(R.keep, x, y)) S.keep = !S.keep;
   if (inside(R.corr, x, y)) S.mono = true;
