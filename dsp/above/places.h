@@ -52,14 +52,23 @@ struct Places
 
 // The granular cloud along the Axis (D-92): John's own settings, 2026-12-05, from his screenshots.
 // None at Land or Sky; from Sky it comes in, to all of his Space shot at Space; on to his Heaven
-// shot at Heaven. Below, it comes in from Land to all of his below shot at -67, and stays so to
-// the bottom. What the Axis gives is added to the cloud as it is set, as with the other places.
+// shot at Heaven, at full mix: "Heaven needs the grains to be a little stronger" (D-93). Below,
+// none until -80; from there to the bottom, Hell, a dark cloud comes in: "grains should disappear
+// until you get to hell at the bottom then we are going for a dark ominous vibe" (D-93). What the
+// Axis gives is added to the cloud as it is set, as with the other places.
 struct CloudPlaces
 {
     static GrainParams space() noexcept  { return make (0.832f, 188.0f, 25.0f, 0.716f, 0.30f, 0.60f, 0.244f, 0.5f, GrainShape::smooth); }
-    static GrainParams heaven() noexcept { return make (0.832f, 358.0f, 35.0f, 0.932f, 0.592f, 0.60f, 0.868f, 0.5f, GrainShape::clear); }
-    static GrainParams below() noexcept  { return make (0.636f, 393.0f, 25.0f, 0.932f, 0.0f, 1.0f, 0.356f, 1.0f, GrainShape::clear); }
-    static constexpr float kBelowFull = 0.673f;     // where his below shot was taken
+    static GrainParams heaven() noexcept { return make (1.0f, 358.0f, 35.0f, 0.932f, 0.592f, 0.60f, 0.868f, 0.5f, GrainShape::clear); }
+    // Hell: an octave down, scattered by octaves (-24 to 0), long, soft, half backwards, all
+    // across. Proposed, for John's ears.
+    static GrainParams below() noexcept
+    {
+        GrainParams g = make (0.70f, 400.0f, 20.0f, 0.5f, 0.4f, 1.0f, 0.5f, 0.8f, GrainShape::smooth);
+        g.pitch = -12.0f; g.scale = GrainScale::octaves;
+        return g;
+    }
+    static constexpr float kBelowFrom = 0.8f;       // none above -80
 
     // How much of the cloud the Axis brings at a, 0 to 1, and the settings it moves towards.
     struct At { float weight = 0.0f; GrainParams g; };
@@ -67,7 +76,12 @@ struct CloudPlaces
     {
         At o;
         if (! isFinite (a) || a == 0.0f) return o;
-        if (a < 0.0f) { o.weight = std::min (1.0f, -a / kBelowFull); o.g = below(); return o; }
+        if (a < 0.0f)
+        {
+            o.weight = std::clamp ((-a - kBelowFrom) / (1.0f - kBelowFrom), 0.0f, 1.0f);
+            o.g = below();
+            return o;
+        }
         const float x = std::min (a, 1.0f) * 3.0f;
         if (x <= 1.0f) return o;                                    // Land to Sky: none
         if (x <= 2.0f) { o.weight = x - 1.0f; o.g = space(); return o; }

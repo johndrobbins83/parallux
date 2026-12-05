@@ -295,12 +295,18 @@ int main()
         };
         check (at (0).onAxis().grain.mix == 0 && at (1.0f / 3).onAxis().grain.mix == 0 && at (0.2f).onAxis().grain.mix == 0,
                "no cloud at Land, nor up to Sky");
+        bool none = true;
+        for (int i = 1; i <= 800; ++i) none = none && at (-float (i) / 1000).onAxis().grain.mix == 0;
+        check (none, "nor anywhere below Land down to -80 (John, D-93)");
+        check (at (1).onAxis().grain.mix == 1.0f, "Heaven's cloud at full mix (D-93)");
+        const px::GrainParams hell = at (-1).onAxis().grain;
+        check (hell.pitch == -12.0f && hell.scale == px::GrainScale::octaves, "Hell's cloud an octave down, scattered by octaves");
         check (same (at (2.0f / 3).onAxis().grain, CloudPlaces::space()) && same (at (1).onAxis().grain, CloudPlaces::heaven())
-               && same (at (-0.673f).onAxis().grain, CloudPlaces::below()) && same (at (-1).onAxis().grain, CloudPlaces::below()),
-               "with the Granular page at its defaults: his Space shot at Space, his Heaven shot at Heaven, his below shot from -67 down");
-        const float half = at (0.5f).onAxis().grain.mix, under = at (-0.3f).onAxis().grain.mix;
-        check (std::fabs (half - 0.5f * CloudPlaces::space().mix) < 1e-3f && std::fabs (under - 0.3f / 0.673f * CloudPlaces::below().mix) < 1e-3f,
-               "half way from Sky to Space, half his Space mix (" + num (half) + "); and in from Land below (" + num (under) + ")");
+               && same (at (-1).onAxis().grain, CloudPlaces::below()),
+               "with the Granular page at its defaults: his Space shot at Space, his Heaven shot at Heaven, Hell's at the bottom");
+        const float half = at (0.5f).onAxis().grain.mix, under = at (-0.9f).onAxis().grain.mix;
+        check (std::fabs (half - 0.5f * CloudPlaces::space().mix) < 1e-3f && std::fabs (under - 0.5f * CloudPlaces::below().mix) < 1e-3f,
+               "half way from Sky to Space, half his Space mix (" + num (half) + "); half Hell's at -90 (" + num (under) + ")");
         // Every step of the way, end to end, its settings move without a jump (bar the shape,
         // which turns half way from Space to Heaven).
         double worstJump = 0;

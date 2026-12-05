@@ -1571,3 +1571,16 @@ his choice: "#1 at Space, #4 at Heaven". This answers the first open question in
   Backwards Choir (#4), Cloud: Wide Scatter (the -67 one), each on the plain sound at Land. Set at
   their own Axis places they would add to what the Axis brings and double it, so the Axis is the
   way to hear them there. The names are mine; John may rename them before a build is shared.
+
+**D-93 · No cloud below until Hell; Heaven's stronger.**
+John, 2026-12-05, on the 08:59 build: "Im still hearing grains below land, grainsw should disappear until
+you get to hell at the bottom then we are going for a dark ominous vibe. Upper levels are good. Heaven
+needs the grains to be a little stronger".
+- Below: none from Land to -80; from -80 to the bottom it comes in, all of it at -100. Hell's cloud is
+  mine, proposed for his ears: Pitch -12 (an octave down), Pitch Scatter 50% on Octaves (so -24, -12
+  and 0), 400 ms, 20 a second, Reach Back 40%, Pan Scatter 100%, Backwards 50%, Timing 80%, Smooth,
+  Mix 70%. His -67 shot is no longer on the Axis; it stays as the preset Cloud: Wide Scatter.
+- Heaven: Mix 83.2% to 100%, the top of the control, about 1.6 dB more; Space to Heaven climbs to it.
+- The cloud at the bottom passes through the below chain as before (it sits ahead of it, D-90), and
+  is John's own ask; Keep Level's checks still hold the bottom under Land. On noise: Heaven 0.46 dB
+  over the rest, the bottom 2.87 dB.
