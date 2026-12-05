@@ -130,7 +130,7 @@ const HELP = {
   tips: ['Hide or show', 'Folds these instructions away to one line and gives the world more room; click again to bring them back.'],
   dlcd: ['Width and distance', 'What the D-pad has set: Width, 100% as it is, 0% mono, 200% twice as wide; Depth, how far away, 0% right here.'],
   air: ['Air', 'How much treble the air takes on the way. 100% is about what air does. Does nothing while Depth is 0%.'],
-  below: ['Below is', 'What is under the ground. Earth: Underground, mono, dark, pressed together, Hell at the bottom. Water: Underwater, wide, wet and drifting, the deep sea at the bottom.'],
+  below: ['Subterranean', 'What is under the ground. Earth: Underground, mono, dark, pressed together, Hell at the bottom. Water: Underwater, wide, wet and drifting, the deep sea at the bottom.'],
   keep: ['Keep Level', 'Below 0, turns the sound back up as it goes down, so it ends a little softer than Land instead of far quieter.'],
   mix: ['Dry/Wet', 'Blend between the untouched input and the processed sound.'],
   out: ['Out', 'Level out of the plugin, in dB.'],
@@ -162,8 +162,8 @@ const C = document.getElementById('ui'), g = C.getContext('2d');
 const R = {
   bezel: [224, 20, 672, 584], preset: [240, 42, 640, 32], screen: [240, 82, 640, 416], box: [240, 506, 640, 86],
   guard: [30, 36, 180, 26], corr: [30, 70, 180, 52],
-  axis: [40, 170, 160, 340], dpad: [62, 552, 110, 110],
-  shimtex: [924, 30, 168, 120], grains: [924, 150, 168, 120], air: [924, 270, 168, 120], dlcd: [40, 516, 160, 22],
+  axis: [40, 170, 160, 340], dpad: [76, 552, 110, 110],
+  shimtex: [924, 30, 168, 120], grains: [924, 150, 168, 120], air: [924, 270, 168, 120], dlcd: [51, 516, 160, 22],
   below: [936, 404, 144, 34], keep: [936, 448, 144, 26],
   land: [930, 494, 64, 64], rand: [1012, 474, 64, 64],
   adv: [248, 630, 132, 34], ab: [392, 630, 96, 34],
@@ -448,8 +448,8 @@ function dpad() {
   printed('D ' + Math.round(S.depth) + '%', lx + lw - 10, ly + lh / 2 + 1, 12, '#1e2a14', 'right', 800, false, 0.5);
   printed('FAR', cx, cy - len - 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
   printed('NEAR', cx, cy + len + 10, 10, SH.inkSoft, 'center', 800, false, 1.5);
-  printed('NARROW', cx - len - 8, cy, 10, SH.inkSoft, 'right', 800, false, 1);
-  printed('WIDE', cx + len + 8, cy, 10, SH.inkSoft, 'left', 800, false, 1);
+  printed('NARROW', cx - len - 6, cy, 10, SH.inkSoft, 'right', 800, false, 1);
+  printed('WIDE', cx + len + 6, cy, 10, SH.inkSoft, 'left', 800, false, 1);
 }
 function roundButton(key, label, col) {
   const [x, y, w] = R[key], cx = x + w / 2, cy = y + w / 2, r = w / 2 - 4, down = pressed && pressed.what === key, hot = hover === R[key];
@@ -492,7 +492,7 @@ function abFace(x, y, w, h) {
 }
 function slideSwitch() {
   const [x, y, w, h] = R.below, hot = hover === R.below;
-  moulded('BELOW IS', x + w / 2, y - 10, 11);
+  moulded('SUBTERRANEAN', x + w / 2, y - 10, 11);
   rrect(x, y + 6, w, h - 12, (h - 12) / 2); g.fillStyle = '#141416'; g.fill();
   const half = w / 2, kx = S.mode === 'earth' ? x + 3 : x + half - 3;
   g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 4; g.shadowOffsetY = 2;

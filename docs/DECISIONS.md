@@ -1807,3 +1807,6 @@ sprite, tile or palette from any game.
   needle would have gone, and a line in the box. Binaural notice, a sketch until the mode is built:
   the first time a card over the dialogue box (GOT IT), after that a small badge on the screen.
   The wireframe's numbers are made up from the controls; the plugin's come from the audio.
+- John, 2026-12-05: the Earth/Water switch on the main window is labelled "Subterranean", not
+  "Below is"; the D-pad moves right so NARROW fits. Only the label changes: the parameter keeps
+  its ID, below.mode (rule 4), and its host name, Below Place, unless John asks for that too.
