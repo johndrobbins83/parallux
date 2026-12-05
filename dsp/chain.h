@@ -31,6 +31,7 @@
 #include "above/places.h"
 #include "above/shaper.h"
 #include "above/granular.h"
+#include "engine/envelopes.h"
 #include "above/texture.h"
 #include "above/wet.h"
 #include "below/keep.h"
@@ -77,6 +78,7 @@ struct Params
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
     GrainParams grain;          // grain.* (D-88 to D-90)
+    EnvParams env;              // env.* (D-91, D-95): the field envelopes
     bool axisCloud = true;      // the Axis brings the cloud in (D-92); off only to hear the rest alone
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
     ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
@@ -235,7 +237,8 @@ struct Params
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f
             && ! (texture.levelDb > -60.5f)
-            && ! (grain.mix > 0.0f);
+            && ! (grain.mix > 0.0f)
+            && ! env.any();
     }
 };
 
@@ -257,6 +260,7 @@ public:
         shaper_.prepare (sampleRate);
         texture_.prepare (sampleRate);
         granular_.prepare (sampleRate);
+        envelopes_.prepare (sampleRate);
         below_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
@@ -282,6 +286,7 @@ public:
         shaper_.reset();
         texture_.reset();
         granular_.reset();
+        envelopes_.reset();
         below_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
@@ -337,7 +342,12 @@ public:
         wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo };
         if (roomAt_[0] < 0.0f) snapRooms();
         sendWet();
+        distBase_[0] = ownOrMid (p.distLow, p.dist); distBase_[1] = p.dist; distBase_[2] = ownOrMid (p.distHigh, p.dist);
+        envelopes_.setParams (p.env);
         TextureParams bed = p.texture;
+        // The texture envelope can bring in a bed that is set off: from -60 dB, faded in with it.
+        texLifted_ = ! (bed.levelDb > -60.5f) && (p.env.texture.amount != 0.0f || envelopes_.armed (3));
+        if (texLifted_) bed.levelDb = -60.0f;
         bed.lowMid = p.lowMidHz;
         bed.midHigh = p.midHighHz;
         texture_.setParams (bed);
@@ -360,6 +370,14 @@ public:
     }
 
     // Jump every ramp to its target. For start-up and tests, not mid-playback.
+    // A MIDI note for the field envelopes, taken at the next sample (D-95). The host splits its
+    // block at each note so that it lands where it was played.
+    void noteOn() noexcept  { envelopes_.noteOn(); }
+    void noteOff() noexcept { envelopes_.noteOff(); }
+
+    // For the tests.
+    const FieldEnvelopes& envelopes() const noexcept { return envelopes_; }
+
     void snapSmoothers()
     {
         decorr_.snapHaas();
@@ -374,6 +392,7 @@ public:
         shaper_.snap();
         texture_.snap();
         granular_.snap();
+        envelopes_.snap();
         below_.snap();
         ease_.snap (below_.heard());
         lfo_.snap();
@@ -447,7 +466,8 @@ public:
                         && ! wet_.running()
                         && ! shaper_.shaping()
                         && ! texture_.active()
-                        && ! granular_.active();
+                        && ! granular_.active()
+                        && ! envelopes_.armed();
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -482,7 +502,8 @@ public:
 
         // The bands' own distances stand still while nothing is split.
         if (wantSplit && ! splitting()) resetDistances();
-        const bool far = params_.usesRoom() || ! distancesSettled();
+        const bool far = params_.usesRoom() || ! distancesSettled() || envelopes_.armed (2);
+        const bool moved = envelopes_.armed();
         // The cloud sent to the room (D-94): the room runs for it too, while there is a cloud to send.
         const bool cloudToRoom = granular_.active() && (sGrainRoom_.target() != 0.0f || sGrainRoom_.current() != 0.0f);
         if (! far)
@@ -499,20 +520,37 @@ public:
             const float inL = dryL, inR = dryR;
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
+            // The field envelopes, from the sound as it comes in (D-95).
+            const FieldEnvelopes::Out mod = moved ? envelopes_.process (inL, inR) : FieldEnvelopes::Out {};
+            // Distance is far work to work out: every 32 samples, under its own 20 ms glide.
+            if (moved && (i & 31) == 0 && envelopes_.armed (2))
+            {
+                const float dl = std::clamp (distBase_[0] + mod.distance, 0.0f, 1.0f);
+                const float dm = std::clamp (distBase_[1] + mod.distance, 0.0f, 1.0f);
+                const float dh = std::clamp (distBase_[2] + mod.distance, 0.0f, 1.0f);
+                dist_.setDistance (dm); distMid_.setDistance (dm); distLow_.setDistance (dl); distHigh_.setDistance (dh);
+            }
             // Read from the dry as it comes in: the shaper's gain on the direct sound, and the duck's on the wet.
             const Shaper::Gains shaped = shaper_.active() ? shaper_.process (dryL, dryR) : Shaper::Gains {};
 
             MS ms = encode (l, r);
             const float d = decorr_.process (ms.mid);
-            const float width = sWidth_.next(), sep = sSep_.next(), decorr = sDecorr_.next();
-            const float widthLow = sWidthLow_.next(), widthHigh = sWidthHigh_.next();
+            float width = sWidth_.next();
+            const float sep = sSep_.next(), decorr = sDecorr_.next();
+            float widthLow = sWidthLow_.next(), widthHigh = sWidthHigh_.next();
+            if (mod.width != 0.0f)
+            {
+                width = std::clamp (width + mod.width, 0.0f, 2.0f);
+                widthLow = std::clamp (widthLow + mod.width, 0.0f, 2.0f);
+                widthHigh = std::clamp (widthHigh + mod.width, 0.0f, 2.0f);
+            }
             const float decorrLow = sDecorrLow_.next(), decorrHigh = sDecorrHigh_.next();
             const float soloLow = sSoloLow_.next(), soloMid = sSoloMid_.next(), soloHigh = sSoloHigh_.next();
             const float sweep = lfo_.next();
             sweep_ = sweep;
-            const float pan     = position (sPan_,     sDepth_,     sweep);
-            const float panLow  = position (sPanLow_,  sDepthLow_,  sweep);
-            const float panHigh = position (sPanHigh_, sDepthHigh_, sweep);
+            const float pan     = std::clamp (position (sPan_,     sDepth_,     sweep) + mod.position, -1.0f, 1.0f);
+            const float panLow  = std::clamp (position (sPanLow_,  sDepthLow_,  sweep) + mod.position, -1.0f, 1.0f);
+            const float panHigh = std::clamp (position (sPanHigh_, sDepthHigh_, sweep) + mod.position, -1.0f, 1.0f);
             ms.side = exp_.side (ms.mid, ms.side, d, width, sep, decorr);
             ms = panned (ms, pan);
             decode (ms, l, r);
@@ -592,8 +630,16 @@ public:
             if (texture_.active())
             {
                 const Texture::Out bed = texture_.process (inL, inR);
-                l += bed.left * shaped.wet;
-                r += bed.right * shaped.wet;
+                // Moved by its envelope: 36 dB up at the peak at Amount 100%, down below 0. A bed set
+                // off comes in from nothing with it.
+                float g = 1.0f;
+                if (mod.texture != 0.0f || texLifted_)
+                {
+                    g = std::exp (kTexReach * mod.texture);
+                    if (texLifted_) g *= std::max (0.0f, mod.texture);
+                }
+                l += bed.left * shaped.wet * g;
+                r += bed.right * shaped.wet * g;
             }
             // The cloud itself, the same as the texture field.
             if (granular_.active() || cloud.left != 0.0f || cloud.right != 0.0f)
@@ -744,6 +790,10 @@ private:
     Wet wet_;
     Texture texture_;
     Granular granular_;
+    FieldEnvelopes envelopes_;
+    float distBase_[3] {};
+    bool texLifted_ = false;
+    static constexpr float kTexReach = 36.0f * 0.11512925f;     // 36 dB, as ln 10 / 20 a dB
     // The rooms' sizes as the wet has them, gliding to what is set (D-85).
     WetParams wetSet_ {};
     std::array<float, 2> roomAt_ { -1.0f, -1.0f };

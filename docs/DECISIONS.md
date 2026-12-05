@@ -1603,3 +1603,24 @@ the plugin's own room over a reverb of its own ("Send into the room"), and the A
   wander up to a dB between hundredths (1.2 dB at -99, 0.7 with no room), which is no step in the
   curve. Its 1 dB limit is unchanged. A second sweep goes through the cloud and its room, -100 to -78
   and 32 to 100, over six seconds against the same 1 dB: 0.43 and 0.19 dB at most.
+
+**D-95 · The field envelopes: John's choices, and their DSP.**
+John, 2026-12-05, on the page (D-91): "presets on the envelope sound good. the controls are a little
+confusing because some of them dont seem to do much that I can hear" (the page then greyed a field's
+four times while its Amount is 0, said what each field sounds like, and its test sound became stereo
+so that Width has sides to move); then his two choices: Sustain "held", and a new hit "Carries on
+(smooth)".
+- dsp/engine/envelopes.h, FieldEnvelopes: an ADSR for each of width, position, distance and the
+  texture bed, as on the page: the attack a straight line, the decay and release 99% of the way in
+  their times. Amount smoothed over 20 ms. Started by the transient detector (D-46), by MIDI notes
+  (Chain::noteOn and noteOff, taken at the next sample; held while any note is), or not at all.
+- Held: open while the sound stays within 12 dB of the hit's peak (5 ms at least), or while a note
+  is held; then each envelope is let go. A new hit carries on from where the envelope is.
+- What each moves, in the chain, at Amount 100% at the envelope's top: width +100% (all three bands,
+  0 to 200%); position all the way right (left below 0), on top of the pan and its LFO; distance all
+  the way back (nearer below 0), every 32 samples under the distance's own 20 ms glide, since working
+  it out is costly (so the fastest a distance moves is about 20 ms, whatever the attack); the texture
+  bed 36 dB up (down below 0), and a bed set off comes in from nothing with it, from -60 dB.
+- Every Amount at 0 is Land: the plugin nulls whatever else is set (tested, notes and all). Tests:
+  dsp/tests/test_envelopes.cpp. The fastest a field may move is what its times say: a 1 ms attack is
+  a snap by choice. External key and sidechain stay in LATER.md (Stage I-5).

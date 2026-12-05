@@ -66,6 +66,9 @@ public:
         return true;
     }
 
+    // The peak follower, for what holds a hit open (D-95).
+    float level() const noexcept { return fast_; }
+
     // How far the last hit stood out: 1 at 20 dB or more.
     float strength() const noexcept { return strength_; }
 
