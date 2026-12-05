@@ -241,7 +241,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John in FL (D-97): whether OUT 2 and OUT 3 show up for an effect, and Field Select by ear.
+Next step: John in FL (D-97): Field Select by ear, Left only and Right only on two mixer tracks. FL
+  shows OUT 2 and OUT 3 but routes an effect's buses only to its own track (D-5 answered).
   Then the rest of Phase 6: the final Axis and trim curves, Init and Rand ranges.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".

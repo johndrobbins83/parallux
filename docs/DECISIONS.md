@@ -39,7 +39,7 @@ Decided by: Claude, from the playbook
 | 4 | How much of Subterranean is exposed? | **Recommendation taken** (John: "go with your recommendation"). The Axis drives all the `below.*` controls; the advanced drawer exposes them individually. |
 | 5 | Which HRTF set ships? | **Claude's call** (John: no preference). MIT KEMAR first, Steam Audio as fallback. The KEMAR licence and attribution terms get read on the source page before any data enters the repo (session rule 13). |
 | 6 | Band count | **Three, fixed.** |
-| 7 | Parallel L/R outputs in 1.0? | **Yes** if Stage D proves FL routes them, else the Field Select fallback. |
+| 7 | Parallel L/R outputs in 1.0? | **Yes** if Stage D proves FL routes them, else the Field Select fallback. FL does not route an effect's buses (D-97): both ship, Field Select for FL. |
 | 8 | Ultra width mode in 1.0? | **Yes.** |
 | 9 | Envelope trigger default | **Transient detection.** |
 | 10 | Bass mono default | **120 Hz, engaged by the Axis, not at load.** John accepted "on, below 120 Hz", but on at load would break the null at the defaults (session rule 7), as D-21 already found. So the `out.bassMono` control defaults to Off, and 120 Hz is what the Axis curve switches in as soon as it leaves 0 (Phase 3). Same for the correlation guard (Soft). |
@@ -1659,3 +1659,8 @@ are built, so that John can try the buses in FL and the fallback is there either
 - For John: whether FL shows OUT 2 and OUT 3 for an effect (the mixer's routing, or the wrapper's
   Processing tab). If it does not, they stay for the hosts that do, and the manual's FL page uses
   Field Select (the plan's fallback 2 and 3).
+- D-5 answered, John, 2026-12-05, on the 13:19 build in FL: the wrapper's Processing tab lists "2. Left
+  Field" and "3. Right Field" and they turn on, but for an effect the box beside each "only offers track
+  1", the plugin's own mixer track. So FL will not route them elsewhere: the plan's fallback 2 and 3.
+  The buses stay for the hosts that route them; in FL the field is split with Field Select, on two
+  mixer tracks, one Left only and one Right only. The manual's FL page says so (Stage H).
