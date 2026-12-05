@@ -30,6 +30,7 @@
 #include "above/expander.h"
 #include "above/places.h"
 #include "above/shaper.h"
+#include "above/granular.h"
 #include "above/texture.h"
 #include "above/wet.h"
 #include "below/keep.h"
@@ -75,6 +76,7 @@ struct Params
 
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
+    GrainParams grain;          // grain.* (D-88 to D-90)
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
     ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
     float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
@@ -203,7 +205,8 @@ struct Params
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f
-            && ! (texture.levelDb > -60.5f);
+            && ! (texture.levelDb > -60.5f)
+            && ! (grain.mix > 0.0f);
     }
 };
 
@@ -224,6 +227,7 @@ public:
         wet_.prepare (sampleRate);
         shaper_.prepare (sampleRate);
         texture_.prepare (sampleRate);
+        granular_.prepare (sampleRate);
         below_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
@@ -248,6 +252,7 @@ public:
         wet_.reset();
         shaper_.reset();
         texture_.reset();
+        granular_.reset();
         below_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
@@ -306,6 +311,7 @@ public:
         bed.lowMid = p.lowMidHz;
         bed.midHigh = p.midHighHz;
         texture_.setParams (bed);
+        granular_.setParams (p.grain);
         below_.setParams (p.below.settings());
         shaper_.setParams (p.shaper);
         shaper_.setCeiling (p.ceiling);
@@ -337,6 +343,7 @@ public:
         wet_.snap();
         shaper_.snap();
         texture_.snap();
+        granular_.snap();
         below_.snap();
         ease_.snap (below_.heard());
         lfo_.snap();
@@ -408,7 +415,8 @@ public:
                         && dist_.settled()
                         && ! wet_.running()
                         && ! shaper_.shaping()
-                        && ! texture_.active();
+                        && ! texture_.active()
+                        && ! granular_.active();
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -432,6 +440,8 @@ public:
                 if (arming || ! ease_.settled()) ease_.process (left[i], right[i], params_.ceiling, arming);
                 if (! arming && below_.active()) (void) below_.process ({ left[i], right[i] });
                 (void) decorr_.process (encode (px::finiteOrZero (left[i]), px::finiteOrZero (right[i])).mid);
+                // The cloud's buffer too, so that turned up it plays the sound of now, not of before.
+                (void) granular_.process (left[i], right[i]);
             }
             return;
         }
@@ -542,6 +552,16 @@ public:
                 const Texture::Out bed = texture_.process (inL, inR);
                 l += bed.left * shaped.wet;
                 r += bed.right * shaped.wet;
+            }
+            // The granular cloud, the same: a wet bus from the sound as it comes in (D-90). Silent,
+            // it still keeps the sound, and does nothing else.
+            {
+                const Granular::Out cloud = granular_.process (inL, inR);
+                if (granular_.active() || cloud.left != 0.0f || cloud.right != 0.0f)
+                {
+                    l += cloud.left * shaped.wet;
+                    r += cloud.right * shaped.wet;
+                }
             }
 
             // Everything that is heard goes under, the room with it.
@@ -685,6 +705,7 @@ private:
     Distance distLow_, distMid_, distHigh_;
     Wet wet_;
     Texture texture_;
+    Granular granular_;
     // The rooms' sizes as the wet has them, gliding to what is set (D-85).
     WetParams wetSet_ {};
     std::array<float, 2> roomAt_ { -1.0f, -1.0f };

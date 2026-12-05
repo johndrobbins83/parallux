@@ -41,7 +41,7 @@ private:
 
     void showFocus (int band);
     void showMode (bool ultra);
-    enum class Page { Field, Room, Mix, Texture, Below };
+    enum class Page { Field, Room, Mix, Texture, Granular, Below };
     void showPage (Page);
     void showLink (bool linked);
     void showSync (bool synced);
@@ -57,9 +57,9 @@ private:
     Knob distLow, dist, distHigh, air, horizon, sendLow, send, sendHigh, spaceMix,
          sizeA, decayA, dampA, preA, sizeB, decayB, dampB, preB, link, morph, spacePan, spaceWidth;
     // One page of controls at a time; the pictures, the meters and the Axis stay.
-    juce::TextButton fieldPage, roomPage, mixPage, texturePage, belowPage;
+    juce::TextButton fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage;
     juce::TextButton landButton;    // the Axis back to 0 (D-79)
-    std::vector<juce::Component*> fieldControls, roomControls, mixControls, textureControls, belowControls;
+    std::vector<juce::Component*> fieldControls, roomControls, mixControls, textureControls, granularControls, belowControls;
     Knob reverbL, reverbC, reverbR, echoL, echoC, echoR, haloL, haloC, haloR,
          delayMs, delayFeedback, delayPing, delayTone, delayWidth, delayPan, shimAmount, shimFeedback, shimTone;
     Knob belowAmount, belowCutoff, belowReso, belowWeight, belowWeightAt, belowNarrow, belowRing, belowRingAt, belowWarble, belowWarbleRate, belowSmear, belowRoom, belowDrive, belowEdge, belowTone, belowPress, belowWide, belowChorus, belowChorusRate, belowVast, belowVastTime, belowDrift, belowDriftRate,
@@ -68,6 +68,8 @@ private:
     Knob duckAmount, duckRelease, transAttack, transSustain;
     Knob texLevel, texWidth, texPan, texDuck, texStop, texFade;
     Menu texType, texBand;
+    Knob grainMix, grainSize, grainDensity, grainPitch, grainSpread, grainPosition, grainPan, grainReverse, grainTiming;
+    Menu grainScale, grainFreeze, grainShape;
     Menu keepLevel;                 // under the Land button (D-87)
     Menu delayTime, delaySync, shimInterval;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;

@@ -13,6 +13,9 @@ instead of into the build (session rule 15). Reviewed once per stage.
 - Head tracking over OSC or MIDI CC (Stage I-3).
 - Hardware port with an Eco profile (Stage I-4).
 - External key and sidechain for the field envelopes (Stage I-5).
+- The granular cloud into the room (the plan's "feeds the wet buses"), as well as beside it (D-90).
+- The Axis bringing the cloud in above +60 with the shimmer, as the plan has it: it changes
+  Heaven, so John hears it first (D-90).
 - MIDI clock out for the standalone.
 - A fourth Subterranean mode, if one earns its place by ear.
 - Through the wall, the third Subterranean mode. Cut from 1.0 in Stage A

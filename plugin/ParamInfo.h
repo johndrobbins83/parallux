@@ -253,6 +253,32 @@ inline constexpr Info texFade  { "tex.fade", "Texture Fade Out",
 inline constexpr Info keepLevel { "axis.level", "Keep Level",
     "Below 0, turns the sound back up by a fixed amount for each step down, so that it ends a little softer than Land instead of far quieter. Off, it gets as quiet as the Below Place makes it." };
 
+// The granular cloud (D-88 to D-90). grain.shape and grain.timing are John's additions to the plan's ten.
+inline constexpr Info grainMix      { "grain.mix", "Grain Mix",
+    "How loud the cloud of grains is beside the sound. Off at 0, where it adds nothing at all." };
+inline constexpr Info grainSize     { "grain.size", "Grain Size",
+    "How long each grain is. Short is a buzz or a sparkle; long hears the notes." };
+inline constexpr Info grainDensity  { "grain.density", "Grain Density",
+    "How many grains start each second." };
+inline constexpr Info grainPitch    { "grain.pitch", "Grain Pitch",
+    "Every grain moved up or down by this many semitones." };
+inline constexpr Info grainSpread   { "grain.spread", "Grain Pitch Scatter",
+    "How far each grain wanders from that pitch: up to two octaves either way at 100%, held to the scale." };
+inline constexpr Info grainScale    { "grain.scale", "Grain Scale",
+    "The steps a scattered grain may land on: off, octaves, fifths and octaves, major or minor." };
+inline constexpr Info grainPosition { "grain.position", "Grain Reach Back",
+    "How far back in the sound a grain may come from: up to a second at 100%." };
+inline constexpr Info grainPan      { "grain.panSpread", "Grain Pan Scatter",
+    "How far left and right the grains are thrown. 0 keeps them in the middle." };
+inline constexpr Info grainReverse  { "grain.reverse", "Grain Backwards",
+    "The chance a grain plays backwards." };
+inline constexpr Info grainFreeze   { "grain.freeze", "Grain Freeze",
+    "Holds the last seconds of the sound, so the grains go on playing them as a pad while the sound moves on." };
+inline constexpr Info grainShape    { "grain.shape", "Grain Shape",
+    "Smooth grains swell in and out; Clear grains are flat in the middle, with more of the sound in each." };
+inline constexpr Info grainTiming   { "grain.timing", "Grain Timing",
+    "How the grains come: evenly at 0, at random around the density at 100%." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -276,6 +302,8 @@ inline constexpr Info land        { "", "Land",
     "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
 inline constexpr Info pageTexture { "", "Texture",
     "Shows the texture field: a bed of noise beside the sound." };
+inline constexpr Info pageGranular { "", "Granular",
+    "Shows the granular cloud: grains of the sound, scattered in pitch and across the field." };
 inline constexpr Info pageBelow   { "", "Below",
     "Shows the Underground and Underwater controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",

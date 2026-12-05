@@ -59,6 +59,7 @@ public:
         sr_ = sampleRate;
         buf_.assign (std::size_t (std::ceil (kSeconds * sampleRate)) + 4, 0.0f);
         n_ = int (buf_.size());
+        for (auto& w : win_) w.assign (std::size_t (kTable + 1), 0.0f);
         for (int i = 0; i <= kTable; ++i)
         {
             const double x = double (i) / kTable;
@@ -261,7 +262,8 @@ private:
     double wait_ = 0.0;
     std::uint32_t rng_ = 0x9e3779b9u;
     std::array<Grain, kGrains> grains_ {};
-    std::array<std::array<float, kTable + 1>, 2> win_ {};
+    // On the heap, with the buffer: inline they would make the chain 16 kB larger on any stack.
+    std::array<std::vector<float>, 2> win_ { std::vector<float> (kTable + 1, 0.0f), std::vector<float> (kTable + 1, 0.0f) };
     Smooth gain_;
     int started_ = 0, backwards_ = 0;
     double minGap_ = 1e30, maxGap_ = 0.0;

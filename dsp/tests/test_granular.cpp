@@ -2,6 +2,7 @@
 // scale, Freeze holding, Timing from even to random, never reading past the newest sound,
 // bounded on its own, and the same every time.
 #include "above/granular.h"
+#include "chain.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -240,6 +241,43 @@ int main()
         double jump = 0; for (std::size_t i = std::size_t (kSr); i < std::size_t (2.2 * kSr); ++i) jump = std::max (jump, double (std::fabs (o.l[i] - o.l[i - 1])));
         bool zero = true; for (std::size_t i = std::size_t (2.5 * kSr); i < o.l.size(); ++i) zero = zero && o.l[i] == 0.0f && o.r[i] == 0.0f;
         check (jump < 0.05 && zero, "turned up and down: the largest step " + num (jump) + ", and after, exactly 0");
+    }
+    {
+        // In the chain (D-90): a wet bus beside the rest, from the sound as it comes in.
+        auto chain = [&] (px::Params p, double seconds, const In& in, const std::function<void (px::Chain&, std::size_t)>& at = {}) {
+            px::Chain c; c.prepare (kSr, 480); c.setParams (p); c.snapSmoothers();
+            const std::size_t n = std::size_t (seconds * kSr);
+            Run o { std::vector<float> (n), std::vector<float> (n) };
+            for (std::size_t i = 0; i < n; ++i) { const auto v = in (i); o.l[i] = v.first; o.r[i] = v.second; }
+            for (std::size_t i = 0; i + 480 <= n; i += 480) { if (at) at (c, i); c.process (o.l.data() + i, o.r.data() + i, 480); }
+            return o; };
+        auto same = [] (const Run& a, const Run& b) { return a.l == b.l && a.r == b.r; };
+        s = 1; std::vector<std::pair<float, float>> src (std::size_t (4 * kSr)); for (auto& v : src) { const float x = 0.1f * rnd(); v = { x, x }; }
+        const In fixed = [&] (std::size_t i) { return i < src.size() ? src[i] : std::pair<float, float> { 0.0f, 0.0f }; };
+        Run dry { std::vector<float> (src.size()), std::vector<float> (src.size()) };
+        for (std::size_t i = 0; i < src.size(); ++i) { dry.l[i] = src[i].first; dry.r[i] = src[i].second; }
+        px::Params off; off.grain.sizeMs = 300; off.grain.reverse = 1;
+        check (same (chain (off, 4, fixed), dry), "in the chain, Mix 0, set otherwise: the sound to the bit");
+        px::Params on; on.grain.mix = 1; on.grain.density = 40; on.grain.sizeMs = 500;
+        const Run with = chain (on, 4, fixed);
+        Run cloud = with; for (std::size_t i = 0; i < cloud.l.size(); ++i) { cloud.l[i] -= dry.l[i]; cloud.r[i] -= dry.r[i]; }
+        const double heard = dB (power (cloud, 1, 4) / inP);
+        check (std::fabs (heard) < 1.0, "on, at Land: the cloud beside the sound, " + num (heard) + " dB against it");
+        px::Params wetless = on; wetless.mix = 0;
+        check (same (chain (wetless, 4, fixed), dry), "Dry/Wet at 0: the cloud gone with the rest of the wet, the sound to the bit");
+        // Under with the rest: at the bottom of the Axis the cloud is muffled with the sound.
+        auto treble = [&] (const Run& o) { double e = 0, h[4] = { 0, 0, 0, 0 }; const double k = std::exp (-kTwoPi * 4000 / kSr);
+            for (std::size_t i = std::size_t (kSr); i < o.l.size(); ++i) { double y = o.l[i]; for (double& z : h) { z = k * z + (1 - k) * y; y -= z; } e += y * y; }
+            return dB (e / double (o.l.size() - std::size_t (kSr))); };
+        px::Params under = on; under.axis = -1; px::Params plainUnder = under; plainUnder.grain.mix = 0;
+        const double up = treble (with), down = treble (chain (under, 4, fixed)), bare = treble (chain (plainUnder, 4, fixed));
+        check (up > down + 30 && down < bare + 3, "the cloud goes under with the sound: over 4 kHz " + num (up) + " dBFS at Land, " + num (down) + " at the bottom (" + num (bare) + " without it)");
+        // Turned up from Land, where nothing ran: it plays the sound just heard, kept while idle.
+        // Not kept, the buffer would be empty and the cloud silent.
+        px::Params idle; Run late = chain (idle, 3, [&] (std::size_t i) { return i < std::size_t (2 * kSr) ? src[i] : std::pair<float, float> { 0.0f, 0.0f }; },
+                                           [&] (px::Chain& c, std::size_t i) { if (i == std::size_t (2 * kSr)) c.setParams (on); });
+        check (dB (power (late, 2.05, 2.5) / inP) > -30, "turned up after Land, the sound just before is in the cloud: " + num (dB (power (late, 2.05, 2.5) / inP)) + " dB");
+        check (same (chain (on, 3, fixed), chain (on, 3, fixed)), "and in the chain the same every time");
     }
     std::printf ("%s\n", fails ? "GRANULAR: SOME CHECKS FAILED" : "GRANULAR: all passed");
     return fails ? 1 : 0;

@@ -34,7 +34,9 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-05 (session 60) - the granular cloud's DSP (D-89): dsp/above/granular.h,
+Last session: 2026-12-05 (session 61) - the granular cloud on the host (D-90): a Granular page
+  with its twelve controls, a wet bus in the chain. Project version 13.
+Session before: 2026-12-05 (session 60) - the granular cloud's DSP (D-89): dsp/above/granular.h,
   test_granular, wired into nothing, so nothing to install. The scales and Freeze mended, here and
   on the page. 14 planted bugs, all caught.
 Session before: 2026-12-05 (session 59) - the granular cloud's page, web-proto/granular.html (D-88):
@@ -229,8 +231,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: the granular cloud on the host (D-89): its page in the plugin, the twelve grain.* IDs,
-  into the chain as a wet bus beside the texture field. Then the field envelopes the same way.
+Next step: John's listen to the granular cloud in FL (D-90), on its own page; and whether the Axis
+  should bring it in at Heaven. Then the field envelopes: page, DSP, host.
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -278,7 +280,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 60 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 61 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

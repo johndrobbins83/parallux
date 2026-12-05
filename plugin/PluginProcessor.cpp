@@ -24,10 +24,10 @@ namespace {
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
 //  11  Phase 5: the texture field (D-84), off in older projects
-constexpr int kStateVersion = 12;
+constexpr int kStateVersion = 13;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -122,6 +122,9 @@ void migrate (juce::ValueTree& tree)
 
     // Before Keep Level: on, as John chose for every project (D-87).
     add (P::keepLevel, 1.0f);
+
+    // Before the granular cloud: silent.
+    add (P::grainMix, 0.0f);
 }
 }
 
@@ -311,6 +314,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
 
     choice (P::keepLevel, { "Off", "On" }, 1, kKeep);
 
+    // The granular cloud (D-90): the plan's ten and John's two (D-88).
+    auto grainPct = [] (float v, int) { return v <= 0.0f ? String ("Off") : String (v, 1) + " %"; };
+    auto semis = [] (float v, int) { const int k = roundToInt (v); return (k > 0 ? "+" : "") + String (k) + " st"; };
+    auto grainsASecond = [] (float v, int) { return String (roundToInt (v)) + " a second"; };
+    fl (P::grainMix, steps (0.0f, 100.0f, 10), 0.0f, grainPct, kGrain);
+    fl (P::grainSize, steps (20.0f, 500.0f, 1, std::log (0.5f) / std::log (100.0f / 480.0f)), 120.0f, ms, kGrain);
+    fl (P::grainDensity, steps (1.0f, 40.0f, 1), 8.0f, grainsASecond, kGrain);
+    fl (P::grainPitch, steps (-24.0f, 24.0f, 1), 0.0f, semis, kGrain);
+    fl (P::grainSpread, steps (0.0f, 100.0f, 10), 20.0f, pct, kGrain);
+    choice (P::grainScale, { "Off", "Octaves", "Fifths", "Major", "Minor" }, 2, kGrain);
+    fl (P::grainPosition, steps (0.0f, 100.0f, 10), 30.0f, pct, kGrain);
+    fl (P::grainPan, steps (0.0f, 100.0f, 10), 60.0f, pct, kGrain);
+    fl (P::grainReverse, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrain);
+    choice (P::grainFreeze, { "Off", "On" }, 0, kGrain);
+    choice (P::grainShape, { "Smooth", "Clear" }, 0, kGrain);
+    fl (P::grainTiming, steps (0.0f, 100.0f, 10), 50.0f, pct, kGrain);
+
     return l;
 }
 
@@ -358,6 +378,9 @@ ParalluxProcessor::ParalluxProcessor()
     pTexType = raw (P::texType); pTexLevel = raw (P::texLevel); pTexBand = raw (P::texBand); pTexWidth = raw (P::texWidth);
     pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     pKeep = raw (P::keepLevel);
+    const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
+                                    &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming };
+    for (std::size_t k = 0; k < kGrains; ++k) pGrain[k] = raw (*grain[k]);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
                                       &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate };
@@ -493,6 +516,20 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.texture.stopMs  = pTexStop->load();
     p.texture.fadeMs  = pTexFade->load();
     p.keepLevel       = pKeep->load() > 0.5f;
+
+    auto grain = [this] (std::size_t k) { return pGrain[k]->load(); };
+    p.grain.mix       = grain (0) / 100.0f;
+    p.grain.sizeMs    = grain (1);
+    p.grain.density   = grain (2);
+    p.grain.pitch     = grain (3);
+    p.grain.spread    = grain (4) / 100.0f;
+    p.grain.scale     = px::GrainScale (juce::jlimit (0, 4, juce::roundToInt (grain (5))));
+    p.grain.position  = grain (6) / 100.0f;
+    p.grain.panSpread = grain (7) / 100.0f;
+    p.grain.reverse   = grain (8) / 100.0f;
+    p.grain.freeze    = grain (9) > 0.5f;
+    p.grain.shape     = px::GrainShape (juce::jlimit (0, 1, juce::roundToInt (grain (10))));
+    p.grain.timing    = grain (11) / 100.0f;
 
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;

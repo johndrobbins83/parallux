@@ -26,6 +26,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (roomPage, P::pageRoom, Page::Room);
     setUp (mixPage, P::pageMix, Page::Mix);
     setUp (texturePage, P::pageTexture, Page::Texture);
+    setUp (granularPage, P::pageGranular, Page::Granular);
     setUp (belowPage, P::pageBelow, Page::Below);
     landButton.setButtonText (P::land.name);
     landButton.setTitle (P::land.name);
@@ -127,6 +128,18 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (texDuck, P::texDuck, rotary);
     setUp (texStop, P::texStop, rotary);
     setUp (texFade, P::texFade, rotary);
+    setUp (grainMix, P::grainMix, rotary);
+    setUp (grainSize, P::grainSize, rotary);
+    setUp (grainDensity, P::grainDensity, rotary);
+    setUp (grainPitch, P::grainPitch, rotary);
+    setUp (grainSpread, P::grainSpread, rotary);
+    setUp (grainScale, P::grainScale);
+    setUp (grainPosition, P::grainPosition, rotary);
+    setUp (grainPan, P::grainPan, rotary);
+    setUp (grainReverse, P::grainReverse, rotary);
+    setUp (grainTiming, P::grainTiming, rotary);
+    setUp (grainShape, P::grainShape);
+    setUp (grainFreeze, P::grainFreeze);
     setUp (belowAmount, P::belowAmount, rotary);
     setUp (belowMode, P::belowMode);
     setUp (belowCutoff, P::belowCutoff, rotary);
@@ -163,7 +176,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 5 listening build: Keep Level",
+    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the granular cloud",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -218,6 +231,16 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         textureControls.push_back (&m->box);
         textureControls.push_back (&m->label);
     }
+    for (auto* k : { &grainMix, &grainSize, &grainDensity, &grainPitch, &grainSpread, &grainPosition, &grainPan, &grainReverse, &grainTiming })
+    {
+        granularControls.push_back (&k->slider);
+        granularControls.push_back (&k->label);
+    }
+    for (auto* m : { &grainScale, &grainFreeze, &grainShape })
+    {
+        granularControls.push_back (&m->box);
+        granularControls.push_back (&m->label);
+    }
     for (auto* c : getChildren())
     {
         const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
@@ -229,6 +252,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
             && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end()
             && std::find (mixControls.begin(), mixControls.end(), c) == mixControls.end()
             && std::find (textureControls.begin(), textureControls.end(), c) == textureControls.end()
+            && std::find (granularControls.begin(), granularControls.end(), c) == granularControls.end()
             && std::find (belowControls.begin(), belowControls.end(), c) == belowControls.end())
             fieldControls.push_back (c);
     }
@@ -251,11 +275,13 @@ void ParalluxEditor::showPage (Page page)
     for (auto* c : roomControls) c->setVisible (page == Page::Room);
     for (auto* c : mixControls) c->setVisible (page == Page::Mix);
     for (auto* c : textureControls) c->setVisible (page == Page::Texture);
+    for (auto* c : granularControls) c->setVisible (page == Page::Granular);
     for (auto* c : belowControls) c->setVisible (page == Page::Below);
     fieldPage.setToggleState (page == Page::Field, juce::dontSendNotification);
     roomPage.setToggleState (page == Page::Room, juce::dontSendNotification);
     mixPage.setToggleState (page == Page::Mix, juce::dontSendNotification);
     texturePage.setToggleState (page == Page::Texture, juce::dontSendNotification);
+    granularPage.setToggleState (page == Page::Granular, juce::dontSendNotification);
     belowPage.setToggleState (page == Page::Below, juce::dontSendNotification);
 }
 
@@ -391,7 +417,7 @@ void ParalluxEditor::resized()
     axisCol.removeFromBottom (6);
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
-    auto tabs = r.removeFromTop (28).removeFromLeft (658).withTrimmedLeft (8);
+    auto tabs = r.removeFromTop (28).withTrimmedLeft (8);
     fieldPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
     tabs.removeFromLeft (8);
     roomPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
@@ -399,6 +425,8 @@ void ParalluxEditor::resized()
     mixPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
     tabs.removeFromLeft (8);
     texturePage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
+    tabs.removeFromLeft (8);
+    granularPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
     tabs.removeFromLeft (8);
     belowPage.setBounds (tabs.reduced (0, 2));
 
@@ -436,6 +464,10 @@ void ParalluxEditor::resized()
     q = r;
     place (q.removeFromTop (rowH), { &texType.box, &texLevel.slider, &texBand.box, &texWidth.slider, &texPan.slider });
     place (q.removeFromTop (rowH), { &texDuck.slider, &texStop.slider, &texFade.slider });
+    // The granular cloud: how loud, how big, how many, and their pitch; then where from, where to, and how.
+    q = r;
+    place (q.removeFromTop (rowH), { &grainMix.slider, &grainSize.slider, &grainDensity.slider, &grainPitch.slider, &grainSpread.slider, &grainScale.box });
+    place (q.removeFromTop (rowH), { &grainPosition.slider, &grainPan.slider, &grainReverse.slider, &grainTiming.slider, &grainShape.box, &grainFreeze.box });
     // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
     place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });

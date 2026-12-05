@@ -1500,3 +1500,25 @@ John, 2026-12-05: "go", after D-88. dsp/above/granular.h and test_granular, wire
   the ends; the same every time; no step turned up or down.
 - Planted bugs: 14, all caught, two after checks were added (pan to one side only; grains run at
   Mix 0).
+- John, 2026-12-05, on the page with the mended scales and Freeze: "sounds good".
+
+**D-90 · The granular cloud on the host.**
+John, 2026-12-05: "sounds good", after D-89 and its question whether to put it in. A Granular
+page between Texture and Below, with the plan's ten IDs and John's two (rule 4: new, never
+renamed): grain.mix, size, density, pitch, spread, scale, position, panSpread, reverse, freeze,
+shape, timing. Project version 13; an older project opens with the cloud silent, and Mix 0
+("Off") adds nothing at all, so the plugin nulls.
+- In the chain it is a wet bus like the texture field: the wet duck (D-81) pushes it down on
+  every hit, Dry/Wet takes it away with the rest, and it goes under below the Axis (over 4 kHz,
+  -34 dBFS at Land, -98 at the bottom). It is cut from the sound as it comes in, before the trims.
+- Its buffer is fed even where the chain does nothing at Land, so turned up it plays the sound
+  of now, not seconds of the past (planted: without it, silence).
+- The plan's "feeds the wet buses" is taken as this, a wet bus beside them; into the room as
+  well is in LATER.md for John's ears. So is the plan's Axis bringing it in above +60: the Axis
+  does not reach the cloud yet, which would change Heaven, John's to hear first.
+- The window tables went on the heap: inline, the chain grew 16 kB and a plugin test that built
+  several on the stack overflowed it.
+- Measured: in the chain, Mix 0 set otherwise the sound to the bit; on at Land, 0.04 dB against the
+  sound (dense); Dry/Wet 0 exact; two renders the same. Plugin tests: each ID reaches the chain,
+  ranges and text, the middle of Size 120 ms, silent by default and in a version 12 project,
+  heard when turned up, the page and its twelve controls with their descriptions.
