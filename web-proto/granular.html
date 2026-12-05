@@ -38,6 +38,7 @@
     <button id="cloudOnly" aria-pressed="false">Cloud only</button>
     <button id="room" aria-pressed="false">Into the room</button>
     <button id="freeze" aria-pressed="false">Freeze</button>
+    <button id="clear" aria-pressed="false" title="Grain shape: Smooth swells in and out; Clear is flat in the middle, more of the sound in each.">Shape: Smooth</button>
     <button id="reset">Reset</button>
   </div>
 
@@ -47,13 +48,6 @@
   <div id="cloud"></div>
   <div class="controls" id="starts">Start from <button data-start="off">Off</button><button data-start="dust">Shimmer dust</button><button data-start="pad">Frozen pad</button><button data-start="haze">Backwards haze</button><button data-start="under">Octave under</button><button data-start="scatter">Scatter</button></div>
 
-  <h2>For you to choose by ear</h2>
-  <div class="row"><label for="sparse">Few grains are</label>
-    <select id="sparse"><option value="match">As loud together as the sound (each up to 6 dB louder)</option><option value="own">Each at the sound's own level (a thin cloud is quieter)</option></select><span></span></div>
-  <div class="row"><label for="shape">Grain shape</label>
-    <select id="shape"><option value="smooth">Smooth: swells in and out</option><option value="clear">Clear: flat in the middle, more of the sound in each</option></select><span></span></div>
-  <div class="row"><label for="timing">Grains come</label>
-    <select id="timing"><option value="random">At random, around the density</option><option value="even">Evenly</option></select><span></span></div>
 
   <h2>Meters</h2>
   <div class="meters">
@@ -82,10 +76,11 @@ const CONTROLS = [
   ['pos',     'Reach back',     0, 100, 1, 30, '%', 'How far back in the sound a grain may come from: up to a second at 100%. 0 is just behind the sound.'],
   ['pan',     'Pan scatter',    0, 100, 1, 60, '%', 'How far left and right the grains are thrown. 0 keeps them in the middle.'],
   ['reverse', 'Backwards',      0, 100, 1, 0, '%', 'The chance a grain plays backwards.'],
+  ['timing',  'Timing',         0, 100, 1, 50, '%', 'How the grains come: evenly at 0, at random around the density at 100%.'],
 ];
-const SELECTS = ['scale', 'sparse', 'shape', 'timing'];
-const TOGGLES = ['bypass', 'mono', 'cloudOnly', 'room', 'freeze'];
-const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { scale: 'fifths', sparse: 'match', shape: 'smooth', timing: 'random', bypass: false, mono: false, cloudOnly: false, room: false, freeze: false });
+const SELECTS = ['scale'];
+const TOGGLES = ['bypass', 'mono', 'cloudOnly', 'room', 'freeze', 'clear'];
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { scale: 'fifths', clear: false, bypass: false, mono: false, cloudOnly: false, room: false, freeze: false });
 
 // What runs in the audio thread: the granular cloud, as the DSP will have it.
 const WORKLET = `
@@ -122,15 +117,16 @@ class Cloud extends AudioWorkletProcessor {
     this.s = s; this.steps = steps (s.scale);
     // Grains overlap by density x size, each keeping some of the power its window lets through:
     // found by running noise through it, so that matched is as loud as the sound within 0.2 dB.
-    const keep = s.shape === 'clear' ? 0.53 : 0.30, many = s.density * s.size * 0.001 * keep;
-    this.norm = s.sparse === 'own' ? Math.min (1, 1 / Math.sqrt (many)) : Math.min (2, 1 / Math.sqrt (many));
+    // John's choice (D-88): a grain is never louder than the sound, so a thin cloud is quieter.
+    const keep = s.clear ? 0.53 : 0.30, many = s.density * s.size * 0.001 * keep;
+    this.norm = Math.min (1, 1 / Math.sqrt (many));
     this.aim = s.mix / 100;
     if (snap) this.mix = this.aim;
   }
   held (v) { const a = Math.abs (v); return a > 0.5 ? Math.sign (v) * 0.5 * (1 + Math.tanh ((a - 0.5) / 0.5)) : v; }
   // The window: Hann, or for clear a Tukey that is flat over its middle half.
   win (x) {
-    if (this.s.shape !== 'clear') return 0.5 - 0.5 * Math.cos (2 * Math.PI * x);
+    if (! this.s.clear) return 0.5 - 0.5 * Math.cos (2 * Math.PI * x);
     const e = 0.25; if (x < e) return 0.5 - 0.5 * Math.cos (Math.PI * x / e); if (x > 1 - e) return 0.5 - 0.5 * Math.cos (Math.PI * (1 - x) / e); return 1;
   }
   // Four points, between samples (Hermite), so a moved pitch does not dull or alias as much.
@@ -166,7 +162,8 @@ class Cloud extends AudioWorkletProcessor {
       if (--this.wait <= 0) {
         this.start();
         const every = sr / s.density;
-        this.wait = s.timing === 'even' ? every : every * (0.25 + 1.5 * this.rng.next());
+        // Timing: even at 0, at 100% anywhere from a quarter to 1.75 of the gap (John, D-88).
+        this.wait = every * (1 + s.timing / 100 * (1.5 * this.rng.next() - 0.75));
       }
       this.mix += (this.aim - this.mix) * glide;
       let l = 0, r = 0, on = 0;
@@ -281,7 +278,8 @@ function refresh () {
   }
   for (const id of SELECTS) $(id).value = state[id];
   for (const id of TOGGLES) $(id).setAttribute ('aria-pressed', state[id]);
-  $('settings').value = 'Granular: ' + CONTROLS.map (c => c[1] + ' ' + show (c, state[c[0]])).join (', ') + ', ' + SELECTS.map (id => id + ' ' + state[id]).join (', ') + ', freeze ' + (state.freeze ? 'on' : 'off') + ', room ' + (state.room ? 'on' : 'off');
+  $('clear').textContent = 'Shape: ' + (state.clear ? 'Clear' : 'Smooth');
+  $('settings').value = 'Granular: ' + CONTROLS.map (c => c[1] + ' ' + show (c, state[c[0]])).join (', ') + ', ' + SELECTS.map (id => id + ' ' + state[id]).join (', ') + ', shape ' + (state.clear ? 'clear' : 'smooth') + ', freeze ' + (state.freeze ? 'on' : 'off') + ', room ' + (state.room ? 'on' : 'off');
   if (graph) graph.set (state, false);
 }
 

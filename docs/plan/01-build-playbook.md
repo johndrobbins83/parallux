@@ -330,6 +330,8 @@ These two are what make the top of the travel somewhere rather than just wide. N
 | `grain.panSpread` | Pan scatter | 0–100% | 60% |
 | `grain.reverse` | Chance a grain plays backwards | 0–100% | 0% |
 | `grain.freeze` | Hold the buffer | off / on | off |
+| `grain.shape` | Grain window (D-88) | Smooth / Clear | Smooth |
+| `grain.timing` | Even to random grain timing (D-88) | 0–100% | 50% |
 
 Five things that decide whether these sound expensive or amateur:
 

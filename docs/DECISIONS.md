@@ -1465,3 +1465,12 @@ IDs, as the texture field went (D-83): the page first, for John's ears; not sett
 - The middle of the sound: a sound that is opposite in its two sides cancels in the buffer and
   makes no cloud. Kept so, as the rest of the plugin folds the same way; if John hears a sound
   lose its cloud, grains from each side are the change.
+- John, 2026-12-05: "Presets sounds good. For Few Grains, I like Each at the sounds own level.
+  For Grain Shape I like clear AND Smooth (Button toggle). For Grains come, I also like both
+  evenly and random (maybe we have a knob that can go between both)". So:
+  - A grain is never louder than the sound; a thin cloud is quieter (Mix 100%, 8 a second of
+    120 ms: 5.5 dB under the sound smooth, 2.9 clear; 40 of 500 ms: matched).
+  - Shape is a control, two new IDs (rule 4): `grain.shape`, Smooth or Clear, Smooth by default.
+  - `grain.timing`, 0 to 100%: evenly at 0, at 100% each gap anywhere from a quarter to 1.75 of
+    the density's; 50% by default, between the two. It moves the level under 1 dB.
+  - The plan's table has the two rows (rule 11).
