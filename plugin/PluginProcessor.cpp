@@ -23,10 +23,11 @@ namespace {
 //   9  Phase 3: softer attacks, the leak and the breath (D-74), which the places have
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
-constexpr int kStateVersion = 10;
+//  11  Phase 5: the texture field (D-84), off in older projects
+constexpr int kStateVersion = 11;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -115,6 +116,9 @@ void migrate (juce::ValueTree& tree)
 
     // Before Underground and Underwater: at Land.
     add (P::belowAmount, 0.0f);
+
+    // Before the texture field: off.
+    add (P::texLevel, -61.0f);
 }
 }
 
@@ -290,6 +294,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::transAttack, steps (-100.0f, 100.0f, 1), 0.0f, signedText, kShaper);
     fl (P::transSustain, steps (-100.0f, 100.0f, 1), 0.0f, signedText, kShaper);
 
+    // The texture field (D-84). Off is the bottom of the level, under -60 dB.
+    choice (P::texType, { "White", "Pink", "Air", "Tape" }, 1, kTexture);
+    auto texDb = [] (float v, int) { return v <= -60.5f ? String ("Off") : String (v, 1) + " dB"; };
+    auto fromTexDb = [] (const String& s) { return s.trim().equalsIgnoreCase ("off") ? -61.0f : s.getFloatValue(); };
+    fl (P::texLevel, steps (-61.0f, 0.0f, 10), -61.0f, texDb, kTexture, fromTexDb);
+    choice (P::texBand, { "Follow", "Low", "Mid", "High", "Full" }, 0, kTexture);
+    fl (P::texWidth, steps (0.0f, 200.0f, 10), 160.0f, pct, kTexture);
+    fl (P::texPan, steps (-100.0f, 100.0f, 10), 0.0f, side, kTexture, fromSide);
+    fl (P::texDuck, steps (0.0f, 100.0f, 10), 0.0f, pct, kTexture);
+    fl (P::texStop, steps (0.0f, 3000.0f, 1), 1500.0f, ms, kTexture);
+    fl (P::texFade, steps (0.0f, 4000.0f, 1, std::log (0.5f) / std::log (300.0f / 4000.0f)), 300.0f, ms, kTexture);
+
     return l;
 }
 
@@ -334,6 +350,8 @@ ParalluxProcessor::ParalluxProcessor()
     pShimAmount = raw (P::shimAmount);       pShimInterval = raw (P::shimInterval);
     pShimFeedback = raw (P::shimFeedback);   pShimTone = raw (P::shimTone);
     pDuck = raw (P::duckAmount); pDuckRelease = raw (P::duckRelease); pAttack = raw (P::transAttack); pSustain = raw (P::transSustain);
+    pTexType = raw (P::texType); pTexLevel = raw (P::texLevel); pTexBand = raw (P::texBand); pTexWidth = raw (P::texWidth);
+    pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
                                       &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate };
@@ -459,6 +477,15 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.shimmer.tone     = pShimTone->load();
 
     p.shaper = { pAttack->load() / 100.0f, pSustain->load() / 100.0f, pDuck->load() / 100.0f, pDuckRelease->load() };
+
+    p.texture.type    = px::TextureType (juce::jlimit (0, 3, juce::roundToInt (pTexType->load())));
+    p.texture.band    = px::TextureBand (juce::jlimit (0, 4, juce::roundToInt (pTexBand->load())));
+    p.texture.levelDb = pTexLevel->load();
+    p.texture.width   = pTexWidth->load() / 100.0f;
+    p.texture.pan     = pTexPan->load() / 100.0f;
+    p.texture.duck    = pTexDuck->load() / 100.0f;
+    p.texture.stopMs  = pTexStop->load();
+    p.texture.fadeMs  = pTexFade->load();
 
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;

@@ -231,6 +231,24 @@ inline constexpr Info transAttack { "trans.attack", "Shaper Attack",
 inline constexpr Info transSustain { "trans.sustain", "Shaper Sustain",
     "Lengthens what follows each hit of the dry sound, or shortens it below 0." };
 
+// The texture field (D-83, D-84). tex.pan, tex.stop and tex.fade are John's additions to the plan's five.
+inline constexpr Info texType  { "tex.type", "Texture Source",
+    "The noise the bed is made of: white, pink, air (a breath above 5 kHz) or tape (hiss that drifts slowly)." };
+inline constexpr Info texLevel { "tex.level", "Texture Level",
+    "How loud the bed of noise is beside the sound. Off at the bottom, where it adds nothing at all." };
+inline constexpr Info texBand  { "tex.band", "Texture Band",
+    "Where the bed sits: low, middle or high at the plugin's crossovers, all of it, or Follow, which matches the sound's own balance." };
+inline constexpr Info texWidth { "tex.width", "Texture Width",
+    "How wide the bed is. 0 is one noise in the middle, 100% two that share nothing, over that wider still." };
+inline constexpr Info texPan   { "tex.pan", "Texture Position",
+    "Moves the bed left or right." };
+inline constexpr Info texDuck  { "tex.duck", "Texture Duck",
+    "Pushes the bed down while the sound plays, so it fills the gaps. 36 dB at most at 100%." };
+inline constexpr Info texStop  { "tex.stop", "Texture Stop After",
+    "How long the sound has to be silent before the bed stops. Shorter gaps are filled." };
+inline constexpr Info texFade  { "tex.fade", "Texture Fade Out",
+    "How long the bed takes to stop once it does. 0 is a hard stop." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };
@@ -252,6 +270,8 @@ inline constexpr Info pageMix     { "", "Left Centre Right",
     "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
 inline constexpr Info land        { "", "Land",
     "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
+inline constexpr Info pageTexture { "", "Texture",
+    "Shows the texture field: a bed of noise beside the sound." };
 inline constexpr Info pageBelow   { "", "Below",
     "Shows the Underground and Underwater controls." };
 inline constexpr Info pageRoom    { "", "Distance and Room",

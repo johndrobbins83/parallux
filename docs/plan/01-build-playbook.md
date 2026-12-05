@@ -143,6 +143,9 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `tex.band` | Texture band | follow / low / mid / high / full | follow |
 | `tex.width` | Texture width | 0–200% | 160% |
 | `tex.duck` | Duck from input | 0–100% | 0% |
+| `tex.pan` | Texture position (D-83) | L100–R100 | centre |
+| `tex.stop` | Texture stop after (D-83) | 0–3 s | 1.5 s |
+| `tex.fade` | Texture fade out (D-83) | 0–4 s, 0 a hard stop | 300 ms |
 | `env.<field>.amount` | Envelope depth | −100 to +100% | 0% |
 | `env.<field>.a` | Attack | 1 ms to 2 s | 20 ms |
 | `env.<field>.d` | Decay | 1 ms to 4 s | 200 ms |

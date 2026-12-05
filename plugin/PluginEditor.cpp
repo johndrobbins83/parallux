@@ -25,6 +25,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (fieldPage, P::pageField, Page::Field);
     setUp (roomPage, P::pageRoom, Page::Room);
     setUp (mixPage, P::pageMix, Page::Mix);
+    setUp (texturePage, P::pageTexture, Page::Texture);
     setUp (belowPage, P::pageBelow, Page::Below);
     landButton.setButtonText (P::land.name);
     landButton.setTitle (P::land.name);
@@ -117,6 +118,14 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (duckRelease, P::duckRelease, rotary);
     setUp (transAttack, P::transAttack, rotary);
     setUp (transSustain, P::transSustain, rotary);
+    setUp (texType, P::texType);
+    setUp (texLevel, P::texLevel, rotary);
+    setUp (texBand, P::texBand);
+    setUp (texWidth, P::texWidth, rotary);
+    setUp (texPan, P::texPan, rotary);
+    setUp (texDuck, P::texDuck, rotary);
+    setUp (texStop, P::texStop, rotary);
+    setUp (texFade, P::texFade, rotary);
     setUp (belowAmount, P::belowAmount, rotary);
     setUp (belowMode, P::belowMode);
     setUp (belowCutoff, P::belowCutoff, rotary);
@@ -153,7 +162,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 3 listening build: Underground and Underwater",
+    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the texture field",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -198,6 +207,16 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         belowControls.push_back (&m->box);
         belowControls.push_back (&m->label);
     }
+    for (auto* k : { &texLevel, &texWidth, &texPan, &texDuck, &texStop, &texFade })
+    {
+        textureControls.push_back (&k->slider);
+        textureControls.push_back (&k->label);
+    }
+    for (auto* m : { &texType, &texBand })
+    {
+        textureControls.push_back (&m->box);
+        textureControls.push_back (&m->label);
+    }
     for (auto* c : getChildren())
     {
         const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
@@ -206,6 +225,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         if ((control || of != nullptr) && c != &axis.slider && c != &axis.label
             && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end()
             && std::find (mixControls.begin(), mixControls.end(), c) == mixControls.end()
+            && std::find (textureControls.begin(), textureControls.end(), c) == textureControls.end()
             && std::find (belowControls.begin(), belowControls.end(), c) == belowControls.end())
             fieldControls.push_back (c);
     }
@@ -227,10 +247,12 @@ void ParalluxEditor::showPage (Page page)
     for (auto* c : fieldControls) c->setVisible (page == Page::Field);
     for (auto* c : roomControls) c->setVisible (page == Page::Room);
     for (auto* c : mixControls) c->setVisible (page == Page::Mix);
+    for (auto* c : textureControls) c->setVisible (page == Page::Texture);
     for (auto* c : belowControls) c->setVisible (page == Page::Below);
     fieldPage.setToggleState (page == Page::Field, juce::dontSendNotification);
     roomPage.setToggleState (page == Page::Room, juce::dontSendNotification);
     mixPage.setToggleState (page == Page::Mix, juce::dontSendNotification);
+    texturePage.setToggleState (page == Page::Texture, juce::dontSendNotification);
     belowPage.setToggleState (page == Page::Below, juce::dontSendNotification);
 }
 
@@ -365,11 +387,13 @@ void ParalluxEditor::resized()
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);
     auto tabs = r.removeFromTop (28).removeFromLeft (658).withTrimmedLeft (8);
-    fieldPage.setBounds (tabs.removeFromLeft (120).reduced (0, 2));
+    fieldPage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
     tabs.removeFromLeft (8);
-    roomPage.setBounds (tabs.removeFromLeft (194).reduced (0, 2));
+    roomPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
     tabs.removeFromLeft (8);
-    mixPage.setBounds (tabs.removeFromLeft (192).reduced (0, 2));
+    mixPage.setBounds (tabs.removeFromLeft (164).reduced (0, 2));
+    tabs.removeFromLeft (8);
+    texturePage.setBounds (tabs.removeFromLeft (96).reduced (0, 2));
     tabs.removeFromLeft (8);
     belowPage.setBounds (tabs.reduced (0, 2));
 
@@ -403,6 +427,10 @@ void ParalluxEditor::resized()
     place (q.removeFromTop (rowH), { &delaySync.box, &delayTime.box, &delayMs.slider, &delayFeedback.slider,
                                      &delayPing.slider, &delayTone.slider, &delayWidth.slider, &delayPan.slider });
     place (q,                      { &shimAmount.slider, &shimInterval.box, &shimFeedback.slider, &shimTone.slider });
+    // The texture field: what it is, how loud and where; then when it gives way and stops.
+    q = r;
+    place (q.removeFromTop (rowH), { &texType.box, &texLevel.slider, &texBand.box, &texWidth.slider, &texPan.slider });
+    place (q.removeFromTop (rowH), { &texDuck.slider, &texStop.slider, &texFade.slider });
     // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
     place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });

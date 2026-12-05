@@ -2,6 +2,7 @@
 // Off adds nothing; the level is what it says; the width, position, duck, gate and Follow do
 // what they say; it holds itself under full scale; and it is the same every time.
 #include "above/texture.h"
+#include "chain.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -325,6 +326,43 @@ int main()
         for (int i = 0; i < 96000; ++i) { const auto y = t.process (0.002f, 0.002f); after.l.push_back (y.left); after.r.push_back (y.right); }
         const Stats s = stats (after, 0.5, 2);
         check (std::fabs (s.l + 32) < 0.4, "and the level still -32 dBFS (" + num (s.l) + ")");
+    }
+
+    {
+        // In the chain (D-84): a wet bus beside the rest, keyed from the sound as it comes in.
+        const double sr = 48000;
+        auto chain = [&] (px::Params p, double seconds, std::function<float (std::size_t)> in) {
+            px::Chain c; c.prepare (sr, 480); c.setParams (p); c.snapSmoothers();
+            Run o; o.rate = sr; const std::size_t n = std::size_t (seconds * sr); o.l.resize (n); o.r.resize (n);
+            for (std::size_t i = 0; i < n; ++i) o.l[i] = o.r[i] = in (i);
+            for (std::size_t at = 0; at + 480 <= n; at += 480) c.process (o.l.data() + at, o.r.data() + at, 480);
+            return o; };
+        auto tone = [&] (double hz, double till) { return [=] (std::size_t i) { return i < std::size_t (till * sr) ? float (0.002 * std::sin (kTwoPi * hz * double (i) / sr)) : 0.0f; }; };
+        auto minus = [] (Run a, const Run& b) { for (std::size_t i = 0; i < a.l.size(); ++i) { a.l[i] -= b.l[i]; a.r[i] -= b.r[i]; } return a; };
+        px::Params off; const Run dry = chain (off, 3, tone (1000, 9));
+        bool same = true; for (std::size_t i = 0; i < dry.l.size(); ++i) same = same && dry.l[i] == tone (1000, 9) (i);
+        check (same, "in the chain, off: the sound to the bit");
+        px::Params on; on.texture.levelDb = -20; on.texture.band = B::full; on.texture.width = 1.0f;
+        const Run bed = minus (chain (on, 3, tone (1000, 9)), dry);
+        const Stats s = stats (bed, 1, 3);
+        check (std::fabs (s.l + 32) < 0.5 && std::fabs (s.r + 32) < 0.5 && std::fabs (s.corr) < 0.05, "on, at Land: the bed beside the sound at " + num (s.l) + "/" + num (s.r) + " dBFS, correlation " + num (s.corr));
+        px::Params dryMix = on; dryMix.mix = 0;
+        const Run m = chain (dryMix, 2, tone (1000, 9));
+        bool exact = true; for (std::size_t i = 0; i < m.l.size(); ++i) exact = exact && m.l[i] == tone (1000, 9) (i) && m.r[i] == m.l[i];
+        check (exact, "Dry/Wet at 0: the bed gone with the rest of the wet, the sound to the bit");
+        const Run stops = chain (on, 3, tone (1000, 0.5));
+        double after = 0; for (std::size_t i = std::size_t (2.4 * sr); i < stops.l.size(); ++i) after = std::max ({ after, double (std::fabs (stops.l[i])), double (std::fabs (stops.r[i])) });
+        check (after == 0.0, "the sound stops at 0.5 s: from 2.4 s, after Stop after and Fade out, not a sample of bed");
+        // Under with the rest: Air at the bottom of the Axis is muffled with the sound.
+        auto treble = [&] (const Run& o) { double e = 0, h[4] = { 0, 0, 0, 0 }; const double k = std::exp (-kTwoPi * 4000 / sr);
+            for (std::size_t i = std::size_t (1 * sr); i < o.l.size(); ++i) { double y = o.l[i]; for (double& z : h) { z = k * z + (1 - k) * y; y -= z; } e += y * y; }
+            return dB (e / double (o.l.size() - std::size_t (sr))); };
+        px::Params air = on; air.texture.type = T::air; px::Params under = air; under.axis = -1;
+        const double up = treble (chain (air, 3, tone (100, 9))), down = treble (chain (under, 3, tone (100, 9)));
+        const double none = treble (chain (off, 3, tone (100, 9)));
+        check (up > none + 30 && down < up - 30, "Air goes under with the sound: over 4 kHz " + num (up) + " dBFS at Land (" + num (none) + " without it), " + num (down) + " at the bottom");
+        const Run again = chain (on, 3, tone (1000, 9)), once = chain (on, 3, tone (1000, 9));
+        check (again.l == once.l && again.r == once.r, "and in the chain the same every time");
     }
 
     std::printf ("\n%s\n", fails ? "SOME CHECKS FAILED" : "all checks pass");

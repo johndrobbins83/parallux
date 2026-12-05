@@ -1384,3 +1384,22 @@ gone at the centre (his choice of three).
   (at most 1/600 of the range a 10 ms block, there in 2.4 s) and the fade; test_fdn's timings
   follow the 250 ms.
 John, on the installed 17:06 build (1f387f7): "axis sounds good".
+
+**D-86 · The texture field on the host.**
+John, 2026-12-04: "PROCEED", after D-85. A Texture page between Left Centre Right and Below,
+with the plan's five IDs and John's three (rule 4: new, never renamed): tex.type, tex.level,
+tex.band, tex.width, tex.pan, tex.duck, tex.stop, tex.fade. Project version 11; an older
+project opens with the texture off, and Off is the bottom of the level (under -60.5 dB, read
+"Off"), where it adds nothing at all and the plugin nulls.
+- In the chain it is a wet bus like the reverb, the delay and the shimmer: the wet duck (D-81)
+  pushes it down on every hit, Dry/Wet takes it away with the rest, and it goes under with
+  them below the Axis (Air at the bottom: 71 dB less over 4 kHz). It follows, ducks and stops
+  to the sound as it comes in, before the trims. Its crossovers are the plugin's own.
+- The Axis does not reach it (D-83): it is where it is set at every place.
+- Not done here: the plan's small meter beside each texture control is Stage F's; John's five
+  starts (D-83) are not factory presets yet, which would fix their order for good.
+- Measured: in the chain, -32 dBFS within 0.1 dB at -20 dB, uncorrelated at 100%; the sound
+  stopped at 0.5 s, not a sample of bed from 2.4 s; two renders the same. Plugin tests: every
+  ID reaches the chain, its range and text, typing back, saving, the page and its eight
+  controls with their descriptions, older projects.
+- The plan's table has the three new rows (rule 11).

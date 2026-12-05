@@ -30,6 +30,7 @@
 #include "above/expander.h"
 #include "above/places.h"
 #include "above/shaper.h"
+#include "above/texture.h"
 #include "above/wet.h"
 #include "below/place.h"
 #include "output/ease.h"
@@ -71,6 +72,7 @@ struct Params
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
 
     Below below;                // below.*
+    TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
     ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
     float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
@@ -190,7 +192,8 @@ struct Params
             && shaper.attack == 0.0f && shaper.sustain == 0.0f && mix == 1.0f && trimIn == 1.0f && trimOut == 1.0f
             && widthMode != WidthMode::Wide180
             && pan == 0.0f && depth == 0.0f
-            && width == 1.0f && decorr == 0.0f && haasMs == 0.0f;
+            && width == 1.0f && decorr == 0.0f && haasMs == 0.0f
+            && ! (texture.levelDb > -60.5f);
     }
 };
 
@@ -210,6 +213,7 @@ public:
             d->prepare (sampleRate);
         wet_.prepare (sampleRate);
         shaper_.prepare (sampleRate);
+        texture_.prepare (sampleRate);
         below_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
@@ -233,6 +237,7 @@ public:
             d->reset();
         wet_.reset();
         shaper_.reset();
+        texture_.reset();
         below_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
@@ -286,6 +291,10 @@ public:
         wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo };
         if (roomAt_[0] < 0.0f) snapRooms();
         sendWet();
+        TextureParams bed = p.texture;
+        bed.lowMid = p.lowMidHz;
+        bed.midHigh = p.midHighHz;
+        texture_.setParams (bed);
         below_.setParams (p.below.settings());
         shaper_.setParams (p.shaper);
         shaper_.setCeiling (p.ceiling);
@@ -316,6 +325,7 @@ public:
         sendWet();
         wet_.snap();
         shaper_.snap();
+        texture_.snap();
         below_.snap();
         ease_.snap (below_.heard());
         lfo_.snap();
@@ -382,7 +392,8 @@ public:
                         && ! splitting()
                         && dist_.settled()
                         && ! wet_.running()
-                        && ! shaper_.shaping();
+                        && ! shaper_.shaping()
+                        && ! texture_.active();
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -427,6 +438,7 @@ public:
             // Checked on the way in: a NaN that reached a filter would stay there.
             float dryL = px::finiteOrZero (left[i]);
             float dryR = px::finiteOrZero (right[i]);
+            const float inL = dryL, inR = dryR;
             const float tin = sTrimIn_.next();
             float l = dryL * tin, r = dryR * tin;
             // Read from the dry as it comes in: the shaper's gain on the direct sound, and the duck's on the wet.
@@ -508,6 +520,14 @@ public:
                 l += wet.left * shaped.wet;
                 r += wet.right * shaped.wet;
             }
+            // The texture field: a wet bus like the rest, so the wet duck acts on it too, and it
+            // goes under with them. It follows and ducks to the sound as it comes in (D-84).
+            if (texture_.active())
+            {
+                const Texture::Out bed = texture_.process (inL, inR);
+                l += bed.left * shaped.wet;
+                r += bed.right * shaped.wet;
+            }
 
             // Everything that is heard goes under, the room with it.
             if (below_.active())
@@ -550,7 +570,7 @@ public:
     float roomSize (int side) const noexcept { return roomAt_[side ? 1u : 0u]; }
 
     // How fast a room's size moves: all the way, 0 to 1, in this many seconds. A change of size
-    // re-tunes the room in a 40 ms crossfade; one big step, or one every block as the Axis moves,
+    // re-tunes the room in a crossfade; one big step, or one every block as the Axis moves,
     // is heard as a stutter in the tail (D-85). Small steps, one after another, are not.
     static constexpr float kRoomGlideSeconds = 6.0f;
 
@@ -646,6 +666,7 @@ private:
     Distance dist_;                             // the whole signal's, and each band's
     Distance distLow_, distMid_, distHigh_;
     Wet wet_;
+    Texture texture_;
     // The rooms' sizes as the wet has them, gliding to what is set (D-85).
     WetParams wetSet_ {};
     std::array<float, 2> roomAt_ { -1.0f, -1.0f };

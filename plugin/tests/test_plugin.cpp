@@ -48,7 +48,8 @@ const std::vector<const char*> kIds {
     "below.amount", "below.mode", "below.cutoff", "below.slope", "below.reso", "below.weight", "below.weightFreq", "below.narrow", "below.comb", "below.combTune", "below.warble", "below.warbleRate", "below.diffuse", "below.room", "below.drive", "below.edge", "below.tone",
     "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate",
     "below.soft", "below.leak", "below.breathe", "below.breatheRate",
-    "duck.amount", "duck.release", "trans.attack", "trans.sustain" };
+    "duck.amount", "duck.release", "trans.attack", "trans.sustain",
+    "tex.type", "tex.level", "tex.band", "tex.width", "tex.pan", "tex.duck", "tex.stop", "tex.fade" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -177,7 +178,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : 10), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : 11), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -194,6 +195,7 @@ void parameters()
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
                             { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f }, { "duck.amount", 0.0f }, { "duck.release", 180.0f }, { "trans.attack", 0.0f }, { "trans.sustain", 0.0f },
+                            { "tex.type", 1.0f }, { "tex.level", -61.0f }, { "tex.band", 0.0f }, { "tex.width", 160.0f }, { "tex.pan", 0.0f }, { "tex.duck", 0.0f }, { "tex.stop", 1500.0f }, { "tex.fade", 300.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -307,7 +309,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 10, "projects are saved as version 10");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 11, "projects are saved as version 11");
     }
 
     // Things that are not a project, or only part of one.
@@ -705,9 +707,9 @@ void editor (const char* picture)
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == title) return b;
         return nullptr;
     };
-    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *belowPage = button ("Below");
-    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && belowPage != nullptr, "there is a button for each page");
-    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || belowPage == nullptr) return;
+    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *texturePage = button ("Texture"), *belowPage = button ("Below");
+    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && texturePage != nullptr && belowPage != nullptr, "there is a button for each page");
+    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || texturePage == nullptr || belowPage == nullptr) return;
     auto ofRoom = [] (juce::Component* c)
     {
         const juce::String n = c->getTitle();
@@ -720,16 +722,17 @@ void editor (const char* picture)
         return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong" || n.startsWith ("Duck ") || n.startsWith ("Shaper ");
     };
     auto ofBelow = [] (juce::Component* c) { return c->getTitle().startsWith ("Below "); };
-    auto pageOf = [&] (juce::Component* c) { return ofBelow (c) ? belowPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
+    auto ofTexture = [] (juce::Component* c) { return c->getTitle().startsWith ("Texture "); };
+    auto pageOf = [&] (juce::Component* c) { return ofBelow (c) ? belowPage : ofTexture (c) ? texturePage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
     std::vector<juce::String> titles, descriptions;
     int shownOnce = 0;
-    for (auto* page : { fieldPage, roomPage, mixPage, belowPage, fieldPage, belowPage, mixPage, roomPage, fieldPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, belowPage, fieldPage, belowPage, texturePage, mixPage, roomPage, fieldPage })
     {
         // The first is the page it opens on, before anything is pressed.
         if (page != fieldPage || shownOnce > 0) page->onClick();
         ++shownOnce;
         const std::string on = " on the page " + page->getTitle().toStdString();
-        for (auto* b : { fieldPage, roomPage, mixPage, belowPage })
+        for (auto* b : { fieldPage, roomPage, mixPage, texturePage, belowPage })
             check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
         for (auto* c : controls)
         {
@@ -745,8 +748,9 @@ void editor (const char* picture)
     }
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 25, "and the third its twenty-five");
-    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and the fourth its twenty-nine");
-    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, belowPage })
+    check (std::count_if (controls.begin(), controls.end(), ofTexture) == 8, "the texture page its eight");
+    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and Below its twenty-nine");
+    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, texturePage, belowPage })
     {
         check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
                && b->getWidth() >= 70 && e->getLocalBounds().contains (b->getBounds()), "a page button can be read: " + b->getTitle().toStdString());
@@ -1982,7 +1986,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2278,7 +2282,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2503,7 +2507,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2595,7 +2599,7 @@ void landButton()
     for (auto* o : e->getChildren()) if (o != land && o->isVisible()) check (! o->getBounds().intersects (land->getBounds()), "nothing covers it: " + o->getTitle().toStdString());
     land->onClick();
     check (get (p, "macro.axis") == 0.0f && get (p, "width.mid") == 130.0f && get (p, "below.amount") == 20.0f, "it puts the Axis at 0, and nothing else");
-    for (auto* page : { "Distance and Room", "Left Centre Right", "Below" })
+    for (auto* page : { "Distance and Room", "Left Centre Right", "Texture", "Below" })
         for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == page) { b->onClick(); check (land->isVisible(), std::string ("and it is there on ") + page); }
 }
 
@@ -2628,10 +2632,54 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
+}
+
+// The texture field on the host (D-84): its eight controls reach the chain, read as they should,
+// are off by default and in older projects, and are heard when turned up.
+void texture()
+{
+    struct Move { const char* id; float to; std::function<bool (const px::TextureParams&)> ok; };
+    for (const Move& m : { Move { "tex.type", 3.0f, [] (const px::TextureParams& t) { return t.type == px::TextureType::tape; } },
+                           { "tex.level", -24.0f, [] (const px::TextureParams& t) { return t.levelDb == -24.0f; } },
+                           { "tex.band", 3.0f, [] (const px::TextureParams& t) { return t.band == px::TextureBand::high; } },
+                           { "tex.width", 120.0f, [] (const px::TextureParams& t) { return std::fabs (t.width - 1.2f) < 1e-6f; } },
+                           { "tex.pan", -40.0f, [] (const px::TextureParams& t) { return std::fabs (t.pan + 0.4f) < 1e-6f; } },
+                           { "tex.duck", 70.0f, [] (const px::TextureParams& t) { return std::fabs (t.duck - 0.7f) < 1e-6f; } },
+                           { "tex.stop", 500.0f, [] (const px::TextureParams& t) { return t.stopMs == 500.0f; } },
+                           { "tex.fade", 2000.0f, [] (const px::TextureParams& t) { return t.fadeMs == 2000.0f; } } })
+    {
+        ParalluxProcessor p; set (p, m.id, m.to);
+        check (m.ok (p.settings().texture), std::string (m.id) + " reaches the chain");
+    }
+    struct R { const char* id; float lo, hi; const char *low, *high; };
+    for (const R r : { R { "tex.level", -61, 0, "Off", "0.0 dB" }, { "tex.width", 0, 200, "0.0 %", "200.0 %" }, { "tex.duck", 0, 100, "0.0 %", "100.0 %" },
+                       { "tex.stop", 0, 3000, "0.0 ms", "3000.0 ms" }, { "tex.fade", 0, 4000, "0.0 ms", "4000.0 ms" }, { "tex.type", 0, 3, "White", "Tape" }, { "tex.band", 0, 4, "Follow", "Full" } })
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter (r.id);
+        q->setValueNotifyingHost (0.0f); const bool low = get (p, r.id) == r.lo && q->getCurrentValueAsText() == r.low;
+        q->setValueNotifyingHost (1.0f);
+        check (low && get (p, r.id) == r.hi && q->getCurrentValueAsText() == r.high, std::string ("the range of ") + r.id + ": " + q->getCurrentValueAsText().toStdString());
+    }
+    { ParalluxProcessor p; p.state().getParameter ("tex.fade")->setValueNotifyingHost (0.5f); check (std::fabs (get (p, "tex.fade") - 300.0f) < 3.0f, "the middle of Fade Out is 300 ms"); }
+    { ParalluxProcessor p; set (p, "tex.level", -60.6f); check (p.state().getParameter ("tex.level")->getCurrentValueAsText() == "Off" && ! (p.settings().texture.levelDb > -60.5f), "under -60.5 dB the level reads Off and is off"); }
+    // Off by default: the sound to the bit, whatever the rest of the texture is set to.
+    const Audio in = noise (2, 48000);
+    ParalluxProcessor d; set (d, { { "tex.width", 200.0f }, { "tex.duck", 100.0f }, { "tex.type", 0.0f } }); prepare (d, 2, 2, 256); const Audio a = play (d, in, 2, 256);
+    check (largest (a, 0, in, 0) == 0.0 && largest (a, 1, in, 1) == 0.0, "the texture at Off, set otherwise, nulls");
+    ParalluxProcessor h; set (h, "tex.level", -20.0f); prepare (h, 2, 2, 256); const Audio b = play (h, in, 2, 256);
+    check (largest (b, 0, in, 0) > 1e-3 && largest (b, 1, in, 1) > 1e-3, "turned up, it is heard");
+    // A version 10 project opens with it off.
+    ParalluxProcessor v; set (v, "width.mid", 130.0f);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
+    xml->setAttribute ("stateVersion", 10);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("tex.")) xml->removeChildElement (xml->getChildElement (i), true);
+    juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    ParalluxProcessor w; set (w, { { "tex.level", -10.0f }, { "tex.width", 50.0f } }); load (w, m);
+    check (get (w, "tex.level") == -61.0f && get (w, "width.mid") == 130.0f, "a version 10 project opens with the texture off, and keeps the rest");
 }
 
 } // namespace
@@ -2668,6 +2716,7 @@ int main (int argc, char** argv)
     presets();
     landButton();
     shaper();
+    texture();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
