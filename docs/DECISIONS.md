@@ -1403,3 +1403,35 @@ project opens with the texture off, and Off is the bottom of the level (under -6
   ID reaches the chain, its range and text, typing back, saving, the page and its eight
   controls with their descriptions, older projects.
 - The plan's table has the three new rows (rule 11).
+
+**D-87 · Keep Level: below the Axis, the sound turned back up, short of Land.**
+John, 2026-12-05: "how quiet in the mix the audio becomes at the poles of the axis. are we adding
+some sort of volume normalizing", then "Fixed curve, near" of four (fixed curve near, fully even,
+top only, leave it), and "part of the essence of what we are doing is the spatial aspect so i dont
+want to ruin that, i like how it gets a little softer, but it just becomes too quiet and I have to
+run a tube amp to turn it up".
+- Measured first, at the defaults, K-weighted: the bottom was 12 to 16 dB under Land on noise,
+  drums and a chord; the top 0 to 2.4 dB under, with a 3 dB dip about +50. On six of John's
+  tracks at 0.89 of full (IVY LAB, SANTIGOLD, Piano Mysterious, SAX 1, HJERA BG MUSIC ONE, his dry
+  vocal), the bottom was 8.5 to 14.3 dB under in Underground and 7.0 to 13.7 in Underwater.
+- A low chord alone (220 to 330 Hz) lost only 2 to 5 dB until the last twentieth: a curve made
+  on noise would have put such a track over Land halfway down. So the tables are from the tracks.
+- dsp/below/keep.h: a fixed gain at each tenth of the below Amount, a straight line between,
+  for each place: what the middle track lost less 3 dB for the whole way, and never more than
+  the gentlest track lost less 0.25 dB. 6.45 dB at the bottom in Underground, 5.9 in Underwater.
+  Fixed, so it cannot pump or follow the music.
+- Now the bottom is 2.1 to 7.9 dB under Land on the six (typically 2.5 to 3.5), from 7 to 14; no
+  track is over Land at any tenth. The piano and the vocal stay lowest, as below takes most of them.
+- In the chain: keepGain, set by onAxis below the centre only, with its own 20 ms ramp, beside
+  placeGain after below and before the ease and the guard, so a hot result is eased as above.
+  Not in isLand() and not in settled(): it would have stopped Land arming below (D-73). Where
+  nothing is processed it rests at 1, and rises with below, so a jump from Land to the bottom has
+  no 5 ms louder than Land (a planted snap to the target gave +2.4 dB).
+- The top is left as it is: within 2 dB of Land, and its trims (D-79) were made on John's tracks
+  so that a loud passage is not cut. The dip about +50 stays.
+- A third exception to rule 8 (after below.drive and Press, D-71), by John's yes; CLAUDE.md's
+  rule 8 is John's to edit. The playbook's gate holds: the bottom is not louder than bypass.
+- Host: axis.level, "Keep Level", Off/On, on by default and in older projects (John's choice was
+  on; version 11 projects open with it on and so are louder below). A menu under the Land button,
+  on every page. Project version 12.
+- Planted bugs: 2, both caught (the snap above; Off ignored).

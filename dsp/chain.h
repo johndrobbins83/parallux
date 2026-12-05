@@ -32,6 +32,7 @@
 #include "above/shaper.h"
 #include "above/texture.h"
 #include "above/wet.h"
+#include "below/keep.h"
 #include "below/place.h"
 #include "output/ease.h"
 #include "output/guard.h"
@@ -48,6 +49,7 @@ enum class Solo { Off = 0, Low = 1, Mid = 2, High = 3 };
 struct Params
 {
     float axis    = 0.0f;       // macro.axis, -1 to +1
+    bool  keepLevel = true;     // axis.level: below, the sound turned back up (D-87)
     float mix     = 1.0f;       // out.mix
     float trimIn  = 1.0f;       // in.trim, linear
     float trimOut = 1.0f;       // out.trim, linear
@@ -76,6 +78,7 @@ struct Params
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
     ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
     float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
+    float keepGain  = 1.0f;     // what below the Axis is turned back up by, before the ceiling (D-87)
 
     // width, decorr, pan, depth, dist and send above are the mid band's. With perBand off, the low and
     // high bands follow them.
@@ -115,7 +118,14 @@ struct Params
         const float a = std::clamp (axis, -1.0f, 1.0f);
         // What it does is in the rest now.
         p.axis = 0.0f;
-        if (a < 0.0f) { p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f); return p; }
+        if (a < 0.0f)
+        {
+            p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f);
+            // Turned back up by a fixed amount for the way down, after below and before the
+            // ceiling, as a place above is turned down (D-87).
+            if (keepLevel) p.keepGain = KeepLevel::gain (p.below.amount, below.place);
+            return p;
+        }
         // Above, what is below is gone (D-85): an Amount set in the drawer fades out over the
         // first steps up, so that crossing the centre does not step, and is off from there.
         p.below.amount = std::clamp (below.amount * (1.0f - a / kBelowGone), 0.0f, 1.0f);
@@ -222,7 +232,7 @@ public:
         for (auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
                          &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_, &sSoloLow_, &sSoloMid_, &sSoloHigh_ })
             s->prepare (sampleRate, 20.0f);
-        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_ })
+        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_, &sKeep_ })
             s->prepare (sampleRate, 20.0f);
         snapSmoothers();
         reset();
@@ -274,6 +284,7 @@ public:
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
         sPlace_.setTarget (p.placeGain);
+        sKeep_.setTarget (p.keepGain);
         for (auto* d : { &dist_, &distMid_ })
         {
             d->setDistance (p.dist);
@@ -330,6 +341,7 @@ public:
         ease_.snap (below_.heard());
         lfo_.snap();
         snapGains();
+        sKeep_.snap (params_.keepGain);
     }
 
     void snapRooms() noexcept
@@ -380,6 +392,9 @@ public:
         sTrimIn_.snap (params_.trimIn); sTrimOut_.snap (params_.trimOut);
         sMix_.snap (params_.mix);
         sPlace_.snap (params_.placeGain);
+        // Where nothing is processed nothing is turned up: from here it rises with below (D-87).
+        // Not in settled(): resting at 1 under a target, it would keep Land from arming below.
+        sKeep_.snap (1.0f);
     }
 
     void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
@@ -543,6 +558,9 @@ public:
             // after it, a loud sound would be cut first and turned down after (D-79).
             const float placed = sPlace_.next();
             if (placed != 1.0f) { l *= placed; r *= placed; }
+            // Below, the way down turned back up, to a little under Land (D-87).
+            const float kept = sKeep_.next();
+            if (kept != 1.0f) { l *= kept; r *= kept; }
             // And where the shaper turns the hits up (D-81).
             const bool easing = below_.heard() || params_.lift > 0.0f || params_.shaper.attack > 0.0f || params_.shaper.sustain > 0.0f;
             if (easing || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || easing);
@@ -679,7 +697,7 @@ private:
     Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;
     Smooth sSoloLow_, sSoloMid_, sSoloHigh_;
     Smooth sWidthLow_, sWidthHigh_, sDecorrLow_, sDecorrHigh_;
-    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_, sPlace_;
+    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_, sPlace_, sKeep_;
 };
 
 } // namespace px

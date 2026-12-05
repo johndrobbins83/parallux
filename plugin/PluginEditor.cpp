@@ -44,6 +44,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         }
     };
     addAndMakeVisible (landButton);
+    setUp (keepLevel, P::keepLevel);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
     setUp (solo, P::solo);
@@ -162,7 +163,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the texture field",
+    subtitle.setText ("As Above So Below  -  Phase 5 listening build: Keep Level",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -222,7 +223,9 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         const bool control = dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr;
         auto* l = dynamic_cast<juce::Label*> (c);
         auto* of = l != nullptr ? l->getAttachedComponent() : nullptr;
+        // The Axis and Keep Level under it are on every page.
         if ((control || of != nullptr) && c != &axis.slider && c != &axis.label
+            && c != &keepLevel.box && c != &keepLevel.label
             && std::find (roomControls.begin(), roomControls.end(), c) == roomControls.end()
             && std::find (mixControls.begin(), mixControls.end(), c) == mixControls.end()
             && std::find (textureControls.begin(), textureControls.end(), c) == textureControls.end()
@@ -382,6 +385,8 @@ void ParalluxEditor::resized()
     r.removeFromTop (6);
     auto axisCol = r.removeFromLeft (110);
     axisCol.removeFromTop (26);                       // room for the label above
+    keepLevel.box.setBounds (axisCol.removeFromBottom (24).reduced (8, 0));
+    axisCol.removeFromBottom (28);                    // its label, above it
     landButton.setBounds (axisCol.removeFromBottom (28).reduced (8, 0));
     axisCol.removeFromBottom (6);
     axis.slider.setBounds (axisCol);

@@ -49,7 +49,7 @@ const std::vector<const char*> kIds {
     "below.press", "below.wide", "below.chorus", "below.chorusRate", "below.vast", "below.vastTime", "below.drift", "below.driftRate",
     "below.soft", "below.leak", "below.breathe", "below.breatheRate",
     "duck.amount", "duck.release", "trans.attack", "trans.sustain",
-    "tex.type", "tex.level", "tex.band", "tex.width", "tex.pan", "tex.duck", "tex.stop", "tex.fade" };
+    "tex.type", "tex.level", "tex.band", "tex.width", "tex.pan", "tex.duck", "tex.stop", "tex.fade", "axis.level" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -178,7 +178,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : 11), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : 12), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -195,7 +195,7 @@ void parameters()
                             { "delay.width", 100.0f }, { "delay.pan", 0.0f }, { "shimmer.amount", 50.0f }, { "shimmer.interval", 4.0f },
                             { "shimmer.feedback", 40.0f }, { "shimmer.tone", 6000.0f },
                             { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f }, { "duck.amount", 0.0f }, { "duck.release", 180.0f }, { "trans.attack", 0.0f }, { "trans.sustain", 0.0f },
-                            { "tex.type", 1.0f }, { "tex.level", -61.0f }, { "tex.band", 0.0f }, { "tex.width", 160.0f }, { "tex.pan", 0.0f }, { "tex.duck", 0.0f }, { "tex.stop", 1500.0f }, { "tex.fade", 300.0f },
+                            { "tex.type", 1.0f }, { "tex.level", -61.0f }, { "tex.band", 0.0f }, { "tex.width", 160.0f }, { "tex.pan", 0.0f }, { "tex.duck", 0.0f }, { "tex.stop", 1500.0f }, { "tex.fade", 300.0f }, { "axis.level", 1.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -309,7 +309,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 11, "projects are saved as version 11");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 12, "projects are saved as version 12");
     }
 
     // Things that are not a project, or only part of one.
@@ -736,7 +736,8 @@ void editor (const char* picture)
             check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
         for (auto* c : controls)
         {
-            const bool wanted = c->getTitle() == "Axis" || pageOf (c) == page;
+            // The Axis and Keep Level under it are on every page.
+            const bool wanted = c->getTitle() == "Axis" || c->getTitle() == "Keep Level" || pageOf (c) == page;
             check (c->isVisible() == wanted, c->getTitle().toStdString() + (wanted ? " is" : " is not") + on);
             for (auto* l : e->getChildren())
                 if (auto* label = dynamic_cast<juce::Label*> (l); label != nullptr && label->getAttachedComponent() == c)
@@ -760,11 +761,11 @@ void editor (const char* picture)
         titles.push_back (b->getTitle());
         descriptions.push_back (b->getDescription());
     }
-    for (auto* page : { fieldPage, roomPage, mixPage, belowPage })
+    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, belowPage })
     for (auto* c : controls)
     {
         page->onClick();
-        if (! c->isVisible() || (page != fieldPage && c->getTitle() == "Axis")) continue;
+        if (! c->isVisible() || (page != fieldPage && (c->getTitle() == "Axis" || c->getTitle() == "Keep Level"))) continue;
         const std::string name = c->getTitle().toStdString();
         check (c->getTitle().isNotEmpty() && c->getDescription().isNotEmpty() && c->getHelpText().isNotEmpty(),
                "a title and a description: " + name);
@@ -1986,7 +1987,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2282,7 +2283,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2507,7 +2508,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis."))
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2632,7 +2633,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -2676,10 +2677,41 @@ void texture()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 10);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("tex.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("tex.") || xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.")) xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "tex.level", -10.0f }, { "tex.width", 50.0f } }); load (w, m);
     check (get (w, "tex.level") == -61.0f && get (w, "width.mid") == 130.0f, "a version 10 project opens with the texture off, and keeps the rest");
+}
+
+// Keep Level (D-87): on by default and in older projects, it reaches the chain, reads Off and On,
+// stays at Land to the bit, and below the Axis gives back what the way down took, short of Land.
+void keep()
+{
+    { ParalluxProcessor p; check (get (p, "axis.level") == 1.0f && p.settings().keepLevel, "Keep Level is on by default"); }
+    { ParalluxProcessor p; set (p, "axis.level", 0.0f); check (! p.settings().keepLevel, "and Off reaches the chain"); }
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter ("axis.level");
+        q->setValueNotifyingHost (0.0f); const bool off = q->getCurrentValueAsText() == "Off";
+        q->setValueNotifyingHost (1.0f);
+        check (off && q->getCurrentValueAsText() == "On", "it reads Off and On");
+    }
+    const Audio in = noise (2, 96000);
+    { ParalluxProcessor p; set (p, "axis.level", 1.0f); prepare (p, 2, 2, 256); const Audio a = play (p, in, 2, 256);
+      check (largest (a, 0, in, 0) == 0.0 && largest (a, 1, in, 1) == 0.0, "on, at Land: the sound to the bit"); }
+    auto level = [&] (float axis, float on) { ParalluxProcessor p; set (p, { { "macro.axis", axis }, { "axis.level", on } }); prepare (p, 2, 2, 256);
+        const Audio o = play (p, in, 2, 256); double e = 0, ei = 0;
+        for (int c = 0; c < 2; ++c) for (int k = 48000; k < o.getNumSamples(); ++k) { e += double (o.getSample (c, k)) * o.getSample (c, k); ei += double (in.getSample (c, k)) * in.getSample (c, k); }
+        return 10 * std::log10 (e / ei); };
+    const double off = level (-100.0f, 0.0f), on = level (-100.0f, 1.0f);
+    check (std::fabs (on - off - 6.45) < 0.1 && on < 0.0, "at the bottom it gives back 6.45 dB and stays under Land: " + std::to_string (off) + " to " + std::to_string (on) + " dB");
+    // A version 11 project opens with it on, as John chose (D-87).
+    ParalluxProcessor v; set (v, { { "width.mid", 130.0f }, { "axis.level", 0.0f } });
+    auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
+    xml->setAttribute ("stateVersion", 11);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id").startsWith ("axis.")) xml->removeChildElement (xml->getChildElement (i), true);
+    juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    ParalluxProcessor w; set (w, "axis.level", 0.0f); load (w, m);
+    check (get (w, "axis.level") == 1.0f && get (w, "width.mid") == 130.0f, "a version 11 project opens with Keep Level on, and keeps the rest");
 }
 
 } // namespace
@@ -2717,6 +2749,7 @@ int main (int argc, char** argv)
     landButton();
     shaper();
     texture();
+    keep();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

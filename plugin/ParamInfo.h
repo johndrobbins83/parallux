@@ -249,6 +249,10 @@ inline constexpr Info texStop  { "tex.stop", "Texture Stop After",
 inline constexpr Info texFade  { "tex.fade", "Texture Fade Out",
     "How long the bed takes to stop once it does. 0 is a hard stop." };
 
+// Keep Level (D-87).
+inline constexpr Info keepLevel { "axis.level", "Keep Level",
+    "Below 0, turns the sound back up by a fixed amount for each step down, so that it ends a little softer than Land instead of far quieter. Off, it gets as quiet as the Below Place makes it." };
+
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",
     "Drag up or down for the width of the low band. Double-click for 100%." };

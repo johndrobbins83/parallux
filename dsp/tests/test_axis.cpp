@@ -239,6 +239,47 @@ int main()
         P q = p; q.lift = 0;
         check (worst (play (p, x), play (q, x)) > 1e-3, std::string ("Sky makes width from mono, with no Width Mode") + (bands ? ", in the high band by itself" : ""));
     }
+    {
+        // Keep Level (D-87): below, the way down given back by a fixed amount, short of Land.
+        using K = px::KeepLevel;
+        const auto UG = px::Place::Underground, UW = px::Place::Underwater;
+        bool rises = true;
+        for (int i = 0; i < 10; ++i) rises = rises && K::kUnderground[i + 1] >= K::kUnderground[i] && K::kUnderwater[i + 1] >= K::kUnderwater[i];
+        check (K::db (0, UG) == 0 && K::gain (0, UW) == 1 && K::db (-0.5f, UG) == 0 && K::db (std::nanf (""), UW) == 0 && rises
+               && K::db (1, UG) == 6.45f && K::db (2, UW) == 5.9f && std::fabs (K::db (0.55f, UG) - 0.5f * (2.85f + 3.25f)) < 1e-5f,
+               "Keep Level: nothing at 0, more each step down, 6.45 and 5.9 dB at the bottom, a straight line between");
+        P off = at (-1); off.keepLevel = false;
+        check (std::fabs (at (-1).onAxis().keepGain - std::pow (10.0f, 6.45f / 20)) < 1e-5f && off.onAxis().keepGain == 1
+               && at (0.5f).onAxis().keepGain == 1 && at (1).onAxis().keepGain == 1 && at (0).onAxis().keepGain == 1,
+               "only below the Axis, and Off is off");
+        // Heard: each tenth down, what the table says more than without it, and under Land still.
+        const Audio x = noise (72000);
+        auto level = [] (const Audio& a) { double e = 0; for (std::size_t i = 24000; i < a.l.size(); ++i) e += double (a.l[i]) * a.l[i] + double (a.r[i]) * a.r[i]; return dB (e / double (2 * (a.l.size() - 24000))); };
+        const double land = level (play (at (0), x));
+        double most = -1e9, wrong = 0;
+        for (auto place : { UG, UW })
+            for (int k = 1; k <= 10; ++k)
+            {
+                P on = at (-k / 10.0f); on.below.place = place;
+                P no = on; no.keepLevel = false;
+                const double a = level (play (on, x)), b = level (play (no, x));
+                most = std::max (most, a - land);
+                wrong = std::max (wrong, std::fabs (a - b - double (K::db (k / 10.0f, place))));
+            }
+        check (wrong < 0.02 && most < 0, "each tenth down, given back as the table says (within " + num (wrong) + " dB) and never over Land (at most " + num (most) + " dB)");
+        // A jump from Land to the bottom: nothing louder than Land on the way, as it rises with below.
+        px::Chain c; c.prepare (48000.0, 480); c.setParams (at (0)); c.snapSmoothers();
+        Audio y = noise (96000);
+        double before = 0, after = 0;
+        for (std::size_t i = 0; i < y.l.size(); i += 480)
+        {
+            if (i == 48000) c.setParams (at (-1));
+            run (c, y.l.data() + i, y.r.data() + i, 480);
+            double e = 0; for (std::size_t j = i; j < i + 240; ++j) e += double (y.l[j]) * y.l[j] + double (y.r[j]) * y.r[j];
+            double& w = i < 48000 ? before : after; w = std::max (w, e);
+        }
+        check (dB (after) < dB (before) + 0.5, "Land to the bottom at once: no 5 ms louder than Land (" + num (dB (after) - dB (before)) + " dB)");
+    }
     std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
     return fails ? 1 : 0;
 }

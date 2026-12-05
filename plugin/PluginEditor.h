@@ -68,6 +68,7 @@ private:
     Knob duckAmount, duckRelease, transAttack, transSustain;
     Knob texLevel, texWidth, texPan, texDuck, texStop, texFade;
     Menu texType, texBand;
+    Menu keepLevel;                 // under the Land button (D-87)
     Menu delayTime, delaySync, shimInterval;
     Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
     juce::Label title, subtitle;

@@ -107,6 +107,7 @@ private:
     std::array<std::atomic<float>*, kBelows> pBelow {};
     std::atomic<float> *pDuck {}, *pDuckRelease {}, *pAttack {}, *pSustain {};
     std::atomic<float> *pTexType {}, *pTexLevel {}, *pTexBand {}, *pTexWidth {}, *pTexPan {}, *pTexDuck {}, *pTexStop {}, *pTexFade {};
+    std::atomic<float> *pKeep {};
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };

@@ -34,7 +34,11 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-04 (session 57) - the texture field on the host (D-86): a Texture page with
+Last session: 2026-12-05 (session 58) - Keep Level (D-87): below the Axis the sound is turned back
+  up by a fixed amount, to about 3 dB under Land at the bottom on John's tracks (was 7 to 14).
+  axis.level, a menu under the Land button, on by default. Project version 12. John, on the
+  texture field (D-86): "Texture sounds good".
+Session before: 2026-12-04 (session 57) - the texture field on the host (D-86): a Texture page with
   its eight controls, tex.pan, tex.stop and tex.fade new. Project version 11.
 Session before: 2026-12-04 (session 56) - the Axis glitch John heard at +60 to +65 (D-85): the
   rooms glide to their size and crossfade over 250 ms, and Below is gone above the centre. John, on the installed 17:06
@@ -219,7 +223,7 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John's listen to the texture field in FL (D-86, the 20:18 build), on its own page.
+Next step: John's listen to Keep Level in FL (D-87): the bottom of the Axis, on and off.
   Then the granular cloud and the field envelopes, the same way: page, DSP, host.
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
   the null at the defaults unless John decides where it may act. Still open in
@@ -267,7 +271,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 57 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 58 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in
