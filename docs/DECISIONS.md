@@ -1436,3 +1436,32 @@ run a tube amp to turn it up".
   on every page. Project version 12.
 - Planted bugs: 2, both caught (the snap above; Off ignored).
 - John, 2026-12-05, on the installed 06:47 build: "SOunds great. proceed".
+
+**D-88 · The granular cloud: the page (web-proto/granular.html).**
+John, 2026-12-05: "SOunds great. proceed", after D-87. The plan's module 12 and its ten `grain.*`
+IDs, as the texture field went (D-83): the page first, for John's ears; not settled.
+- Grains cut from the last 4 s of the sound (the middle of it, L+R), each with a Hann window,
+  its own pitch, its own place left to right (constant power), and a chance of playing
+  backwards. Read between samples by four points (Hermite). A fixed set of 128 grains, made once.
+- Pitch scatter: 100% is two octaves either way, as the plan's note on mush has it, held to the
+  scale (fifths and octaves by default). Every grain is held within two octaves of the sound,
+  whatever Pitch and the scatter add to; past that it read beyond its 4 s.
+- Reach back (`grain.position`): up to 1 s behind the sound at 100%. A grain starts far enough
+  back that it never reads past the newest sound, or past where Freeze held it.
+- Freeze stops the writing, so the grains go on playing what was there: measured, the cloud holds
+  within 1.4 dB of its level once the sound has gone.
+- Mix: 0 is exactly silent, so the null holds; 100% is as loud as the sound. Overlapping grains
+  are scaled by density x size so the cloud matches the sound within 0.25 dB at 1 to 40 grains a
+  second (constants found by running noise), up to 6 dB for each grain at most.
+- Mono: grains from one buffer overlap, so they share much. At pan scatter 100% and 40 a second
+  the cloud's correlation is 0.66 and it folds 0.8 dB quieter, far inside the gate the plan
+  feared it would push.
+- On the page only: Into the room, a plain 2.5 s room the cloud is sent into, since the plugin
+  feeds it to the wet buses. Six starts to begin from: Shimmer dust, Frozen pad, Backwards haze,
+  Octave under, Scatter, Off.
+- For John's ears: few grains matched in level, or each at the sound's own level; a smooth grain
+  (Hann) or a clear one (flat over its middle half); grains at random around the density, or
+  evenly.
+- The middle of the sound: a sound that is opposite in its two sides cancels in the buffer and
+  makes no cloud. Kept so, as the rest of the plugin folds the same way; if John hears a sound
+  lose its cloud, grains from each side are the change.

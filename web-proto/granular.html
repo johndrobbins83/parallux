@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - granular cloud ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:820px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:20px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:160px 1fr 150px; gap:14px; align-items:center; margin:7px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .meters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:18px; }
+  .num { font-size:22px; font-variant-numeric:tabular-nums; }
+  textarea { width:100%; height:84px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+  @media (max-width:560px) { body { padding:16px; } .row { grid-template-columns:1fr; gap:4px; } .val { text-align:left; } }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 5 ear prototype: the granular cloud. Short pieces of the sound (grains) are cut from the last few seconds of it, each given its own pitch and its own place left to right, some played backwards, and scattered across the field. Freeze holds those seconds and turns them into a pad. It adds a sound beside yours, so it is silent until Mix is raised.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="cloudOnly" aria-pressed="false">Cloud only</button>
+    <button id="room" aria-pressed="false">Into the room</button>
+    <button id="freeze" aria-pressed="false">Freeze</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>The cloud</h2>
+  <div class="row"><label for="scale">Scale</label>
+    <select id="scale"><option value="off">Off: any pitch in the scatter</option><option value="octaves">Octaves</option><option value="fifths">Fifths and octaves</option><option value="major">Major</option><option value="minor">Minor</option></select><span></span></div>
+  <div id="cloud"></div>
+  <div class="controls" id="starts">Start from <button data-start="off">Off</button><button data-start="dust">Shimmer dust</button><button data-start="pad">Frozen pad</button><button data-start="haze">Backwards haze</button><button data-start="under">Octave under</button><button data-start="scatter">Scatter</button></div>
+
+  <h2>For you to choose by ear</h2>
+  <div class="row"><label for="sparse">Few grains are</label>
+    <select id="sparse"><option value="match">As loud together as the sound (each up to 6 dB louder)</option><option value="own">Each at the sound's own level (a thin cloud is quieter)</option></select><span></span></div>
+  <div class="row"><label for="shape">Grain shape</label>
+    <select id="shape"><option value="smooth">Smooth: swells in and out</option><option value="clear">Clear: flat in the middle, more of the sound in each</option></select><span></span></div>
+  <div class="row"><label for="timing">Grains come</label>
+    <select id="timing"><option value="random">At random, around the density</option><option value="even">Evenly</option></select><span></span></div>
+
+  <h2>Meters</h2>
+  <div class="meters">
+    <div>Cloud level<div class="num" id="mCloud">-</div></div>
+    <div>Cloud against the sound<div class="num" id="mRel">-</div></div>
+    <div>Cloud correlation<div class="num" id="mCorr">-</div></div>
+    <div>Cloud folded to mono<div class="num" id="mFold">-</div></div>
+    <div>Grains playing now<div class="num" id="mGrains">-</div></div>
+    <div>Out, loudest so far<div class="num" id="mTop">-</div></div>
+  </div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+const CONTROLS = [
+  // id, label, min, max, step, default, unit, description
+  ['mix',     'Mix',            0, 100, 1, 0, '%', 'How loud the cloud is beside the sound. 0 is silent; 100% is as loud as the sound.'],
+  ['size',    'Grain size',    20, 500, 1, 120, ' ms', 'How long each grain is. Short is a buzz or a sparkle; long hears the notes.'],
+  ['density', 'Density',        1, 40, 1, 8, ' a second', 'How many grains start each second.'],
+  ['pitch',   'Pitch',        -24, 24, 1, 0, ' st', 'Every grain moved up or down by this many semitones.'],
+  ['spread',  'Pitch scatter',  0, 100, 1, 20, '%', 'How far each grain wanders from that pitch: up to two octaves either way at 100%, held to the scale.'],
+  ['pos',     'Reach back',     0, 100, 1, 30, '%', 'How far back in the sound a grain may come from: up to a second at 100%. 0 is just behind the sound.'],
+  ['pan',     'Pan scatter',    0, 100, 1, 60, '%', 'How far left and right the grains are thrown. 0 keeps them in the middle.'],
+  ['reverse', 'Backwards',      0, 100, 1, 0, '%', 'The chance a grain plays backwards.'],
+];
+const SELECTS = ['scale', 'sparse', 'shape', 'timing'];
+const TOGGLES = ['bypass', 'mono', 'cloudOnly', 'room', 'freeze'];
+const defaults = () => Object.assign (Object.fromEntries (CONTROLS.map (c => [c[0], c[5]])), { scale: 'fifths', sparse: 'match', shape: 'smooth', timing: 'random', bypass: false, mono: false, cloudOnly: false, room: false, freeze: false });
+
+// What runs in the audio thread: the granular cloud, as the DSP will have it.
+const WORKLET = `
+// xorshift32, seeded, so a render is the same every time (D-1's seeded noise).
+class Rng { constructor (seed) { this.s = seed >>> 0 || 1; } next () { let x = this.s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s / 4294967296; } }
+// The pitches a scattered grain may take, in semitones from the set pitch, two octaves each way.
+const SCALES = {
+  octaves: [0, 12, 24],
+  fifths:  [0, 7, 12, 19, 24],
+  major:   [0, 2, 4, 5, 7, 9, 11],
+  minor:   [0, 2, 3, 5, 7, 8, 10],
+};
+function steps (scale) {
+  if (scale === 'off') return null;
+  const s = SCALES[scale], all = new Set();
+  for (const o of [-24, -12, 0, 12]) for (const n of s) { const v = o + n; if (v >= -24 && v <= 24) all.add (v); }
+  for (const v of [...all]) all.add (-v);
+  return [...all].sort ((a, b) => a - b);
+}
+const SECONDS = 4, GRAINS = 128;
+
+class Cloud extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.n = Math.ceil (SECONDS * sampleRate); this.buf = new Float32Array (this.n); this.w = 0;
+    this.rng = new Rng (0x9e3779b9);
+    // A fixed set of grains, made once: nothing is made while it plays.
+    this.g = Array.from ({ length: GRAINS }, () => ({ on: false, at: 0, step: 0, len: 0, t: 0, l: 0, r: 0 }));
+    this.wait = 0; this.mix = 0; this.playing = 0; this.tell = 0;
+    this.set (o.processorOptions, true);
+    this.port.onmessage = e => this.set (e.data, false);
+  }
+  set (s, snap) {
+    this.s = s; this.steps = steps (s.scale);
+    // Grains overlap by density x size, each keeping some of the power its window lets through:
+    // found by running noise through it, so that matched is as loud as the sound within 0.2 dB.
+    const keep = s.shape === 'clear' ? 0.53 : 0.30, many = s.density * s.size * 0.001 * keep;
+    this.norm = s.sparse === 'own' ? Math.min (1, 1 / Math.sqrt (many)) : Math.min (2, 1 / Math.sqrt (many));
+    this.aim = s.mix / 100;
+    if (snap) this.mix = this.aim;
+  }
+  held (v) { const a = Math.abs (v); return a > 0.5 ? Math.sign (v) * 0.5 * (1 + Math.tanh ((a - 0.5) / 0.5)) : v; }
+  // The window: Hann, or for clear a Tukey that is flat over its middle half.
+  win (x) {
+    if (this.s.shape !== 'clear') return 0.5 - 0.5 * Math.cos (2 * Math.PI * x);
+    const e = 0.25; if (x < e) return 0.5 - 0.5 * Math.cos (Math.PI * x / e); if (x > 1 - e) return 0.5 - 0.5 * Math.cos (Math.PI * (1 - x) / e); return 1;
+  }
+  // Four points, between samples (Hermite), so a moved pitch does not dull or alias as much.
+  read (p) {
+    const n = this.n, i = Math.floor (p), f = p - i, b = this.buf;
+    const y0 = b[(i - 1 + 2 * n) % n], y1 = b[(i + n) % n], y2 = b[(i + 1) % n], y3 = b[(i + 2) % n];
+    const c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+    return ((c3 * f + c2) * f + c1) * f + y1;
+  }
+  start () {
+    const s = this.s, sr = sampleRate, rng = this.rng;
+    let g = null; for (const x of this.g) if (! x.on) { g = x; break; }
+    if (! g) return;
+    let semis = (rng.next() * 2 - 1) * s.spread / 100 * 24;
+    if (this.steps) { let best = 0; for (const v of this.steps) if (Math.abs (v - semis) < Math.abs (best - semis)) best = v; semis = best; }
+    // Never past two octaves either way, whatever the pitch and the scatter add to.
+    const rate = Math.pow (2, Math.max (-24, Math.min (24, s.pitch + semis)) / 12), len = Math.max (1, Math.round (s.size * 0.001 * sr));
+    const back = rng.next() < s.reverse / 100, reach = rng.next() * s.pos / 100 * sr, near = 0.005 * sr;
+    // Far enough back that a grain never reads past the newest sound: forwards it gains on it by
+    // rate - 1 a sample while the sound moves on, or by rate if the sound is frozen.
+    const ahead = back ? 0 : (s.freeze ? rate : Math.max (0, rate - 1)) * len;
+    const from = this.w - near - ahead - reach;
+    g.at = ((from % this.n) + this.n) % this.n; g.step = back ? -rate : rate;
+    g.len = len; g.t = 0; g.on = true;
+    const p = (rng.next() * 2 - 1) * s.pan / 100, th = (p + 1) * Math.PI / 4;
+    g.l = Math.cos (th) * Math.SQRT2; g.r = Math.sin (th) * Math.SQRT2;
+  }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], s = this.s, sr = sampleRate, n = o[0].length, glide = 1 / (0.02 * sr);
+    for (let j = 0; j < n; ++j) {
+      const L = i.length ? i[0][j] : 0, R = i.length ? (i[1] || i[0])[j] : 0;
+      if (! s.freeze) { this.buf[this.w] = 0.5 * (L + R); this.w = (this.w + 1) % this.n; }
+      if (--this.wait <= 0) {
+        this.start();
+        const every = sr / s.density;
+        this.wait = s.timing === 'even' ? every : every * (0.25 + 1.5 * this.rng.next());
+      }
+      this.mix += (this.aim - this.mix) * glide;
+      let l = 0, r = 0, on = 0;
+      for (const g of this.g) {
+        if (! g.on) continue;
+        const v = this.read (g.at) * this.win (g.t / g.len);
+        l += v * g.l; r += v * g.r; ++on;
+        g.at += g.step; if (g.at < 0) g.at += this.n; if (g.at >= this.n) g.at -= this.n;
+        if (++g.t >= g.len) g.on = false;
+      }
+      this.playing = on;
+      const k = this.mix * this.norm;
+      // Held under full scale by itself: as it is to 0.5, then softly to 1 at most.
+      o[0][j] = this.held (l * k); o[1][j] = this.held (r * k);
+    }
+    if ((this.tell += n) >= sr / 20) { this.tell = 0; this.port.postMessage ({ grains: this.playing }); }
+    return true;
+  }
+}
+registerProcessor ('cloud', Cloud);
+`;
+
+async function load (ctx) {
+  // A data address: opened from disk, a page may not load a blob here.
+  await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+}
+
+// A plain room for Into the room: two noises that share nothing, dying away over 2.5 s, darker as they go.
+function roomIR (ctx) {
+  const sr = ctx.sampleRate, n = Math.floor (sr * 2.5), b = ctx.createBuffer (2, n, sr);
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  for (let c = 0; c < 2; ++c) {
+    const d = b.getChannelData (c); let lp = 0;
+    for (let i = 0; i < n; ++i) { const t = i / sr, k = Math.exp (-t * 1.2); lp += (rnd() - lp) * (0.6 * k + 0.05); d[i] = lp * Math.exp (-t * 2.8) * 0.12; }
+  }
+  return b;
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; g.channelCount = 2; g.channelCountMode = 'explicit'; return g; };
+  const input = gain (1), dry = gain (1), cloudGain = gain (1), roomSend = gain (0), sum = gain (1), cloudBus = gain (1);
+  const node = new AudioWorkletNode (ctx, 'cloud', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: Object.assign ({}, s) });
+  const verb = ctx.createConvolver(); verb.normalize = false; verb.buffer = roomIR (ctx);
+  input.connect (dry); dry.connect (sum);
+  input.connect (node); node.connect (cloudBus);
+  cloudBus.connect (cloudGain); cloudGain.connect (sum);
+  cloudBus.connect (roomSend); roomSend.connect (verb); verb.connect (sum);
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2), straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.connect (split);
+  for (const c of [0, 1]) { split.connect (straight[c], c); straight[c].connect (merge, 0, c); split.connect (cross[c], c); cross[c].connect (merge, 0, 1 - c); }
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02);
+    to (dry.gain, s.cloudOnly ? 0 : 1); to (cloudBus.gain, s.bypass ? 0 : 1);
+    to (roomSend.gain, s.room ? 1 : 0);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    if (! now) node.port.postMessage (Object.assign ({}, s));
+  }
+  set (s, true);
+  return { input, node, cloud: cloudBus, out: merge, set };
+}
+
+// Four chords with a gap after each, a hit on each beat, and a held note to freeze.
+function testSound (ctx) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  [[220, 330, 440], [196, 294, 392], [175, 262, 349], [196, 294, 494]].forEach ((ch, k) => {
+    for (let i = 0; i < sr * 0.8; ++i) {
+      const t = i / sr; let v = 0;
+      for (const f of ch) for (let h = 1; h <= 8; ++h) v += Math.sin (TAU0 * f * h * t) / h * Math.exp (-t * (1 + h * 0.5));
+      L[k * sr + i] += 0.07 * v * Math.min (1, t / 0.005) * Math.min (1, (0.8 - t) / 0.05);
+    }
+    for (let i = 0; i < sr * 0.15; ++i) { const t = i / sr; L[k * sr + i] += 0.4 * Math.sin (TAU0 * 55 * t * (1 + 2 * Math.exp (-t * 40))) * Math.exp (-t * 30) + 0.1 * rnd() * Math.exp (-t * 120); }
+  });
+  b.getChannelData (1).set (L);
+  return b;
+}
+const TAU0 = 2 * Math.PI;
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, opening = null, buffer = null, source = null, taps = null, lastPort = null;
+const show = (c, v) => c[0] === 'mix' && v === 0 ? 'Off' : c[0] === 'pitch' ? (v > 0 ? '+' : '') + v + ' st' : c[0] === 'size' && v >= 1000 ? (v / 1000).toFixed (2) + ' s' : v + c[6];
+for (const c of CONTROLS) {
+  const row = document.createElement ('div');
+  row.className = 'row';
+  row.innerHTML = `<label for="${c[0]}">${c[1]}</label><input type="range" id="${c[0]}" aria-label="${c[1]}" aria-description="${c[7]}" title="${c[7]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}"><span class="val" id="${c[0]}V"></span>`;
+  $('cloud').append (row);
+  $(c[0]).oninput = e => { state[c[0]] = +e.target.value; refresh(); };
+}
+const STARTS = {
+  off:     { mix: 0, size: 120, density: 8, pitch: 0, spread: 20, scale: 'fifths', pos: 30, pan: 60, reverse: 0, freeze: false },
+  dust:    { mix: 35, size: 70, density: 24, pitch: 12, spread: 30, scale: 'fifths', pos: 40, pan: 85, reverse: 0, freeze: false },
+  pad:     { mix: 50, size: 320, density: 14, pitch: 0, spread: 10, scale: 'octaves', pos: 70, pan: 70, reverse: 20, freeze: true },
+  haze:    { mix: 40, size: 240, density: 10, pitch: 0, spread: 15, scale: 'fifths', pos: 50, pan: 60, reverse: 70, freeze: false },
+  under:   { mix: 35, size: 200, density: 8, pitch: -12, spread: 0, scale: 'octaves', pos: 20, pan: 40, reverse: 0, freeze: false },
+  scatter: { mix: 30, size: 40, density: 36, pitch: 0, spread: 60, scale: 'major', pos: 80, pan: 100, reverse: 30, freeze: false },
+};
+for (const b of document.querySelectorAll ('[data-start]')) b.onclick = () => { Object.assign (state, STARTS[b.dataset.start]); refresh(); };
+for (const id of SELECTS) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of TOGGLES) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
+
+function refresh () {
+  for (const c of CONTROLS) {
+    $(c[0]).value = state[c[0]];
+    $(c[0] + 'V').textContent = show (c, state[c[0]]);
+    $(c[0]).setAttribute ('aria-valuetext', show (c, state[c[0]]));
+  }
+  for (const id of SELECTS) $(id).value = state[id];
+  for (const id of TOGGLES) $(id).setAttribute ('aria-pressed', state[id]);
+  $('settings').value = 'Granular: ' + CONTROLS.map (c => c[1] + ' ' + show (c, state[c[0]])).join (', ') + ', ' + SELECTS.map (id => id + ' ' + state[id]).join (', ') + ', freeze ' + (state.freeze ? 'on' : 'off') + ', room ' + (state.room ? 'on' : 'off');
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    await load (c);
+    ctx = c;
+    graph = build (c, state);
+    graph.out.connect (c.destination);
+    graph.node.port.onmessage = e => lastPort = e.data;
+    const join = c.createChannelMerger (6);
+    [graph.input, graph.cloud, graph.out].forEach ((node, i) => {
+      const two = c.createGain(), s = c.createChannelSplitter (2);
+      two.channelCount = 2; two.channelCountMode = 'explicit';
+      node.connect (two); two.connect (s);
+      for (const n of [0, 1]) s.connect (join, n, 2 * i + n);
+    });
+    taps = c.createScriptProcessor (4096, 6, 1);
+    join.connect (taps); taps.connect (c.destination);
+    taps.onaudioprocess = e => measure (n => e.inputBuffer.getChannelData (n));
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop(); loudest = 0;
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = async () => { buffer = null; await start(); };
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    await open();
+    buffer = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    await start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+
+let loudest = 0;
+const avg = { dry: 0, cloud: 0, ll: 0, rr: 0, lr: 0, fold: 0 };
+function measure (channel) {
+  const now = { dry: 0, cloud: 0, ll: 0, rr: 0, lr: 0, fold: 0 }, l = channel (2), r = channel (3), n = l.length;
+  for (const k of [0, 1]) for (const v of channel (k)) now.dry += v * v / 2;
+  for (let i = 0; i < n; ++i) { now.ll += l[i] * l[i]; now.rr += r[i] * r[i]; now.lr += l[i] * r[i]; now.fold += (l[i] + r[i]) * (l[i] + r[i]) / 4; }
+  now.cloud = (now.ll + now.rr) / 2;
+  for (const k of [4, 5]) for (const v of channel (k)) loudest = Math.max (loudest, Math.abs (v));
+  for (const k in avg) avg[k] += (now[k] / n - avg[k]) * 0.1;
+  if (now.ll + now.rr === 0) for (const k of ['cloud', 'll', 'rr', 'lr', 'fold']) avg[k] = 0;
+  const dB = v => (10 * Math.log10 (v)).toFixed (1) + ' dB';
+  $('mCloud').textContent = avg.cloud > 1e-10 ? (10 * Math.log10 (avg.cloud)).toFixed (1) + ' dBFS' : '-';
+  $('mRel').textContent = avg.cloud > 1e-10 && avg.dry > 1e-10 ? dB (avg.cloud / avg.dry) : '-';
+  // Folded: the mono sum's power against the two sides' average; 0 dB is one sound in the middle.
+  $('mFold').textContent = avg.cloud > 1e-10 ? dB (avg.fold / avg.cloud) : '-';
+  const m = Math.sqrt (avg.ll * avg.rr);
+  $('mCorr').textContent = m > 1e-10 ? (avg.lr / m).toFixed (2) : '-';
+  $('mTop').textContent = loudest > 1e-5 ? (20 * Math.log10 (loudest)).toFixed (1) + ' dB' : '-';
+  if (lastPort) $('mGrains').textContent = String (lastPort.grains);
+}
+refresh();
+</script>
+</html>
