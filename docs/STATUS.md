@@ -247,9 +247,17 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: Stage F, presets and polish. Its step 3 (the Axis curves, a trim never fighting the
-  Axis at its ends) carries on from D-99, by ear. Stage C (design) has not been audited; the
-  final art in Stage F needs it first.
+Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wireframes, one
+  style frame, the palette, the font and the logo, recorded in DECISIONS; none is recorded yet.
+  Exists: the generated pixel-art mock (design/zones, zones-preview.html: eight zones, six figure
+  states, NPCs, the motion) and a generated logo sheet (design/logo), both 2026-11-28 and never
+  approved; the house orange (D-23); the listening build's editor, provisional (D-40). Missing:
+  the five wireframes, the three style frames, band and guard colours, a UI font, the asset
+  pipeline, the motion timings. Out of date: the mock's bottom zones (deep rock, the deep) are
+  not Hell and Deep Sea (D-99, LATER), Heaven is a zone the plan does not have, and the plan's
+  main window still shows Binaural (1.1, D-82) and Through the wall (not built).
+  First: John says whether the pixel-art direction is the one; everything else follows from it.
+  Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
