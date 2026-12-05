@@ -180,10 +180,14 @@ const inside = (r, x, y) => r && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y 
 const keyOf = (r) => Object.keys(R).find((k) => R[k] === r);
 
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// Check mode (#check): every dial ring, text and switch drawn is recorded, and overlaps are listed.
+const CHECK = location.hash.includes('check');
+let LAYOUT = [];
 function printed(s, x, y, size, col, align, weight, italic, spacing) {
   g.font = (italic ? 'italic ' : '') + (weight || 700) + ' ' + size + 'px "Segoe UI", "Helvetica Neue", Arial, sans-serif';
   g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.fillStyle = col;
   if ('letterSpacing' in g) g.letterSpacing = (spacing === undefined ? 1.5 : spacing) + 'px';
+  if (CHECK && s && String(s).trim()) { const w = g.measureText(s).width, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; LAYOUT.push({ t: 'x', s: String(s), x0, x1: x0 + w, y0: y - size * 0.42, y1: y + size * 0.42 }); }
   g.fillText(s, x, y);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
 }
@@ -341,6 +345,7 @@ function textBox(m) {
     printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '    SETUP ' + S.ab, x + w - 86, y + h / 2 + 1, 12, '#ffd27a', 'right', 800);
     tipsButton(); return;
   }
+  if (BIN.on && !BIN.seen) { binauralCard(); return; }
   rrect(x, y, w, h, 10); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
   rrect(x + 5, y + 5, w - 10, h - 10, 7); g.strokeStyle = 'rgba(232,232,240,0.3)'; g.lineWidth = 1; g.stroke();
   const recent = pressed && pressed.what === 'dpad';
@@ -364,7 +369,6 @@ function textBox(m) {
     else printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
   }
   tipsButton();
-  if (BIN.on && !BIN.seen && S.tips) { binauralCard(); return; }
   if (Math.floor(t / 30) % 2) { g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(x + w - 26, y + h - 22); g.lineTo(x + w - 16, y + h - 22); g.lineTo(x + w - 21, y + h - 15); g.fill(); }
 }
 function wrap(s, x, y, maxW, size, col, lines) {
@@ -375,13 +379,16 @@ function wrap(s, x, y, maxW, size, col, lines) {
 }
 
 // ------------------------------------------------------------------ the controls, drawn as hardware
+const TK_FULL = { in: 6, small: 10, big: 13 }, TK_COMPACT = { in: 4, small: 7, big: 9 };
+let TK = TK_FULL;
 function dial(cx, cy, r, f, bipolar, hot) {
   const a0 = 0.75 * Math.PI, span = 1.5 * Math.PI, turn = a0 + span * f;
+  if (CHECK) LAYOUT.push({ t: 'd', cx, cy, R: r + TK.big, r });
   for (let i = 0; i <= 20; i++) {
     const p = i / 20, an = a0 + span * p, big = i % 5 === 0;
     const lo = bipolar ? Math.min(0.5, f) : 0, hi = bipolar ? Math.max(0.5, f) : f, lit = p >= lo - 1e-6 && p <= hi + 1e-6;
     g.strokeStyle = lit ? SH.accent : SH.inkSoft; g.globalAlpha = lit ? 1 : 0.55; g.lineWidth = big ? 3 : 2; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx + Math.cos(an) * (r + 6), cy + Math.sin(an) * (r + 6)); g.lineTo(cx + Math.cos(an) * (r + (big ? 13 : 10)), cy + Math.sin(an) * (r + (big ? 13 : 10))); g.stroke();
+    g.beginPath(); g.moveTo(cx + Math.cos(an) * (r + TK.in), cy + Math.sin(an) * (r + TK.in)); g.lineTo(cx + Math.cos(an) * (r + (big ? TK.big : TK.small)), cy + Math.sin(an) * (r + (big ? TK.big : TK.small))); g.stroke();
     g.globalAlpha = 1;
   }
   g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 8; g.shadowOffsetY = 4;
@@ -404,9 +411,9 @@ function dial(cx, cy, r, f, bipolar, hot) {
 function dialControl(key, label, value, lo, hi, show, bipolar, big) {
   const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key) ;
   const rad = big ? 30 : 16, cx = x + w / 2, cy = y + (big ? 58 : 46);
-  moulded(label, cx, y + (big ? 10 : 3), big ? 14 : 11);
+  moulded(label, cx, y + (big ? 7 : 3), big ? 14 : 11);
   dial(cx, cy, rad, (value - lo) / (hi - lo), bipolar, hot);
-  printed(show, cx, y + h - (big ? 12 : 5), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
+  printed(show, cx, y + h - (big ? 20 : 5), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
 }
 const AX = { top: 0, bot: 0 };
 function axisControl() {
@@ -631,6 +638,7 @@ function miniDial(cx, cy, key, label, b, lo, hi, fmt, opts) {
 }
 function seg(x, y, w, key, labels, get, set, label) {
   const hot = fhot(key), sw = w / labels.length;
+  if (CHECK) LAYOUT.push({ t: 'r', s: 'switch ' + label, x0: x, x1: x + w, y0: y, y1: y + 24 });
   printed(label, x + w / 2, y - 16, 10, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 1);
   rrect(x, y, w, 24, 12); g.fillStyle = '#16161a'; g.fill(); g.strokeStyle = hot ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.stroke();
   labels.forEach((l, i) => {
@@ -803,11 +811,11 @@ function bDial(cx, cy, key, label, kind, opts) {
   BSHOW[key] = BSHOW[key] === undefined ? target : BSHOW[key] + (target - BSHOW[key]) * 0.18;
   const dim = opts.dim !== undefined ? opts.dim : kind === 'more' && own === 0 && BB[key] === 0;
   g.globalAlpha = dim ? 0.38 : 1;
-  printed(label, cx, cy - 25, 9, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 0.8);
+  printed(label, cx, cy - 28, 9, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 0.8);
   dial(cx, cy, 13, BSHOW[key], kind === 'oct', hot);
-  if (kind === 'more') { const an = 0.75 * Math.PI + 1.5 * Math.PI * own / 2; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx + Math.cos(an) * 29, cy + Math.sin(an) * 29, 2.2, 0, Math.PI * 2); g.fill(); }
+  if (kind === 'more') { const an = 0.75 * Math.PI + 1.5 * Math.PI * own / 2; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx + Math.cos(an) * 25, cy + Math.sin(an) * 25, 2.2, 0, Math.PI * 2); g.fill(); }
   const v = BB[key], txt = kind === 'more' ? Math.round(clamp(own * 100 + v, 0, 200)) + '%' : kind === 'oct' ? (v === 0 ? 'OWN' : (v > 0 ? '+' : '') + v.toFixed(2) + ' oct') : kind === 'db' ? (v > 0 ? '+' : '') + v.toFixed(1) + ' dB' : Math.round(v) + '%';
-  printed(txt, cx, cy + 25, 9, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.2);
+  printed(txt, cx, cy + 28, 9, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.2);
   g.globalAlpha = 1;
   const lo = kind === 'more' ? -100 : kind === 'oct' ? opts.lo : kind === 'db' ? -12 : 0, hi = kind === 'more' ? 100 : kind === 'oct' ? opts.hi : kind === 'db' ? 12 : 100;
   reg([cx - 27, cy - 32, 54, 66], 'b_' + key, { get: () => BB[key], set: (x) => { BB[key] = x; }, lo, hi, def: BDEF[key] });
@@ -884,15 +892,15 @@ function belowPage() {
     printed('TONE', tx, ty - 20, 8, '#c8cad8', 'center', 900, false, 1);
     reg([tx - 10, ty - 26, 20, 28], 'b_tone', { abs: (mx) => { BB.tone = clamp(Math.log2(fOf(mx) / o.last), -1.5, 3); }, def: 0, set: (v) => { BB.tone = v; } }); }
   // Under the curve: slope, and what the dot says.
-  seg(446, 318, 210, 'b_slope', ['OWN', '12', '24', '36', '48'], () => BB.slope, (i) => { BB.slope = i; }, 'SLOPE  dB / OCT');
+  seg(446, 318, 190, 'b_slope', ['OWN', '12', '24', '36', '48'], () => BB.slope, (i) => { BB.slope = i; }, 'SLOPE  dB / OCT');
   printed('CUTOFF ' + fmtHz(P.fc) + '   RES ' + Math.round(P.reso * 100) + '%   WEIGHT ' + (P.wDb > 0 ? '+' : '') + P.wDb.toFixed(1) + ' dB', 864, 330, 9, '#9a9cb0', 'right', 800, false, 0.5);
   // The character of the place, in four groups; what this place barely uses is dimmed, never hidden.
   const keep = SH; SH = Object.assign({}, SH, { inkSoft: '#55586a' });
-  const cw = 608 / 11, cx = (i) => 256 + cw * (i + 0.5), r1 = 430, r2 = 498;
+  const cw = 608 / 11, cx = (i) => 256 + cw * (i + 0.5), r1 = 432, r2 = 510;
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 380, 608, 1);
   [['SHAPE', 0, 3], ['GRIT', 3, 2], ['MOTION', 5, 3], ['WATER', 8, 3]].forEach(([n, c0, k], gi) => {
-    printed(n, 256 + cw * c0 + 4, 392, 9, '#ffd27a', 'left', 900, false, 2);
-    if (gi) { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(Math.round(256 + cw * c0) - 1, 386, 1, 150); }
+    printed(n, 256 + cw * c0 + 4, 389, 9, '#ffd27a', 'left', 900, false, 2);
+    if (gi) { g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(Math.round(256 + cw * c0) - 1, 384, 1, 158); }
   });
   bDial(cx(0), r1, 'press', 'PRESS', 'more'); bDial(cx(1), r1, 'soft', 'SOFTEN', 'more'); bDial(cx(2), r1, 'smear', 'SMEAR', 'more');
   bDial(cx(0), r2, 'narrow', 'NARROW', 'more'); bDial(cx(1), r2, 'room', 'ROOM', 'more');
@@ -1303,6 +1311,9 @@ function grainsPage() {
 }
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
+  LAYOUT = []; TK = TK_COMPACT; try { drawerInner(x, y, w, h); } finally { TK = TK_FULL; }
+}
+function drawerInner(x, y, w, h) {
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
   rrect(x + 14, y + 22, w - 28, h - 36, 10); g.fillStyle = '#000000'; g.fill(); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.stroke();
   let tx = x + 30;
@@ -1343,8 +1354,25 @@ function model() {
   return { width, corr, raw, guard, pulled: Math.min(60, Math.abs(pulled)), fold: 10 * Math.log10(Math.max(0.01, (1 + corr) / 2)) };
 }
 
+function overlaps() {
+  const out = [], L = LAYOUT, rc = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.5 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5;
+  const inside = (a, b) => a.x0 >= b.x0 - 0.5 && a.x1 <= b.x1 + 0.5 && a.y0 >= b.y0 - 0.5 && a.y1 <= b.y1 + 0.5;
+  const circ = (d, b) => { const nx = clamp(d.cx, b.x0, b.x1), ny = clamp(d.cy, b.y0, b.y1), an = Math.atan2(ny - d.cy, nx - d.cx) * 180 / Math.PI;
+    const R = an > 40 && an < 140 ? d.r + 3 : d.R; return Math.hypot(d.cx - nx, d.cy - ny) < R - 0.5; };
+  const name = (a) => a.t === 'd' ? 'dial@' + Math.round(a.cx) + ',' + Math.round(a.cy) : '"' + a.s + '"@' + Math.round(a.x0) + ',' + Math.round(a.y0);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j]; let hit = false;
+    if (a.t === 'd' && b.t === 'd') hit = Math.hypot(a.cx - b.cx, a.cy - b.cy) < a.R + b.R - 0.5;
+    else if (a.t === 'd' || b.t === 'd') { const d = a.t === 'd' ? a : b, o = a.t === 'd' ? b : a; hit = circ(d, o); }
+    else if (a.t === 'x' && b.t === 'x') hit = rc(a, b) && !(a.s === b.s && Math.abs(a.x0 - b.x0) < 2 && Math.abs(a.y0 - b.y0) < 2);
+    else { const r = a.t === 'r' ? a : b, o = a.t === 'r' ? b : a; hit = o.t === 'r' ? rc(a, b) : rc(r, o) && !inside(o, r); }
+    if (hit) out.push(name(a) + '  X  ' + name(b));
+  }
+  return out;
+}
 function frame() {
   t++;
+  if (!S.drawer) LAYOUT = [];
   // The D-pad repeats while held.
   if (held && pressed && pressed.what === 'dpad' && (t - pressed.at) > 18 && t % 4 === 0) step(pressed.dir);
   const m = model();
@@ -1373,6 +1401,7 @@ function frame() {
   grille();
   if (S.drawer) drawerPanel();
   if (pressed && !held && t > pressed.until) pressed = null;
+  if (CHECK && t === 2) { const o = overlaps(); const pre = document.createElement('pre'); pre.id = 'report'; pre.textContent = 'OVERLAPS ' + o.length + '\n' + o.join('\n'); document.body.appendChild(pre); }
   requestAnimationFrame(frame);
 }
 

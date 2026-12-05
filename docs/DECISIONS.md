@@ -1819,3 +1819,9 @@ sprite, tile or palette from any game.
   purple, a glow for Room, blue when frozen), and the last second of the sound with a mark where
   each grain came from; then The Grains, Pitch and Where From. Grain Mix on this page and the
   Grains dial on the front are one control.
+- John, 2026-12-05: knobs overlapped on L C R and Grains; "go through each one ... ensure there is
+  no overlapping". Fixed everywhere: the drawer's dials have shorter ticks, the Below dials and the
+  front column are spaced out, the headphone card replaces the dialogue text. The wireframe has a
+  check mode (main.html#check&<state>) that records every dial ring, text and switch drawn and
+  lists any overlap; all 22 states checked report none. Stage F's layout should keep a check like
+  it. The 10-15% larger window John offered was not needed. L C R and Grains approved with it.
