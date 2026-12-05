@@ -138,6 +138,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (grainPan, P::grainPan, rotary);
     setUp (grainReverse, P::grainReverse, rotary);
     setUp (grainTiming, P::grainTiming, rotary);
+    setUp (grainRoom, P::grainRoom, rotary);
     setUp (grainShape, P::grainShape);
     setUp (grainFreeze, P::grainFreeze);
     setUp (belowAmount, P::belowAmount, rotary);
@@ -231,7 +232,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         textureControls.push_back (&m->box);
         textureControls.push_back (&m->label);
     }
-    for (auto* k : { &grainMix, &grainSize, &grainDensity, &grainPitch, &grainSpread, &grainPosition, &grainPan, &grainReverse, &grainTiming })
+    for (auto* k : { &grainMix, &grainSize, &grainDensity, &grainPitch, &grainSpread, &grainPosition, &grainPan, &grainReverse, &grainTiming, &grainRoom })
     {
         granularControls.push_back (&k->slider);
         granularControls.push_back (&k->label);
@@ -468,6 +469,8 @@ void ParalluxEditor::resized()
     q = r;
     place (q.removeFromTop (rowH), { &grainMix.slider, &grainSize.slider, &grainDensity.slider, &grainPitch.slider, &grainSpread.slider, &grainScale.box });
     place (q.removeFromTop (rowH), { &grainPosition.slider, &grainPan.slider, &grainReverse.slider, &grainTiming.slider, &grainShape.box, &grainFreeze.box });
+    // Then where it goes: into the room (D-94), in the first column.
+    place (q.removeFromTop (rowH).removeFromLeft (q.getWidth() / 6), { &grainRoom.slider });
     // Below: the place and how far, the low-pass and the press; the body; what moves; the water; the drive.
     q = r;
     place (q.removeFromTop (rowH), { &belowMode.box, &belowAmount.slider, &belowPress.slider, &belowDrive.slider, &belowEdge.slider, &belowTone.slider });

@@ -68,7 +68,7 @@ private:
     Knob duckAmount, duckRelease, transAttack, transSustain;
     Knob texLevel, texWidth, texPan, texDuck, texStop, texFade;
     Menu texType, texBand;
-    Knob grainMix, grainSize, grainDensity, grainPitch, grainSpread, grainPosition, grainPan, grainReverse, grainTiming;
+    Knob grainMix, grainSize, grainDensity, grainPitch, grainSpread, grainPosition, grainPan, grainReverse, grainTiming, grainRoom;
     Menu grainScale, grainFreeze, grainShape;
     Menu keepLevel;                 // under the Land button (D-87)
     Menu delayTime, delaySync, shimInterval;

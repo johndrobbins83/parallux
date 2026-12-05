@@ -108,7 +108,7 @@ private:
     std::atomic<float> *pDuck {}, *pDuckRelease {}, *pAttack {}, *pSustain {};
     std::atomic<float> *pTexType {}, *pTexLevel {}, *pTexBand {}, *pTexWidth {}, *pTexPan {}, *pTexDuck {}, *pTexStop {}, *pTexFade {};
     std::atomic<float> *pKeep {};
-    static constexpr std::size_t kGrains = 12;
+    static constexpr std::size_t kGrains = 13;
     std::array<std::atomic<float>*, kGrains> pGrain {};
 
     // Written by the audio thread; the window reads it too, through readParams().

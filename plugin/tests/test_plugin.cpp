@@ -51,7 +51,7 @@ const std::vector<const char*> kIds {
     "duck.amount", "duck.release", "trans.attack", "trans.sustain",
     "tex.type", "tex.level", "tex.band", "tex.width", "tex.pan", "tex.duck", "tex.stop", "tex.fade", "axis.level",
     "grain.mix", "grain.size", "grain.density", "grain.pitch", "grain.spread", "grain.scale", "grain.position", "grain.panSpread",
-    "grain.reverse", "grain.freeze", "grain.shape", "grain.timing" };
+    "grain.reverse", "grain.freeze", "grain.shape", "grain.timing", "grain.room" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -180,7 +180,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : 13), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : 14), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -199,7 +199,7 @@ void parameters()
                             { "below.amount", 0.0f }, { "below.mode", 0.0f }, { "below.cutoff", 0.0f }, { "below.slope", 0.0f }, { "below.reso", 0.0f }, { "below.weight", 0.0f }, { "below.weightFreq", 0.0f }, { "below.narrow", 0.0f }, { "below.comb", 0.0f }, { "below.combTune", 0.0f }, { "below.warble", 0.0f }, { "below.warbleRate", 0.0f }, { "below.diffuse", 0.0f }, { "below.room", 0.0f }, { "below.drive", 0.0f }, { "below.edge", 100.0f }, { "below.tone", 0.0f }, { "below.press", 0.0f }, { "below.wide", 0.0f }, { "below.chorus", 0.0f }, { "below.chorusRate", 0.0f }, { "below.vast", 0.0f }, { "below.vastTime", 0.0f }, { "below.drift", 0.0f }, { "below.driftRate", 0.0f }, { "below.soft", 0.0f }, { "below.leak", 0.0f }, { "below.breathe", 0.0f }, { "below.breatheRate", 0.0f }, { "duck.amount", 0.0f }, { "duck.release", 180.0f }, { "trans.attack", 0.0f }, { "trans.sustain", 0.0f },
                             { "tex.type", 1.0f }, { "tex.level", -61.0f }, { "tex.band", 0.0f }, { "tex.width", 160.0f }, { "tex.pan", 0.0f }, { "tex.duck", 0.0f }, { "tex.stop", 1500.0f }, { "tex.fade", 300.0f }, { "axis.level", 1.0f },
                             { "grain.mix", 0.0f }, { "grain.size", 120.0f }, { "grain.density", 8.0f }, { "grain.pitch", 0.0f }, { "grain.spread", 20.0f }, { "grain.scale", 2.0f },
-                            { "grain.position", 30.0f }, { "grain.panSpread", 60.0f }, { "grain.reverse", 0.0f }, { "grain.freeze", 0.0f }, { "grain.shape", 0.0f }, { "grain.timing", 50.0f },
+                            { "grain.position", 30.0f }, { "grain.panSpread", 60.0f }, { "grain.reverse", 0.0f }, { "grain.freeze", 0.0f }, { "grain.shape", 0.0f }, { "grain.timing", 50.0f }, { "grain.room", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -313,7 +313,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 13, "projects are saved as version 13");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 14, "projects are saved as version 14");
     }
 
     // Things that are not a project, or only part of one.
@@ -755,7 +755,7 @@ void editor (const char* picture)
     check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
     check (std::count_if (controls.begin(), controls.end(), ofMix) == 25, "and the third its twenty-five");
     check (std::count_if (controls.begin(), controls.end(), ofTexture) == 8, "the texture page its eight");
-    check (std::count_if (controls.begin(), controls.end(), ofGranular) == 12, "the granular page its twelve");
+    check (std::count_if (controls.begin(), controls.end(), ofGranular) == 13, "the granular page its thirteen");
     check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and Below its twenty-nine");
     for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, texturePage, granularPage, belowPage })
     {
@@ -2736,7 +2736,8 @@ void grain()
                            { "grain.reverse", 55.0f, [] (const px::GrainParams& g) { return std::fabs (g.reverse - 0.55f) < 1e-6f; } },
                            { "grain.freeze", 1.0f, [] (const px::GrainParams& g) { return g.freeze; } },
                            { "grain.shape", 1.0f, [] (const px::GrainParams& g) { return g.shape == px::GrainShape::clear; } },
-                           { "grain.timing", 0.0f, [] (const px::GrainParams& g) { return g.timing == 0.0f; } } })
+                           { "grain.timing", 0.0f, [] (const px::GrainParams& g) { return g.timing == 0.0f; } },
+                           { "grain.room", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.room - 0.7f) < 1e-6f; } } })
     {
         ParalluxProcessor p; set (p, m.id, m.to);
         check (m.ok (p.settings().grain), std::string (m.id) + " reaches the chain");
@@ -2767,6 +2768,17 @@ void grain()
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "grain.mix", 50.0f }, { "grain.size", 300.0f } }); load (w, m);
     check (get (w, "grain.mix") == 0.0f && get (w, "width.mid") == 130.0f, "a version 12 project opens with the cloud silent, and keeps the rest");
+    {
+        // A version 13 project: the cloud as it was, dry (D-94).
+        ParalluxProcessor s; set (s, { { "grain.mix", 50.0f }, { "width.mid", 130.0f } });
+        juce::MemoryBlock m13; s.getStateInformation (m13);
+        auto x13 = juce::AudioProcessor::getXmlFromBinary (m13.getData(), int (m13.getSize()));
+        x13->setAttribute ("stateVersion", 13);
+        for (int i = x13->getNumChildElements(); --i >= 0;) if (x13->getChildElement (i)->getStringAttribute ("id") == "grain.room") x13->removeChildElement (x13->getChildElement (i), true);
+        juce::MemoryBlock back; juce::AudioProcessor::copyXmlToBinary (*x13, back);
+        ParalluxProcessor v; set (v, { { "grain.room", 80.0f } }); load (v, back);
+        check (get (v, "grain.room") == 0.0f && get (v, "grain.mix") == 50.0f, "a version 13 project opens with Grain Room at 0, and keeps the cloud");
+    }
 }
 
 } // namespace

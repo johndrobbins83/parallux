@@ -1584,3 +1584,22 @@ needs the grains to be a little stronger".
 - The cloud at the bottom passes through the below chain as before (it sits ahead of it, D-90), and
   is John's own ask; Keep Level's checks still hold the bottom under Land. On noise: Heaven 0.46 dB
   over the rest, the bottom 2.87 dB.
+- John, 2026-12-05, on the 09:44 build: "ok sounds good now. i do think the grains might need their own reverb parameter" (the second open question in LATER.md; next).
+
+**D-94 · Grain Room: the cloud into the room.**
+John, 2026-12-05: "i do think the grains might need their own reverb parameter". Asked, he chose a send into
+the plugin's own room over a reverb of its own ("Send into the room"), and the Axis bringing it in
+"at Heaven and Hell". This answers the last open question on the cloud in LATER.md.
+- New ID grain.room, "Grain Room", 0-100%, default 0 (state version 14; an older project opens at 0,
+  the cloud dry as it was). On the Granular page, a third row, first column.
+- The chain sends the cloud, times Grain Room (smoothed over 20 ms), into what the sound sends to the
+  wet buses, so it goes where the Left Centre Right page sends the rest: the reverb by default, and
+  the shimmer and echo where the Axis brings them at Heaven (the plan's "feeds the wet buses"). The
+  room runs for it while there is a cloud to send. At full, its room is about as loud as the cloud
+  (-0.27 dB), as the room is for the rest of the sound at a full send.
+- On the Axis, added to the knob: 0.3 at Space, 0.6 at Heaven, 0.5 at Hell, a straight line between
+  as the cloud comes in; none at Land, Sky or above -80. Proposed numbers, for John's ears.
+- The end-to-end sweep (rule 9) now runs without the cloud: on one second of noise the random grains
+  wander up to a dB between hundredths (1.2 dB at -99, 0.7 with no room), which is no step in the
+  curve. Its 1 dB limit is unchanged. A second sweep goes through the cloud and its room, -100 to -78
+  and 32 to 100, over six seconds against the same 1 dB: 0.43 and 0.19 dB at most.

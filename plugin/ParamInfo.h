@@ -278,6 +278,8 @@ inline constexpr Info grainShape    { "grain.shape", "Grain Shape",
     "Smooth grains swell in and out; Clear grains are flat in the middle, with more of the sound in each." };
 inline constexpr Info grainTiming   { "grain.timing", "Grain Timing",
     "How the grains come: evenly at 0, at random around the density at 100%." };
+inline constexpr Info grainRoom     { "grain.room", "Grain Room",
+    "How much of the cloud is sent into the room, the same reverb as the rest of the sound. The Axis sends more toward Heaven and at the bottom." };
 
 // The band editor's nodes and handles: what they say, rather than parameters.
 inline constexpr Info nodeLow     { "", "Low Band Node",

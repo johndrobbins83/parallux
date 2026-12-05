@@ -24,10 +24,10 @@ namespace {
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
 //  11  Phase 5: the texture field (D-84), off in older projects
-constexpr int kStateVersion = 13;
+constexpr int kStateVersion = 14;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -125,6 +125,9 @@ void migrate (juce::ValueTree& tree)
 
     // Before the granular cloud: silent.
     add (P::grainMix, 0.0f);
+
+    // Before Grain Room: the cloud dry, as it was (D-94).
+    add (P::grainRoom, 0.0f);
 }
 }
 
@@ -330,6 +333,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     choice (P::grainFreeze, { "Off", "On" }, 0, kGrain);
     choice (P::grainShape, { "Smooth", "Clear" }, 0, kGrain);
     fl (P::grainTiming, steps (0.0f, 100.0f, 10), 50.0f, pct, kGrain);
+    fl (P::grainRoom, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainRoom);
 
     return l;
 }
@@ -379,7 +383,8 @@ ParalluxProcessor::ParalluxProcessor()
     pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     pKeep = raw (P::keepLevel);
     const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
-                                    &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming };
+                                    &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming,
+                                    &P::grainRoom };
     for (std::size_t k = 0; k < kGrains; ++k) pGrain[k] = raw (*grain[k]);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
@@ -530,6 +535,7 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.grain.freeze    = grain (9) > 0.5f;
     p.grain.shape     = px::GrainShape (juce::jlimit (0, 1, juce::roundToInt (grain (10))));
     p.grain.timing    = grain (11) / 100.0f;
+    p.grain.room      = grain (12) / 100.0f;
 
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;

@@ -58,14 +58,16 @@ struct Places
 // Axis gives is added to the cloud as it is set, as with the other places.
 struct CloudPlaces
 {
-    static GrainParams space() noexcept  { return make (0.832f, 188.0f, 25.0f, 0.716f, 0.30f, 0.60f, 0.244f, 0.5f, GrainShape::smooth); }
-    static GrainParams heaven() noexcept { return make (1.0f, 358.0f, 35.0f, 0.932f, 0.592f, 0.60f, 0.868f, 0.5f, GrainShape::clear); }
+    // The room each sends the cloud to (D-94), proposed for John's ears: a little at Space, more at
+    // Heaven, and half at Hell.
+    static GrainParams space() noexcept  { GrainParams g = make (0.832f, 188.0f, 25.0f, 0.716f, 0.30f, 0.60f, 0.244f, 0.5f, GrainShape::smooth); g.room = 0.3f; return g; }
+    static GrainParams heaven() noexcept { GrainParams g = make (1.0f, 358.0f, 35.0f, 0.932f, 0.592f, 0.60f, 0.868f, 0.5f, GrainShape::clear); g.room = 0.6f; return g; }
     // Hell: an octave down, scattered by octaves (-24 to 0), long, soft, half backwards, all
     // across. Proposed, for John's ears.
     static GrainParams below() noexcept
     {
         GrainParams g = make (0.70f, 400.0f, 20.0f, 0.5f, 0.4f, 1.0f, 0.5f, 0.8f, GrainShape::smooth);
-        g.pitch = -12.0f; g.scale = GrainScale::octaves;
+        g.pitch = -12.0f; g.scale = GrainScale::octaves; g.room = 0.5f;
         return g;
     }
     static constexpr float kBelowFrom = 0.8f;       // none above -80
@@ -93,6 +95,7 @@ struct CloudPlaces
         o.g = make (mix (p.mix, q.mix), mix (p.sizeMs, q.sizeMs), mix (p.density, q.density), mix (p.spread, q.spread),
                     mix (p.position, q.position), mix (p.panSpread, q.panSpread), mix (p.reverse, q.reverse),
                     mix (p.timing, q.timing), f < 0.5f ? p.shape : q.shape);
+        o.g.room = mix (p.room, q.room);
         return o;
     }
 

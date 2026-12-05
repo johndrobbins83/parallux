@@ -178,6 +178,7 @@ struct Params
         p.grain.panSpread = add (grain.panSpread, c.g.panSpread, d.panSpread, 0.0f, 1.0f);
         p.grain.reverse   = add (grain.reverse, c.g.reverse, d.reverse, 0.0f, 1.0f);
         p.grain.timing    = add (grain.timing, c.g.timing, d.timing, 0.0f, 1.0f);
+        p.grain.room      = add (grain.room, c.g.room, d.room, 0.0f, 1.0f);
         if (w >= 0.5f)
         {
             if (grain.scale == d.scale) p.grain.scale = c.g.scale;
@@ -264,7 +265,7 @@ public:
         for (auto* s : { &sPan_, &sPanLow_, &sPanHigh_, &sDepth_, &sDepthLow_, &sDepthHigh_,
                          &sWidthLow_, &sWidthHigh_, &sDecorrLow_, &sDecorrHigh_, &sSoloLow_, &sSoloMid_, &sSoloHigh_ })
             s->prepare (sampleRate, 20.0f);
-        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_, &sKeep_ })
+        for (auto* s : { &sWidth_, &sSep_, &sDecorr_, &sTrimIn_, &sTrimOut_, &sMix_, &sPlace_, &sKeep_, &sGrainRoom_ })
             s->prepare (sampleRate, 20.0f);
         snapSmoothers();
         reset();
@@ -318,6 +319,7 @@ public:
         sMix_.setTarget (p.mix);
         sPlace_.setTarget (p.placeGain);
         sKeep_.setTarget (p.keepGain);
+        if (isFinite (p.grain.room)) sGrainRoom_.setTarget (std::clamp (p.grain.room, 0.0f, 1.0f));
         for (auto* d : { &dist_, &distMid_ })
         {
             d->setDistance (p.dist);
@@ -377,6 +379,7 @@ public:
         lfo_.snap();
         snapGains();
         sKeep_.snap (params_.keepGain);
+        sGrainRoom_.snap (sGrainRoom_.target());
     }
 
     void snapRooms() noexcept
@@ -480,6 +483,8 @@ public:
         // The bands' own distances stand still while nothing is split.
         if (wantSplit && ! splitting()) resetDistances();
         const bool far = params_.usesRoom() || ! distancesSettled();
+        // The cloud sent to the room (D-94): the room runs for it too, while there is a cloud to send.
+        const bool cloudToRoom = granular_.active() && (sGrainRoom_.target() != 0.0f || sGrainRoom_.current() != 0.0f);
         if (! far)
         {
             dist_.reset();
@@ -567,9 +572,18 @@ public:
 
             l *= shaped.direct;
             r *= shaped.direct;
-            if (far || wet_.running())
+            // The granular cloud: a wet bus from the sound as it comes in (D-90), and sent to the
+            // room as well, as much as Grain Room says (D-94). Silent, it still keeps the sound.
+            const Granular::Out cloud = granular_.process (inL, inR);
+            const float toRoom = sGrainRoom_.next();
+            if (toRoom != 0.0f)
             {
-                const StereoFrame wet = wet_.process (sent, far);
+                sent.left  += cloud.left * toRoom;
+                sent.right += cloud.right * toRoom;
+            }
+            if (far || cloudToRoom || wet_.running())
+            {
+                const StereoFrame wet = wet_.process (sent, far || cloudToRoom);
                 l += wet.left * shaped.wet;
                 r += wet.right * shaped.wet;
             }
@@ -581,15 +595,11 @@ public:
                 l += bed.left * shaped.wet;
                 r += bed.right * shaped.wet;
             }
-            // The granular cloud, the same: a wet bus from the sound as it comes in (D-90). Silent,
-            // it still keeps the sound, and does nothing else.
+            // The cloud itself, the same as the texture field.
+            if (granular_.active() || cloud.left != 0.0f || cloud.right != 0.0f)
             {
-                const Granular::Out cloud = granular_.process (inL, inR);
-                if (granular_.active() || cloud.left != 0.0f || cloud.right != 0.0f)
-                {
-                    l += cloud.left * shaped.wet;
-                    r += cloud.right * shaped.wet;
-                }
+                l += cloud.left * shaped.wet;
+                r += cloud.right * shaped.wet;
             }
 
             // Everything that is heard goes under, the room with it.
@@ -746,7 +756,7 @@ private:
     Smooth sPan_, sPanLow_, sPanHigh_, sDepth_, sDepthLow_, sDepthHigh_;
     Smooth sSoloLow_, sSoloMid_, sSoloHigh_;
     Smooth sWidthLow_, sWidthHigh_, sDecorrLow_, sDecorrHigh_;
-    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_, sPlace_, sKeep_;
+    Smooth sWidth_, sSep_, sDecorr_, sTrimIn_, sTrimOut_, sMix_, sPlace_, sKeep_, sGrainRoom_;
 };
 
 } // namespace px

@@ -106,7 +106,9 @@ int main()
             double was = 0, most = 0; int where = 0;
             for (int i = -100; i <= 100; ++i)
             {
-                P p = at (float (i) / 100); p.below.place = px::Place (place);
+                // Without the cloud: its grains are random, and over this one second its level wanders
+                // by as much as a dB from one hundredth to the next. It has its own sweep below (D-94).
+                P p = at (float (i) / 100); p.below.place = px::Place (place); p.axisCloud = false;
                 const Audio y = play (p, x);
                 double e = 0; for (std::size_t k = 48000; k < y.l.size(); ++k) e += double (y.l[k]) * y.l[k] + double (y.r[k]) * y.r[k];
                 const double now = dB (e);
@@ -336,6 +338,34 @@ int main()
         P down = at (-1), downOff = at (-1); downOff.axisCloud = false;
         const double under2 = dB (power (play (down, x)) / power (play (downOff, x)));
         check (std::isfinite (under2) && under2 > 0.05 && under2 < 6, "at the bottom it is heard, " + num (under2) + " dB over the rest");
+        // The Axis through the cloud and its room, by hundredths, measured over six seconds so the
+        // grains' own wander averages out: no step (rule 9, D-94).
+        const Audio long8 = noise (48000 * 8, 0.1f);
+        auto sweep = [&] (int from, int to)
+        {
+            double was = 0, most = 0; int where = 0;
+            for (int i = from; i <= to; ++i)
+            {
+                const Audio y = play (at (float (i) / 100), long8);
+                double e = 0; for (std::size_t k = 96000; k < y.l.size(); ++k) e += double (y.l[k]) * y.l[k] + double (y.r[k]) * y.r[k];
+                if (i > from && std::fabs (dB (e) - was) > most) { most = std::fabs (dB (e) - was); where = i; }
+                was = dB (e);
+            }
+            check (most < 1.0, "through the cloud from " + std::to_string (from) + " to " + std::to_string (to) + ": a hundredth is at most " + num (most) + " dB, at " + num (where));
+        };
+        sweep (-100, -78);
+        sweep (32, 100);
+        P roomy = at (0); roomy.grain.mix = 0.5f; roomy.grain.room = 1.0f; P dryCloud = roomy; dryCloud.grain.room = 0.0f;
+        // What the room adds against the cloud itself: at full, about as loud as what is sent, as
+        // the room is for the rest of the sound at a full send.
+        auto apart = [] (const Audio& a, const Audio& b)
+        { double e = 0; for (std::size_t i = 96000; i < a.l.size(); ++i) e += std::pow (double (a.l[i]) - b.l[i], 2) + std::pow (double (a.r[i]) - b.r[i], 2); return e; };
+        const Audio plain = play (at (0), x), withCloud = play (dryCloud, x), withRoom = play (roomy, x);
+        const double wash = dB (apart (withRoom, withCloud) / apart (withCloud, plain));
+        check (std::isfinite (wash) && std::fabs (wash) < 3, "Grain Room sends the cloud to the room: at full, its room is " + num (wash) + " dB against the cloud");
+        const px::GrainParams hr = at (1).onAxis().grain, br = at (-1).onAxis().grain, lr = at (0).onAxis().grain, mr = at (-0.5f).onAxis().grain;
+        check (std::fabs (hr.room - 0.6f) < 1e-4f && std::fabs (br.room - 0.5f) < 1e-4f && lr.room == 0 && mr.room == 0,
+               "the Axis sends it: " + num (hr.room) + " at Heaven, " + num (br.room) + " at Hell, none at Land or -50");
     }
     std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
     return fails ? 1 : 0;

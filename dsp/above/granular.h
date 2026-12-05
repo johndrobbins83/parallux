@@ -44,6 +44,8 @@ struct GrainParams
     bool freeze = false;                    // grain.freeze
     GrainShape shape = GrainShape::smooth;  // grain.shape (John, D-88)
     float timing = 0.5f;                    // grain.timing, 0 even to 1 random (John, D-88)
+    float room = 0.0f;                      // grain.room, 0-1: the cloud sent to the room (John, D-94);
+                                            // the chain does the sending
 };
 
 class Granular
