@@ -1810,3 +1810,12 @@ sprite, tile or palette from any game.
 - John, 2026-12-05: the Earth/Water switch on the main window is labelled "Subterranean", not
   "Below is"; the D-pad moves right so NARROW fits. Only the label changes: the parameter keeps
   its ID, below.mode (rule 4), and its host name, Below Place, unless John asks for that too.
+- John, 2026-12-05: wireframe 5 approved ("5 approved proceed").
+- L C R and Grains laid out like the plan's pages (lcr.html, grains.html), so every drawer tab is
+  drawn. L C R: a 3x3 grid of what the left, the centre and the right send to the reverb, the
+  delay and the shimmer; an echo strip (where each echo lands, how fast it fades and darkens) and a
+  shimmer strip (each pass climbing by the interval); then Delay, Shimmer, Duck and Shaper. Grains:
+  the cloud as it plays (pitch up and down on the scale's lines, pan left and right, backwards in
+  purple, a glow for Room, blue when frozen), and the last second of the sound with a mark where
+  each grain came from; then The Grains, Pitch and Where From. Grain Mix on this page and the
+  Grains dial on the front are one control.

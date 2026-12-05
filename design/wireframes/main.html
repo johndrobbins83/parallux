@@ -72,6 +72,12 @@
       <li><b>The guard</b>: set it to Soft or Hard (ADVANCED, Field, GUARD), then go wide again. The light glows amber, says how much it holds back, and a dotted ghost on the meter shows where it would have gone.</li>
       <li><b>Binaural notice</b> (sketch, the mode is not built): the buttons under the window. The first time, a card; after GOT IT, a small badge.</li>
     </ul>
+    <h2>L C R and Grains</h2>
+    <p><a href="lcr.html" style="color:#ffb060">L C R</a> · <a href="grains.html" style="color:#ffb060">Grains</a>, or the tabs under ADVANCED.</p>
+    <ul>
+      <li><b>L C R</b>: a grid of what the left, the centre and the right send to the reverb, the delay and the shimmer. Beside it the echoes play, bouncing and darkening as set, and the shimmer climbs by its interval. Then the delay, the shimmer, the duck and the shaper.</li>
+      <li><b>Grains</b>: the cloud as it plays. Up and down is pitch, on the scale's lines; left and right is pan; purple grains play backwards. Under it, the last second of the sound with a mark where each grain came from. Mix is the same as the Grains dial on the front.</li>
+    </ul>
     <h2>For John</h2>
     <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
   </div>
@@ -1118,6 +1124,183 @@ function envelopesPage() {
   ENV_NAMES.forEach(([k, n], i) => adsr(256 + (i % 2) * (cw + 8), 172 + Math.floor(i / 2) * (ch + 8), cw, ch, k, n));
   helpBox('Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. The white dot runs the shape after each hit.');
 }
+// ------------------------------------------------------------------ L C R and Grains, laid out like the others
+const NOTES = ['1/32', '1/16T', '1/16', '1/8T', '1/16D', '1/8', '1/4T', '1/8D', '1/4', '1/4D', '1/2', '1 bar', '2 bars'];
+const NOTE_BEATS = [1 / 8, 1 / 6, 1 / 4, 1 / 3, 3 / 8, 1 / 2, 2 / 3, 3 / 4, 1, 1.5, 2, 4, 8];
+const INTERVALS = [-12, -5, 5, 7, 12, 19];
+const LC = { rvL: 100, rvC: 100, rvR: 100, dlL: 0, dlC: 0, dlR: 0, shL: 0, shC: 0, shR: 0, sync: 1, time: 5, ms: 250, fb: 25, ping: 100, tone: 8000, width: 100, pan: 0,
+  shAmt: 50, shInt: 4, shFb: 40, shTone: 6000, duck: 0, duckRel: 180, att: 0, sus: 0 };
+const LCDEF = Object.assign({}, LC);
+const GR = { size: 120, density: 8, pitch: 0, spread: 20, scale: 2, position: 30, pan: 60, reverse: 0, freeze: 0, shape: 0, timing: 50, room: 0 };
+const GRDEF = Object.assign({}, GR);
+Object.assign(FHELP, {
+  l_rvL: ['Reverb Left', 'How much of the left side goes to the reverb, in the left ear. A mono sound has none.'],
+  l_rvC: ['Reverb Centre', 'How much of what the two sides share goes to the reverb, in both ears. All of a mono sound is this.'],
+  l_rvR: ['Reverb Right', 'How much of the right side goes to the reverb, in the right ear. A mono sound has none.'],
+  l_dlL: ['Delay Left', 'How much of the left side goes to the delay, starting on the left. Needs a Send or a Distance up.'],
+  l_dlC: ['Delay Centre', 'How much of what the two sides share goes to the delay. Needs a Send or a Distance up.'],
+  l_dlR: ['Delay Right', 'How much of the right side goes to the delay, starting on the right. Needs a Send or a Distance up.'],
+  l_shL: ['Shimmer Left', 'How much of the left side goes to the shimmer. Needs a Send or a Distance up.'],
+  l_shC: ['Shimmer Centre', 'How much of what the two sides share goes to the shimmer. Needs a Send or a Distance up.'],
+  l_shR: ['Shimmer Right', 'How much of the right side goes to the shimmer. Needs a Send or a Distance up.'],
+  l_sync: ['Delay Sync', 'On: the echoes follow the host\u2019s tempo. Off: they keep their own time.'],
+  l_time: ['Delay Time', 'The time between echoes: in notes of the host when synced, in milliseconds when not.'],
+  l_fb: ['Feedback', 'How much of each echo comes back as the next one.'], l_ping: ['Ping-Pong', 'How far each echo crosses to the other side. 100% bounces from left to right.'],
+  l_tone: ['Delay Tone', 'Each echo loses its treble above this, so every one is darker than the last.'], l_width: ['Delay Width', 'Stereo width of the echoes alone. Over 100% they lose more in mono.'],
+  l_pan: ['Delay Pan', 'Moves the echoes left or right, and only the echoes.'],
+  l_shInt: ['Interval', 'How far each pass is pitched, in semitones. +12 stays in harmony; fourths and fifths thicken into a cloud on chords.'],
+  l_shAmt: ['Shimmer Amount', 'How much of the tail is pitched and put back, so that it climbs.'], l_shFb: ['Shimmer Feedback', 'How much the pitched sound is pitched again, for a longer climb.'],
+  l_shTone: ['Shimmer Tone', 'What is pitched is darker above this.'],
+  l_duck: ['Duck Depth', 'How far the reverb, delay and shimmer are pushed down on every hit of the dry, so a big room stays clear behind a beat.'],
+  l_duckRel: ['Duck Release', 'How quickly the reverb, delay and shimmer come back after a hit.'],
+  l_att: ['Shaper Attack', 'Sharpens the hits of the dry sound, or softens them below 0. A held note is not changed.'],
+  l_sus: ['Shaper Sustain', 'Lengthens what follows each hit of the dry sound, or shortens it below 0.'],
+  g_mix: ['Grain Mix', 'How loud the cloud of grains is beside the sound. Off at 0. The same as the Grains dial on the front.'],
+  g_size: ['Size', 'How long each grain is. Short is a buzz or a sparkle; long hears the notes.'], g_density: ['Density', 'How many grains start each second.'],
+  g_timing: ['Timing', 'How the grains come: evenly at 0, at random around the density at 100%.'],
+  g_shape: ['Shape', 'Smooth grains swell in and out; Clear grains are flat in the middle, with more of the sound in each.'],
+  g_freeze: ['Freeze', 'Holds the last seconds of the sound, so the grains go on playing them as a pad while the sound moves on.'],
+  g_pitch: ['Pitch', 'Every grain moved up or down by this many semitones.'], g_spread: ['Pitch Scatter', 'How far each grain wanders from that pitch: up to two octaves either way, held to the scale.'],
+  g_scale: ['Scale', 'The steps a scattered grain may land on: off, octaves, fifths and octaves, major or minor.'],
+  g_position: ['Reach Back', 'How far back in the sound a grain may come from: up to a second at 100%.'],
+  g_pan: ['Pan Scatter', 'How far left and right the grains are thrown. 0 keeps them in the middle.'], g_reverse: ['Backwards', 'The chance a grain plays backwards.'],
+  g_room: ['Grain Room', 'How much of the cloud goes into the room, the same reverb as the rest of the sound.'],
+});
+function header(txt, x, y) { printed(txt, x, y, 10, '#ffd27a', 'left', 900, false, 2); }
+function rule(y) { g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, y, 608, 1); }
+
+// --- L C R: what the left, the centre and the right each send, and what the delay and shimmer do with it.
+let echoT0 = 0;
+function lcrPage() {
+  FH = [];
+  header('WHAT EACH SIDE SENDS', 266, 108);
+  const cols = [366, 430, 494], rows = [[160, 'REVERB', 'rv'], [223, 'DELAY', 'dl'], [286, 'SHIMMER', 'sh']];
+  ['LEFT', 'CENTRE', 'RIGHT'].forEach((n, i) => printed(n, cols[i], 124, 9, '#9a9cb0', 'center', 900, false, 1.5));
+  softInk(() => rows.forEach(([cy, n, p]) => {
+    printed(n, 266, cy, 10, '#c8cad8', 'left', 900, false, 1.5);
+    ['L', 'C', 'R'].forEach((s, i) => miniDial(cols[i], cy, 'l_' + p + s, '', null, 0, 100, (v) => Math.round(v) + '%', ON(LC, p + s, LCDEF)));
+  }));
+  // The echoes: where they land, left or right, and how fast they fade and darken.
+  const ex = 540, ey = 104, ew = 324, eh = 96;
+  rrect(ex, ey, ew, eh, 6); g.fillStyle = '#0b0b0e'; g.fill(); printed('ECHOES', ex + 10, ey + 12, 9, '#9a9cb0', 'left', 900, false, 1.5);
+  printed('L', ex + ew - 10, ey + eh / 2 + 6 - 30, 10, '#6a6c80', 'right', 900, false, 0); printed('R', ex + ew - 10, ey + eh / 2 + 6 + 30, 10, '#6a6c80', 'right', 900, false, 0);
+  const sec = LC.sync ? NOTE_BEATS[LC.time] * 0.5 : LC.ms / 1000, span = 3, period = span * 60, ph = (t % period) / 60;
+  const start = LC.dlL >= LC.dlR ? -1 : 1, any = LC.dlL + LC.dlC + LC.dlR > 0;
+  for (let n = 0, at = 0; at < span; n++, at += sec) {
+    const side = clamp((n % 2 ? -start : start) * LC.ping / 100 + LC.pan / 100, -1, 1) * (LC.width / 200 + 0.5) * 0.9;
+    const level = Math.pow(LC.fb / 100, n), dark = clamp(1 - n * (1 - logN(LC.tone, 1000, 20000)) * 0.25, 0.15, 1);
+    if (level < 0.02) break;
+    const x = ex + 20 + at / span * (ew - 40), y = ey + eh / 2 + 6 - side * 30, r = 3 + 6 * level, lit = ph >= at;
+    g.globalAlpha = (any ? 1 : 0.3) * (lit ? 1 : 0.3); g.fillStyle = 'rgb(' + Math.round(255 * dark) + ',' + Math.round(160 * dark + 40) + ',' + Math.round(80 * dark + 20) + ')';
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  }
+  g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(ex + 20 + ph / span * (ew - 40), ey + 20, 1, eh - 26);
+  if (!any) printed('NOTHING SENT TO THE DELAY YET', ex + ew / 2, ey + eh - 10, 9, '#55586a', 'center', 900, false, 1.5);
+  // The shimmer: each pass climbs by the interval and fades by the feedback.
+  const sy = 208, sh = 104;
+  rrect(ex, sy, ew, sh, 6); g.fillStyle = '#0b0b0e'; g.fill(); printed('SHIMMER  ' + (INTERVALS[LC.shInt] > 0 ? '+' : '') + INTERVALS[LC.shInt] + ' ST', ex + 10, sy + 12, 9, '#9a9cb0', 'left', 900, false, 1.5);
+  const shAny = LC.shL + LC.shC + LC.shR > 0;
+  for (let n = 0; n < 7; n++) {
+    const lv = (LC.shAmt / 100) * Math.pow(LC.shFb / 100 + 0.1, n); if (lv < 0.03) break;
+    const pitch = INTERVALS[LC.shInt] * (n + 1), y = sy + sh - 18 - clamp((pitch + 24) / 96, 0, 1) * (sh - 34), x = ex + 30 + n * 40;
+    g.globalAlpha = (shAny ? 1 : 0.3) * (0.4 + 0.6 * lv); g.fillStyle = '#bfe8ff'; rrect(x, y - 3, 30, 6, 3); g.fill();
+    for (let k = 0; k < 4; k++) { const tw = (t / 8 + n * 3 + k * 7) % 10; if (tw < 3) { g.fillRect(x + k * 8, y - 8 - tw * 2, 2, 2); } }
+    g.globalAlpha = 1;
+  }
+  if (!shAny) printed('NOTHING SENT TO THE SHIMMER YET', ex + ew / 2, sy + sh - 10, 9, '#55586a', 'center', 900, false, 1.5);
+  // The delay.
+  rule(326); header('DELAY', 266, 338);
+  seg(266, 368, 62, 'l_sync', ['OFF', 'ON'], () => LC.sync, (i) => { LC.sync = i; }, 'SYNC');
+  softInk(() => {
+    const row = 380;
+    if (LC.sync) miniDial(380, row, 'l_time', 'TIME', null, 0, 12, () => NOTES[LC.time], { get: () => LC.time, set: (v) => { LC.time = Math.round(v); }, def: 5, dragFn: (v0, dy) => clamp(Math.round(v0 + dy / 16), 0, 12) });
+    else miniDial(380, row, 'l_time', 'TIME', null, 0, 1, () => Math.round(LC.ms) + ' ms', LG(LC, 'ms', 1, 2000, LCDEF));
+    miniDial(460, row, 'l_fb', 'FEEDBACK', null, 0, 95, (v) => Math.round(v) + '%', ON(LC, 'fb', LCDEF));
+    miniDial(540, row, 'l_ping', 'PING-PONG', null, 0, 100, (v) => Math.round(v) + '%', ON(LC, 'ping', LCDEF));
+    miniDial(620, row, 'l_tone', 'TONE', null, 0, 1, () => fmtHz(LC.tone), LG(LC, 'tone', 1000, 20000, LCDEF));
+    miniDial(700, row, 'l_width', 'WIDTH', null, 0, 200, (v) => Math.round(v) + '%', ON(LC, 'width', LCDEF));
+    miniDial(780, row, 'l_pan', 'PAN', null, -100, 100, fmtPan, ON(LC, 'pan', LCDEF, { bipolar: true }));
+  });
+  // The shimmer, the duck and the shaper.
+  rule(424); header('SHIMMER', 266, 436); header('DUCK', 624, 436); header('SHAPER', 752, 436);
+  seg(266, 462, 160, 'l_shInt', INTERVALS.map((v) => (v > 0 ? '+' : '') + v), () => LC.shInt, (i) => { LC.shInt = i; }, 'INTERVAL');
+  softInk(() => {
+    const row = 488;
+    miniDial(456, row, 'l_shAmt', 'AMOUNT', null, 0, 100, (v) => Math.round(v) + '%', ON(LC, 'shAmt', LCDEF));
+    miniDial(520, row, 'l_shFb', 'FEEDBACK', null, 0, 90, (v) => Math.round(v) + '%', ON(LC, 'shFb', LCDEF));
+    miniDial(582, row, 'l_shTone', 'TONE', null, 0, 1, () => fmtHz(LC.shTone), LG(LC, 'shTone', 1000, 16000, LCDEF));
+    miniDial(650, row, 'l_duck', 'DEPTH', null, 0, 100, (v) => Math.round(v) + '%', ON(LC, 'duck', LCDEF));
+    miniDial(712, row, 'l_duckRel', 'RELEASE', null, 0, 1, () => Math.round(LC.duckRel) + ' ms', LG(LC, 'duckRel', 20, 800, LCDEF));
+    miniDial(784, row, 'l_att', 'ATTACK', null, -100, 100, (v) => (v > 0 ? '+' : '') + Math.round(v), ON(LC, 'att', LCDEF, { bipolar: true }));
+    miniDial(842, row, 'l_sus', 'SUSTAIN', null, -100, 100, (v) => (v > 0 ? '+' : '') + Math.round(v), ON(LC, 'sus', LCDEF, { bipolar: true }));
+  });
+  g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(616, 432, 1, 100); g.fillRect(744, 432, 1, 100);
+  helpBox('The grid sends the left, the centre and the right on their own: a mono sound is all centre. The echoes and the shimmer play here as they are set. Nothing is heard until a Send or a Distance is up, on the Field page.');
+}
+
+// --- Grains: the cloud, drawn as it plays.
+const GRAINS = [], SCALES = [null, [0], [0, 7], [0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10]];
+let nextGrain = 0;
+function snap(st) {
+  const sc = SCALES[GR.scale]; if (!sc) return st;
+  let best = st, d = 99; for (let o = -36; o <= 36; o += 12) for (const s of sc) { const c = o + s; if (Math.abs(c - st) < d) { d = Math.abs(c - st); best = c; } }
+  return best;
+}
+function grainsPage() {
+  FH = [];
+  const mix = S.grains, on = mix > 0;
+  const cx0 = 256, cy0 = 100, cw = 608, ch = 176, yOfSt = (st) => cy0 + ch / 2 - clamp(st, -30, 30) / 30 * (ch / 2 - 14);
+  rrect(cx0, cy0, cw, ch, 6); g.fillStyle = GR.freeze ? '#0a1420' : '#0b0b0e'; g.fill();
+  g.save(); rrect(cx0, cy0, cw, ch, 6); g.clip();
+  // Scale lines: the steps a grain may land on.
+  for (let st = -24; st <= 24; st++) { const sc = SCALES[GR.scale]; const isStep = sc ? sc.includes(((st % 12) + 12) % 12) : st % 12 === 0;
+    if (isStep) { g.fillStyle = st === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)'; g.fillRect(cx0, Math.round(yOfSt(st)), cw, 1); } }
+  printed('+2 OCT', cx0 + 8, yOfSt(24), 8, '#55586a', 'left', 800, false, 0.5); printed('-2 OCT', cx0 + 8, yOfSt(-24), 8, '#55586a', 'left', 800, false, 0.5);
+  printed('L', cx0 + cw / 2 - 150, cy0 + ch - 10, 9, '#55586a', 'center', 900, false, 0); printed('R', cx0 + cw / 2 + 150, cy0 + ch - 10, 9, '#55586a', 'center', 900, false, 0);
+  // New grains, at the density, evenly or at random.
+  if (on && t >= nextGrain) {
+    const gap = 60 / GR.density * 1.2; nextGrain = t + gap * (1 + (Math.random() * 2 - 1) * GR.timing / 100 * 0.9);
+    const st = snap(GR.pitch + (Math.random() * 2 - 1) * 24 * GR.spread / 100);
+    GRAINS.push({ born: t, life: Math.max(14, GR.size * 0.3), st, pan: (Math.random() * 2 - 1) * GR.pan / 100, back: Math.random() * GR.position / 100, rev: Math.random() * 100 < GR.reverse });
+  }
+  for (let i = GRAINS.length - 1; i >= 0; i--) { const gr = GRAINS[i], age = (t - gr.born) / gr.life; if (age > 1) { GRAINS.splice(i, 1); continue; }
+    const env = GR.shape ? Math.min(1, Math.min(age, 1 - age) * 6) : Math.sin(Math.PI * age), x = cx0 + cw / 2 + gr.pan * 260, y = yOfSt(gr.st), len = 8 + GR.size * 0.12;
+    if (GR.room > 0) { g.globalAlpha = env * GR.room / 100 * 0.35; g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, len * 0.9, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = env * (0.35 + 0.65 * mix / 100); g.fillStyle = gr.rev ? '#c8a0ff' : GR.freeze ? '#bfe8ff' : SH.accent;
+    rrect(x - len / 2, y - 3, len, 6, 3); g.fill();
+    if (gr.rev) { g.beginPath(); g.moveTo(x - len / 2 - 5, y); g.lineTo(x - len / 2, y - 4); g.lineTo(x - len / 2, y + 4); g.fill(); }
+    g.globalAlpha = 1; }
+  if (!on) printed('OFF: TURN THE MIX UP', cx0 + cw / 2, cy0 + ch / 2 + 20, 12, '#55586a', 'center', 900, false, 2);
+  if (GR.freeze) printed('FROZEN', cx0 + cw - 10, cy0 + 14, 10, '#bfe8ff', 'right', 900, false, 2);
+  g.restore();
+  // Where each grain comes from: the last second of the sound, newest on the right.
+  const wy = 282, wh = 26;
+  rrect(cx0, wy, cw, wh, 4); g.fillStyle = '#0b0b0e'; g.fill();
+  for (let x = 0; x < cw; x += 3) { const a = 0.3 + 0.7 * Math.abs(Math.sin(x * 0.05 + (GR.freeze ? 0 : t * 0.15)) * Math.sin(x * 0.013)); g.fillStyle = 'rgba(200,202,216,0.25)'; g.fillRect(cx0 + x, wy + wh / 2 - a * 9, 2, a * 18); }
+  for (const gr of GRAINS) { g.fillStyle = SH.accent; g.fillRect(cx0 + cw - 4 - gr.back * (cw - 8), wy + 2, 2, wh - 4); }
+  rrect(cx0 + 4, wy + 5, 156, wh - 10, 3); g.fillStyle = '#0b0b0e'; g.fill(); printed('REACH BACK: THE LAST SECOND', cx0 + 10, wy + wh / 2 + 1, 8, '#6a6c80', 'left', 900, false, 1);
+  // Controls in three groups.
+  rule(318); header('THE GRAINS', 266, 330); header('PITCH', 266, 430); header('WHERE FROM', 592, 430);
+  softInk(() => {
+    const r1 = 376;
+    miniDial(300, r1, 'g_mix', 'MIX', null, 0, 100, (v) => Math.round(v) + '%', { get: () => S.grains, set: (v) => { S.grains = v; }, def: 0 });
+    miniDial(370, r1, 'g_size', 'SIZE', null, 0, 1, () => Math.round(GR.size) + ' ms', Object.assign(LG(GR, 'size', 20, 500, GRDEF), { dim: !on, dimText: 'OFF' }));
+    miniDial(440, r1, 'g_density', 'DENSITY', null, 1, 40, (v) => Math.round(v) + ' /s', ON(GR, 'density', GRDEF, { dim: !on, dimText: 'OFF' }));
+    miniDial(510, r1, 'g_timing', 'TIMING', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'timing', GRDEF, { dim: !on, dimText: 'OFF' }));
+    const r2 = 476;
+    miniDial(300, r2, 'g_pitch', 'PITCH', null, -24, 24, (v) => (v > 0 ? '+' : '') + Math.round(v) + ' st', ON(GR, 'pitch', GRDEF, { bipolar: true, set: (v) => { GR.pitch = Math.round(v); } }));
+    miniDial(370, r2, 'g_spread', 'SCATTER', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'spread', GRDEF));
+    miniDial(620, r2, 'g_position', 'REACH', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'position', GRDEF));
+    miniDial(688, r2, 'g_pan', 'PAN', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'pan', GRDEF));
+    miniDial(756, r2, 'g_reverse', 'BACKWARDS', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'reverse', GRDEF));
+    miniDial(828, r2, 'g_room', 'ROOM', null, 0, 100, (v) => Math.round(v) + '%', ON(GR, 'room', GRDEF));
+  });
+  seg(570, 364, 120, 'g_shape', ['SMOOTH', 'CLEAR'], () => GR.shape, (i) => { GR.shape = i; }, 'SHAPE');
+  seg(720, 364, 120, 'g_freeze', ['OFF', 'FREEZE'], () => GR.freeze, (i) => { GR.freeze = i; }, 'FREEZE');
+  seg(414, 464, 154, 'g_scale', ['OFF', '8VA', '5TH', 'MAJ', 'MIN'], () => GR.scale, (i) => { GR.scale = i; }, 'SCALE');
+  g.fillStyle = 'rgba(255,255,255,0.1)'; g.fillRect(584, 426, 1, 104);
+  helpBox('Each bar is a grain: up and down is pitch, on the scale’s lines; left and right is pan; purple ones play backwards. The strip marks where in the last second each was taken from.');
+}
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
@@ -1136,6 +1319,8 @@ function drawerPanel() {
   if (S.tab === 1) { roomPage(); return; }
   if (S.tab === 3) { texturePage(); return; }
   if (S.tab === 5) { envelopesPage(); return; }
+  if (S.tab === 2) { lcrPage(); return; }
+  if (S.tab === 4) { grainsPage(); return; }
   const items = TABS[S.tab][1], cols = 6, cw = (w - 60) / cols;
   const keep = SH; SH = Object.assign({}, SH, { ink: '#e6e8f4', inkSoft: '#6e74a0' });
   items.forEach((n, i) => {
@@ -1197,6 +1382,7 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';
+  else if (k === 'sends') { LC.dlC = +v; LC.shC = +v; }
   else if (k === 'guard') F.guard = +v; else if (k === 'bin') { BIN.on = true; BIN.seen = v === 'seen'; }
   else if (k === 'link') RM.link = +v; else if (k === 'tex') TX.level = +v; else if (k === 'envamt') for (const [n] of ENV_NAMES) EV[n].amount = +v;
   else if (k === 'focus') F.focus = v; else if (k === 'fmode') F.mode = +v; else if (k === 'solo') F.solo = +v;
@@ -1214,7 +1400,7 @@ function hit(x, y) {
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
-const fieldAt = (x, y) => { if (!S.drawer || ![0, 1, 3, 5, 6].includes(S.tab)) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
+const fieldAt = (x, y) => { if (!S.drawer) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
 C.addEventListener('mousemove', (e) => {
   if (drag) return;
   const [x, y] = at(e);
