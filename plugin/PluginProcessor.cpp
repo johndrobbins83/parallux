@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 #include "ParamInfo.h"
 #include "Presets.h"
+#include "Rand.h"
 
 #include <algorithm>
 #include <cmath>
@@ -887,6 +888,34 @@ void ParalluxProcessor::setCurrentProgram (int index)
     for (const auto& [id, value] : px::presets::kAll[index].values)
         if (auto* r = params.getParameter (id))
             r->setValueNotifyingHost (r->convertTo0to1 (float (value)));
+}
+
+void ParalluxProcessor::randomise (juce::Random& random)
+{
+    auto to = [] (juce::RangedAudioParameter* r, float normalised)
+    {
+        r->beginChangeGesture();
+        r->setValueNotifyingHost (normalised);
+        r->endChangeGesture();
+    };
+    // From Init, but levels, safety and routing stay as they are.
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            bool keep = false;
+            for (const char* id : px::rand::kNever) keep = keep || r->getParameterID() == id;
+            if (! keep) to (r, r->getDefaultValue());
+        }
+    for (const auto& range : px::rand::kAll)
+    {
+        // Drawn either way, so that one control's chance never shifts what the next one gets.
+        const float roll = random.nextFloat(), at = random.nextFloat();
+        auto* r = params.getParameter (range.id);
+        if (r == nullptr || roll >= range.chance) continue;
+        float v = range.lo + at * (range.hi - range.lo);
+        if (range.whole) v = float (juce::roundToInt (v));
+        to (r, r->convertTo0to1 (v));
+    }
 }
 
 juce::AudioProcessorEditor* ParalluxProcessor::createEditor()

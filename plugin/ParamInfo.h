@@ -353,6 +353,8 @@ inline constexpr Info pageMix     { "", "Left Centre Right",
     "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
 inline constexpr Info land        { "", "Land",
     "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
+inline constexpr Info rand        { "", "Rand",
+    "A random setting within musical ranges, from Init: the space, the field, the room and now and then the texture, the cloud or the envelopes. Levels and the guard stay as they are." };
 inline constexpr Info pageTexture { "", "Texture",
     "Shows the texture field: a bed of noise beside the sound." };
 inline constexpr Info pageGranular { "", "Granular",

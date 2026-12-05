@@ -1665,3 +1665,24 @@ are built, so that John can try the buses in FL and the fallback is there either
   The buses stay for the hosts that route them; in FL the field is split with Field Select, on two
   mixer tracks, one Left only and one Right only. The manual's FL page says so (Stage H).
 - John, 2026-12-05, on Field Select: "it works but only lets me select track one as the bus" (the routing box, which Field Select does not need: each copy leaves by its own track's 1. Output).
+
+**D-98 · Rand.**
+John, 2026-12-05: "proceed", to the rest of Phase 6. The plan: "Rand gives a random setting within musical
+ranges", every parameter with a Rand range, and "20 presses of Rand all sound usable and none trips the
+guard permanently".
+- plugin/Rand.h: a table of the controls Rand moves, each with its range (in its own units) and how
+  often it is moved, from 10% (the envelopes' amounts) to 70% (the mid and high widths); the Axis 60%
+  of the time, anywhere from the bottom to Heaven. Rand starts from Init, so one press is one idea.
+  Never moved, and kept as they are: the trims, Dry/Wet, the ceiling, the guard, bass mono, Keep
+  Level, Field Select, solo, the envelopes' trigger and sensitivity. The rest (the below.* controls,
+  which the Axis drives; the grains' pitch and Freeze; the room's return level and pan) stay at Init.
+  Proposed ranges, for John's ears.
+- A Rand button above Land, with its description and handler. Seeded from the clock once, and drawn
+  on from press to press.
+- Tested: every range inside its control's; the kept ones kept; the same seed the same setting; and
+  50 presses on a drum loop with a chord all finite, under full scale (peak 0.76), -10.1 to +2.8 dB
+  against what went in, the mono fold at worst -0.41 dB; 32 of 50 off Land. (JUCE's Random gives
+  nearly the same first numbers for small seeds, so the test spreads its seeds; the button's own is
+  seeded from the clock and runs on.)
+- The plan says "a Rand range" for every parameter; here a control not in the table has Init as its
+  range. Recorded rather than giving each a range of one value.

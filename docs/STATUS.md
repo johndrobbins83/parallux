@@ -37,7 +37,8 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
 Last session: 2026-12-05 (session 64) - Phase 5 signed off, tag phase-5; Phase 6 begins: OUT 2, OUT 3
-  and Field Select (D-97). Project version 16.
+  and Field Select (D-97). Project version 16. FL routes an effect's buses only to its own track:
+  Field Select for FL; John: "it works". Then Rand (D-98).
 Session before: 2026-12-05 (session 63) - the cloud on the Axis and John's four cloud presets (D-92);
   then none below until Hell, a dark cloud there, and Heaven's at full mix (D-93); then Grain Room,
   the cloud into the room, on the Axis too (D-94); then the field envelopes' DSP, John's choices held
@@ -241,8 +242,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John in FL (D-97): Field Select by ear, Left only and Right only on two mixer tracks. FL
-  shows OUT 2 and OUT 3 but routes an effect's buses only to its own track (D-5 answered).
+Next step: John presses Rand (D-98) twenty times in FL: each should be usable. Then the last of
+  Phase 6: the final Axis and trim curves, by ear.
   Then the rest of Phase 6: the final Axis and trim curves, Init and Rand ranges.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".

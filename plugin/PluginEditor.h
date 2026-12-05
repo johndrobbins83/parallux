@@ -122,6 +122,8 @@ private:
     // One page of controls at a time; the pictures, the meters and the Axis stay.
     juce::TextButton fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage;
     juce::TextButton landButton;    // the Axis back to 0 (D-79)
+    juce::TextButton randButton;    // a random setting (D-98)
+    juce::Random random;
     std::vector<juce::Component*> fieldControls, roomControls, mixControls, textureControls, granularControls, envelopeControls, belowControls;
     Knob reverbL, reverbC, reverbR, echoL, echoC, echoR, haloL, haloC, haloR,
          delayMs, delayFeedback, delayPing, delayTone, delayWidth, delayPan, shimAmount, shimFeedback, shimTone;

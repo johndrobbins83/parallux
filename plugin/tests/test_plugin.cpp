@@ -8,6 +8,7 @@
 #include "MeterDisplay.h"
 #include "PluginProcessor.h"
 #include "Presets.h"
+#include "Rand.h"
 
 #include <algorithm>
 #include <cmath>
@@ -750,6 +751,14 @@ void editor (const char* picture)
     HitLight* light = nullptr;
     for (auto* c : e->getChildren()) if (auto* h = dynamic_cast<HitLight*> (c)) light = h;
     check (light != nullptr, "there is a hit light");
+    if (auto* rb = button ("Rand"); rb != nullptr)
+    {
+        bool clear = true;
+        for (auto* o : e->getChildren()) clear = clear && (o == rb || ! o->isVisible() || ! o->getBounds().intersects (rb->getBounds()));
+        check (rb->getDescription().isNotEmpty() && static_cast<juce::Component*> (rb)->createAccessibilityHandler() != nullptr && e->getLocalBounds().contains (rb->getBounds())
+               && rb->getWidth() >= 70 && clear, "the Rand button can be read, and nothing covers it");
+    }
+    else check (false, "there is a Rand button");
     std::vector<juce::String> titles, descriptions;
     int shownOnce = 0;
     for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage, fieldPage, belowPage, envelopesPage, granularPage, texturePage, mixPage, roomPage, fieldPage })
@@ -2753,6 +2762,76 @@ void keep()
 
 // The granular cloud on the host (D-90): its twelve controls reach the chain, read as they
 // should, are silent by default and in older projects, and are heard when turned up.
+void randomSettings()
+{
+    // The table: every control in it is one, its range inside the control's, never one of the kept.
+    for (const auto& range : px::rand::kAll)
+    {
+        ParalluxProcessor p; auto* r = p.state().getParameter (range.id);
+        bool kept = false; for (const char* id : px::rand::kNever) kept = kept || std::string (id) == range.id;
+        check (r != nullptr && ! kept && range.lo <= range.hi && range.chance > 0.0f && range.chance <= 1.0f
+               && r->getNormalisableRange().start <= range.lo && range.hi <= r->getNormalisableRange().end,
+               std::string ("Rand's range for ") + range.id + " is inside the control's");
+    }
+    for (const char* id : px::rand::kNever) { ParalluxProcessor p; check (p.state().getParameter (id) != nullptr, std::string ("Rand keeps ") + id); }
+
+    // Kept as they are; from Init otherwise; the same seed, the same setting.
+    {
+        ParalluxProcessor p; set (p, { { "out.trim", -4.0f }, { "in.trim", 2.0f }, { "out.corrGuard", 1.0f }, { "out.parallel", 1.0f }, { "below.cutoff", 1.0f } });
+        juce::Random r (7); p.randomise (r);
+        check (get (p, "out.trim") == -4.0f && get (p, "in.trim") == 2.0f && get (p, "out.corrGuard") == 1.0f && get (p, "out.parallel") == 1.0f,
+               "Rand leaves the trims, the guard and the routing as they are");
+        check (get (p, "below.cutoff") == p.state().getParameter ("below.cutoff")->convertFrom0to1 (p.state().getParameter ("below.cutoff")->getDefaultValue()),
+               "and starts the rest from Init");
+        ParalluxProcessor q; juce::Random s (7); q.randomise (s);
+        ParalluxProcessor w; juce::Random t (7); w.randomise (t);
+        bool same = true; for (const char* id : kIds) same = same && get (q, id) == get (w, id);
+        check (same, "the same seed gives the same setting");
+    }
+
+    // Fifty presses on a drum loop with a held chord: every one bounded, heard and still there in mono.
+    Audio in (2, 48000 * 3);
+    {
+        unsigned rng = 3;
+        for (int i = 0; i < in.getNumSamples(); ++i)
+        {
+            const double t = double (i % 24000) / 48000.0, u = double (i) / 48000.0;
+            rng = rng * 1664525u + 1013904223u;
+            const double kick = 0.5 * std::sin (6.283185307179586 * 55 * t * (1 + 2 * std::exp (-t * 40))) * std::exp (-t * 18);
+            const double hat = (i % 12000 < 1200 ? 0.15 * (double (rng >> 8) / 8388608.0 - 1.0) * std::exp (-double (i % 12000) / 300.0) : 0.0);
+            const double chord = 0.06 * (std::sin (6.283185307179586 * 220 * u) + std::sin (6.283185307179586 * 277 * u) + std::sin (6.283185307179586 * 330 * u));
+            in.setSample (0, i, float (kick + hat + chord + 0.03 * std::sin (6.283185307179586 * 440 * u)));
+            in.setSample (1, i, float (kick + hat + chord - 0.03 * std::sin (6.283185307179586 * 440 * u)));
+        }
+    }
+    double inPower = 0; for (int i = 48000; i < in.getNumSamples(); ++i) inPower += double (in.getSample (0, i)) * in.getSample (0, i) + double (in.getSample (1, i)) * in.getSample (1, i);
+    int good = 0; double loudest = -1e9, quietest = 1e9, worstFold = 0, topPeak = 0; std::string bad;
+    int moved = 0, axes = 0;
+    for (int seed = 1; seed <= 50; ++seed)
+    {
+        ParalluxProcessor p; juce::Random r (juce::int64 (seed) * 0x9E3779B97F4A7C15LL); r.nextInt(); p.randomise (r);
+        if (get (p, "macro.axis") != 0.0f) ++axes;
+        for (const char* id : kIds) { auto* q = p.state().getParameter (id); if (q->getValue() != q->getDefaultValue()) { ++moved; break; } }
+        prepare (p, 2, 2, 256);
+        const Audio o = play (p, in, 2, 256);
+        double e = 0, fold = 0, peak = 0; bool finite = true;
+        for (int i = 48000; i < o.getNumSamples(); ++i)
+        {
+            const double a = o.getSample (0, i), b = o.getSample (1, i);
+            finite = finite && std::isfinite (a) && std::isfinite (b);
+            e += a * a + b * b; fold += 0.5 * (a + b) * (a + b); peak = std::max ({ peak, std::fabs (a), std::fabs (b) });
+        }
+        const double level = 10 * std::log10 (e / inPower), folded = 10 * std::log10 (fold / (0.5 * e));
+        loudest = std::max (loudest, level); quietest = std::min (quietest, level); worstFold = std::min (worstFold, folded); topPeak = std::max (topPeak, peak);
+        const bool ok = finite && peak <= 1.0 && level > -18.0 && level < 6.0 && folded > -6.0;
+        if (ok) ++good; else bad += " " + std::to_string (seed) + " (" + std::to_string (level) + " dB, fold " + std::to_string (folded) + ")";
+    }
+    check (good == 50, "50 presses of Rand: every one bounded, heard and there in mono:" + (bad.empty() ? std::string (" all") : bad)
+                       + "; level " + std::to_string (quietest) + " to " + std::to_string (loudest) + " dB, mono fold at worst " + std::to_string (worstFold)
+                       + " dB, peak " + std::to_string (topPeak));
+    check (moved == 50 && axes > 15 && axes < 45, "and every one is somewhere new (" + std::to_string (axes) + " of 50 off Land)");
+}
+
 void routing()
 {
     // Field Select's control.
@@ -3014,6 +3093,7 @@ int main (int argc, char** argv)
     grain();
     envelopes();
     routing();
+    randomSettings();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

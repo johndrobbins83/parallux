@@ -46,6 +46,15 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
         }
     };
     addAndMakeVisible (landButton);
+    randButton.setButtonText (P::rand.name);
+    randButton.setTitle (P::rand.name);
+    randButton.setDescription (P::rand.description);
+    randButton.setHelpText (P::rand.description);
+    randButton.setTooltip (P::rand.description);
+    randButton.setColour (juce::TextButton::buttonColourId, kDeep);
+    randButton.setColour (juce::TextButton::textColourOffId, kCream);
+    randButton.onClick = [this] { proc.randomise (random); };
+    addAndMakeVisible (randButton);
     setUp (keepLevel, P::keepLevel);
     // In the order the keyboard and a screen reader move through them.
     setUp (widthMode, P::widthMode);
@@ -189,7 +198,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 6 listening build: output routing",
+    subtitle.setText ("As Above So Below  -  Phase 6 listening build: Rand",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -441,6 +450,8 @@ void ParalluxEditor::resized()
     keepLevel.box.setBounds (axisCol.removeFromBottom (24).reduced (8, 0));
     axisCol.removeFromBottom (28);                    // its label, above it
     landButton.setBounds (axisCol.removeFromBottom (28).reduced (8, 0));
+    axisCol.removeFromBottom (6);
+    randButton.setBounds (axisCol.removeFromBottom (28).reduced (8, 0));
     axisCol.removeFromBottom (6);
     axis.slider.setBounds (axisCol);
     r.removeFromLeft (12);

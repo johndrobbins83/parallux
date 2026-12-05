@@ -37,6 +37,9 @@ public:
     const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
+    // Rand (D-98): from Init, a random setting within the ranges in Rand.h. On the message thread.
+    void randomise (juce::Random&);
+
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
