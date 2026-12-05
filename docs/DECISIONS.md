@@ -1761,3 +1761,12 @@ sprite, tile or palette from any game.
 - John, 2026-12-05: wireframe 1 signed off ("looks great"), in the black shell: black body, orange
   Land and Rand buttons, orange accents. Dark grey and orange stay in the wireframe for comparison
   only; the plugin ships one shell.
+- Wireframe 2, round 1 (2026-12-05): the band editor is the Field page of the Advanced drawer, in
+  main.html (#drawer=0). Top: the curve as in D-40 (height is width; a dot per band, dragged up or
+  down; low-mid handle at the top, mid-high at the bottom; a white line for the sum). Under it, pan
+  lanes, one per band, which the plan's band editor lacked: a ring where the band is panned, a dot
+  where the auto-pan has it, a bar for the swing. Then the chosen band's six controls (Width,
+  Decorr, Pan, Auto-Pan, Distance, Send) with Solo, and what the bands share (Width Mode, Haas,
+  auto-pan Sync, Rate or Speed, Shape, Bass Mono, Guard). Ultra-only controls dim, not hide.
+  Band colours proposed from Okabe-Ito, safe for colour-blind eyes and clear of the orange accent:
+  low #CC79A7 pink, mid #F0E442 yellow, high #56B4E9 sky blue; the palette step confirms them.

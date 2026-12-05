@@ -40,6 +40,16 @@
       <li><b>ADVANCED</b> opens every other control.</li>
       <li><b>HIDE</b>, on the dialogue box, folds the instructions to one line; <b>SHOW</b> brings them back.</li>
     </ul>
+    <h2>Wireframe 2: the band editor (round 1)</h2>
+    <p><a href="#drawer=0" onclick="setTimeout(()=>location.reload())" style="color:#ffb060">Open it</a>, or press ADVANCED: the Field page.</p>
+    <ul>
+      <li><b>The curve</b>: the height is width. Drag a band's dot up or down; the white line is what the three add up to.</li>
+      <li><b>Handles</b>: drag the two crossovers left or right (low-mid at the top, mid-high at the bottom).</li>
+      <li><b>Lanes</b>: drag along a band's lane to pan it. The hollow ring is where it is panned, the dot is the auto-pan.</li>
+      <li><b>Click a band</b> (on the curve or on the left) for its six controls; SOLO plays it alone.</li>
+      <li>Underneath, what all three share: width mode, Haas, the auto-pan's sync, rate and shape, bass mono and the guard.</li>
+      <li>Band colours, proposed: pink low, yellow mid, sky-blue high, safe for colour-blind eyes.</li>
+    </ul>
     <h2>For John</h2>
     <p>Signed off 2026-12-05, in the black shell. The other shells stay here only for comparison.</p>
   </div>
@@ -499,6 +509,173 @@ function logo() {
     x += widths[i];
   }
 }
+// ------------------------------------------------------------------ wireframe 2: the band editor (the Field page)
+// One colour per band (Okabe-Ito, safe for colour-blind eyes, none close to the orange accent): a proposal.
+const BANDS = ['low', 'mid', 'high'], BCOL = { low: '#CC79A7', mid: '#F0E442', high: '#56B4E9' };
+const RATES = ['1/16 bar', '1/8 bar', '1/4 bar', '1/2 bar', '1 bar', '2 bars', '4 bars', '8 bars'], RATE_BARS = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8];
+const band0 = () => ({ width: 100, decorr: 0, pan: 0, auto: 0, dist: 0, send: 0 });
+const FDEF = { low: band0(), mid: band0(), high: band0(), xo1: 160, xo2: 3200, mode: 0, haas: 0, rate: 4, hz: 1, shape: 0, sync: 1, bass: 0, guard: 0, solo: 0, focus: 'mid' };
+const F = JSON.parse(JSON.stringify(FDEF));
+let FH = [], hoverF = null, apPhase = 0;
+const FHELP = {
+  node: ['Band width', 'Drag a band\u2019s dot up or down: its stereo width. The curve\u2019s height is width, 0 at the bottom, 100% (as it is) on the dashed line, 200% at the top.'],
+  xo1: ['Low-Mid Split', 'Where the low band ends and the middle band begins. Heard only when the bands are set differently.'],
+  xo2: ['Mid-High Split', 'Where the middle band ends and the high band begins. Heard only when the bands are set differently.'],
+  lane: ['Pan', 'Drag along a lane to move that band left or right. Panned fully to one side it is 3 dB quieter in mono. The moving dot is the auto-pan.'],
+  region: ['Bands', 'Click a band on the curve, or its name on the left, to set its controls underneath.'],
+  pick: ['Band', 'Which band the controls on the right set.'],
+  solo: ['Solo', 'Plays the chosen band alone, as it is being processed, so it can be set by ear. Saved with the project, so turn it off when done.'],
+  width: ['Width', 'Stereo width of this band. 100% leaves it as it is, 0% is mono, 200% is twice as wide. The mono fold keeps its level.'],
+  decorr: ['Decorr', 'Ultra mode only. Makes width in this band out of a mono source, with a phase-shifted copy that only reaches the sides.'],
+  pan: ['Pan', 'Moves this band left or right. Panned fully to one side it is 3 dB quieter in mono.'],
+  auto: ['Auto-Pan', 'How far the auto-pan swings this band either side of where it is panned.'],
+  dist: ['Distance', 'How far away this band is: it fades, dulls, and the room takes over. 0% leaves it untouched.'],
+  send: ['Send', 'Sends this band to the room, on top of what its Distance sends. The direct sound keeps its level.'],
+  mode: ['Width Mode', 'Classic scales the width already there; 180 lifts it to full left-right separation; Ultra adds new width to mono sources.'],
+  haas: ['Haas', 'Ultra mode only. Delays the added side signal by up to 25 ms, for a wider, roomier image.'],
+  sync: ['Auto-Pan Sync', 'On: the auto-pan follows the host\u2019s song position and tempo. Off: it runs at its own speed.'],
+  rate: ['Auto-Pan Rate', 'How long one swing takes, in bars when synced, in swings per second when not.'],
+  shape: ['Auto-Pan Shape', 'A smooth sine, a straight triangle, or random. Random repeats the same way every time the song plays.'],
+  bass: ['Bass Mono', 'Sums everything below this frequency to the centre. Off below 20 Hz.'],
+  guard: ['Correlation Guard', 'Pulls the width back when the mono fold starts to cancel. Soft allows more, Hard less.'],
+};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const fmtHz = (v) => v < 1000 ? Math.round(v) + ' Hz' : (v / 1000).toFixed(v < 10000 ? 2 : 1) + ' kHz';
+const fmtPan = (v) => Math.round(v) === 0 ? 'C' : (v < 0 ? 'L ' : 'R ') + Math.abs(Math.round(v));
+const reg = (r, key, o) => FH.push(Object.assign({ r, key }, o));
+const fhot = (key) => hoverF === key || (drag && drag.what === 'f' && drag.item.key === key);
+// LR4 shares: what part of the signal at f each band gets; they add up to 1.
+function shares(f) {
+  const l1 = 1 / (1 + Math.pow(f / F.xo1, 4)), l2 = 1 / (1 + Math.pow(f / F.xo2, 4));
+  return { low: l1, mid: (1 - l1) * l2, high: (1 - l1) * (1 - l2) };
+}
+function autoPan(b) {
+  const ph = apPhase, s = F.shape === 0 ? Math.sin(ph * 2 * Math.PI) : F.shape === 1 ? 1 - 4 * Math.abs(((ph + 0.25) % 1) - 0.5) : Math.sin(ph * 6.3) * 0.6 + Math.sin(ph * 2.7 + 1) * 0.4;
+  return clamp(F[b].pan + F[b].auto * s, -100, 100);
+}
+function miniDial(cx, cy, key, label, b, lo, hi, fmt, opts) {
+  opts = opts || {}; const v = opts.get ? opts.get() : F[b][key], hot = fhot(key), dim = opts.dim;
+  g.globalAlpha = dim ? 0.35 : 1;
+  printed(label, cx, cy - 30, 10, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 1);
+  dial(cx, cy, 16, (v - lo) / (hi - lo), opts.bipolar, hot);
+  printed(dim ? 'ULTRA ONLY' : fmt(v), cx, cy + 32, 10, hot ? '#ffffff' : '#9a9cb0', 'center', 700, false, 0.3);
+  g.globalAlpha = 1;
+  reg([cx - 36, cy - 38, 72, 78], key, { get: opts.get || (() => F[b][key]), set: opts.set || ((x) => { F[b][key] = x; }), lo, hi, def: opts.def !== undefined ? opts.def : FDEF[b] && FDEF[b][key], dragFn: opts.dragFn });
+}
+function seg(x, y, w, key, labels, get, set, label) {
+  const hot = fhot(key), sw = w / labels.length;
+  printed(label, x + w / 2, y - 16, 10, hot ? '#ffffff' : '#c8cad8', 'center', 800, false, 1);
+  rrect(x, y, w, 24, 12); g.fillStyle = '#16161a'; g.fill(); g.strokeStyle = hot ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.stroke();
+  labels.forEach((l, i) => {
+    const on = get() === i;
+    if (on) { rrect(x + i * sw + 2, y + 2, sw - 4, 20, 10); g.fillStyle = SH.accent; g.fill(); }
+    printed(l, x + i * sw + sw / 2, y + 12.5, 10, on ? '#111' : '#c8cad8', 'center', 800, false, 0.5);
+    reg([x + i * sw, y, sw, 24], key, { click: () => set(i), def: 0, set });
+  });
+}
+function fieldPage(x0, y0) {
+  FH = [];
+  const per = F.sync ? RATE_BARS[F.rate] * 2 : 1 / F.hz;          // seconds per swing (120 bpm when synced)
+  apPhase = (apPhase + 1 / 60 / per) % 1;
+  // The curve.
+  const gx = 256, gy = 100, gw = 608, gh = 178, xOf = (f) => gx + gw * Math.log(f / 20) / Math.log(1000), fOf = (px) => 20 * Math.pow(1000, (px - gx) / gw), yOf = (w) => gy + gh - gh * w / 200;
+  rrect(gx, gy, gw, gh, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  g.save(); rrect(gx, gy, gw, gh, 6); g.clip();
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(Math.round(xOf(f)), gy, 1, gh); printed(f < 1000 ? f + '' : f / 1000 + 'k', xOf(f) + 3, gy + gh - 9, 9, 'rgba(255,255,255,0.35)', 'left', 700, false, 0); }
+  g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.moveTo(gx, yOf(100)); g.lineTo(gx + gw, yOf(100)); g.stroke(); g.setLineDash([]);
+  printed('200%', gx + 6, gy + 10, 9, 'rgba(255,255,255,0.35)', 'left', 700, false, 0);
+  printed('100%', gx + 6, yOf(100) - 8, 9, 'rgba(255,255,255,0.5)', 'left', 700, false, 0);
+  printed('MONO', gx + 6, gy + gh - 22, 9, 'rgba(255,255,255,0.35)', 'left', 700, false, 0);
+  const soloBand = F.solo ? BANDS[F.solo - 1] : null;
+  for (const b of BANDS) {
+    const lit = !soloBand || soloBand === b, focus = F.focus === b;
+    g.beginPath(); g.moveTo(gx, gy + gh);
+    for (let px = gx; px <= gx + gw; px += 2) g.lineTo(px, yOf(shares(fOf(px))[b] * F[b].width));
+    g.lineTo(gx + gw, gy + gh); g.closePath();
+    g.globalAlpha = lit ? (focus ? 0.3 : 0.16) : 0.05; g.fillStyle = BCOL[b]; g.fill();
+    g.globalAlpha = lit ? 1 : 0.25; g.strokeStyle = BCOL[b]; g.lineWidth = focus ? 2.5 : 1.5;
+    g.beginPath(); for (let px = gx; px <= gx + gw; px += 2) { const yy = yOf(shares(fOf(px))[b] * F[b].width); px === gx ? g.moveTo(px, yy) : g.lineTo(px, yy); } g.stroke(); g.globalAlpha = 1;
+  }
+  // The whole: what the bands add up to.
+  g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath();
+  for (let px = gx; px <= gx + gw; px += 2) { const s = shares(fOf(px)); let w = 0; for (const b of BANDS) if (!soloBand || soloBand === b) w += s[b] * F[b].width; const yy = yOf(w); px === gx ? g.moveTo(px, yy) : g.lineTo(px, yy); }
+  g.stroke(); g.restore();
+  // The bands as places to click, the crossover handles, then the dots on top.
+  const edges = [20, F.xo1, F.xo2, 20000];
+  BANDS.forEach((b, i) => reg([xOf(edges[i]), gy, xOf(edges[i + 1]) - xOf(edges[i]), gh], 'region', { click: () => { F.focus = b; } }));
+  for (const [k, hz, top] of [['xo1', F.xo1, true], ['xo2', F.xo2, false]]) {
+    const hx = xOf(hz), hy = top ? gy + 4 : gy + gh - 30, hot = fhot(k);
+    g.fillStyle = hot ? '#ffffff' : 'rgba(255,255,255,0.55)'; g.fillRect(Math.round(hx) - 1, gy, 2, gh);
+    rrect(hx - 9, hy, 18, 26, 5); g.fillStyle = hot ? '#ffffff' : '#c8cad8'; g.fill();
+    for (let i = -1; i <= 1; i++) { g.fillStyle = '#444'; g.fillRect(hx - 4, hy + 13 + i * 5 - 0.5, 8, 1.5); }
+    rrect(hx + 13, hy + 4, 62, 18, 4); g.fillStyle = 'rgba(0,0,0,0.75)'; g.fill();
+    printed(fmtHz(hz), hx + 44, hy + 13.5, 10, '#ffffff', 'center', 800, false, 0.3);
+    reg([hx - 12, hy - 2, 24, 30], k, { abs: (mx) => { F[k] = Math.round(clamp(fOf(mx), k === 'xo1' ? 40 : 800, k === 'xo1' ? 800 : 12000)); }, def: FDEF[k], set: (v) => { F[k] = v; } });
+  }
+  BANDS.forEach((b, i) => {
+    const cx = xOf(Math.sqrt(Math.max(edges[i], 25) * Math.min(edges[i + 1], 16000))), cy = yOf(F[b].width), hot = fhot('node' + b), focus = F.focus === b;
+    printed(b.toUpperCase(), cx, cy - 20, 10, BCOL[b], 'center', 900, false, 1.5);
+    g.beginPath(); g.arc(cx, cy, hot ? 11 : 9, 0, Math.PI * 2); g.fillStyle = BCOL[b]; g.fill();
+    g.lineWidth = 3; g.strokeStyle = focus ? '#ffffff' : '#000'; g.stroke();
+    reg([cx - 14, cy - 14, 28, 28], 'node' + b, { help: 'node', get: () => F[b].width, set: (v) => { F[b].width = v; F.focus = b; }, lo: 0, hi: 200, def: 100, dragFn: (v0, dy, fine) => clamp(v0 + dy / gh * 200 * fine, 0, 200) });
+  });
+  // Pan lanes: where each band sits, left to right, and its auto-pan swing.
+  const sx = 256, sy = 286, sw = 608, lx = (p) => sx + 24 + (p + 100) / 200 * (sw - 48);
+  rrect(sx, sy, sw, 40, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  printed('L', sx + 10, sy + 20, 11, '#9a9cb0', 'center', 900, false, 0); printed('R', sx + sw - 10, sy + 20, 11, '#9a9cb0', 'center', 900, false, 0);
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(lx(0) - 0.5, sy + 4, 1, 32);
+  BANDS.forEach((b, i) => {
+    const ly = sy + 8 + i * 12, hot = fhot('lane' + b), lit = !soloBand || soloBand === b;
+    g.globalAlpha = lit ? 1 : 0.3;
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(lx(-100), ly - 0.5, lx(100) - lx(-100), 1);
+    if (F[b].auto > 0) { g.globalAlpha *= 0.35; g.fillStyle = BCOL[b]; rrect(lx(clamp(F[b].pan - F[b].auto, -100, 100)), ly - 3, lx(clamp(F[b].pan + F[b].auto, -100, 100)) - lx(clamp(F[b].pan - F[b].auto, -100, 100)), 6, 3); g.fill(); g.globalAlpha = lit ? 1 : 0.3; }
+    g.strokeStyle = BCOL[b]; g.lineWidth = 1.5; g.beginPath(); g.arc(lx(F[b].pan), ly, 4.5, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(lx(autoPan(b)), ly, hot ? 5 : 4, 0, Math.PI * 2); g.fillStyle = BCOL[b]; g.fill();
+    g.globalAlpha = 1;
+    reg([sx + 20, ly - 6, sw - 40, 12], 'lane' + b, { help: 'lane', abs: (mx) => { F[b].pan = Math.round(clamp((mx - sx - 24) / (sw - 48) * 200 - 100, -100, 100)); F.focus = b; }, def: 0, set: (v) => { F[b].pan = v; } });
+  });
+  // The chosen band: which, solo, and its six controls.
+  const fb = F.focus, fi = BANDS.indexOf(fb), lo = [20, F.xo1, F.xo2][fi], hi = [F.xo1, F.xo2, 20000][fi];
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 336, 608, 1);
+  BANDS.forEach((b, i) => {
+    const r = [256, 346 + i * 30, 120, 26], on = F.focus === b, hot = fhot('pick' + b);
+    rrect(r[0], r[1], r[2], r[3], 13); g.fillStyle = on ? BCOL[b] : hot ? '#2e2e34' : '#18181c'; g.fill();
+    if (!on) { g.strokeStyle = BCOL[b]; g.lineWidth = 1.5; g.stroke(); }
+    printed(b.toUpperCase(), r[0] + r[2] / 2, r[1] + 13.5, 11, on ? '#111' : BCOL[b], 'center', 900, false, 2);
+    reg(r, 'pick' + b, { help: 'pick', click: () => { F.focus = b; } });
+  });
+  { const r = [256, 438, 120, 22], on = F.solo === fi + 1, hot = fhot('solo');
+    rrect(r[0], r[1], r[2], r[3], 11); g.fillStyle = on ? '#ffd23c' : hot ? '#2e2e34' : '#18181c'; g.fill(); g.strokeStyle = on ? '#ffd23c' : 'rgba(255,255,255,0.3)'; g.lineWidth = 1; g.stroke();
+    printed(on ? 'SOLO ' + fb.toUpperCase() : 'SOLO', r[0] + r[2] / 2, r[1] + 11.5, 10, on ? '#111' : '#c8cad8', 'center', 900, false, 1.5);
+    reg(r, 'solo', { click: () => { F.solo = on ? 0 : fi + 1; } }); }
+  printed(fb.toUpperCase() + ' BAND', 392, 350, 11, BCOL[fb], 'left', 900, false, 2);
+  printed(fmtHz(lo) + ' \u2013 ' + fmtHz(hi), 864, 350, 10, '#9a9cb0', 'right', 700, false, 0.5);
+  const keep = SH; SH = Object.assign({}, SH, { inkSoft: '#55586a' });
+  const ultra = F.mode === 2, cxs = [430, 508, 586, 664, 742, 820];
+  miniDial(cxs[0], 404, 'width', 'WIDTH', fb, 0, 200, (v) => Math.round(v) + '%');
+  miniDial(cxs[1], 404, 'decorr', 'DECORR', fb, 0, 100, (v) => Math.round(v) + '%', { dim: !ultra });
+  miniDial(cxs[2], 404, 'pan', 'PAN', fb, -100, 100, fmtPan, { bipolar: true });
+  miniDial(cxs[3], 404, 'auto', 'AUTO-PAN', fb, 0, 100, (v) => Math.round(v) + '%');
+  miniDial(cxs[4], 404, 'dist', 'DISTANCE', fb, 0, 100, (v) => Math.round(v) + '%');
+  miniDial(cxs[5], 404, 'send', 'SEND', fb, 0, 100, (v) => Math.round(v) + '%');
+  // What all three share.
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 466, 608, 1);
+  seg(256, 494, 144, 'mode', ['CLASSIC', '180', 'ULTRA'], () => F.mode, (i) => { F.mode = i; }, 'WIDTH MODE');
+  miniDial(430, 506, 'haas', 'HAAS', null, 0, 25, (v) => v.toFixed(1) + ' ms', { dim: !ultra, get: () => F.haas, set: (v) => { F.haas = v; }, def: 0 });
+  seg(462, 494, 54, 'sync', ['OFF', 'ON'], () => F.sync, (i) => { F.sync = i; }, 'SYNC');
+  miniDial(552, 506, 'rate', F.sync ? 'RATE' : 'SPEED', null, F.sync ? 0 : 0, F.sync ? 7 : 1, (v) => F.sync ? RATES[F.rate] : F.hz.toFixed(2) + ' /s',
+    F.sync ? { get: () => F.rate, set: (v) => { F.rate = Math.round(v); }, def: 4, dragFn: (v0, dy) => clamp(Math.round(v0 + dy / 25), 0, 7) }
+           : { get: () => Math.log(F.hz / 0.01) / Math.log(2000), set: (v) => { F.hz = 0.01 * Math.pow(2000, clamp(v, 0, 1)); }, def: Math.log(100) / Math.log(2000), dragFn: (v0, dy, fine) => clamp(v0 + dy / 200 * fine, 0, 1) });
+  seg(588, 494, 90, 'shape', ['SINE', 'TRI', 'RND'], () => F.shape, (i) => { F.shape = i; }, 'SHAPE');
+  miniDial(714, 506, 'bass', 'BASS MONO', null, 0, 300, (v) => v < 20 ? 'OFF' : Math.round(v) + ' Hz', { get: () => F.bass, set: (v) => { F.bass = v; }, def: 0 });
+  seg(750, 494, 114, 'guard', ['OFF', 'SOFT', 'HARD'], () => F.guard, (i) => { F.guard = i; }, 'GUARD');
+  SH = keep;
+  // One line of help at the bottom.
+  const hk = hoverF && (FH.find((it) => it.key === hoverF) || {}), info = hk && FHELP[hk.help || hk.key];
+  rrect(256, 546, 608, 40, 6); g.fillStyle = '#0b0b0e'; g.fill();
+  if (info) { printed(info[0].toUpperCase(), 266, 557, 10, '#ffd27a', 'left', 900, false, 1.5); wrap(info[1], 266, 574, 590, 11, '#d8dae6', 1); }
+  else wrap('Drag a dot up or down for that band\u2019s width, a handle for a crossover, a lane for pan. Click a band for its other controls. Double-click resets.', 266, 557, 590, 11, '#9a9cb0', 2);
+}
 function drawerPanel() {
   const [x, y, w, h] = R.bezel;
   rrect(x, y, w, h, 18); g.fillStyle = SH.bezel; g.fill();
@@ -512,6 +689,7 @@ function drawerPanel() {
   });
   R.close = [x + w - 64, y + 36, 32, 28];
   rrect(R.close[0], R.close[1], 32, 28, 14); g.fillStyle = hover === R.close ? '#2e2e34' : '#18181c'; g.fill(); printed('X', R.close[0] + 16, R.close[1] + 14, 13, '#e6e8f4');
+  if (S.tab === 0) { fieldPage(x, y); return; }
   const items = TABS[S.tab][1], cols = 6, cw = (w - 60) / cols;
   const keep = SH; SH = Object.assign({}, SH, { ink: '#e6e8f4', inkSoft: '#6e74a0' });
   items.forEach((n, i) => {
@@ -520,7 +698,7 @@ function drawerPanel() {
     dial(cx, cy + 46, 20, 0.5, false, false);
   });
   SH = keep;
-  printed('EACH PAGE IS LAID OUT IN WIREFRAMES 2 TO 4', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
+  printed('THIS PAGE IS LAID OUT IN WIREFRAMES 3 AND 4', x + w / 2, y + h - 30, 11, '#6e74a0', 'center', 700, false, 1);
 }
 
 // ------------------------------------------------------------------ the meters, made up from the controls
@@ -571,6 +749,8 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
   if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';
+  else if (k === 'focus') F.focus = v; else if (k === 'fmode') F.mode = +v; else if (k === 'solo') F.solo = +v;
+  else if (k === 'bands') { const p = v.split(',').map(Number); F.low.width = p[0]; F.mid.width = p[1]; F.high.width = p[2]; F.low.pan = p[3] || 0; F.high.pan = p[4] || 0; F.mid.auto = p[5] || 0; }
   else if (k === 'menu') S.menu = true; else if (k === 'mono') S.mono = true; else if (k === 'ab') S.ab = v;
   else if (k in S && typeof S[k] === 'number') S[k] = +v;
 }
@@ -584,9 +764,12 @@ function hit(x, y) {
   for (const k of [...DRAGGABLE, ...CLICKABLE, 'guard', 'grille', 'screen', 'dlcd']) if (inside(R[k], x, y)) return R[k];
   return null;
 }
+const fieldAt = (x, y) => { if (!S.drawer || S.tab !== 0) return null; for (let i = FH.length - 1; i >= 0; i--) if (inside(FH[i].r, x, y)) return FH[i]; return null; };
 C.addEventListener('mousemove', (e) => {
   if (drag) return;
   const [x, y] = at(e);
+  const fi = fieldAt(x, y); hoverF = fi ? fi.key : null;
+  if (fi) { hover = null; C.style.cursor = fi.click ? 'pointer' : fi.abs ? 'ew-resize' : 'ns-resize'; return; }
   hoverMenu = -1; if (S.menu) for (const [r, i] of menuHits) if (inside(r, x, y)) hoverMenu = i;
   hover = S.menu && inside(R.screen, x, y) ? null : hit(x, y);
   const p = R.preset; hoverArrow = inside(p, x, y) ? (x < p[0] + 34 ? 'pl' : x > p[0] + p[2] - 34 ? 'pr' : null) : null;
@@ -609,6 +792,8 @@ C.addEventListener('mousedown', (e) => {
   if (S.drawer) {
     TABS.forEach((tab, i) => { if (inside(tab.hit, x, y)) S.tab = i; });
     if (inside(R.close, x, y) || inside(R.adv, x, y)) S.drawer = false;
+    const it = fieldAt(x, y);
+    if (it) { if (it.click) it.click(); else if (it.abs) { drag = { what: 'f', item: it }; it.abs(x, y); } else drag = { what: 'f', item: it, y, v: it.get() }; }
     return;
   }
   if (inside(R.axis, x, y)) { drag = { what: 'axis', y, v: S.axis }; return; }
@@ -638,13 +823,14 @@ C.addEventListener('mousedown', (e) => {
 function load(i) { S.preset = (i + PRESETS.length) % PRESETS.length; Object.assign(S, DEFAULTS, PRESETS[S.preset].v); }
 window.addEventListener('mousemove', (e) => {
   if (!drag) return;
-  const [, y] = at(e), fine = e.shiftKey ? 0.2 : 1;
+  const [mx, y] = at(e), fine = e.shiftKey ? 0.2 : 1;
+  if (drag.what === 'f') { const it = drag.item; if (it.abs) it.abs(mx, y); else { const dy = drag.y - y; it.set(it.dragFn ? it.dragFn(drag.v, dy, fine) : clamp(drag.v + dy / 200 * (it.hi - it.lo) * fine, it.lo, it.hi)); } return; }
   if (drag.what === 'axis') { S.axis = Math.round(Math.max(-100, Math.min(100, drag.v + (drag.y - y) / (AX.bot - AX.top) * 200 * fine))); return; }
   const [lo, hi] = KNOBS[drag.what];
   S[drag.what] = Math.max(lo, Math.min(hi, drag.v + (drag.y - y) / 200 * (hi - lo) * fine));
 });
 window.addEventListener('mouseup', () => { drag = null; S.mono = false; held = false; });
-C.addEventListener('dblclick', (e) => { const [x, y] = at(e); if (inside(R.axis, x, y)) S.axis = 0; for (const k in KNOBS) if (inside(R[k], x, y)) S[k] = DEFAULTS[k]; });
+C.addEventListener('dblclick', (e) => { const [x, y] = at(e); const fi = fieldAt(x, y); if (fi) { if (fi.def !== undefined && fi.set && !fi.click) fi.set(fi.def); return; } if (inside(R.axis, x, y)) S.axis = 0; for (const k in KNOBS) if (inside(R[k], x, y)) S[k] = DEFAULTS[k]; });
 document.querySelectorAll('[data-shell]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-shell]').forEach((o) => o.classList.toggle('sel', o === b)); SH = SHELLS[b.dataset.shell]; });
 document.querySelectorAll('[data-z]').forEach((b) => b.onclick = () => { document.querySelectorAll('[data-z]').forEach((o) => o.classList.toggle('sel', o === b)); C.style.width = 1120 * +b.dataset.z + 'px'; C.style.height = 700 * +b.dataset.z + 'px'; });
 </script>
