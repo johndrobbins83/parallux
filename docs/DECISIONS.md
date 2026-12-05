@@ -1797,3 +1797,4 @@ sprite, tile or palette from any game.
   draggable points and their Amount, a dot running each shape after a hit. One colour (the accent)
   for all four, so they do not borrow the band colours. L C R and Grains have no wireframe in the
   plan; their tabs stay plain and get laid out like these later.
+- John, 2026-12-05, wireframe 4: "yes all looks great". Room, Texture and Envelopes signed off.
