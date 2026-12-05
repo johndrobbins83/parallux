@@ -24,10 +24,10 @@ namespace {
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
 //  11  Phase 5: the texture field (D-84), off in older projects
-constexpr int kStateVersion = 15;
+constexpr int kStateVersion = 16;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -132,6 +132,9 @@ void migrate (juce::ValueTree& tree)
     // Before the field envelopes: nothing moved (D-95).
     for (const auto* i : { &P::envWidthAmt, &P::envPanAmt, &P::envDistAmt, &P::envTexAmt })
         add (*i, 0.0f);
+
+    // Before Field Select: the whole field (D-97).
+    add (P::parallel, 0.0f);
 }
 }
 
@@ -362,13 +365,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
         fl (*e[4], range (1.0f, 8000.0f, 500.0f), 400.0f, time, kEnv, fromTime);
     }
 
+    // Output routing (D-97): the plan's fallback, Field Select, in place of its off/on.
+    choice (P::parallel, { "Both", "Left only", "Right only" }, 0, kRouting);
+
     return l;
 }
 
 ParalluxProcessor::ParalluxProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                          // OUT 2 and OUT 3 (D-97): the left and the right of the field, each a
+                          // bus of its own, off until the host turns them on.
+                          .withOutput ("Left Field", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Right Field", juce::AudioChannelSet::stereo(), false)),
       params (*this, nullptr, "PARALLUX", layout())
 {
     // Looked up once here, so processBlock never builds a String or searches.
@@ -380,6 +390,7 @@ ParalluxProcessor::ParalluxProcessor()
     pDecorr = raw (P::decorr); pHaas = raw (P::haas);
     pBassMono = raw (P::bassMono); pCorrGuard = raw (P::corrGuard);
     pCeiling = raw (P::ceiling);
+    pParallel = raw (P::parallel);
     pWidthLow = raw (P::widthLow);   pWidthHigh = raw (P::widthHigh);
     pDecorrLow = raw (P::decorrLow); pDecorrHigh = raw (P::decorrHigh);
     pLowMid = raw (P::lowMid);       pMidHigh = raw (P::midHigh);
@@ -468,7 +479,17 @@ bool ParalluxProcessor::isBusesLayoutSupported (const BusesLayout& l) const
     if (! (monoIn || stereoIn) || ! (monoOut || stereoOut))
         return false;
 
-    return ! (stereoIn && monoOut);   // never fold the host's stereo down for it
+    if (stereoIn && monoOut)
+        return false;   // never fold the host's stereo down for it
+
+    // OUT 2 and OUT 3: stereo or off, and only beside a stereo main output.
+    for (int b = 1; b < l.outputBuses.size(); ++b)
+    {
+        const auto set = l.getChannelSet (false, b);
+        if (! set.isDisabled() && (set != juce::AudioChannelSet::stereo() || ! stereoOut))
+            return false;
+    }
+    return l.inputBuses.size() == 1;
 }
 
 px::Params ParalluxProcessor::readParams() const noexcept
@@ -743,6 +764,26 @@ bool ParalluxProcessor::beginMetering (const px::Params& p) noexcept
     return wanted;
 }
 
+// OUT 2 and OUT 3 carry the left and the right of the field, so that the two together are the main
+// output; then Field Select keeps one half of the main output, or both (D-97). The meters have
+// read the whole field already.
+void ParalluxProcessor::route (juce::AudioBuffer<float>& buffer, int n) noexcept
+{
+    const float* left = buffer.getReadPointer (0);
+    const float* right = buffer.getReadPointer (1);
+    for (int b = 1; b <= 2; ++b)
+    {
+        if (b >= getBusCount (false) || ! getBus (false, b)->isEnabled()) continue;
+        auto out = getBusBuffer (buffer, false, b);
+        if (out.getNumChannels() < 2) continue;
+        out.copyFrom (b == 1 ? 0 : 1, 0, b == 1 ? left : right, n);
+        out.clear (b == 1 ? 1 : 0, 0, n);
+    }
+    const int select = juce::roundToInt (pParallel->load());
+    if (select == 1) buffer.clear (1, 0, n);
+    else if (select == 2) buffer.clear (0, 0, n);
+}
+
 void ParalluxProcessor::run (float* l, float* r, int len, int from, const juce::MidiBuffer& midi) noexcept
 {
     int done = 0;
@@ -762,8 +803,9 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 {
     juce::ScopedNoDenormals noDenormals;
 
-    const int numIn  = getTotalNumInputChannels();
-    const int numOut = getTotalNumOutputChannels();
+    // The main buses only: with OUT 2 and OUT 3 on, the buffer holds their channels too.
+    const int numIn  = getMainBusNumInputChannels();
+    const int numOut = getMainBusNumOutputChannels();
     const int n      = buffer.getNumSamples();
 
     // Mono in, stereo out: copy the left channel across before processing, so
@@ -771,7 +813,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (numIn == 1 && numOut > 1)
         buffer.copyFrom (1, 0, buffer, 0, 0, n);
     else
-        for (int ch = numIn; ch < numOut; ++ch)
+        for (int ch = numIn; ch < buffer.getNumChannels(); ++ch)
             buffer.clear (ch, 0, n);
 
     readTransport();
@@ -793,6 +835,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
+        route (buffer, n);
         return;
     }
 

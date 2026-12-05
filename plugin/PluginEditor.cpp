@@ -75,6 +75,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (inTrim, P::inTrim, rotary);
     setUp (outTrim, P::outTrim, rotary);
     setUp (mix, P::mix, rotary);
+    setUp (parallel, P::parallel);
     setUp (distLow, P::distLow, rotary);
     setUp (dist, P::dist, rotary);
     setUp (distHigh, P::distHigh, rotary);
@@ -188,7 +189,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     title.setColour (juce::Label::textColourId, kOrange);
     addAndMakeVisible (title);
 
-    subtitle.setText ("As Above So Below  -  Phase 5 listening build: the field envelopes",
+    subtitle.setText ("As Above So Below  -  Phase 6 listening build: output routing",
                       juce::dontSendNotification);
     subtitle.setJustificationType (juce::Justification::centredLeft);
     subtitle.setFont (juce::FontOptions (12.0f));
@@ -527,5 +528,5 @@ void ParalluxEditor::resized()
                                      &depthLow.slider, &depth.slider, &depthHigh.slider });
     place (r.removeFromTop (rowH), { &lfoSync.box, &lfoRate.box, &lfoHz.slider, &lfoShape.box });
     place (r,                      { &bassMono.slider, &corrGuard.box, &ceiling.slider,
-                                     &inTrim.slider, &outTrim.slider, &mix.slider });
+                                     &inTrim.slider, &outTrim.slider, &mix.slider, &parallel.box });
 }

@@ -15,6 +15,8 @@ inline constexpr Info inTrim    { "in.trim",       "Input Trim",
     "Level into the plugin, in dB." };
 inline constexpr Info outTrim   { "out.trim",      "Output Trim",
     "Level out of the plugin, in dB." };
+inline constexpr Info parallel  { "out.parallel",  "Field Select",
+    "Which half of the field the main output carries: both, the left only or the right only. Two copies on two mixer tracks, one Left and one Right, split the field where a host will not route OUT 2 and OUT 3, which always carry the left and the right." };
 inline constexpr Info mix       { "out.mix",       "Dry/Wet",
     "Blend between the untouched input and the processed sound." };
 

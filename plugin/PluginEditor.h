@@ -141,7 +141,7 @@ private:
     HitLight hitLight { proc };
     Menu keepLevel;                 // under the Land button (D-87)
     Menu delayTime, delaySync, shimInterval;
-    Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync;
+    Menu widthMode, solo, corrGuard, lfoRate, lfoShape, lfoSync, parallel;
     juce::Label title, subtitle;
     std::unique_ptr<juce::ParameterAttachment> modeWatch, linkWatch, syncWatch;
     juce::TooltipWindow tooltips { this, 400 };

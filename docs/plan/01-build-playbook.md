@@ -173,7 +173,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `out.limit` | Output ceiling | −3 to 0 dBTP | −0.3 dBTP |
 | `out.trim` | Output trim | −24 to +24 dB | 0 dB |
 | `out.mix` | Dry/wet | 0–100% | 100% |
-| `out.parallel` | Parallel L/R buses | off / on | off |
+| `out.parallel` | Field Select (D-97): which half the main output carries; OUT 2 and OUT 3 always carry the halves | Both / Left only / Right only | Both |
 | `macro.width` | Width trim (above) | 0–100% | 0% |
 | `macro.depth` | Depth trim (above) | 0–100% | 0% |
 | `macro.air` | Air trim (above) | 0–100% | 0% |

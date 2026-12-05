@@ -56,7 +56,8 @@ const std::vector<const char*> kIds {
     "env.width.amount", "env.width.a", "env.width.d", "env.width.s", "env.width.r",
     "env.pan.amount", "env.pan.a", "env.pan.d", "env.pan.s", "env.pan.r",
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
-    "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r" };
+    "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
+    "out.parallel" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -101,6 +102,9 @@ void prepare (ParalluxProcessor& p, int in, int out, int block, double rate = 48
     juce::AudioProcessor::BusesLayout b;
     b.inputBuses.add (channels (in));
     b.outputBuses.add (channels (out));
+    // OUT 2 and OUT 3, off, as a host leaves them unless asked (D-97).
+    b.outputBuses.add (juce::AudioChannelSet::disabled());
+    b.outputBuses.add (juce::AudioChannelSet::disabled());
     check (p.setBusesLayout (b), "layout " + std::to_string (in) + " in, " + std::to_string (out) + " out is accepted");
     p.setRateAndBufferSizeDetails (rate, block);
     p.prepareToPlay (rate, block);
@@ -185,7 +189,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : 15), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : 16), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -210,6 +214,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
+                            { "out.parallel", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -323,7 +328,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 15, "projects are saved as version 15");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 16, "projects are saved as version 16");
     }
 
     // Things that are not a project, or only part of one.
@@ -622,6 +627,8 @@ void layouts()
         juce::AudioProcessor::BusesLayout b;
         b.inputBuses.add (juce::AudioChannelSet::stereo());
         b.outputBuses.add (juce::AudioChannelSet::mono());
+        b.outputBuses.add (juce::AudioChannelSet::disabled());
+        b.outputBuses.add (juce::AudioChannelSet::disabled());
         check (! p.checkBusesLayoutSupported (b), "stereo in, mono out is refused");
     }
 
@@ -2017,7 +2024,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2313,7 +2320,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2538,7 +2545,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env."))
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2663,7 +2670,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.")) xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel") xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -2746,6 +2753,88 @@ void keep()
 
 // The granular cloud on the host (D-90): its twelve controls reach the chain, read as they
 // should, are silent by default and in older projects, and are heard when turned up.
+void routing()
+{
+    // Field Select's control.
+    {
+        ParalluxProcessor p; auto* q = p.state().getParameter ("out.parallel");
+        q->setValueNotifyingHost (0.0f); const bool both = q->getCurrentValueAsText() == "Both";
+        q->setValueNotifyingHost (1.0f);
+        check (both && q->getCurrentValueAsText() == "Right only" && get (p, "out.parallel") == 2.0f, "Field Select: Both, Left only, Right only");
+    }
+    // The buses: OUT 2 and OUT 3 stereo or off, and only with a stereo main output.
+    {
+        ParalluxProcessor p;
+        auto layout = [] (juce::AudioChannelSet in, juce::AudioChannelSet out, juce::AudioChannelSet two, juce::AudioChannelSet three)
+        {
+            juce::AudioProcessor::BusesLayout b;
+            b.inputBuses.add (in); b.outputBuses.add (out); b.outputBuses.add (two); b.outputBuses.add (three);
+            return b;
+        };
+        const auto st = juce::AudioChannelSet::stereo(), mo = juce::AudioChannelSet::mono(), off = juce::AudioChannelSet::disabled();
+        check (p.getBusCount (false) == 3 && p.getBus (false, 1)->getName() == "Left Field" && p.getBus (false, 2)->getName() == "Right Field"
+               && ! p.getBus (false, 1)->isEnabledByDefault() && ! p.getBus (false, 2)->isEnabledByDefault(), "OUT 2 and OUT 3 are there, off until the host turns them on");
+        check (p.checkBusesLayoutSupported (layout (st, st, st, st)) && p.checkBusesLayoutSupported (layout (mo, st, st, off)) && p.checkBusesLayoutSupported (layout (st, st, off, off)),
+               "stereo buses beside a stereo output are taken");
+        check (! p.checkBusesLayoutSupported (layout (st, st, mo, mo)) && ! p.checkBusesLayoutSupported (layout (mo, mo, st, st)),
+               "a mono bus, or buses beside a mono output, are refused");
+    }
+    // With both on: OUT 2 is the left alone, OUT 3 the right alone, and the main output is as it was.
+    const Audio in = noise (2, 4800);
+    auto playAll = [&] (ParalluxProcessor& p)
+    {
+        juce::AudioProcessor::BusesLayout b;
+        b.inputBuses.add (juce::AudioChannelSet::stereo());
+        for (int i = 0; i < 3; ++i) b.outputBuses.add (juce::AudioChannelSet::stereo());
+        check (p.setBusesLayout (b), "the host turns OUT 2 and OUT 3 on");
+        p.setRateAndBufferSizeDetails (48000.0, 480);
+        p.prepareToPlay (48000.0, 480);
+        Audio out (6, in.getNumSamples());
+        juce::MidiBuffer midi;
+        for (int pos = 0; pos < in.getNumSamples(); pos += 480)
+        {
+            Audio blk (6, 480);
+            blk.clear();
+            for (int c = 0; c < 2; ++c) blk.copyFrom (c, 0, in, c, pos, 480);
+            for (int c = 2; c < 6; ++c) for (int i = 0; i < 480; ++i) blk.setSample (c, i, 0.77f);   // what a host may leave there
+            p.processBlock (blk, midi);
+            for (int c = 0; c < 6; ++c) out.copyFrom (c, pos, blk, c, 0, 480);
+        }
+        return out;
+    };
+    auto silent = [] (const Audio& a, int c) { for (int i = 0; i < a.getNumSamples(); ++i) if (a.getSample (c, i) != 0.0f) return false; return true; };
+    {
+        ParalluxProcessor p; set (p, { { "width.mid", 160.0f } });
+        const Audio o = playAll (p);
+        bool sums = true;
+        for (int i = 0; i < o.getNumSamples(); ++i)
+            for (int c = 0; c < 2; ++c) sums = sums && o.getSample (2 + c, i) + o.getSample (4 + c, i) == o.getSample (c, i);
+        check (largest (o, 2, o, 0) == 0.0 && silent (o, 3) && silent (o, 4) && largest (o, 5, o, 1) == 0.0,
+               "OUT 2 carries the left alone and OUT 3 the right alone");
+        check (sums, "and the two together are the main output, to the bit");
+    }
+    {
+        ParalluxProcessor p; const Audio o = playAll (p);
+        check (largest (o, 0, in, 0) == 0.0 && largest (o, 1, in, 1) == 0.0, "at the defaults the main output still nulls with the buses on");
+    }
+    {
+        ParalluxProcessor l; set (l, "out.parallel", 1.0f); prepare (l, 2, 2, 256); const Audio a = play (l, in, 2, 256);
+        ParalluxProcessor r; set (r, "out.parallel", 2.0f); prepare (r, 2, 2, 256); const Audio b = play (r, in, 2, 256);
+        check (largest (a, 0, in, 0) == 0.0 && silent (a, 1) && silent (b, 0) && largest (b, 1, in, 1) == 0.0,
+               "Left only keeps the left and silences the right; Right only the other way");
+        ParalluxProcessor m; set (m, "out.parallel", 1.0f); prepare (m, 1, 1, 256); const Audio mono = noise (1, 4800); const Audio c = play (m, mono, 1, 256);
+        check (largest (c, 0, mono, 0) == 0.0, "a mono output is left whole");
+    }
+    // A version 15 project opens with the whole field.
+    ParalluxProcessor v; set (v, { { "width.mid", 130.0f } });
+    auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
+    xml->setAttribute ("stateVersion", 15);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (xml->getChildElement (i)->getStringAttribute ("id") == "out.parallel") xml->removeChildElement (xml->getChildElement (i), true);
+    juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
+    ParalluxProcessor w; set (w, "out.parallel", 2.0f); load (w, m);
+    check (get (w, "out.parallel") == 0.0f && get (w, "width.mid") == 130.0f, "a version 15 project opens with Both, and keeps the rest");
+}
+
 void envelopes()
 {
     // Each control reaches the chain.
@@ -2924,6 +3013,7 @@ int main (int argc, char** argv)
     keep();
     grain();
     envelopes();
+    routing();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

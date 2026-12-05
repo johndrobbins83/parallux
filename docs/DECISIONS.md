@@ -1641,3 +1641,21 @@ so that Width has sides to move); then his two choices: Sustain "held", and a ne
   the sensitivity is set before anything is moved; with every Amount at 0 the envelopes give exactly
   0 and the plugin still nulls (tested).
 - John, 2026-12-05, on the 12:51 build: "all good proceed". Phase 5 signed off, tag phase-5.
+
+**D-97 · Output routing: OUT 2, OUT 3 and Field Select.**
+Phase 6, module 19. The plan wants OUT 2 and OUT 3 as their own buses, and has Stage D find out whether
+FL routes them on John's machine (D-5), which was never answered; its fallback is Field Select. Both
+are built, so that John can try the buses in FL and the fallback is there either way.
+- OUT 2 "Left Field" and OUT 3 "Right Field": stereo buses, off until the host turns them on, taken
+  only beside a stereo main output. My call (rule 12): OUT 2 carries the left channel of the output
+  alone, (L, silence), and OUT 3 the right alone, (silence, R), so the two added together are the
+  main output to the bit (tested). The main output is unchanged by them.
+- out.parallel, a new ID (rule 4), "Field Select": Both (the default), Left only, Right only, the
+  plan's fallback in place of its off/on. It keeps one half of the main output: two copies on two
+  mixer tracks, one Left and one Right, split the field where a host will not route the buses. A
+  mono output is left whole. On the Field page, at the end of the output row. State version 16.
+- The meters read the whole field, before Field Select. processBlock now takes its channel counts
+  from the main buses, since with OUT 2 and OUT 3 on the buffer holds their channels too.
+- For John: whether FL shows OUT 2 and OUT 3 for an effect (the mixer's routing, or the wrapper's
+  Processing tab). If it does not, they stay for the hosts that do, and the manual's FL page uses
+  Field Select (the plan's fallback 2 and 3).

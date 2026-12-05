@@ -36,7 +36,9 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-05 (session 63) - the cloud on the Axis and John's four cloud presets (D-92);
+Last session: 2026-12-05 (session 64) - Phase 5 signed off, tag phase-5; Phase 6 begins: OUT 2, OUT 3
+  and Field Select (D-97). Project version 16.
+Session before: 2026-12-05 (session 63) - the cloud on the Axis and John's four cloud presets (D-92);
   then none below until Hell, a dark cloud there, and Heaven's at full mix (D-93); then Grain Room,
   the cloud into the room, on the Axis too (D-94); then the field envelopes' DSP, John's choices held
   and carries on (D-95); and on the host, with MIDI and an Envelopes page (D-96).
@@ -239,8 +241,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: Phase 6, output routing (module 19): OUT 2 and OUT 3 as their own buses, and whether FL
-  routes them on John's machine (D-5, never answered); else the Field Select fallback.
+Next step: John in FL (D-97): whether OUT 2 and OUT 3 show up for an effect, and Field Select by ear.
+  Then the rest of Phase 6: the final Axis and trim curves, Init and Rand ranges.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
   John, on the 11:41 build: "ultra works on the vocal". The rest of D-1 is an ADSR and a seeded noise generator. Open in D-2: the DC blocker, which would break
@@ -289,7 +291,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 63 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 64 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

@@ -91,7 +91,7 @@ private:
 
     std::atomic<float> *pAxis {}, *pMix {}, *pInTrim {}, *pOutTrim {},
                        *pWidthMode {}, *pWidth {}, *pDecorr {}, *pHaas {},
-                       *pBassMono {}, *pCorrGuard {}, *pCeiling {},
+                       *pBassMono {}, *pCorrGuard {}, *pCeiling {}, *pParallel {},
                        *pWidthLow {}, *pWidthHigh {}, *pDecorrLow {}, *pDecorrHigh {},
                        *pLowMid {}, *pMidHigh {},
                        *pPanLow {}, *pPan {}, *pPanHigh {}, *pDepthLow {}, *pDepth {}, *pDepthHigh {},
@@ -118,6 +118,7 @@ private:
 
     // The chain, with each MIDI note taken at its own sample (D-95).
     void run (float* l, float* r, int len, int from, const juce::MidiBuffer& midi) noexcept;
+    void route (juce::AudioBuffer<float>&, int n) noexcept;
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
