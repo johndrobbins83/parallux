@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - field envelopes ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#120c0a; color:#fce2ba; font:14px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:860px; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:12px; letter-spacing:.09em; color:#b08a6a; text-transform:uppercase; margin:22px 0 4px; }
+  .sub, .note { color:#b08a6a; margin:0 0 14px; }
+  .row { display:grid; grid-template-columns:150px 1fr 130px; gap:14px; align-items:center; margin:6px 0; }
+  .row label { color:#f8aa48; }
+  input[type=range] { width:100%; accent-color:#f8aa48; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select { background:#2a1a12; color:#fce2ba; border:1px solid #683618; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#8a4a22; border-color:#e87c26; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #fcd680; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:4px 28px; }
+  .bars { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; align-items:end; }
+  .bar { height:70px; background:#22150f; border:1px solid #683618; position:relative; }
+  .bar i { position:absolute; left:0; right:0; bottom:0; background:#e87c26; height:0; }
+  .light { display:inline-block; width:16px; height:16px; border-radius:50%; background:#3a2418; border:1px solid #683618; vertical-align:middle; margin-left:8px; }
+  .light.on { background:#fcd680; }
+  textarea { width:100%; height:96px; box-sizing:border-box; background:#22150f; color:#fce2ba; border:1px solid #683618; font:12px monospace; }
+  @media (max-width:560px) { body { padding:16px; } .row { grid-template-columns:1fr; gap:4px; } .val { text-align:left; } }
+</style>
+<main>
+  <h1>PARALLUX</h1>
+  <p class="sub">Phase 5 ear prototype: the field envelopes. Each hit of the sound starts an envelope (attack, decay, sustain, release) for each of four fields: width, position, distance and texture. Amount says how far, and which way, the envelope moves that field from where it sits. At Amount 0 nothing moves. Use a track with drums, or press Hit.</p>
+
+  <div class="controls">
+    <label>Sound <input type="file" id="file" accept="audio/*"></label>
+    <button id="test">Use test sound</button>
+    <button id="play">Play</button>
+  </div>
+  <div class="controls">
+    <button id="bypass" aria-pressed="false">Bypass</button>
+    <button id="mono" aria-pressed="false">Mono</button>
+    <button id="hit" title="Starts every envelope now, as a hit would. The space bar does the same.">Hit (space)</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <h2>What starts them</h2>
+  <div class="row"><label for="trigger">Trigger</label>
+    <select id="trigger"><option value="transient">Transient: each hit of the sound</option><option value="button">Only the Hit button (MIDI notes in the plugin)</option><option value="off">Off</option></select>
+    <span class="val">Hit<span class="light" id="light" aria-hidden="true"></span></span></div>
+  <div id="sensRow"></div>
+  <div class="controls" id="starts">Start from <button data-start="off">Off</button><button data-start="open">Hits open wide</button><button data-start="lean">Hits lean right</button><button data-start="back">Hits step back</button><button data-start="breath">Breath between hits</button><button data-start="swell">Slow swell</button></div>
+
+  <h2>For you to choose by ear</h2>
+  <div class="row"><label for="hold">Sustain</label>
+    <select id="hold"><option value="held">Held while the sound lasts, then released</option><option value="shot">One shot: released as soon as the decay is done</option></select><span></span></div>
+  <div class="row"><label for="again">A new hit</label>
+    <select id="again"><option value="smooth">Carries on from where the envelope is</option><option value="zero">Starts it again from nothing</option></select><span></span></div>
+
+  <h2>Envelopes now</h2>
+  <div class="bars" aria-hidden="true">
+    <div>Width<div class="bar"><i id="bWidth"></i></div></div>
+    <div>Position<div class="bar"><i id="bPos"></i></div></div>
+    <div>Distance<div class="bar"><i id="bDist"></i></div></div>
+    <div>Texture<div class="bar"><i id="bTex"></i></div></div>
+  </div>
+  <p class="note" id="hits" role="status">-</p>
+
+  <div class="fields" id="fields"></div>
+
+  <h2>Your settings, to paste back</h2>
+  <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+  <button id="copy">Copy settings</button>
+  <p class="note" id="say" role="status"></p>
+</main>
+
+<script>
+// The four fields: where each sits, and what Amount 100% moves it by.
+const FIELDS = [
+  { id: 'width', name: 'Width',    base: ['Sits at', 0, 200, 1, 100, '%'],  reach: '100% wider at the peak at Amount 100% (narrower below 0)' },
+  { id: 'pos',   name: 'Position', base: ['Sits at', -100, 100, 1, 0, ''],  reach: 'all the way right at the peak at Amount 100% (left below 0)' },
+  { id: 'dist',  name: 'Distance', base: ['Sits at', 0, 100, 1, 0, '%'],    reach: 'all the way back at the peak at Amount 100% (nearer below 0)' },
+  { id: 'tex',   name: 'Texture',  base: ['Bed at', -61, 0, 1, -61, ' dB'], reach: '36 dB louder at the peak at Amount 100% (quieter below 0)' },
+];
+// Each field's envelope: the plan's ranges and defaults.
+const ENV = [
+  // key, label, min, max, step, default, unit
+  ['amt', 'Amount',  -100, 100, 1, 0, '%'],
+  ['a',   'Attack',     1, 2000, 1, 20, ' ms'],
+  ['d',   'Decay',      1, 4000, 1, 200, ' ms'],
+  ['s',   'Sustain',    0, 100, 1, 100, '%'],
+  ['r',   'Release',    1, 8000, 1, 400, ' ms'],
+];
+const defaults = () => {
+  const s = { trigger: 'transient', sens: 50, hold: 'held', again: 'smooth', bypass: false, mono: false };
+  for (const f of FIELDS) { s[f.id + 'Base'] = f.base[4]; for (const e of ENV) s[f.id + '_' + e[0]] = e[5]; }
+  return s;
+};
+
+// What runs in the audio thread: the detector (D-46), four envelopes, and the four fields.
+const WORKLET = `
+class Rng { constructor (seed) { this.s = seed >>> 0 || 1; } next () { let x = this.s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s / 2147483648 - 1; } }
+// Paul Kellet's pink filter, its poles moved for the rate.
+function pinker () {
+  const r = 44100 / sampleRate, P = [0.99886, 0.99332, 0.96900, 0.86650, 0.55000].map (p => Math.pow (p, r)), G = [0.0555179, 0.0750759, 0.1538520, 0.3104856, 0.5329522];
+  const b = new Float64Array (7);
+  return w => { let s = 0; for (let i = 0; i < 5; ++i) s += (b[i] = P[i] * b[i] + w * G[i]); b[5] = -0.7616 * b[5] - w * 0.0168980; s += b[5] + b[6] + w * 0.5362; b[6] = w * 0.115926; return s; };
+}
+// The transient detector, as the plugin has it (D-46): a peak follower falling over 25 ms
+// against its own 25 ms average; a hit is the first standing so many dB above it.
+class Detector {
+  constructor () { this.rel = Math.exp (-1 / (0.025 * sampleRate)); this.avg = this.rel; this.holdLen = Math.round (0.04 * sampleRate); this.fast = 0; this.slow = 0; this.hold = 0; this.armed = true; this.sens (0.5); }
+  sens (s) { const db = 17 - 12 * Math.min (1, Math.max (0, s)); this.thr = Math.pow (10, db / 20); this.rearm = Math.pow (10, 0.5 * db / 20); }
+  run (l, r) {
+    const x = Math.max (Math.abs (l), Math.abs (r));
+    this.fast = Math.max (x, this.fast * this.rel); this.slow = this.fast + (this.slow - this.fast) * this.avg;
+    const f = this.fast + 1e-3, s = this.slow + 1e-3;
+    if (this.hold > 0) --this.hold; else if (! this.armed && f < s * this.rearm) this.armed = true;
+    if (! this.armed || f < s * this.thr) return false;
+    this.armed = false; this.hold = this.holdLen; return true;
+  }
+}
+// One envelope: attack a straight line to the top, decay and release each 99% of the way in
+// their time. 0 idle, 1 attack, 2 decay, 3 sustain, 4 release, 5 falling to nothing over 3 ms
+// before the attack (from nothing: a jump would click on width or position).
+class Adsr {
+  constructor () { this.v = 0; this.stage = 0; }
+  start (zero) { this.stage = zero && this.v > 0 ? 5 : 1; }
+  let_go () { if (this.stage > 0 && this.stage < 4) this.stage = 4; }
+  run (p, shot) {
+    const sr = sampleRate, S = p.s / 100;
+    if (this.stage === 5) { this.v -= 1 / (0.003 * sr); if (this.v <= 0) { this.v = 0; this.stage = 1; } }
+    else if (this.stage === 1) { this.v += 1 / Math.max (1, p.a * 0.001 * sr); if (this.v >= 1) { this.v = 1; this.stage = 2; } }
+    else if (this.stage === 2) { this.v = S + (this.v - S) * Math.exp (-4.6 / Math.max (1, p.d * 0.001 * sr)); if (Math.abs (this.v - S) < 0.005) { this.v = S; this.stage = shot ? 4 : 3; } }
+    else if (this.stage === 3) this.v = S;
+    else if (this.stage === 4) { this.v *= Math.exp (-4.6 / Math.max (1, p.r * 0.001 * sr)); if (this.v < 1e-4) { this.v = 0; this.stage = 0; } }
+    return this.v;
+  }
+}
+const FIELDS = ['width', 'pos', 'dist', 'tex'];
+class Envelopes extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.det = new Detector(); this.env = FIELDS.map (() => new Adsr()); this.v = new Float64Array (4);
+    this.peak = 0; this.gate = false; this.lp = [0, 0]; this.hits = 0; this.lit = 0; this.tell = 0; this.manual = false;
+    this.noise = [new Rng (0x9e3779b9), new Rng (0x85ebca6b)]; this.pink = [pinker(), pinker()];
+    // The bed's level: pink at 0 dB is -12 dBFS, found by running it.
+    const g = new Rng (99), c = pinker (); let e = 0; const n = sampleRate; for (let i = 0; i < n; ++i) { const v = c (g.next()); if (i > n / 4) e += v * v; }
+    this.pinkNorm = 1 / Math.sqrt (e / (n - n / 4));
+    this.set (o.processorOptions);
+    this.port.onmessage = e => e.data === 'hit' ? (this.manual = true) : this.set (e.data);
+  }
+  set (s) { this.s = s; this.det.sens (s.sens / 100); this.p = FIELDS.map (f => ({ amt: s[f + '_amt'] / 100, a: s[f + '_a'], d: s[f + '_d'], s: s[f + '_s'], r: s[f + '_r'] })); }
+  process (inputs, outputs) {
+    const i = inputs[0], o = outputs[0], send = outputs[1], s = this.s, sr = sampleRate, n = o[0].length;
+    const shot = s.hold === 'shot', zero = s.again === 'zero';
+    for (let j = 0; j < n; ++j) {
+      let L = i.length ? i[0][j] : 0, R = i.length ? (i[1] || i[0])[j] : 0;
+      // What starts them.
+      const found = this.det.run (L, R);
+      let hit = this.manual || (s.trigger === 'transient' && found);
+      if (s.trigger === 'off') hit = false;
+      this.manual = false;
+      if (hit) {
+        this.gate = true; this.peak = this.det.fast; this.byHand = ! found || s.trigger !== 'transient';
+        this.least = Math.round (0.005 * sr); this.handLeft = Math.round (0.2 * sr);
+        ++this.hits; this.lit = Math.round (0.08 * sr);
+        for (const e of this.env) e.start (zero);
+      }
+      // Held: the gate stays open while the sound is within 12 dB of the hit's peak (5 ms at
+      // least); a hit by hand, 200 ms. Then each envelope is let go into its release.
+      if (this.gate) {
+        if (! this.byHand) this.peak = Math.max (this.peak, this.det.fast);
+        let shut = false;
+        if (this.least > 0) --this.least;
+        else shut = this.byHand ? --this.handLeft <= 0 : this.det.fast < this.peak * 0.25;
+        if (shut) { this.gate = false; for (const e of this.env) e.let_go(); }
+      }
+      if (this.lit > 0) --this.lit;
+      const v = this.v;
+      for (let k = 0; k < 4; ++k) v[k] = this.env[k].run (this.p[k], shot) * this.p[k].amt;
+      // Width: the side, from where it sits, 100% more at the peak.
+      const w = Math.max (0, Math.min (2, s.widthBase / 100 + v[0]));
+      let m = 0.5 * (L + R), sd = 0.5 * (L - R) * w;
+      L = m + sd; R = m - sd;
+      // Position: a balance at constant power, as the plugin's.
+      const p = Math.max (-1, Math.min (1, s.posBase / 100 + v[1])), th = (p + 1) * Math.PI / 4;
+      L *= Math.cos (th) * Math.SQRT2; R *= Math.sin (th) * Math.SQRT2;
+      // Distance: quieter (12 dB all the way back), darker (20 kHz to 5 kHz), more in the room.
+      const d = Math.max (0, Math.min (1, s.distBase / 100 + v[2]));
+      const fc = 20000 * Math.pow (0.25, d), k = 1 - Math.exp (-2 * Math.PI * Math.min (fc, 0.45 * sr) / sr), dg = Math.pow (10, -12 * d / 20);
+      this.lp[0] += (L - this.lp[0]) * k; this.lp[1] += (R - this.lp[1]) * k;
+      const dl = d > 0 ? this.lp[0] : L, dr = d > 0 ? this.lp[1] : R;
+      send[0][j] = dl * d * 0.8; send[1][j] = dr * d * 0.8;
+      L = dl * dg; R = dr * dg;
+      // Texture: a bed of pink beside it, 36 dB louder at the peak.
+      const base = s.texBase <= -61 ? -60 : s.texBase, db = base + 36 * v[3];
+      if (db > -60) { const t = Math.pow (10, (db - 12) / 20) * this.pinkNorm; L += this.pink[0] (this.noise[0].next()) * t; R += this.pink[1] (this.noise[1].next()) * t; }
+      o[0][j] = L; o[1][j] = R;
+    }
+    if ((this.tell += n) >= sr / 30) { this.tell = 0; this.port.postMessage ({ env: this.env.map (e => e.v), amt: this.p.map (q => q.amt), hits: this.hits, lit: this.lit > 0 }); }
+    return true;
+  }
+}
+registerProcessor ('envelopes', Envelopes);
+`;
+
+async function load (ctx) {
+  // A data address: opened from disk, a page may not load a blob here.
+  await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+}
+
+// A plain room for Distance: two noises that share nothing, dying over 2 s.
+function roomIR (ctx) {
+  const sr = ctx.sampleRate, n = Math.floor (sr * 2), b = ctx.createBuffer (2, n, sr);
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  for (let c = 0; c < 2; ++c) { const d = b.getChannelData (c); let lp = 0; for (let i = 0; i < n; ++i) { const t = i / sr; lp += (rnd() - lp) * (0.5 * Math.exp (-t * 1.5) + 0.05); d[i] = lp * Math.exp (-t * 3.4) * 0.12; } }
+  return b;
+}
+
+function build (ctx, s) {
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; g.channelCount = 2; g.channelCountMode = 'explicit'; return g; };
+  const input = gain (1), dry = gain (0), wet = gain (1), sum = gain (1);
+  const node = new AudioWorkletNode (ctx, 'envelopes', { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2, 2], channelCount: 2, channelCountMode: 'explicit', processorOptions: Object.assign ({}, s) });
+  const verb = ctx.createConvolver(); verb.normalize = false; verb.buffer = roomIR (ctx);
+  input.connect (dry); dry.connect (sum);
+  input.connect (node); node.connect (wet, 0); wet.connect (sum);
+  node.connect (verb, 1); verb.connect (wet);
+  const split = ctx.createChannelSplitter (2), merge = ctx.createChannelMerger (2), straight = [gain (1), gain (1)], cross = [gain (0), gain (0)];
+  sum.connect (split);
+  for (const c of [0, 1]) { split.connect (straight[c], c); straight[c].connect (merge, 0, c); split.connect (cross[c], c); cross[c].connect (merge, 0, 1 - c); }
+  function set (s, now) {
+    const to = (p, v) => now ? (p.value = v) : p.setTargetAtTime (v, ctx.currentTime, 0.02);
+    to (dry.gain, s.bypass ? 1 : 0); to (wet.gain, s.bypass ? 0 : 1);
+    for (const g of straight) to (g.gain, s.mono ? 0.5 : 1);
+    for (const g of cross) to (g.gain, s.mono ? 0.5 : 0);
+    if (! now) node.port.postMessage (Object.assign ({}, s));
+  }
+  set (s, true);
+  return { input, node, out: merge, set };
+}
+
+// A beat: kick, snare, hats, and a held chord under it, so the envelopes have hits and a body.
+function testSound (ctx) {
+  const sr = ctx.sampleRate, b = ctx.createBuffer (2, sr * 4, sr), L = b.getChannelData (0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+  for (let i = 0; i < sr * 4; ++i) { const t = i / sr; L[i] = 0.05 * (Math.sin (TAU0 * 220 * t) + Math.sin (TAU0 * 277 * t) + Math.sin (TAU0 * 330 * t)); }
+  for (let beat = 0; beat < 8; ++beat) {
+    const at = Math.floor (beat * sr * 0.5);
+    for (let i = 0; i < sr * 0.25 && at + i < L.length; ++i) {
+      const t = i / sr;
+      L[at + i] += beat % 2 === 0 ? 0.6 * Math.sin (TAU0 * 55 * t * (1 + 2 * Math.exp (-t * 40))) * Math.exp (-t * 18) : 0.35 * rnd() * Math.exp (-t * 25) + 0.25 * Math.sin (TAU0 * 190 * t) * Math.exp (-t * 30);
+    }
+    const hat = at + Math.floor (sr * 0.25);
+    for (let i = 0; i < sr * 0.05 && hat + i < L.length; ++i) L[hat + i] += 0.12 * rnd() * Math.exp (-i / sr * 90);
+  }
+  b.getChannelData (1).set (L);
+  return b;
+}
+const TAU0 = 2 * Math.PI;
+
+// ---- the page --------------------------------------------------------------
+const $ = id => document.getElementById (id);
+const state = defaults();
+let ctx = null, graph = null, opening = null, buffer = null, source = null;
+const ALL = [];   // [key, full name, min, max, step, unit, describe, short label]
+ALL.push (['sens', 'Sensitivity', 0, 100, 1, '%', 'How readily a hit is found: the threshold runs from 17 dB above the sound\'s average at 0 to 5 dB at 100%.', 'Sensitivity']);
+for (const f of FIELDS) {
+  ALL.push ([f.id + 'Base', f.name + ' ' + f.base[0].toLowerCase(), f.base[1], f.base[2], f.base[3], f.base[5], 'Where ' + f.name.toLowerCase() + ' sits between hits.', f.base[0]]);
+  for (const e of ENV) ALL.push ([f.id + '_' + e[0], f.name + ' ' + e[1].toLowerCase(), e[2], e[3], e[4], e[6], e[0] === 'amt' ? 'How far, and which way, the envelope moves ' + f.name.toLowerCase() + ': ' + f.reach + '.' : e[1] + ' of the ' + f.name.toLowerCase() + ' envelope.', e[1]]);
+}
+const show = (k, v) => {
+  const c = ALL.find (x => x[0] === k);
+  if (k === 'texBase') return v <= -61 ? 'Off' : v + ' dB';
+  if (k === 'posBase') return v === 0 ? 'Centre' : Math.abs (v) + (v < 0 ? ' L' : ' R');
+  if (k.endsWith ('_amt')) return (v > 0 ? '+' : '') + v + '%';
+  if (c[5] === ' ms' && v >= 1000) return (v / 1000).toFixed (2) + ' s';
+  return v + c[5];
+};
+function row (k, parent) {
+  const c = ALL.find (x => x[0] === k), d = document.createElement ('div');
+  d.className = 'row';
+  d.innerHTML = `<label for="${k}">${c[7]}</label><input type="range" id="${k}" aria-label="${c[1]}" aria-description="${c[6]}" title="${c[6]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${state[k]}"><span class="val" id="${k}V"></span>`;
+  parent.append (d);
+  $(k).oninput = e => { state[k] = +e.target.value; refresh(); };
+}
+row ('sens', $('sensRow'));
+for (const f of FIELDS) {
+  const box = document.createElement ('div'), h = document.createElement ('h2');
+  h.textContent = f.name; box.append (h); $('fields').append (box);
+  row (f.id + 'Base', box);
+  for (const e of ENV) row (f.id + '_' + e[0], box);
+}
+const STARTS = {
+  off:    {},
+  open:   { width_amt: 60, width_a: 5, width_d: 300, width_s: 0, width_r: 300 },
+  lean:   { pos_amt: 50, pos_a: 3, pos_d: 250, pos_s: 0, pos_r: 400 },
+  back:   { dist_amt: 60, dist_a: 10, dist_d: 400, dist_s: 20, dist_r: 600 },
+  breath: { texBase: -30, tex_amt: -100, tex_a: 2, tex_d: 50, tex_s: 100, tex_r: 500 },
+  swell:  { width_amt: 80, width_a: 400, width_d: 1000, width_s: 50, width_r: 2000, dist_amt: 30, dist_a: 600, dist_d: 1200, dist_s: 40, dist_r: 2500 },
+};
+for (const b of document.querySelectorAll ('[data-start]')) b.onclick = () => {
+  const keep = { trigger: state.trigger, sens: state.sens, hold: state.hold, again: state.again, bypass: state.bypass, mono: state.mono };
+  Object.assign (state, defaults(), keep, STARTS[b.dataset.start]); refresh();
+};
+for (const id of ['trigger', 'hold', 'again']) $(id).onchange = e => { state[id] = e.target.value; refresh(); };
+for (const id of ['bypass', 'mono']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('reset').onclick = () => { Object.assign (state, defaults()); refresh(); };
+const hitNow = () => { if (graph) graph.node.port.postMessage ('hit'); };
+$('hit').onclick = hitNow;
+document.addEventListener ('keydown', e => { if (e.code === 'Space' && ! /INPUT|SELECT|TEXTAREA|BUTTON/.test (document.activeElement.tagName)) { e.preventDefault(); hitNow(); } });
+
+function refresh () {
+  for (const c of ALL) { $(c[0]).value = state[c[0]]; $(c[0] + 'V').textContent = show (c[0], state[c[0]]); $(c[0]).setAttribute ('aria-valuetext', show (c[0], state[c[0]])); }
+  for (const id of ['trigger', 'hold', 'again']) $(id).value = state[id];
+  for (const id of ['bypass', 'mono']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('sens').disabled = state.trigger !== 'transient';
+  $('settings').value = 'Envelopes: trigger ' + state.trigger + ', sensitivity ' + state.sens + '%, sustain ' + state.hold + ', new hit ' + state.again + '\n'
+    + FIELDS.map (f => f.name + ': ' + show (f.id + 'Base', state[f.id + 'Base']) + ', ' + ENV.map (e => e[1] + ' ' + show (f.id + '_' + e[0], state[f.id + '_' + e[0]])).join (', ')).join ('\n');
+  if (graph) graph.set (state, false);
+}
+
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    await load (c);
+    ctx = c;
+    graph = build (c, state);
+    graph.out.connect (c.destination);
+    graph.node.port.onmessage = e => meter (e.data);
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  if (! buffer) buffer = testSound (ctx);
+  source = ctx.createBufferSource();
+  source.buffer = buffer; source.loop = true;
+  source.connect (graph.input); source.start();
+  $('play').textContent = 'Stop';
+}
+$('play').onclick = () => source ? stop() : start();
+$('test').onclick = async () => { buffer = null; await start(); };
+$('file').onchange = async e => {
+  if (! e.target.files[0]) return;
+  try {
+    await open();
+    buffer = await ctx.decodeAudioData (await e.target.files[0].arrayBuffer());
+    await start();
+    $('say').textContent = 'Playing ' + e.target.files[0].name + '.';
+  } catch (err) { $('say').textContent = 'That file could not be read as audio.'; }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; }
+  catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; }
+};
+let firstHits = null, since = 0;
+function meter (m) {
+  // Each bar is its envelope; dim where its Amount is 0 and it moves nothing.
+  ['bWidth', 'bPos', 'bDist', 'bTex'].forEach ((id, k) => { $(id).style.height = (100 * m.env[k]).toFixed (0) + '%'; $(id).style.opacity = m.amt[k] !== 0 ? 1 : 0.3; });
+  $('light').classList.toggle ('on', m.lit);
+  if (firstHits === null) { firstHits = m.hits; since = performance.now(); }
+  const secs = (performance.now() - since) / 1000;
+  $('hits').textContent = m.hits + ' hits' + (secs > 2 ? ', ' + ((m.hits - firstHits) / secs).toFixed (1) + ' a second' : '');
+}
+refresh();
+</script>
+</html>

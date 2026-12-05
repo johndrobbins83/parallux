@@ -1522,3 +1522,26 @@ shape, timing. Project version 13; an older project opens with the cloud silent,
   sound (dense); Dry/Wet 0 exact; two renders the same. Plugin tests: each ID reaches the chain,
   ranges and text, the middle of Size 120 ms, silent by default and in a version 12 project,
   heard when turned up, the page and its twelve controls with their descriptions.
+- John, 2026-12-05, on the installed 08:08 build: "love it. proceed". The Axis at Heaven and the room are not yet answered (LATER.md).
+
+**D-91 · The field envelopes: the page (web-proto/envelopes.html).**
+John, 2026-12-05: "love it. proceed", after D-90. The plan's module 13 and its IDs: env.<field>.amount,
+.a, .d, .s, .r for width, position, distance and texture, env.trigger and env.sens (22). Proposed,
+for John's ears; not settled.
+- What starts them: the transient detector as the plugin has it (D-46), with Sensitivity and a
+  light that blinks on each hit (the plan's answer to a detector that misfires); a Hit button and
+  the space bar by hand; MIDI notes only in the plugin, as a page cannot have them. On a beat, a
+  hit for every kick.
+- The envelope: attack a straight line to the top in its time; decay and release each 99% of the
+  way in theirs. Measured: a 100 ms attack peaks at 99.9 ms.
+- Amount, -100 to +100%, moves the field from where it sits, at the envelope's peak: width 100%
+  wider (narrower below 0), position all the way right (left), distance all the way back
+  (nearer), texture 36 dB louder (quieter). Proposed numbers.
+- On the page each field is a plain stand-in for the plugin's: width the side, position a balance
+  at constant power, distance 12 dB quieter, darker to 5 kHz and into a 2 s room, texture a pink
+  bed. In the plugin the envelopes move the plugin's own controls.
+- For John's ears: Sustain held while the sound lasts (within 12 dB of the hit's peak; 200 ms by
+  hand), or one shot, let go once the decay is done; a new hit carries on from where the envelope
+  is, or starts again from nothing, falling over 3 ms so that width and position do not click.
+- Six starts: Hits open wide, Hits lean right, Hits step back, Breath between hits (the bed ducks
+  on each hit), Slow swell, Off.
