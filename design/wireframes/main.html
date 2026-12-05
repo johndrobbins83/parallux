@@ -397,10 +397,10 @@ function dial(cx, cy, r, f, bipolar, hot) {
 }
 function dialControl(key, label, value, lo, hi, show, bipolar, big) {
   const r = R[key], [x, y, w, h] = r, hot = hover === r || (drag && drag.what === key) ;
-  const rad = big ? 30 : 20, cx = x + w / 2, cy = y + (big ? 58 : 42);
-  moulded(label, cx, y + (big ? 10 : 8), big ? 14 : 11);
+  const rad = big ? 30 : 16, cx = x + w / 2, cy = y + (big ? 58 : 41);
+  moulded(label, cx, y + (big ? 10 : 3), big ? 14 : 11);
   dial(cx, cy, rad, (value - lo) / (hi - lo), bipolar, hot);
-  printed(show, cx, y + h - (big ? 12 : 10), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
+  printed(show, cx, y + h - (big ? 12 : 5), big ? 13 : 11, hot ? SH.ink : SH.inkSoft, 'center', 700, false, 0.5);
 }
 const AX = { top: 0, bot: 0 };
 function axisControl() {
