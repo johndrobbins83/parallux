@@ -1664,3 +1664,4 @@ are built, so that John can try the buses in FL and the fallback is there either
   1", the plugin's own mixer track. So FL will not route them elsewhere: the plan's fallback 2 and 3.
   The buses stay for the hosts that route them; in FL the field is split with Field Select, on two
   mixer tracks, one Left only and one Right only. The manual's FL page says so (Stage H).
+- John, 2026-12-05, on Field Select: "it works but only lets me select track one as the bus" (the routing box, which Field Select does not need: each copy leaves by its own track's 1. Output).
