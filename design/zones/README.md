@@ -41,6 +41,9 @@ bottom tiles, kept for reference.)
 - **Pushed under.** Below the ground line he is driven down a shaft and the hole
   follows him, lip crumbs and all. His depth tracks the Axis, so the scroll and
   the fall are the same gesture.
+- **At 0 he stands on the surface**: the grass, or the island's sand. Going up he
+  lifts off over the first steps; going down he is pushed into the hole, or hops
+  off the island into the sea. His feet never jump (John, 2026-12-05).
 - **The splash.** Crossing the surface in water mode fires a three-frame splash
   at the waterline.
 - **He changes at the ground line**, not at a zone boundary: under the soil he
