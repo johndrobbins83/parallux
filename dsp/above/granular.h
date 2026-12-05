@@ -138,13 +138,14 @@ public:
             wait_ += gap;
         }
 
-        const auto& win = win_[p_.shape == GrainShape::clear ? 1 : 0];
         double l = 0.0, r = 0.0;
         for (auto& g : grains_)
         {
             if (! g.on) continue;
             const double x = double (g.t) / double (g.len) * kTable;
             const int i = std::min (kTable - 1, int (x));
+            // Each grain keeps the shape it began with, so a change of Shape never clicks under one.
+            const auto& win = win_[g.clear ? 1 : 0];
             const double wv = win[std::size_t (i)] + (win[std::size_t (i + 1)] - win[std::size_t (i)]) * (x - i);
             const double v = read (g.at) * wv;
             l += v * g.l; r += v * g.r;
@@ -190,7 +191,7 @@ private:
     static constexpr double kPi = 3.141592653589793, kTwoPi = 6.283185307179586;
 
     // moving: begun while the sound was written, and placed for it.
-    struct Grain { bool on = false; double at = 0.0, step = 0.0; int t = 0, len = 1; double l = 0.0, r = 0.0; bool moving = false; };
+    struct Grain { bool on = false; double at = 0.0, step = 0.0; int t = 0, len = 1; double l = 0.0, r = 0.0; bool moving = false, clear = false; };
 
     // 0 to just under 1 (xorshift32).
     double unit() noexcept
@@ -219,7 +220,7 @@ private:
         double at = std::fmod (double (w_) - near - ahead - reach, double (n_));
         if (at < 0.0) at += n_;
         const PanGains pg = panGains (float ((unit() * 2.0 - 1.0) * double (p_.panSpread)));
-        *g = { true, at, back ? -rate : rate, 0, len, double (pg.left), double (pg.right), ! p_.freeze };
+        *g = { true, at, back ? -rate : rate, 0, len, double (pg.left), double (pg.right), ! p_.freeze, p_.shape == GrainShape::clear };
         if (g->moving) ++moving_;
         ++started_; if (back) ++backwards_;
     }

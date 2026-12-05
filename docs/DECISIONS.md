@@ -1545,3 +1545,29 @@ for John's ears; not settled.
   is, or starts again from nothing, falling over 3 ms so that width and position do not click.
 - Six starts: Hits open wide, Hits lean right, Hits step back, Breath between hits (the bed ducks
   on each hit), Slow swell, Off.
+
+**D-92 · The cloud on the Axis, and John's four as presets.**
+John, 2026-12-05, sent four screenshots of the Granular page he had dialled in by ear, two with the Axis
+at Heaven, one at Land, one at -67, and chose "Both": the Axis brings the cloud in at those places, and
+the four are presets. "the dry7 one needs to just be apreset" (the one at Land). Of the two at Heaven,
+his choice: "#1 at Space, #4 at Heaven". This answers the first open question in LATER.md.
+- dsp/above/places.h, CloudPlaces: none from Land to Sky; from Sky it comes in, to all of his first
+  Heaven shot at Space (Mix 83.2%, 188 ms, 25 a second, Pitch Scatter 71.6%, Fifths, Reach 30%, Pan
+  60%, Backwards 24.4%, Timing 50%, Smooth); from Space one shot into the other, to his second at
+  Heaven (83.2%, 358 ms, 35, 93.2%, Fifths, 59.2%, 60%, 86.8%, 50%, Clear). Below, it comes in from
+  Land to all of his -67 shot (63.6%, 393 ms, 25, 93.2%, Fifths, 0%, 100%, 35.6%, 100%, Clear) and
+  stays so to the bottom.
+- As with the other places, what the Axis gives is added to the cloud as set on the page: at the
+  page's defaults a place is his shot exactly. Shape and Scale are the place's from half way in,
+  unless set otherwise. Each grain now keeps the window it began with, so the change of Shape half
+  way from Space to Heaven, or by hand, never clicks under a grain.
+- Params.axisCloud (DSP only, on): off keeps the Axis's cloud out. The two checks at Heaven that
+  measure the shimmer and the ceiling on a pure note (D-77, D-79) run with it off, as the cloud's
+  fifths are not harmonics by his choice; with it off they read as before (-59 and -108 dB). New
+  checks: none at Land or Sky, his shots at their places, half way is half, swept end to end with
+  no jump, added to the cloud as set, the switch. Heard on noise: at Heaven 0.32 dB over the rest,
+  at the bottom 1.46 dB.
+- Presets, at the end of the list: Cloud: Dry Crackle (the one at Land), Cloud: Halo (#1), Cloud:
+  Backwards Choir (#4), Cloud: Wide Scatter (the -67 one), each on the plain sound at Land. Set at
+  their own Axis places they would add to what the Axis brings and double it, so the Axis is the
+  way to hear them there. The names are mine; John may rename them before a build is shared.

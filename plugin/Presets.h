@@ -75,6 +75,22 @@ inline const Preset kAll[] {
                                         { "pan.lfoShape", 1 }, { "pan.lfoRate", 5 } } },
     { "Pan: Fast Spin",               { { "pan.lfoSync", 0 }, { "pan.lfoHz", 6 }, { "pan.lfoShape", 1 }, { "pan.lfoDepth.low", 100 },
                                         { "pan.lfoDepth.mid", 100 }, { "pan.lfoDepth.high", 100 } } },
+
+    // The granular cloud: John's own settings, 2026-12-05 (D-92), each on the plain sound at Land.
+    // Three of them are also where the Axis takes the cloud (Space, Heaven, below -67); moving the
+    // Axis there with the Granular page at its defaults is the other way to hear them. grain.scale
+    // 1 Octaves, 2 Fifths; grain.shape 0 Smooth, 1 Clear.
+    { "Cloud: Dry Crackle",           { { "grain.mix", 71.6 }, { "grain.size", 27 }, { "grain.density", 25 }, { "grain.spread", 0 },
+                                        { "grain.scale", 1 }, { "grain.position", 85.2 }, { "grain.panSpread", 60.8 },
+                                        { "grain.reverse", 0 }, { "grain.timing", 100 }, { "grain.shape", 1 } } },
+    { "Cloud: Halo",                  { { "grain.mix", 83.2 }, { "grain.size", 188 }, { "grain.density", 25 }, { "grain.spread", 71.6 },
+                                        { "grain.position", 30 }, { "grain.panSpread", 60 }, { "grain.reverse", 24.4 }, { "grain.timing", 50 } } },
+    { "Cloud: Backwards Choir",       { { "grain.mix", 83.2 }, { "grain.size", 358 }, { "grain.density", 35 }, { "grain.spread", 93.2 },
+                                        { "grain.position", 59.2 }, { "grain.panSpread", 60 }, { "grain.reverse", 86.8 }, { "grain.timing", 50 },
+                                        { "grain.shape", 1 } } },
+    { "Cloud: Wide Scatter",          { { "grain.mix", 63.6 }, { "grain.size", 393 }, { "grain.density", 25 }, { "grain.spread", 93.2 },
+                                        { "grain.position", 0 }, { "grain.panSpread", 100 }, { "grain.reverse", 35.6 }, { "grain.timing", 100 },
+                                        { "grain.shape", 1 } } },
 };
 
 inline constexpr int kCount = int (sizeof (kAll) / sizeof (kAll[0]));

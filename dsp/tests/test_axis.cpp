@@ -151,7 +151,10 @@ int main()
         Audio x { std::vector<float> (48000 * 10), {} };
         for (std::size_t i = 0; i < x.l.size(); ++i) x.l[i] = float (0.6 * std::sin (kTwoPi * f0 * double (i) / 48000));
         x.r = x.l;
-        const Audio y = play (at (1), x);
+        // Without the cloud the Axis brings (D-92): its grains in fifths are not harmonics, by
+        // John's choice. What is measured here is the shimmer and the ceiling.
+        P h = at (1); h.axisCloud = false;
+        const Audio y = play (h, x);
         double harm = 0, other = 0;
         for (int f = 1; f <= 2000; ++f)
         {
@@ -169,7 +172,7 @@ int main()
         Audio x { std::vector<float> (48000 * 6), {} };
         for (std::size_t i = 0; i < x.l.size(); ++i) x.l[i] = float (1.4 * std::sin (kTwoPi * f0 * double (i) / 48000));
         x.r = x.l;
-        P p = at (1); p.halo = { -1, -1, -1 }; p.echo = { -1, -1, -1 }; p.send = p.sendLow = p.sendHigh = -1;
+        P p = at (1); p.axisCloud = false; p.halo = { -1, -1, -1 }; p.echo = { -1, -1, -1 }; p.send = p.sendLow = p.sendHigh = -1;
         const Audio y = play (p, x);
         double harm = 0, other = 0;
         // The note against its harmonics, each at its own frequency: a cut makes them (John, D-79).
@@ -279,6 +282,54 @@ int main()
             double& w = i < 48000 ? before : after; w = std::max (w, e);
         }
         check (dB (after) < dB (before) + 0.5, "Land to the bottom at once: no 5 ms louder than Land (" + num (dB (after) - dB (before)) + " dB)");
+    }
+    {
+        // The cloud along the Axis (D-92): John's own shots, none at Land or Sky.
+        using px::CloudPlaces;
+        auto same = [] (const px::GrainParams& a, const px::GrainParams& b)
+        {
+            auto near = [] (float u, float v) { return std::fabs (u - v) < 1e-4f; };
+            return near (a.mix, b.mix) && near (a.sizeMs, b.sizeMs) && near (a.density, b.density) && near (a.pitch, b.pitch)
+                && near (a.spread, b.spread) && near (a.position, b.position) && near (a.panSpread, b.panSpread)
+                && near (a.reverse, b.reverse) && near (a.timing, b.timing) && a.scale == b.scale && a.shape == b.shape;
+        };
+        check (at (0).onAxis().grain.mix == 0 && at (1.0f / 3).onAxis().grain.mix == 0 && at (0.2f).onAxis().grain.mix == 0,
+               "no cloud at Land, nor up to Sky");
+        check (same (at (2.0f / 3).onAxis().grain, CloudPlaces::space()) && same (at (1).onAxis().grain, CloudPlaces::heaven())
+               && same (at (-0.673f).onAxis().grain, CloudPlaces::below()) && same (at (-1).onAxis().grain, CloudPlaces::below()),
+               "with the Granular page at its defaults: his Space shot at Space, his Heaven shot at Heaven, his below shot from -67 down");
+        const float half = at (0.5f).onAxis().grain.mix, under = at (-0.3f).onAxis().grain.mix;
+        check (std::fabs (half - 0.5f * CloudPlaces::space().mix) < 1e-3f && std::fabs (under - 0.3f / 0.673f * CloudPlaces::below().mix) < 1e-3f,
+               "half way from Sky to Space, half his Space mix (" + num (half) + "); and in from Land below (" + num (under) + ")");
+        // Every step of the way, end to end, its settings move without a jump (bar the shape,
+        // which turns half way from Space to Heaven).
+        double worstJump = 0;
+        px::GrainParams last = at (-1).onAxis().grain;
+        for (int i = -999; i <= 1000; ++i)
+        {
+            const px::GrainParams g = at (float (i) / 1000).onAxis().grain;
+            worstJump = std::max ({ worstJump, double (std::fabs (g.mix - last.mix)), double (std::fabs (g.sizeMs - last.sizeMs)) / 480,
+                                    double (std::fabs (g.density - last.density)) / 39, double (std::fabs (g.reverse - last.reverse)) });
+            last = g;
+        }
+        check (worstJump < 0.005, "swept end to end, the cloud's settings never jump (at most " + num (worstJump) + " of their range a thousandth)");
+        P own = at (1); own.grain.mix = 0.2f; own.grain.sizeMs = 60;
+        const px::GrainParams g = own.onAxis().grain;
+        check (std::fabs (g.mix - std::min (1.0f, 0.2f + CloudPlaces::heaven().mix)) < 1e-4f && std::fabs (g.sizeMs - (60 + CloudPlaces::heaven().sizeMs - 120)) < 1e-3f,
+               "added to the cloud as set (" + num (g.mix) + ", " + num (g.sizeMs) + " ms)");
+        P off = at (1); off.axisCloud = false;
+        check (off.onAxis().grain.mix == 0, "and the switch keeps it out");
+        // Heard: at Heaven and at the bottom the cloud adds to the sound, and stays bounded.
+        const Audio x = noise (48000 * 6, 0.1f);
+        auto power = [] (const Audio& y) { double e = 0; for (std::size_t i = 96000; i < y.l.size(); ++i) e += y.l[i] * y.l[i] + y.r[i] * y.r[i]; return e; };
+        const Audio with = play (at (1), x), without = play (off, x);
+        double cl = 0, cr = 0, cx = 0;
+        for (std::size_t i = 96000; i < with.l.size(); ++i) { cl += with.l[i] * with.l[i]; cr += with.r[i] * with.r[i]; cx += with.l[i] * with.r[i]; }
+        const double up = dB (power (with) / power (without));
+        check (std::isfinite (up) && up > 0.05 && up < 6, "at Heaven the cloud is heard, " + num (up) + " dB over the rest; correlation " + num (cx / std::sqrt (cl * cr)));
+        P down = at (-1), downOff = at (-1); downOff.axisCloud = false;
+        const double under2 = dB (power (play (down, x)) / power (play (downOff, x)));
+        check (std::isfinite (under2) && under2 > 0.05 && under2 < 6, "at the bottom it is heard, " + num (under2) + " dB over the rest");
     }
     std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
     return fails ? 1 : 0;

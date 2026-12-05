@@ -77,6 +77,7 @@ struct Params
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
     GrainParams grain;          // grain.* (D-88 to D-90)
+    bool axisCloud = true;      // the Axis brings the cloud in (D-92); off only to hear the rest alone
     float lift = 0.0f;          // width made from mono in any mode, by the Axis (D-76), 0-1
     ShaperParams shaper;        // trans.attack, trans.sustain, duck.amount, duck.release (D-81)
     float placeGain = 1.0f;     // what a place above the Axis is turned down by, before the ceiling (D-79)
@@ -126,6 +127,7 @@ struct Params
             // Turned back up by a fixed amount for the way down, after below and before the
             // ceiling, as a place above is turned down (D-87).
             if (keepLevel) p.keepGain = KeepLevel::gain (p.below.amount, below.place);
+            addCloud (p, CloudPlaces::at (a));
             return p;
         }
         // Above, what is below is gone (D-85): an Amount set in the drawer fades out over the
@@ -154,7 +156,33 @@ struct Params
         add (p.shaper.duck, at.duck, 0.0f, 1.0f);
         add (p.shaper.releaseMs, at.releaseMs, 20.0f, 800.0f);
         p.placeGain = std::pow (10.0f, 0.05f * at.trimDb);
+        addCloud (p, CloudPlaces::at (a));
         return p;
+    }
+
+    // The cloud the Axis brings (D-92), added to the cloud as set: with the Granular page at its
+    // defaults, a place is John's shot exactly. Its scale and shape are the place's half way in,
+    // unless they are set otherwise on the page.
+    void addCloud (Params& p, const CloudPlaces::At& c) const noexcept
+    {
+        if (! axisCloud || ! (c.weight > 0.0f)) return;
+        const GrainParams d;
+        const float w = c.weight;
+        auto add = [w] (float set, float place, float def, float lo, float hi) { return std::clamp (set + w * (place - def), lo, hi); };
+        p.grain.mix       = std::clamp (grain.mix + w * c.g.mix, 0.0f, 1.0f);
+        p.grain.sizeMs    = add (grain.sizeMs, c.g.sizeMs, d.sizeMs, 20.0f, 500.0f);
+        p.grain.density   = add (grain.density, c.g.density, d.density, 1.0f, 40.0f);
+        p.grain.pitch     = add (grain.pitch, c.g.pitch, d.pitch, -24.0f, 24.0f);
+        p.grain.spread    = add (grain.spread, c.g.spread, d.spread, 0.0f, 1.0f);
+        p.grain.position  = add (grain.position, c.g.position, d.position, 0.0f, 1.0f);
+        p.grain.panSpread = add (grain.panSpread, c.g.panSpread, d.panSpread, 0.0f, 1.0f);
+        p.grain.reverse   = add (grain.reverse, c.g.reverse, d.reverse, 0.0f, 1.0f);
+        p.grain.timing    = add (grain.timing, c.g.timing, d.timing, 0.0f, 1.0f);
+        if (w >= 0.5f)
+        {
+            if (grain.scale == d.scale) p.grain.scale = c.g.scale;
+            if (grain.shape == d.shape) p.grain.shape = c.g.shape;
+        }
     }
 
     // Only a difference that can be heard counts: decorr acts in Ultra alone.

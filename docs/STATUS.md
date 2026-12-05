@@ -34,7 +34,8 @@ Was: Phase 3. Distance and Space are on the host (D-53) and installed (7:57 buil
   are not built, and delay, shimmer and L/C/R have had no listen of their own.
   Stage D: D-4 done (session 7); D-1 crossover (session 8),
   pan law and LFO (session 9) done.
-Last session: 2026-12-05 (session 62) - the field envelopes' page, web-proto/envelopes.html (D-91):
+Last session: 2026-12-05 (session 63) - the cloud on the Axis and John's four cloud presets (D-92).
+Session before: 2026-12-05 (session 62) - the field envelopes' page, web-proto/envelopes.html (D-91):
   four ADSRs on the transient detector, six starts, two ear choices. Nothing in the plugin changed.
 Session before: 2026-12-05 (session 61) - the granular cloud on the host (D-90): a Granular page
   with its twelve controls, a wet bus in the chain. Project version 13.
@@ -233,7 +234,8 @@ Session before: 2026-11-28 (session 5) - Phase 1 parameters on the host:
   so processBlock no longer builds Strings. Question 10 vs the null settled
   (DECISIONS table + D-21). Earlier the same day: Stage B closed, Stage A
   answered, CI green.
-Next step: John's listen to the envelopes page (D-91): the starts, Sensitivity, and the two ear
+Next step: John's listen in FL to the cloud on the Axis (D-92): Sky to Space to Heaven, and down
+  to -67; and the four Cloud presets. Then the envelopes page (D-91): the starts, Sensitivity, and the two ear
   choices. Then their DSP and host. Still open: the cloud at Heaven and into the room (LATER.md).
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
   John, on Keep Level's 06:47 build (D-87): "SOunds great. proceed".
@@ -283,7 +285,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 62 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 63 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

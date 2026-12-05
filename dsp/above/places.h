@@ -3,6 +3,7 @@
 // at 0 everything is exactly as set (rule 7), and at Space a Send turned up is Space with
 // more room. Between two places it moves in a straight line; the chain smooths the rest.
 #pragma once
+#include "above/granular.h"
 #include "engine/finite.h"
 #include <algorithm>
 #include <cmath>
@@ -46,6 +47,50 @@ struct Places
                  mix (a.size, b.size), ratio (a.decayTimes, b.decayTimes), ratio (a.dampTimes, b.dampTimes),
                  mix (a.echo, b.echo), mix (a.feedback, b.feedback), mix (a.halo, b.halo), mix (a.trimDb, b.trimDb),
                  mix (a.attack, b.attack), mix (a.sustain, b.sustain), mix (a.duck, b.duck), mix (a.releaseMs, b.releaseMs) };
+    }
+};
+
+// The granular cloud along the Axis (D-92): John's own settings, 2026-12-05, from his screenshots.
+// None at Land or Sky; from Sky it comes in, to all of his Space shot at Space; on to his Heaven
+// shot at Heaven. Below, it comes in from Land to all of his below shot at -67, and stays so to
+// the bottom. What the Axis gives is added to the cloud as it is set, as with the other places.
+struct CloudPlaces
+{
+    static GrainParams space() noexcept  { return make (0.832f, 188.0f, 25.0f, 0.716f, 0.30f, 0.60f, 0.244f, 0.5f, GrainShape::smooth); }
+    static GrainParams heaven() noexcept { return make (0.832f, 358.0f, 35.0f, 0.932f, 0.592f, 0.60f, 0.868f, 0.5f, GrainShape::clear); }
+    static GrainParams below() noexcept  { return make (0.636f, 393.0f, 25.0f, 0.932f, 0.0f, 1.0f, 0.356f, 1.0f, GrainShape::clear); }
+    static constexpr float kBelowFull = 0.673f;     // where his below shot was taken
+
+    // How much of the cloud the Axis brings at a, 0 to 1, and the settings it moves towards.
+    struct At { float weight = 0.0f; GrainParams g; };
+    static At at (float a) noexcept
+    {
+        At o;
+        if (! isFinite (a) || a == 0.0f) return o;
+        if (a < 0.0f) { o.weight = std::min (1.0f, -a / kBelowFull); o.g = below(); return o; }
+        const float x = std::min (a, 1.0f) * 3.0f;
+        if (x <= 1.0f) return o;                                    // Land to Sky: none
+        if (x <= 2.0f) { o.weight = x - 1.0f; o.g = space(); return o; }
+        // Space to Heaven: one shot into the other; the shape changes half way.
+        const float f = x - 2.0f;
+        const GrainParams p = space(), q = heaven();
+        auto mix = [f] (float u, float v) { return u + (v - u) * f; };
+        o.weight = 1.0f;
+        o.g = make (mix (p.mix, q.mix), mix (p.sizeMs, q.sizeMs), mix (p.density, q.density), mix (p.spread, q.spread),
+                    mix (p.position, q.position), mix (p.panSpread, q.panSpread), mix (p.reverse, q.reverse),
+                    mix (p.timing, q.timing), f < 0.5f ? p.shape : q.shape);
+        return o;
+    }
+
+private:
+    static GrainParams make (float mix, float size, float density, float spread, float position, float pan, float reverse,
+                             float timing, GrainShape shape) noexcept
+    {
+        GrainParams g;
+        g.mix = mix; g.sizeMs = size; g.density = density; g.spread = spread; g.position = position;
+        g.panSpread = pan; g.reverse = reverse; g.timing = timing; g.shape = shape;
+        g.pitch = 0.0f; g.scale = GrainScale::fifths;
+        return g;
     }
 };
 
