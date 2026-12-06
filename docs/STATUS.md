@@ -9,7 +9,12 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Step 2 done 2026-12-06: the world on the screen, the 8-bit column scrolled by the Axis with
   the figure, NPCs, fire and depths as in the wireframe (D-103).
   Step 3 done 2026-12-06: the box folds to a line, the correlation meter held is the mono check,
-  the guard light shows what it holds back (D-105). Next: the Deep Sea's Cthulhu (LATER, John's
+  the guard light shows what it holds back (D-105). The right column loosened at John's asking:
+  smaller tick rings clear of the titles, more room between dials and below them.
+  OPEN, John 2026-12-06: "the knobs dont seem to control their parameters". Measured from Init
+  (plugin test heardFromInit): Shimmer/Texture and Air change nothing (Shimmer/Texture scales
+  what the Advanced pages set, and Init sets none; Air needs Depth above 0); Grains (-11 dB at
+  50%), Depth (-1.5 dB at 50%) and Width (-11 dB) are heard. Fix to be chosen with John. Next: the Deep Sea's Cthulhu (LATER, John's
   idea), then step 4, the drawer's pages.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

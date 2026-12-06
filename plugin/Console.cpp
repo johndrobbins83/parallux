@@ -18,9 +18,12 @@ const Rectangle<int> kBezel { 224, 20, 672, 584 }, kPreset { 240, 42, 640, 32 },
 const Rectangle<int> kBoxFolded { 240, 570, 640, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
 const Rectangle<int> kTipsOpen { 806, 514, 62, 20 }, kTipsFolded { 806, 573, 62, 20 }, kGuardLight { 24, 30, 186, 36 };
 const Rectangle<int> kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDpad { 76, 552, 110, 110 }, kDlcd { 51, 516, 160, 22 };
-const Rectangle<int> kShimtex { 924, 30, 168, 120 }, kGrains { 924, 150, 168, 120 }, kAir { 924, 270, 168, 120 };
-const Rectangle<int> kBelow { 936, 404, 144, 34 }, kKeep { 936, 448, 144, 26 }, kLand { 930, 494, 64, 64 }, kRand { 1012, 474, 64, 64 };
-const Rectangle<int> kAdv { 248, 630, 132, 34 }, kAb { 392, 630, 96, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 588, 150, 96 };
+// The right column, loosened (John, 2026-12-06: "very close and tight ... the notches of the meter
+// are touching the base of the knob titles"): smaller tick rings with a clear gap under each title,
+// and the switch, the lamp, LAND, RAND and the grille spaced out under them.
+const Rectangle<int> kShimtex { 924, 22, 168, 108 }, kGrains { 924, 150, 168, 108 }, kAir { 924, 278, 168, 108 };
+const Rectangle<int> kBelow { 936, 412, 144, 28 }, kKeep { 936, 458, 144, 22 }, kLand { 934, 500, 56, 56 }, kRand { 1016, 488, 56, 56 };
+const Rectangle<int> kAdv { 248, 630, 132, 34 }, kAb { 392, 630, 96, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 590, 150, 94 };
 constexpr float kArm = 18.0f, kLen = 52.0f;
 
 juce::Typeface::Ptr typeface (const char* file)
@@ -110,7 +113,8 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
 void Dial::paint (Graphics& g)
 {
     const float w = float (getWidth()), h = float (getHeight()), cx = w / 2;
-    const float r = big ? 30.0f : 16.0f, cy = big ? 58.0f : 46.0f;
+    // The ring's top stays a clear 8 px or more under the title.
+    const float r = big ? 25.0f : 16.0f, cy = big ? 60.0f : 47.0f;
     const bool hot = isMouseOverOrDragging();
     moulded (g, label, cx, big ? 7.0f : 3.0f, big ? 14.0f : 11.0f);
 
@@ -125,7 +129,7 @@ void Dial::paint (Graphics& g)
         const float lo = bipolar ? std::min (0.5f, f) : 0.0f, hi = bipolar ? std::max (0.5f, f) : f;
         const bool lit = q >= lo - 1e-6f && q <= hi + 1e-6f;
         g.setColour (lit ? C::accent : C::inkSoft.withAlpha (0.55f));
-        const float r0 = r + 6.0f, r1 = r + (major ? 13.0f : 10.0f);
+        const float r0 = r + 5.0f, r1 = r + (major ? 11.0f : 9.0f);
         g.drawLine (cx + std::cos (an) * r0, cy + std::sin (an) * r0, cx + std::cos (an) * r1, cy + std::sin (an) * r1, major ? 3.0f : 2.0f);
     }
     g.setColour (juce::Colours::black.withAlpha (0.4f));
@@ -153,7 +157,7 @@ void Dial::paint (Graphics& g)
 
     auto shown = getTextFromValue (getValue());
     if (shown.endsWith (" %")) shown = percent (getValue());
-    text (g, shown, cx, h - (big ? 20.0f : 5.0f), big ? 13.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
+    text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
 }
 
 //==============================================================================

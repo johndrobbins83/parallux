@@ -2842,6 +2842,38 @@ void randomSettings()
 
 // The front panel's macros (Stage F-1): neutral at their defaults, and each scales what the
 // Advanced pages set.
+// John, 2026-12-06: "the knobs dont seem to control their parameters". From Init, how far each
+// front-panel control moves the sound, in dB of difference against what Init gives.
+void heardFromInit()
+{
+    Audio in = noise (2, 96000);
+    for (int i = 0; i < in.getNumSamples(); ++i)
+        for (int c = 0; c < 2; ++c) in.setSample (c, i, in.getSample (c, i) * 0.5f + 0.2f * float (std::sin (2.0 * 3.14159265 * 220.0 * i / 48000.0)));
+    auto render = [&] (std::initializer_list<std::pair<const char*, float>> to)
+    {
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 256);
+        for (auto [id, v] : to) set (p, id, v);
+        return play (p, in, 2, 256);
+    };
+    const Audio init = render ({});
+    for (auto [name, id, v] : std::initializer_list<std::tuple<const char*, const char*, float>> {
+             { "Shimmer/Texture 0%", "macro.shimtex", 0.0f }, { "Grains 50%", "grain.mix", 50.0f }, { "Grains 100%", "grain.mix", 100.0f },
+             { "Air 300%", "dist.air", 300.0f }, { "Air 0%", "dist.air", 0.0f }, { "Depth (Far) 50%", "macro.depth", 50.0f }, { "Depth (Far) 100%", "macro.depth", 100.0f },
+             { "Width 200%", "macro.width", 200.0f }, { "Width 0%", "macro.width", 0.0f } })
+    {
+        const Audio o = render ({ { id, v } });
+        double d = 0, e = 0;
+        for (int c = 0; c < 2; ++c)
+            for (int i = 48000; i < o.getNumSamples(); ++i) { const double x = o.getSample (c, i) - init.getSample (c, i); d += x * x; e += double (init.getSample (c, i)) * init.getSample (c, i); }
+        const double db = 10 * std::log10 (d / e + 1e-30);
+        std::printf ("  heard from Init: %-20s %7.1f dB\n", name, db);
+        // Shimmer/Texture and Air do nothing from Init, as built (D-101; Air needs Depth): open, for John.
+        if (std::string (id) != "macro.shimtex" && std::string (id) != "dist.air")
+            check (db > -40.0, std::string ("from Init, ") + name + " is heard");
+    }
+}
+
 void macros()
 {
     {
@@ -3413,6 +3445,7 @@ int main (int argc, char** argv)
     routing();
     randomSettings();
     macros();
+    heardFromInit();
     frontPanel (argc > 2 ? argv[2] : nullptr);
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
