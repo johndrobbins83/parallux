@@ -1,5 +1,8 @@
 # Status
 
+Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/main.html), style
+  frame A, the palette (design/style/palette.html), IBM Plex Sans, the logo (design/logo). Next:
+  Stage F-1, final art: the approved window built in the plugin.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
@@ -279,8 +282,7 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
 - Palette (design/style/palette.html): measured and fixed (cancel red, the tags over the zones);
   approved 2026-12-05 with the guard at #ffb020. Style frame A chosen.
 - Font: IBM Plex Sans, chosen 2026-12-05 (design/fonts/ibmplexsans). 
-- Logo (design/logo/render.html): wordmark SVG, icon 16-256 px, social image, for John to approve.
-  With it Stage C is done.
+- Logo (design/logo/render.html): approved 2026-12-06. Stage C done.
   After them, Stage C's style frames, palette, font and logo.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".

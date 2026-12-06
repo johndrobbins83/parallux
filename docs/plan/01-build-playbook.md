@@ -1201,7 +1201,7 @@ Tick each one as its gate is passed. If a box is not ticked, the stage is not do
 - [ ] Parameter list frozen: every ID, range, default, Rand range and one-line description
 - [ ] Repo, submodules, CMake presets and CI in place; CI green on Windows and Linux
 - [ ] Blank plugin loads in FL Studio, passes audio, and nulls to −100 dBFS
-- [ ] Wireframes, one style frame, the palette, the font and the logo approved
+- [x] Wireframes, one style frame, the palette, the font and the logo approved
 - [ ] Engine blocks and the guard stage built and unit-tested, with the measurement core feeding them
 - [ ] Render tool and the standard set running in CI: null, mono-sum, correlation, sweep, latency, safety
 - [ ] Stage D checklist fully ticked, including mono-in/stereo-out and the FL Studio answers

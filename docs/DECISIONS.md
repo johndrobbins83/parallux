@@ -1866,3 +1866,5 @@ sprite, tile or palette from any game.
   heaven to hell and to the deep sea, beside the wordmark and "As above so below" in Plex).
   render.html shows them all and exports the PNGs. The older pixel logo files stay as history;
   pal.py is still the house ramp (D-23).
+- John, 2026-12-06: the logo "apporoved". Stage C is done: the wireframes, style frame A, the
+  palette (guard #ffb020), IBM Plex Sans and the logo files are all approved.
