@@ -46,7 +46,6 @@ private:
     std::vector<Mover> angels, ufos, sats, birds, fish, fish2;
     float axis = 0.0f;                 // the Axis as shown: it glides to the parameter
     bool water = false;                // the place under the ground, as shown
-    float dissolve = 1.0f;             // 0 to 1 while the column changes from one place to the other
     int t = 0, splashAt = -99;
     bool wasUnder = false;
 

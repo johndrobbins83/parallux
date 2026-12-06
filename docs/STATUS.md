@@ -325,11 +325,15 @@ Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis drives the places (D-76); its curves are John's to tune by ear.
   OPEN, John 2026-12-06: "distortion artifacts in the default hell" (Hell as it comes: Init,
-  Axis -100, Earth; heard on the installed 1b build). Not yet looked into. Suspects to check
-  in the render tool, on the test-audio tracks: the Depths' Drive (D-99, meant as character,
-  gain-compensated) against true clipping; Weight +12 dB with Keep Level's +4.5 dB reaching
-  the ceiling, which is a sample-peak clip (D-44); and the limiter. Ask John which track, and
-  whether it is crackle, buzz or clipping, before tuning anything by ear.
+  Axis -100, Earth; bare piano; his recording "hell distortoipn artifact.wav").
+  Found so far: not clipping, the ceiling or the limiter (his recording peaks at -16 dBFS, no
+  flat tops, no clicks). It is Hell's Drive (D-99: +0.544, 0.594 in all): on two tones at 110
+  and 147 Hz, what Hell makes above 1 kHz is -51.7 dB with it and -74.6 dB with only Hell's Drive
+  taken away (-71.9 with no Hell at all); resonance, warble, smear, chorus, vast and drift
+  change it by under 1.5 dB. The drive comes after the low-pass, so its products sit as fizz
+  over a muffled sound, plainest on a clean source like piano. Probe: out/hell (ignored).
+  It is John's own Hell setting, so what to do is his call: less Hell Drive, a low-pass after
+  the drive, or oversampling it. Next: render his dry piano both ways for an A/B.
   Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files

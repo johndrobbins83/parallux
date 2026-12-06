@@ -1914,8 +1914,9 @@ scaling; the glass sheen goes over it. Claude's calls:
   the wireframe's steps: everything moves at the approved speed.
 - The shown Axis glides to the parameter, most of the way in about 250 ms (the plan's zone-change
   smoothing), so a preset's jump reads as a journey; opening the window shows it where it is.
-- Switching Earth and Water dissolves the column in an ordered dither over 8 frames instead of the
-  wireframe's cut, so the palette is never blended; the surface stays on the ground line.
+- Switching Earth and Water cuts cleanly on the next frame, as in the wireframe. (Built first as
+  an ordered-dither dissolve over 8 frames; John, 2026-12-06: "there is a lag and both graphics
+  appear overlayed ... the transition needs to be clean between the underworlds".)
 - The dialogue box now names the zone the way the world does (World::zoneAt: the tile the window's
   centre is in), so the box and the picture never disagree. Land runs to about +15.6 and -24.5.
 - The timer stops while the window is hidden. Reduced motion (the plan's static frame) is left for

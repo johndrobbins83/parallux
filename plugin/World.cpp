@@ -35,9 +35,6 @@ juce::Image picture (const char* name)
     return juce::Image (juce::Image::ARGB, 1, 1, true);
 }
 
-// An ordered dither, for the change from one place to the other: the column changes a few
-// pixels at a time in a fixed pattern rather than blending into colours the palette does not have.
-constexpr int bayer[4][4] { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 } // namespace
 
 float World::scrollAt (float a)
@@ -117,8 +114,9 @@ void World::advance()
     axis += (target - axis) * 0.38f;
     if (std::abs (target - axis) < 0.05f) axis = target;
     const bool wet = proc.state().getRawParameterValue (P::belowMode.id)->load() > 0.5f;
-    if (wet != water) { water = wet; dissolve = 0.0f; }
-    else if (dissolve < 1.0f) dissolve = std::min (1.0f, dissolve + 1.0f / 8.0f);
+    // A clean cut from one underworld to the other, on the next frame (John, 2026-12-06: a dissolve
+    // showed both at once and looked awkward).
+    water = wet;
 
     // Two of the wireframe's 60 Hz steps per 30 Hz frame, so everything moves at the approved speed.
     for (int step = 0; step < 2; ++step)
@@ -142,23 +140,8 @@ void World::render()
     const int sy = round (scrollY);
     juce::Graphics g (frame);
 
-    // The column. While the place changes, the old one gives way a few pixels at a time.
-    const auto& now = water ? water0 : earth;
-    if (dissolve >= 1.0f)
-        g.drawImageAt (now, 0, -sy);
-    else
-    {
-        const auto& was = water ? earth : water0;
-        const juce::Image::BitmapData in0 (was, juce::Image::BitmapData::readOnly), in1 (now, juce::Image::BitmapData::readOnly);
-        juce::Image::BitmapData out (frame, juce::Image::BitmapData::writeOnly);
-        const int level = int (dissolve * 16.0f);
-        for (int y = 0; y < VIEW; ++y)
-            for (int x = 0; x < TW; ++x)
-            {
-                const int cy = juce::jlimit (0, COLH - 1, y + sy);
-                out.setPixelColour (x, y, (bayer[y & 3][x & 3] < level ? in1 : in0).getPixelColour (x, cy));
-            }
-    }
+    // The column.
+    g.drawImageAt (water ? water0 : earth, 0, -sy);
 
     auto sprite = [&] (const juce::String& k, float x, float y)
     {
