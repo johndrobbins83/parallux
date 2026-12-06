@@ -324,6 +324,12 @@ Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise
   the dry and wet pair still to come. Stage A is fully answered;
   Parallux is paid, and DECISIONS.md lists the release gate that follows.
 Known issues: the Axis drives the places (D-76); its curves are John's to tune by ear.
+  OPEN, John 2026-12-06: "distortion artifacts in the default hell" (Hell as it comes: Init,
+  Axis -100, Earth; heard on the installed 1b build). Not yet looked into. Suspects to check
+  in the render tool, on the test-audio tracks: the Depths' Drive (D-99, meant as character,
+  gain-compensated) against true clipping; Weight +12 dB with Keep Level's +4.5 dB reaching
+  the ceiling, which is a sample-peak clip (D-44); and the limiter. Ask John which track, and
+  whether it is crackle, buzz or clipping, before tuning anything by ear.
   Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
