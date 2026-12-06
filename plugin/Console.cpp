@@ -32,15 +32,6 @@ juce::Typeface::Ptr typeface (const char* file)
     return {};
 }
 
-const void* resource (const char* file, int& size)
-{
-    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
-        if (String (BinaryData::originalFilenames[i]) == file)
-            return BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
-    size = 0;
-    return nullptr;
-}
-
 // Text centred on y, as the wireframe's printed() draws it.
 void text (Graphics& g, const String& s, float x, float y, float size, Colour c, juce::Justification j = juce::Justification::centred,
            int weight = 700, float spacing = 0.0f)
@@ -79,6 +70,15 @@ void triangle (Graphics& g, float ax, float ay, float bx, float by, float cx, fl
 
 String percent (double v) { return String (juce::roundToInt (v)) + "%"; }
 } // namespace
+
+const void* resource (const char* file, int& size)
+{
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+        if (String (BinaryData::originalFilenames[i]) == file)
+            return BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
+    size = 0;
+    return nullptr;
+}
 
 juce::Font plex (float size, int weight, float spacing)
 {
@@ -440,7 +440,7 @@ Console::Console (ParalluxProcessor& p)
           triangle (g, r.getRight() - 16, cy - 3, r.getRight() - 4, cy - 3, r.getRight() - 10, cy + 4);
           text (g, String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
       }),
-      corr (p), grille (p)
+      world (p), corr (p), grille (p)
 {
     setOpaque (true);
     setTitle ("Parallux");
@@ -448,7 +448,7 @@ Console::Console (ParalluxProcessor& p)
 
     // In the order the keyboard and a screen reader go through them: down the left, the screen's
     // bar, the right column, the bottom row.
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world,
                                                                         &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &ab, &mix, &out, &grille })
         addAndMakeVisible (c);
 
@@ -502,6 +502,7 @@ void Console::resized()
     presets.setBounds (kPreset.getX() + 36, kPreset.getY(), kPreset.getWidth() - 72, kPreset.getHeight());
     corr.setBounds (kCorr);
     grille.setBounds (kGrille);
+    world.setBounds (kScreen);
 }
 
 float Console::value (const P::Info& i) const
@@ -554,14 +555,8 @@ void Console::showPresets()
 
 juce::String Console::zone() const
 {
-    const float a = value (P::axis);
-    const bool water = value (P::belowMode) > 0.5f;
-    if (a >= 83.0f) return "Heaven";
-    if (a >= 50.0f) return "Space";
-    if (a >= 17.0f) return "Sky";
-    if (a > -17.0f) return "Land";
-    if (a > -70.0f) return water ? "Underwater" : "Underground";
-    return water ? "Deep Sea" : "Hell";
+    // Reckoned as the world reckons it, so the box and the picture never disagree.
+    return World::zoneName (value (P::axis), value (P::belowMode) > 0.5f);
 }
 
 std::pair<juce::String, juce::String> Console::dialogue() const
@@ -595,7 +590,7 @@ void Console::timerCallback()
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), value (P::macroDepth), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), proc.setup(), proc.getCurrentProgram() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kScreen.expanded (4)); repaint (kBox.expanded (4)); repaint (kAxis.withX (0).withWidth (140)); }
+    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBox.expanded (4)); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     if (now.guard != seen.guard) repaint (kGuard);
     if (now.setup != seen.setup) { ab.repaint(); repaint (kBox.expanded (4)); }
@@ -608,7 +603,6 @@ void Console::paint (Graphics& g)
 {
     paintShell (g);
     paintBezel (g);
-    paintScreen (g);
     paintBox (g);
     paintAxisMarks (g);
     paintDpad (g);
@@ -664,28 +658,6 @@ void Console::paintBezel (Graphics& g)
     g.fillRoundedRectangle (pr, 7);
     g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
     g.drawRoundedRectangle (pr, 7, 2);
-}
-
-void Console::paintScreen (Graphics& g)
-{
-    // Step 2 puts the world here. Until then, the zone's colours and its name.
-    const auto z = zone();
-    const auto s = kScreen.toFloat();
-    struct Sky { Colour top, bottom; };
-    const Sky sky = z == "Heaven" ? Sky { Colour (0xfffff4d6), Colour (0xfff2c46a) }
-                  : z == "Space" ? Sky { Colour (0xff05061a), Colour (0xff22245a) }
-                  : z == "Sky" ? Sky { Colour (0xff5aa8e8), Colour (0xffcfe8ff) }
-                  : z == "Land" ? Sky { Colour (0xff8cc8f0), Colour (0xff4caa48) }
-                  : z == "Underground" ? Sky { Colour (0xff5a3a22), Colour (0xff2a1a10) }
-                  : z == "Hell" ? Sky { Colour (0xff3a0a06), Colour (0xffc8401a) }
-                  : z == "Underwater" ? Sky { Colour (0xff2a7ab8), Colour (0xff0c2c50) }
-                  : Sky { Colour (0xff0a1a36), Colour (0xff02040c) };
-    g.setGradientFill (juce::ColourGradient (sky.top, 0, s.getY(), sky.bottom, 0, s.getBottom(), false));
-    g.fillRect (s);
-    g.setColour (juce::Colours::white.withAlpha (0.07f));
-    g.fillRect (s.withHeight (s.getHeight() * 0.4f));
-    const bool light = z == "Heaven" || z == "Sky";
-    text (g, z.toUpperCase(), s.getCentreX(), s.getCentreY(), 40, (light ? juce::Colours::black : juce::Colours::white).withAlpha (0.55f), juce::Justification::centred, 700, 6);
 }
 
 void Console::paintBox (Graphics& g)

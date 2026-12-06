@@ -2918,7 +2918,7 @@ void frontPanel (const char* picture)
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) controls.push_back (c);
-    check (controls.size() == 21, "the front panel has its twenty-one controls (it has " + std::to_string (controls.size()) + ")");
+    check (controls.size() == 22, "the front panel has its twenty-one controls and the world (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
     {
@@ -3005,14 +3005,61 @@ void frontPanel (const char* picture)
         check (c->zone() == "Space", "at +70, Space");
     }
 
-    if (picture != nullptr)
+    // The world (step 2): it shows where the Axis is, gliding there rather than jumping, the place
+    // under the ground changes with the switch, and its name is the box's.
     {
+        auto& w = dynamic_cast<px::ui::Console*> (f)->screen();
+        auto run = [&] (int frames) { for (int i = 0; i < frames; ++i) w.advance(); };
         set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
-        p.setCurrentProgram (0);
-        juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
-        out.deleteFile();
-        juce::FileOutputStream s (out);
-        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
+        run (30);
+        check (w.shownAxis() == 0.0f && w.shownZone() == "Land", "the world stands on Land at 0");
+        set (p, "macro.axis", 100.0f);
+        run (1);
+        check (w.shownAxis() > 10.0f && w.shownAxis() < 90.0f, "a jump of the Axis is a glide in the world, not a cut");
+        run (8);
+        check (w.shownAxis() > 95.0f, "which is nearly there in a quarter of a second");
+        run (30);
+        check (w.shownAxis() == 100.0f && w.shownZone() == "Heaven", "and arrives: Heaven");
+        set (p, { { "macro.axis", -100.0f }, { "below.mode", 1.0f } });
+        run (60);
+        check (w.shownWater() && w.shownZone() == "Deep Sea", "in Water at -100, the deep sea");
+        // Every value the slider can take is a place in the column, and the order never turns back.
+        float last = -1.0f;
+        bool inside = true, down = true;
+        for (int a = 100; a >= -100; --a)
+        {
+            const float y = px::ui::World::scrollAt (float (a));
+            inside = inside && y >= 0.0f && y <= 624.0f - 104.0f;
+            down = down && y >= last;
+            last = y;
+        }
+        check (inside, "the window never runs off the column");
+        check (down, "and moves one way only as the Axis goes down");
+        set (p, "below.mode", 0.0f);
+        for (auto [a, name] : std::initializer_list<std::pair<float, const char*>> { { 100, "Heaven" }, { 66, "Space" }, { 33, "Sky" }, { 0, "Land" },
+                                                                                       { 10, "Land" }, { -40, "Underground" }, { -85, "Hell" } })
+        {
+            set (p, "macro.axis", a);
+            check (dynamic_cast<px::ui::Console*> (f)->zone() == name, std::string ("the box names ") + name + " where the world shows it");
+        }
+
+        // Pictures of the panel along the whole Axis, in both places, for looking at.
+        if (picture != nullptr)
+        {
+            const juce::File base (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
+            int n = 0;
+            for (auto [a, mode] : std::initializer_list<std::pair<float, float>> { { 0, 0 }, { 100, 0 }, { 66, 0 }, { 33, 0 }, { -40, 0 }, { -100, 0 }, { -40, 1 }, { -100, 1 }, { 0, 1 } })
+            {
+                set (p, { { "macro.axis", a }, { "below.mode", mode } });
+                run (40);
+                const auto out = n == 0 ? base : base.getSiblingFile (base.getFileNameWithoutExtension() + "-" + juce::String (n) + ".png");
+                ++n;
+                out.deleteFile();
+                juce::FileOutputStream s (out);
+                juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
+            }
+        }
+        set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
     }
 
     press ("Advanced");

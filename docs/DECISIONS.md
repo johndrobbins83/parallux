@@ -1902,3 +1902,23 @@ starts the same; after that each press swaps every parameter as one host gesture
 can undo it. Both setups and which is on are saved with the project (an `OTHER_SETUP` child and a
 `setup` property), and the one not playing is migrated like any older state. Nothing in the audio
 path changed: no new parameter, no state version change, and the null test is untouched.
+
+**D-103 · The world on the screen (Stage F-1 step 2).**
+plugin/World.{h,cpp} draws wireframe 1's world() in JUCE: the 8-bit columns from design/zones
+(copied into plugin/resources/world, 23 small PNGs, about 150 kB), the figure in each of his
+states, the NPCs, the celestial fire, the shaft, the splash, Hell's embers and the deep sea's
+lights, with the wireframe's numbers and its seeded random, number for number. Everything is
+drawn at the art's own 160 x 104 into one small image and shown at 4x with nearest-neighbour
+scaling; the glass sheen goes over it. Claude's calls:
+- The plugin redraws at 30 Hz (the plan's rule), the wireframe at 60, so each frame takes two of
+  the wireframe's steps: everything moves at the approved speed.
+- The shown Axis glides to the parameter, most of the way in about 250 ms (the plan's zone-change
+  smoothing), so a preset's jump reads as a journey; opening the window shows it where it is.
+- Switching Earth and Water dissolves the column in an ordered dither over 8 frames instead of the
+  wireframe's cut, so the palette is never blended; the surface stays on the ground line.
+- The dialogue box now names the zone the way the world does (World::zoneAt: the tile the window's
+  centre is in), so the box and the picture never disagree. Land runs to about +15.6 and -24.5.
+- The timer stops while the window is hidden. Reduced motion (the plan's static frame) is left for
+  step 5, with the CPU check, as is the mono hold's grey screen for step 3.
+The plan's zone-art sections (painted 1800 x 5600 column, three layers, parallax) are marked as
+superseded by the 8-bit world, with what was built, and kept for reference.

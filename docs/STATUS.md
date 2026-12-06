@@ -6,7 +6,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Step 1a done 2026-12-06: the front panel's macros, Width, Depth and Shimmer/Texture (D-101),
   state version 17, on the Field page for now. Step 1b done 2026-12-06: the front panel in JUCE,
   opening first, with A/B setups (D-102); ADVANCED reaches the listening pages until step 4.
-  Next: step 2, the game screen.
+  Step 2 done 2026-12-06: the world on the screen, the 8-bit column scrolled by the Axis with
+  the figure, NPCs, fire and depths as in the wireframe (D-103). Next: step 3, the dialogue box's
+  fold, the mono hold, the meters and the guard light.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

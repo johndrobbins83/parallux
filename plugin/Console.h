@@ -2,17 +2,21 @@
 
 // The front panel (Stage F-1b): the approved wireframe 1 (design/wireframes/main.html), style A,
 // in the palette and IBM Plex Sans chosen in Stage C. Drawn at 1120 x 700, the size the wireframe
-// was approved at. The world on the screen comes in step 2; the mono hold, the guard's reading and
+// was approved at. The world on the screen is World.h (step 2); the mono hold, the guard's reading and
 // the folded dialogue box in step 3; the drawer's own pages in step 4. Until then ADVANCED opens
 // the listening editor's pages.
 
 #include "PluginProcessor.h"
 #include "ParamInfo.h"
+#include "World.h"
 
 namespace px::ui {
 
 // The house font, IBM Plex Sans (SIL OFL 1.1), from the plugin's own data. Weights 500, 600, 700.
 juce::Font plex (float size, int weight = 700, float spacing = 0.0f);
+
+// One of the files built into the plugin (plugin/resources), by its file name; null if absent.
+const void* resource (const char* file, int& size);
 
 // The black shell's colours (wireframe 1, "black"), the accent and the signal colours (palette).
 namespace colour {
@@ -117,6 +121,7 @@ public:
     std::pair<juce::String, juce::String> dialogue() const;
     // Where the Axis has taken the sound, as the screen and the box name it.
     juce::String zone() const;
+    World& screen() noexcept { return world; }
 
     static constexpr int width = 1120, height = 700;
 
@@ -129,7 +134,6 @@ private:
 
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
-    void paintScreen (juce::Graphics&);
     void paintBox (juce::Graphics&);
     void paintAxisMarks (juce::Graphics&);
     void paintDpad (juce::Graphics&);
@@ -140,6 +144,7 @@ private:
     AxisSlider axis;
     PanelButton wider, narrower, farther, nearer, land, rand, advanced, ab, below, keep, prev, next, presets;
     std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
+    World world;
     CorrelationLcd corr;
     Grille grille;
     std::unique_ptr<juce::Drawable> wordmark;

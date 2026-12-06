@@ -1,0 +1,291 @@
+#include "World.h"
+#include "Console.h"
+
+#include <cmath>
+
+namespace px::ui {
+
+namespace {
+namespace P = px::param;
+using juce::Colour;
+
+// The column (design/zones): six tiles of 160 x 104, Heaven at the top, Hell or Deep Sea at the
+// foot. The ground line is 70 pixels into the fourth tile. These are wireframe 1's numbers.
+constexpr int TW = 160, TH = 104, COLH = TH * 6, VIEW = 104, FIG = 29;
+constexpr float GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70, ENTER = TH * 5 - VIEW / 2.0f;
+constexpr float pi = juce::MathConstants<float>::pi;
+
+// The wireframe's seeded random, number for number, so the flocks and the fire fall the same.
+struct Rnd
+{
+    explicit Rnd (std::uint32_t seed) : s (seed) {}
+    float operator()() { s = s * 1664525u + 1013904223u; return float (double (s) / 4294967296.0); }
+    std::uint32_t s;
+};
+
+float ease (float x) { x = juce::jlimit (0.0f, 1.0f, x); return x * x * (3 - 2 * x); }
+int round (float x) { return int (std::floor (x + 0.5f)); }     // as Math.round
+
+juce::Image picture (const char* name)
+{
+    int size = 0;
+    if (auto* data = resource (name, size))
+        return juce::ImageFileFormat::loadFrom (data, size_t (size)).convertedToFormat (juce::Image::ARGB);
+    jassertfalse;
+    return juce::Image (juce::Image::ARGB, 1, 1, true);
+}
+
+// An ordered dither, for the change from one place to the other: the column changes a few
+// pixels at a time in a fixed pattern rather than blending into colours the palette does not have.
+constexpr int bayer[4][4] { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+} // namespace
+
+float World::scrollAt (float a)
+{
+    // Piecewise, not linear (design/zones): 0 stands him on the ground line, +100 is the top of
+    // Heaven, -70 brings the window's centre into the bottom tile and -100 is at its foot.
+    if (a >= 0) return SCROLL0 * (1 - a / 100);
+    if (a >= DEEP) return SCROLL0 + (ENTER - SCROLL0) * (a / DEEP);
+    return ENTER + (COLH - VIEW - ENTER) * ((a - DEEP) / (-100 - DEEP));
+}
+
+int World::zoneAt (float a)
+{
+    if (a == 0.0f) return 3;
+    return juce::jlimit (0, 5, int (std::floor ((scrollAt (a) + VIEW / 2.0f) / TH)));
+}
+
+juce::String World::zoneName (float a, bool wet)
+{
+    static const char* const names[] { "Heaven", "Space", "Sky", "Land", "Underground", "Hell" };
+    const int z = zoneAt (a);
+    if (wet && z == 4) return "Underwater";
+    if (wet && z == 5) return "Deep Sea";
+    return names[z];
+}
+
+World::World (ParalluxProcessor& p) : proc (p)
+{
+    setOpaque (true);
+    setTitle (P::world.name);
+    setDescription (P::world.description);
+    setHelpText (P::world.description);
+
+    earth = picture ("column_earth_x1.png");
+    water0 = picture ("column_water_x1.png");
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell" })
+        sprites[n] = picture ((juce::String ("char_") + n + "_x1.png").toRawUTF8());
+    for (const char* n : { "angel", "bird", "fish", "sat", "ufo" })
+        for (int f = 0; f < 2; ++f)
+            sprites[juce::String (n) + "_" + juce::String (f)] = picture ((juce::String ("npc_") + n + "_" + juce::String (f) + ".png").toRawUTF8());
+    for (int f = 0; f < 3; ++f)
+        sprites["splash_" + juce::String (f)] = picture (("npc_splash_" + juce::String (f) + ".png").toRawUTF8());
+
+    auto flock = [] (int n, std::uint32_t seed, float y0, float y1, float v)
+    {
+        Rnd r (seed);
+        std::vector<Mover> o;
+        for (int i = 0; i < n; ++i)
+        {
+            const float x = r() * TW, y = y0 + r() * (y1 - y0);
+            const float speed = 0.6f + r() * 0.8f, sign = r() < 0.5f ? -1.0f : 1.0f;
+            o.push_back ({ x, y, v * speed * sign, r() * 10 });
+        }
+        return o;
+    };
+    birds = flock (5, 7, 14, 70, 0.22f);   fish = flock (7, 13, 20, 80, 0.16f);  ufos = flock (2, 29, 18, 60, 0.1f);
+    sats = flock (2, 41, 10, 70, 0.05f);   angels = flock (3, 53, 20, 70, 0.07f); fish2 = flock (5, 67, 10, 80, 0.12f);
+
+    // Opened, it shows where the sound already is, with no glide to get there.
+    if (auto* a = p.state().getRawParameterValue (P::axis.id)) axis = a->load();
+    if (auto* m = p.state().getRawParameterValue (P::belowMode.id)) water = m->load() > 0.5f;
+    render();
+    startTimerHz (30);
+}
+
+void World::timerCallback()
+{
+    // Stopped while the window is hidden, as the plan's budget asks.
+    if (isShowing()) advance();
+}
+
+void World::advance()
+{
+    // The Axis glides to where the parameter is, fast enough to feel joined to the slider and slow
+    // enough that a preset's jump reads as a journey: most of the way in about a quarter second.
+    const float target = proc.state().getRawParameterValue (P::axis.id)->load();
+    axis += (target - axis) * 0.38f;
+    if (std::abs (target - axis) < 0.05f) axis = target;
+    const bool wet = proc.state().getRawParameterValue (P::belowMode.id)->load() > 0.5f;
+    if (wet != water) { water = wet; dissolve = 0.0f; }
+    else if (dissolve < 1.0f) dissolve = std::min (1.0f, dissolve + 1.0f / 8.0f);
+
+    // Two of the wireframe's 60 Hz steps per 30 Hz frame, so everything moves at the approved speed.
+    for (int step = 0; step < 2; ++step)
+    {
+        ++t;
+        for (auto* l : { &angels, &ufos, &sats, &birds, &fish, &fish2 })
+            for (auto& o : *l)
+            {
+                o.x += o.v;
+                if (o.x < -20) o.x = TW + 12;
+                if (o.x > TW + 20) o.x = -12;
+            }
+    }
+    render();
+    repaint();
+}
+
+void World::render()
+{
+    const float a = axis, scrollY = scrollAt (a);
+    const int sy = round (scrollY);
+    juce::Graphics g (frame);
+
+    // The column. While the place changes, the old one gives way a few pixels at a time.
+    const auto& now = water ? water0 : earth;
+    if (dissolve >= 1.0f)
+        g.drawImageAt (now, 0, -sy);
+    else
+    {
+        const auto& was = water ? earth : water0;
+        const juce::Image::BitmapData in0 (was, juce::Image::BitmapData::readOnly), in1 (now, juce::Image::BitmapData::readOnly);
+        juce::Image::BitmapData out (frame, juce::Image::BitmapData::writeOnly);
+        const int level = int (dissolve * 16.0f);
+        for (int y = 0; y < VIEW; ++y)
+            for (int x = 0; x < TW; ++x)
+            {
+                const int cy = juce::jlimit (0, COLH - 1, y + sy);
+                out.setPixelColour (x, y, (bayer[y & 3][x & 3] < level ? in1 : in0).getPixelColour (x, cy));
+            }
+    }
+
+    auto sprite = [&] (const juce::String& k, float x, float y)
+    {
+        auto it = sprites.find (k);
+        if (it != sprites.end()) g.drawImageAt (it->second, round (x), round (y));
+    };
+    auto dot = [&] (int x, int y, Colour c) { g.setColour (c); g.fillRect (x, y, 1, 1); };
+    auto draw = [&] (const std::vector<Mover>& l, const char* base, float top)
+    {
+        for (const auto& o : l)
+        {
+            const float y = top + o.y - float (sy);
+            if (y > -20 && y < VIEW + 20)
+                sprite (juce::String (base) + "_" + juce::String (int (std::floor (float (t) / 6 + o.p)) % 2), o.x, y);
+        }
+    };
+    draw (angels, "angel", 0); draw (ufos, "ufo", TH); draw (sats, "sat", TH); draw (birds, "bird", TH * 2);
+    if (water) { draw (fish, "fish", TH * 4); draw (fish2, "fish", TH * 5); }
+
+    // The figure. Up, he lifts off over the first steps and rides in the window's middle; down, he
+    // is pushed into the hole, or hops off the island into the sea. His feet never jump.
+    const float stand = water ? GROUND - 9 : GROUND;
+    float feet;
+    bool under = false;
+    if (a >= 0) feet = stand + (scrollY + VIEW / 2.0f + FIG / 2.0f - stand) * ease (a / 8);
+    else
+    {
+        feet = stand + (scrollY + 80 + FIG - stand) * ease (-a / 10);
+        if (water) feet -= 12 * std::sin (pi * std::min (1.0f, -a / 10));
+        under = water ? feet - FIG / 2.0f > GROUND : a < -2;
+    }
+    const int zi = zoneAt (a);
+    const juce::String below = water ? "underwater" : "underground";
+    static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
+    juce::String key = a < 0 ? (under ? below : juce::String ("land")) : (zi >= 4 ? below : juce::String (keys[zi]));
+    if (! water && a <= DEEP) key = "hell";
+    if (key == "sky") key = (t / 10) % 2 ? "sky2" : "sky";
+    const auto& im = sprites[key];
+    const float figY = feet - float (im.getHeight()) - float (sy) + (a >= 0 && key != "land" ? float (im.getHeight() - FIG) / 2 : 0.0f);
+
+    // The shaft he is pushed down, its edges crumbling the same way every time.
+    if (! water && a < -2)
+    {
+        const int top = round (GROUND - float (sy)), bot = round (figY) + im.getHeight() - 4;
+        g.setColour (Colour (0xff281c14));
+        for (int y = std::max (top, -2); y < std::min (bot, VIEW + 2); ++y)
+        {
+            Rnd r (std::uint32_t (y * 7 + 3));
+            const int w = 11 + round ((r() - 0.5f) * 3);
+            g.fillRect (80 - w, y, w * 2, 1);
+        }
+    }
+
+    // Celestial fire: about 30 sparks just off the ground, 200 at the top, scattered afresh every
+    // few frames so it flickers rather than pulses.
+    if (a > 2)
+    {
+        Rnd r (std::uint32_t (1 + t / 4));
+        const float amt = a / 100, rad = 13 + amt * 34, cy = figY + float (im.getHeight()) / 2;
+        const int n = int (30 + amt * 170);
+        for (int i = 0; i < n; ++i)
+        {
+            const float an = r() * 2 * pi, d = rad * (0.55f + r() * 0.6f), k = r();
+            dot (round (80 + std::cos (an) * d * 0.8f), round (cy + std::sin (an) * d - amt * 4),
+                 k < 0.3f ? Colour (0xfffff4be) : k < 0.7f ? Colour (0xffffce60) : Colour (0xfff89640));
+        }
+    }
+    sprite (key, 80.0f - float (im.getWidth()) / 2, figY);
+
+    // Crossing the surface in water throws up a three-frame splash.
+    if (water && under != wasUnder) splashAt = t;
+    wasUnder = under;
+    if (water && t - splashAt < 24)
+    {
+        const auto f = "splash_" + juce::String (std::min (2, (t - splashAt) / 8));
+        const float y = GROUND - 3 - float (sy);
+        sprite (f, 75, y); sprite (f, 63, y + 1); sprite (f, 87, y + 1);
+    }
+
+    // The depths: embers rising off Hell's lava, or a few cold lights in the deep sea.
+    const float deepTop = float (TH * 5 - sy);
+    if (deepTop < VIEW)
+    {
+        Rnd r (7);
+        for (int i = 0; i < 26; ++i)
+        {
+            const float x0 = r() * TW, sp = 0.15f + r() * 0.35f, ph = r() * 200, k = r(), tt = float (t);
+            if (! water)
+            {
+                const float y = deepTop + 90 - std::fmod (tt * sp + ph, 90.0f);
+                if (y > deepTop)
+                    dot (round (x0 + 2 * std::sin ((tt + ph) / 17)), round (y), k < 0.3f ? Colour (0xfffff4be) : k < 0.7f ? Colour (0xffffce60) : Colour (0xffe86020));
+            }
+            else if (i < 12 && std::sin ((tt + ph * 7) / 23) > -0.2f)
+            {
+                const float y = deepTop + 30 + std::fmod (ph + 40 * std::sin ((tt * sp + ph) / 90), 56.0f);
+                const int x = round (std::fmod (x0 + tt * sp * 0.2f, float (TW)));
+                if (std::abs (x - 80) > 14) dot (x, round (y), k < 0.75f ? Colour (0xff60f0dc) : Colour (0xffec78c8));
+            }
+        }
+    }
+}
+
+void World::paint (juce::Graphics& g)
+{
+    // Four times as big, every pixel a hard square.
+    g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);
+    g.drawImageTransformed (frame, juce::AffineTransform::scale (float (getWidth()) / artWidth, float (getHeight()) / artHeight));
+    // The glass over it.
+    juce::ColourGradient glass (juce::Colours::white.withAlpha (0.07f), 0, 0, juce::Colours::transparentWhite, float (getWidth()) * 0.6f, float (getHeight()), false);
+    glass.addColour (0.4, juce::Colours::transparentWhite);
+    g.setGradientFill (glass);
+    g.fillAll();
+}
+
+std::unique_ptr<juce::AccessibilityHandler> World::createAccessibilityHandler()
+{
+    struct Value final : juce::AccessibilityTextValueInterface
+    {
+        explicit Value (World& w) : world (w) {}
+        bool isReadOnly() const override { return true; }
+        juce::String getCurrentValueAsString() const override { return world.shownZone(); }
+        void setValueAsString (const juce::String&) override {}
+        World& world;
+    };
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::image, juce::AccessibilityActions {},
+                                                         juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+}
+
+} // namespace px::ui

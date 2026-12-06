@@ -40,15 +40,40 @@ target_sources(Parallux PRIVATE
     BandEditor.cpp
     FieldDisplay.cpp
     MeterDisplay.cpp
-    Console.cpp)
+    Console.cpp
+    World.cpp)
 
-# The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it) and the wordmark.
+# The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it), the wordmark, and the
+# world's 8-bit pictures (our own, from design/zones; resources/world is a copy of what is used).
 juce_add_binary_data(ParalluxData SOURCES
     resources/IBMPlexSans-Medium.ttf
     resources/IBMPlexSans-SemiBold.ttf
     resources/IBMPlexSans-Bold.ttf
     resources/IBMPlexSans-OFL.txt
-    resources/parallux-wordmark.svg)
+    resources/parallux-wordmark.svg
+    resources/world/char_heaven_x1.png
+    resources/world/char_hell_x1.png
+    resources/world/char_land_x1.png
+    resources/world/char_sky2_x1.png
+    resources/world/char_sky_x1.png
+    resources/world/char_space_x1.png
+    resources/world/char_underground_x1.png
+    resources/world/char_underwater_x1.png
+    resources/world/column_earth_x1.png
+    resources/world/column_water_x1.png
+    resources/world/npc_angel_0.png
+    resources/world/npc_angel_1.png
+    resources/world/npc_bird_0.png
+    resources/world/npc_bird_1.png
+    resources/world/npc_fish_0.png
+    resources/world/npc_fish_1.png
+    resources/world/npc_sat_0.png
+    resources/world/npc_sat_1.png
+    resources/world/npc_splash_0.png
+    resources/world/npc_splash_1.png
+    resources/world/npc_splash_2.png
+    resources/world/npc_ufo_0.png
+    resources/world/npc_ufo_1.png)
 set_target_properties(ParalluxData PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_include_directories(Parallux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

@@ -404,5 +404,7 @@ inline constexpr Info correlation { "", "Correlation",
     "How alike left and right are, from -1 to +1. Safe on the right; amber is thinner in mono; red, below 0, cancels." };
 inline constexpr Info grille      { "", "Output Level",
     "The speaker grille lights up with the level going out." };
+inline constexpr Info world       { "", "The World",
+    "Where the Axis has taken the sound. Move the Axis and the world moves with it." };
 
 } // namespace px::param

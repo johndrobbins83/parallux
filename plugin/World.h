@@ -1,0 +1,56 @@
+#pragma once
+
+// The world on the front panel's screen (Stage F-1 step 2): the 8-bit column from design/zones,
+// scrolled by the Axis, with the figure, the NPCs, the celestial fire, the hole, the splash and the
+// depths, as wireframe 1 (design/wireframes/main.html, world()) draws them. Everything is drawn at
+// the art's own size, 160 x 104, into one small image, which is then shown four times as big with
+// no smoothing: the pixels stay hard and the work per frame is tiny.
+
+#include "PluginProcessor.h"
+
+namespace px::ui {
+
+class World final : public juce::Component, private juce::Timer
+{
+public:
+    explicit World (ParalluxProcessor&);
+
+    void paint (juce::Graphics&) override;
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+    static constexpr int artWidth = 160, artHeight = 104, scale = 4;
+
+    // Which of the column's six tiles the window's centre is in at an Axis value, the same
+    // reckoning the picture uses: 0 Heaven, 1 Space, 2 Sky, 3 Land, 4 Underground or Underwater,
+    // 5 Hell or Deep Sea. At exactly 0 it is Land.
+    static int zoneAt (float axis);
+    static juce::String zoneName (float axis, bool water);
+    // How far down the column the window's top is, in art pixels, at an Axis value.
+    static float scrollAt (float axis);
+
+    // One frame forward, as the timer does it; the tests call it to move time on.
+    void advance();
+    float shownAxis() const noexcept { return axis; }
+    bool shownWater() const noexcept { return water; }
+    juce::String shownZone() const { return zoneName (axis, water); }
+
+private:
+    struct Mover { float x, y, v, p; };
+    void timerCallback() override;
+    void render();
+
+    ParalluxProcessor& proc;
+    juce::Image frame { juce::Image::ARGB, artWidth, artHeight, true };
+    juce::Image earth, water0;
+    std::map<juce::String, juce::Image> sprites;
+    std::vector<Mover> angels, ufos, sats, birds, fish, fish2;
+    float axis = 0.0f;                 // the Axis as shown: it glides to the parameter
+    bool water = false;                // the place under the ground, as shown
+    float dissolve = 1.0f;             // 0 to 1 while the column changes from one place to the other
+    int t = 0, splashAt = -99;
+    bool wasUnder = false;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (World)
+};
+
+} // namespace px::ui
