@@ -74,11 +74,15 @@ struct Depths
         d.drift = 1.0f; d.driftRate = 1.46f; d.chorus = 1.0f; d.chorusRate = 1.40f; d.vast = 1.0f; d.vastTime = 1.20f;
         return d;
     }
-    // As Deep Sea but Press 0, Breathe Speed 0, Soften 0, Leak 0, Room -50.4%, Chorus Speed 0, Vastness +49.6%.
+    // As Deep Sea but Press 0, Breathe Speed 0, Soften 0, Leak 0, Room -50.4%, Chorus Speed 0, Vastness +49.6%,
+    // and Drive +0.10 (D-104).
     static Below hell() noexcept
     {
         Below d = deepSea();
         d.press = 0.0f; d.breatheRate = 0.0f; d.soft = 0.0f; d.leak = 0.0f; d.room = -0.504f; d.chorusRate = 0.0f; d.vast = 0.496f;
+        // Drive 0.15 in all with Underground's 0.05, not 0.594: John, 2026-12-06, on a bare piano,
+        // heard the drive's products as distortion artifacts and chose 0.15 of four renders (D-104).
+        d.drive = 0.10f;
         return d;
     }
     static constexpr float kFrom = 0.7f;    // none above -70: John took his shots at -73 and -76.6

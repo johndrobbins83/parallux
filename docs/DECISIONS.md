@@ -1923,3 +1923,14 @@ scaling; the glass sheen goes over it. Claude's calls:
   step 5, with the CPU check, as is the mono hold's grey screen for step 3.
 The plan's zone-art sections (painted 1800 x 5600 column, three layers, parallax) are marked as
 superseded by the 8-bit world, with what was built, and kept for reference.
+
+**D-104 · Hell's Drive down to 0.15.**
+John, 2026-12-06, on a bare piano: "distortion artifacts in the default hell" (Init, Axis -100,
+Earth). Not clipping (his recording peaked at -16 dBFS). On two tones through Hell's stage, what it
+made above 1 kHz was -42 dB with Hell's Drive (0.594 in all: Underground's 0.05 and D-99's 0.544)
+and -70 dB with Underground's alone; resonance, warble, smear, chorus, vast and drift moved it under
+1.5 dB, and aliasing was -86 dB (the clip's anti-aliasing works; oversampling would not help). His
+piano rendered at Hell as is, Drive 0.30, Drive 0.15, and Drive 0.30 with the last low-pass at
+800 Hz, level-matched (render/auditions/hell, not in the repo): "the only one of those that sounds
+right is .15". So Hell adds Drive 0.10, 0.15 in all. Deep Sea keeps its 0.544 (0.544 in all, as
+Underwater has none): John did not hear it here; a candidate for the same check (STATUS).
