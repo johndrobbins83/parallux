@@ -415,4 +415,24 @@ inline constexpr Info tips        { "", "Hide or Show",
 inline constexpr Info world       { "", "The World",
     "Where the Axis has taken the sound. Move the Axis and the world moves with it." };
 
+inline constexpr Info drawerClose { "", "Close",
+    "Closes the advanced controls and shows the world again. ADVANCED does the same." };
+// The drawer's pages (step 4), one tab each.
+inline constexpr Info tabField     { "", "Field Page",
+    "The bands: where they split, how wide and how decorrelated each is, where it is panned and how it swings, and what keeps it safe in mono." };
+inline constexpr Info tabRoom      { "", "Room Page",
+    "How far away each band is, how much of it goes to the room, and the room itself: two sides, linked or apart." };
+inline constexpr Info tabLcr       { "", "L C R Page",
+    "What the left, the centre and the right send to the reverb, the delay and the shimmer; the delay and the shimmer themselves, the duck and the shaper." };
+inline constexpr Info tabTexture   { "", "Texture Page",
+    "The noise bed under the sound: what it is, how loud, in which band, how wide and where, and how it ducks and stops." };
+inline constexpr Info tabGrains    { "", "Grains Page",
+    "The grain cloud: how much, how big and how many, their pitch and scale, where they are taken from, pan, backwards, freeze and room." };
+inline constexpr Info tabEnvelopes { "", "Envelopes Page",
+    "Four envelopes, started by hits or MIDI notes, that move the width, the position, the distance and the texture." };
+inline constexpr Info tabBelow     { "", "Below Page",
+    "Everything the Axis does below Land, one control at a time: the place, the filter, its shape, grit and motion, and the water." };
+inline constexpr Info drawerHelp   { "", "Advanced",
+    "Every control the front panel does not show, a page at a time." };
+
 } // namespace px::param

@@ -3,6 +3,7 @@
 //
 //   test_plugin [picture.png]     also saves a picture of the editor
 #include "PluginEditor.h"
+#include "Drawer.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -15,6 +16,7 @@
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -2965,7 +2967,7 @@ void frontPanel (const char* picture)
     check (shown == 0, "and nothing of the pages behind it is there for the keyboard or a screen reader");
 
     std::vector<juce::Component*> controls;
-    for (auto* c : f->getChildren()) controls.push_back (c);
+    for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
     check (controls.size() == 24, "the front panel has its twenty-one controls, the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
@@ -3190,13 +3192,97 @@ void frontPanel (const char* picture)
         set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
     }
 
+    // The drawer (step 4a): ADVANCED opens it over the screen, in the same window.
+    check (! f->drawerOpen(), "the drawer starts closed");
     press ("Advanced");
-    check (! ed->frontShown() && e->getWidth() == 940 && e->getHeight() == 828, "ADVANCED shows the pages");
-    juce::TextButton* back = nullptr;
-    for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == "Front Panel") back = b;
-    check (back != nullptr && back->isVisible() && back->getDescription().isNotEmpty(), "and there is a way back");
-    if (back != nullptr && back->onClick) back->onClick();
-    check (ed->frontShown() && e->getWidth() == 1120, "which goes back to the front panel");
+    check (ed->frontShown() && f->drawerOpen() && e->getWidth() == 1120 && e->getHeight() == 700, "ADVANCED opens the drawer, in the same window");
+    auto& d = f->advancedDrawer();
+    check (d.getBounds() == juce::Rectangle<int> (224, 20, 672, 584), "over the screen's bezel");
+    for (const char* t : { "The World", "Presets", "Previous Preset", "Next Preset", "Hide or Show" })
+        check (find (t) != nullptr && ! find (t)->isVisible(), std::string ("what it covers is out of the keyboard's way: ") + t);
+    const auto tabs = d.tabs();
+    check (tabs.size() == 7, "seven pages");
+    std::vector<juce::Component*> heads (tabs.begin(), tabs.end());
+    heads.push_back (&d.closeButton());
+    for (auto* h : heads)
+    {
+        const std::string name = h->getTitle().toStdString();
+        check (h->getTitle().isNotEmpty() && h->getDescription().isNotEmpty() && h->createAccessibilityHandler() != nullptr, "drawer: a title, a description and a handler: " + name);
+        check (h->isVisible() && d.getLocalBounds().reduced (14).contains (h->getBounds()), "drawer: seen, inside: " + name);
+        for (auto* o : heads) check (o == h || ! o->getBounds().intersects (h->getBounds()), "drawer: not overlapping: " + name + " and " + o->getTitle().toStdString());
+    }
+    std::map<juce::String, int> inDrawer;
+    const juce::Rectangle<int> page (30, 74, 612, 444);
+    for (int pg = 0; pg < int (tabs.size()); ++pg)
+    {
+        if (tabs[size_t (pg)]->onClick) tabs[size_t (pg)]->onClick();
+        const std::string tab = tabs[size_t (pg)]->getTitle().toStdString();
+        check (d.page() == pg && tabs[size_t (pg)]->getToggleState(), "its tab shows " + tab);
+        const auto cs = d.controls (pg);
+        check (! cs.empty(), tab + " has controls");
+        int seen = 0;
+        for (auto* c : d.getChildren()) if (c->isVisible()) ++seen;
+        check (seen == int (cs.size()) + 8, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
+        for (auto* c : cs)
+        {
+            const std::string name = c->getTitle().toStdString();
+            check (c->isVisible() && c->getTitle().isNotEmpty() && c->getDescription().isNotEmpty() && c->createAccessibilityHandler() != nullptr, tab + ": seen, with a title, a description and a handler: " + name);
+            check (page.contains (c->getBounds()), tab + ": inside the page: " + name);
+            for (auto* o : cs) check (o == c || ! o->getBounds().intersects (c->getBounds()), tab + ": not overlapping: " + name + " and " + o->getTitle().toStdString());
+            if (c->getComponentID().isNotEmpty())
+            {
+                ++inDrawer[c->getComponentID()];
+                auto* q = p.state().getParameter (c->getComponentID());
+                check (q != nullptr && q->getName (64) == c->getTitle(), tab + ": announced by its parameter's name: " + name);
+            }
+        }
+        if (picture != nullptr)
+        {
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture).getSiblingFile ("drawer-" + juce::String (pg + 1) + ".png");
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+        }
+    }
+    // Every parameter is on the front panel or on one page of the drawer.
+    const std::vector<juce::String> onFront { "macro.axis", "macro.width", "macro.depth", "macro.shine", "tone.bright", "out.mix", "out.trim", "axis.level", "below.mode", "grain.mix" };
+    for (auto* q : p.getParameters())
+        if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (q))
+        {
+            const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
+            check (inDrawer[w->paramID] == 1 || (front && inDrawer[w->paramID] <= 1), "reachable: " + w->paramID.toStdString() + " (" + std::to_string (inDrawer[w->paramID]) + " times in the drawer)");
+        }
+    // Its dials and switches are the parameters themselves.
+    if (tabs[0]->onClick) tabs[0]->onClick();
+    auto pick = [&] (const char* id) -> juce::Component* { for (int pg = 0; pg < 7; ++pg) for (auto* c : d.controls (pg)) if (c->getComponentID() == id) return c; return nullptr; };
+    if (auto* s2 = dynamic_cast<juce::Slider*> (pick ("width.low")))
+    {
+        s2->setValue (150.0, juce::sendNotificationSync);
+        check (std::fabs (get (p, "width.low") - 150.0f) < 0.6f, "drawer: Width Low moves width.low");
+        set (p, "width.low", 100.0f);
+    }
+    else check (false, "drawer: Width Low is a dial");
+    if (auto* b = dynamic_cast<juce::ComboBox*> (pick ("out.corrGuard")))
+    {
+        b->setSelectedItemIndex (2, juce::sendNotificationSync);
+        check (get (p, "out.corrGuard") == 2.0f && b->getText() == p.state().getParameter ("out.corrGuard")->getCurrentValueAsText(), "drawer: Guard is a switch that sets out.corrGuard (" + b->getText().toStdString() + ")");
+        set (p, "out.corrGuard", 0.0f);
+        check (b->getSelectedItemIndex() == 0, "and follows it");
+    }
+    else check (false, "drawer: Guard is a switch");
+    // What does nothing as things are set is dimmed, not hidden.
+    set (p, { { "width.mode", float (int (px::WidthMode::Ultra)) }, { "space.link", 100.0f }, { "delay.sync", 0.0f } });
+    d.refresh();
+    const bool ultraLit = pick ("decorr.mid")->getAlpha() == 1.0f && pick ("space.size.b")->getAlpha() < 1.0f && pick ("delay.time")->getAlpha() < 1.0f && pick ("delay.ms")->getAlpha() == 1.0f;
+    set (p, { { "width.mode", 0.0f }, { "space.link", 0.0f }, { "delay.sync", 1.0f } });
+    d.refresh();
+    const bool otherWay = pick ("decorr.mid")->getAlpha() < 1.0f && pick ("space.size.b")->getAlpha() == 1.0f && pick ("delay.time")->getAlpha() == 1.0f && pick ("delay.ms")->getAlpha() < 1.0f;
+    check (ultraLit && otherWay, "dimmed while idle: decorrelation outside Ultra, room B while linked, the delay's speed or note");
+    // Closing: its X, or ADVANCED again.
+    d.closeButton().onClick();
+    check (! f->drawerOpen() && f->screen().isVisible() && find ("Presets")->isVisible(), "its X closes it and the world is back");
+    press ("Advanced"); press ("Advanced");
+    check (! f->drawerOpen(), "ADVANCED opens and closes it");
 }
 
 void routing()

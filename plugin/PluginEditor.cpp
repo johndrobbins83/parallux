@@ -317,7 +317,6 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     frontButton.onClick = [this] { showFront (true); };
     addAndMakeVisible (frontButton);
     front = std::make_unique<px::ui::Console> (p);
-    front->onAdvanced = [this] { showFront (false); };
     addChildComponent (*front);
     showFront (true);
 }

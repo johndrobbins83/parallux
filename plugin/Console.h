@@ -3,8 +3,7 @@
 // The front panel (Stage F-1b): the approved wireframe 1 (design/wireframes/main.html), style A,
 // in the palette and IBM Plex Sans chosen in Stage C. Drawn at 1120 x 700, the size the wireframe
 // was approved at. The world on the screen is World.h (step 2); the mono hold, the guard's reading and
-// the folded dialogue box in step 3; the drawer's own pages in step 4. Until then ADVANCED opens
-// the listening editor's pages.
+// the folded dialogue box in step 3; ADVANCED opens the drawer over the screen (step 4, Drawer.h).
 
 #include "PluginProcessor.h"
 #include "ParamInfo.h"
@@ -14,6 +13,13 @@ namespace px::ui {
 
 // The house font, IBM Plex Sans (SIL OFL 1.1), from the plugin's own data. Weights 500, 600, 700.
 juce::Font plex (float size, int weight = 700, float spacing = 0.0f);
+
+// Text centred on y, as the wireframe's printed() draws it; and moulded into the plastic, a dark line
+// under the ink.
+void text (juce::Graphics&, const juce::String&, float x, float y, float size, juce::Colour,
+           juce::Justification = juce::Justification::centred, int weight = 700, float spacing = 0.0f);
+void moulded (juce::Graphics&, const juce::String&, float x, float y, float size,
+              juce::Justification = juce::Justification::centred);
 
 // One of the files built into the plugin (plugin/resources), by its file name; null if absent.
 const void* resource (const char* file, int& size);
@@ -126,6 +132,8 @@ private:
     float level = 0.0f;
 };
 
+class Drawer;
+
 class Console final : public juce::Component, private juce::Timer
 {
 public:
@@ -137,7 +145,10 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;
 
-    std::function<void()> onAdvanced;                 // ADVANCED was pressed
+    // The drawer (step 4): ADVANCED opens it over the screen, and again or its X closes it.
+    void openDrawer (bool);
+    bool drawerOpen() const noexcept;
+    Drawer& advancedDrawer() noexcept { return *drawer; }
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
     juce::Rectangle<int> box() const;
@@ -179,6 +190,7 @@ private:
     CorrelationLcd corr;
     GuardLight guardLight;
     Grille grille;
+    std::unique_ptr<Drawer> drawer;
     std::unique_ptr<juce::Drawable> wordmark;
     juce::Component* pointedAt = nullptr;
     juce::Random random;

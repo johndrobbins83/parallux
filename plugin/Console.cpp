@@ -1,4 +1,5 @@
 #include "Console.h"
+#include "Drawer.h"
 #include "Presets.h"
 #include "BinaryData.h"
 
@@ -38,26 +39,6 @@ juce::Typeface::Ptr typeface (const char* file)
     return {};
 }
 
-// Text centred on y, as the wireframe's printed() draws it.
-void text (Graphics& g, const String& s, float x, float y, float size, Colour c, juce::Justification j = juce::Justification::centred,
-           int weight = 700, float spacing = 0.0f)
-{
-    g.setFont (plex (size, weight, spacing));
-    g.setColour (c);
-    const float w = 900.0f, h = size * 2.0f;
-    const Rectangle<float> r = j == juce::Justification::centredLeft  ? Rectangle<float> (x, y - h / 2, w, h)
-                             : j == juce::Justification::centredRight ? Rectangle<float> (x - w, y - h / 2, w, h)
-                                                                      : Rectangle<float> (x - w / 2, y - h / 2, w, h);
-    g.drawText (s, r, j, false);
-}
-
-// Moulded into the plastic: a dark line under the ink.
-void moulded (Graphics& g, const String& s, float x, float y, float size, juce::Justification j = juce::Justification::centred)
-{
-    text (g, s, x, y + 1.0f, size, C::emboss, j, 700);
-    text (g, s, x, y, size, C::ink, j, 700);
-}
-
 void pill (Graphics& g, Rectangle<float> r, bool over, bool down)
 {
     if (! down) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.translated (0, 3), r.getHeight() / 2); }
@@ -76,6 +57,25 @@ void triangle (Graphics& g, float ax, float ay, float bx, float by, float cx, fl
 
 String percent (double v) { return String (juce::roundToInt (v)) + "%"; }
 } // namespace
+
+// Text centred on y, as the wireframe's printed() draws it.
+void text (Graphics& g, const String& s, float x, float y, float size, Colour c, juce::Justification j, int weight, float spacing)
+{
+    g.setFont (plex (size, weight, spacing));
+    g.setColour (c);
+    const float w = 900.0f, h = size * 2.0f;
+    const Rectangle<float> r = j == juce::Justification::centredLeft  ? Rectangle<float> (x, y - h / 2, w, h)
+                             : j == juce::Justification::centredRight ? Rectangle<float> (x - w, y - h / 2, w, h)
+                                                                      : Rectangle<float> (x - w / 2, y - h / 2, w, h);
+    g.drawText (s, r, j, false);
+}
+
+// Moulded into the plastic: a dark line under the ink.
+void moulded (Graphics& g, const String& s, float x, float y, float size, juce::Justification j)
+{
+    text (g, s, x, y + 1.0f, size, C::emboss, j, 700);
+    text (g, s, x, y, size, C::ink, j, 700);
+}
 
 const void* resource (const char* file, int& size)
 {
@@ -460,7 +460,7 @@ Console::Console (ParalluxProcessor& p)
       mix (p, P::mix, "DRY/WET", false), out (p, P::outTrim, "OUT", false), axis (p),
       wider (P::wider, arrow ('r')), narrower (P::narrower, arrow ('l')), farther (P::farther, arrow ('u')), nearer (P::nearer, arrow ('d')),
       land (P::land, round()), rand (P::rand, round()),
-      advanced (P::advanced, [] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
+      advanced (P::advanced, [] (Graphics& g, Rectangle<float> r, bool over, bool down, bool open)
       {
           pill (g, r, over, down);
           const float y = r.getY() + (down ? 2.0f : 0.0f), h = r.getHeight();
@@ -471,7 +471,7 @@ Console::Console (ParalluxProcessor& p)
               g.setColour (juce::Colours::white.withAlpha (0.35f)); g.fillRect (lx, y + 9, 2.0f, h - 18);
               g.setColour (Colour (0xffe8e6e0)); g.fillRect (lx - 3, y + 10 + float (std::array<int, 3> { 8, 2, 12 }[size_t (i)]), 8.0f, 4.0f);
           }
-          text (g, "ADVANCED", r.getX() + 50, y + h / 2, 12, Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1);
+          text (g, "ADVANCED", r.getX() + 50, y + h / 2, 12, open ? C::accent : Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1);
       }),
       ab (P::setupAB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
       {
@@ -569,7 +569,7 @@ Console::Console (ParalluxProcessor& p)
     tipsButton.onClick = [this] { fold (proc.tipsShown()); };
     land.onClick     = [this] { step (P::axis, -value (P::axis)); };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
-    advanced.onClick = [this] { if (onAdvanced) onAdvanced(); };
+    advanced.onClick = [this] { openDrawer (! drawerOpen()); };
     ab.onClick       = [this] { proc.switchSetup(); repaint(); };
     prev.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); };
     next.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); };
@@ -581,6 +581,11 @@ Console::Console (ParalluxProcessor& p)
     keepAttachment  = std::make_unique<juce::ButtonParameterAttachment> (*p.state().getParameter (P::keepLevel.id), keep);
     belowAttachment->sendInitialUpdate();
     keepAttachment->sendInitialUpdate();
+
+    // The drawer, over the screen while it is open (step 4).
+    drawer = std::make_unique<Drawer> (p);
+    drawer->onClose = [this] { openDrawer (false); };
+    addChildComponent (*drawer);
 
     int size = 0;
     if (auto* svg = resource ("parallux-wordmark.svg", size))
@@ -615,7 +620,24 @@ void Console::resized()
     grille.setBounds (kGrille);
     world.setBounds (kScreen.withHeight (world.rows() * World::scale));
     tipsButton.setBounds (proc.tipsShown() ? kTipsOpen : kTipsFolded);
+    if (drawer != nullptr) drawer->setBounds (kBezel);
 }
+
+// Open, the drawer covers the bezel, and what it covers is not there for the keyboard or a screen
+// reader; closed, the world is back.
+void Console::openDrawer (bool on)
+{
+    if (drawer == nullptr || on == drawerOpen()) return;
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &prev, &presets, &next, &world, &tipsButton })
+        c->setVisible (! on);
+    drawer->setVisible (on);
+    if (on) drawer->toFront (false);
+    advanced.setToggleState (on, juce::dontSendNotification);
+    pointedAt = nullptr;
+    repaint();
+}
+
+bool Console::drawerOpen() const noexcept { return drawer != nullptr && drawer->isVisible(); }
 
 juce::Rectangle<int> Console::box() const { return proc.tipsShown() ? kBox : kBoxFolded; }
 
