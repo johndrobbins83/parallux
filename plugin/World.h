@@ -23,16 +23,19 @@ public:
     // Which of the column's six tiles the window's centre is in at an Axis value, the same
     // reckoning the picture uses: 0 Heaven, 1 Space, 2 Sky, 3 Land, 4 Underground or Underwater,
     // 5 Hell or Deep Sea. At exactly 0 it is Land.
-    static int zoneAt (float axis);
-    static juce::String zoneName (float axis, bool water);
-    // How far down the column the window's top is, in art pixels, at an Axis value.
-    static float scrollAt (float axis);
+    static int zoneAt (float axis, int rows = artHeight);
+    static juce::String zoneName (float axis, bool water, int rows = artHeight);
+    // How far down the column the window's top is, in art pixels, at an Axis value, for a window
+    // this many art pixels tall (104, or 120 with the dialogue box folded).
+    static float scrollAt (float axis, int rows = artHeight);
+    void setRows (int);
+    int rows() const noexcept { return frame.getHeight(); }
 
     // One frame forward, as the timer does it; the tests call it to move time on.
     void advance();
     float shownAxis() const noexcept { return axis; }
     bool shownWater() const noexcept { return water; }
-    juce::String shownZone() const { return zoneName (axis, water); }
+    juce::String shownZone() const { return zoneName (axis, water, rows()); }
 
 private:
     struct Mover { float x, y, v, p; };

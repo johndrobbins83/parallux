@@ -2918,7 +2918,7 @@ void frontPanel (const char* picture)
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) controls.push_back (c);
-    check (controls.size() == 22, "the front panel has its twenty-one controls and the world (it has " + std::to_string (controls.size()) + ")");
+    check (controls.size() == 24, "the front panel has its twenty-one controls, the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
     {
@@ -3043,6 +3043,62 @@ void frontPanel (const char* picture)
             check (dynamic_cast<px::ui::Console*> (f)->zone() == name, std::string ("the box names ") + name + " where the world shows it");
         }
 
+        // Step 3. The box folds to one line and the world grows into the room, and that is kept.
+        auto* c = dynamic_cast<px::ui::Console*> (f);
+        check (p.tipsShown() && c->box().getHeight() == 86 && w.getHeight() == 416, "the box starts open");
+        press ("Hide or Show");
+        check (! p.tipsShown() && w.rows() == 120 && w.getHeight() == 480 && c->box().getHeight() == 26, "Hide folds it to a line and the world is 64 px taller");
+        check (c->box().getY() > w.getBottom() && c->box().getBottom() < 604, "with the line under the world, inside the bezel");
+        {
+            ParalluxProcessor q; load (q, save (p));
+            check (! q.tipsShown(), "a project keeps it folded");
+        }
+        bool inside120 = true;
+        for (int a = 100; a >= -100; --a) { const float y = px::ui::World::scrollAt (float (a), 120); inside120 = inside120 && y >= 0.0f && y <= 624.0f - 120.0f; }
+        check (inside120, "folded, the window still never runs off the column");
+        press ("Hide or Show");
+        check (p.tipsShown() && w.rows() == 104 && w.getHeight() == 416, "Show opens it again");
+
+        // Held, the correlation meter makes what leaves the mono fold; let go, stereo again.
+        prepare (p, 2, 2, 256);
+        set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+        auto* lcd = dynamic_cast<px::ui::CorrelationLcd*> (find ("Correlation"));
+        check (lcd != nullptr, "the correlation meter is there");
+        if (lcd != nullptr)
+        {
+            const Audio in = noise (2, 4096);
+            auto alike = [] (const Audio& o) { for (int i = 0; i < o.getNumSamples(); ++i) if (o.getSample (0, i) != o.getSample (1, i)) return false; return true; };
+            check (! alike (play (p, in, 2, 256)), "stereo noise in is stereo out");
+            lcd->hold (true);
+            check (p.monoHolding() && alike (play (p, in, 2, 256)), "held: both sides are the fold");
+            check (c->dialogue().first == "Mono", "and the box says so");
+            lcd->hold (false);
+            check (! p.monoHolding() && ! alike (play (p, in, 2, 256)), "let go: stereo again");
+            auto h = lcd->createAccessibilityHandler();
+            check (h != nullptr && h->getActions().invoke (juce::AccessibilityActionType::press) && p.monoHolding(), "a screen reader's press turns it on");
+            if (h != nullptr) h->getActions().invoke (juce::AccessibilityActionType::press);
+            check (! p.monoHolding(), "and off");
+        }
+
+        // The guard light: lit, and how much, while the guard pulls back a fold that cancels.
+        auto* light = dynamic_cast<px::ui::GuardLight*> (find ("Guard"));
+        check (light != nullptr, "the guard light is there");
+        if (light != nullptr)
+        {
+            Audio in = noise (2, 48000);
+            for (int i = 0; i < in.getNumSamples(); ++i) in.setSample (1, i, -0.9f * in.getSample (0, i));
+            set (p, "out.corrGuard", 0.0f);
+            (void) play (p, in, 2, 256);
+            light->refresh();
+            check (light->holding() == 0, "with the guard off it never lights");
+            set (p, "out.corrGuard", 2.0f);
+            (void) play (p, in, 2, 256);
+            light->refresh();
+            juce::Thread::sleep (1600);      // the D-pad, pressed above, has the box for a second and a half
+            check (light->holding() > 0 && c->dialogue().second.contains ("guard is holding"), "Hard on a fold that cancels: lit, and the box says how much (holding " + std::to_string (light->holding()) + ", side " + std::to_string (p.signal().guardSide) + ", guard " + std::to_string (int (p.settings().guard)) + ")");
+            set (p, "out.corrGuard", 0.0f);
+        }
+
         // Pictures of the panel along the whole Axis, in both places, for looking at.
         if (picture != nullptr)
         {
@@ -3058,6 +3114,29 @@ void frontPanel (const char* picture)
                 juce::FileOutputStream s (out);
                 juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
             }
+            // Step 3: the guard holding, open; and folded, held for mono.
+            auto shot = [&] (const char* name)
+            {
+                const auto out = base.getSiblingFile (base.getFileNameWithoutExtension() + name);
+                out.deleteFile();
+                juce::FileOutputStream s (out);
+                juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
+            };
+            set (p, { { "macro.axis", 40.0f }, { "below.mode", 0.0f }, { "out.corrGuard", 2.0f } });
+            Audio in = noise (2, 48000);
+            for (int i = 0; i < in.getNumSamples(); ++i) in.setSample (1, i, -0.9f * in.getSample (0, i));
+            (void) play (p, in, 2, 256);
+            run (40);
+            if (light != nullptr) light->refresh();
+            c->repaint();
+            shot ("-guard.png");
+            set (p, "out.corrGuard", 0.0f);
+            press ("Hide or Show");
+            if (lcd != nullptr) lcd->hold (true);
+            run (2);
+            shot ("-mono-folded.png");
+            if (lcd != nullptr) lcd->hold (false);
+            press ("Hide or Show");
         }
         set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
     }

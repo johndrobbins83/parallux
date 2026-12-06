@@ -401,9 +401,13 @@ inline constexpr Info presetPrev  { "", "Previous Preset",
 inline constexpr Info presetNext  { "", "Next Preset",
     "Steps to the preset after this one." };
 inline constexpr Info correlation { "", "Correlation",
-    "How alike left and right are, from -1 to +1. Safe on the right; amber is thinner in mono; red, below 0, cancels." };
+    "How alike left and right are, from -1 to +1. Safe on the right; amber is thinner in mono; red, below 0, cancels. Hold it to hear the mono fold." };
 inline constexpr Info grille      { "", "Output Level",
     "The speaker grille lights up with the level going out." };
+inline constexpr Info guardLight  { "", "Guard",
+    "Lights amber while the correlation guard is pulling the width back so the mono fold does not cancel, and says by how much. Set it to Soft or Hard on the Field page, under ADVANCED." };
+inline constexpr Info tips        { "", "Hide or Show",
+    "Folds these instructions away to one line and gives the world more room; click again to bring them back." };
 inline constexpr Info world       { "", "The World",
     "Where the Axis has taken the sound. Move the Axis and the world moves with it." };
 

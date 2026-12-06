@@ -731,6 +731,7 @@ void ParalluxProcessor::startMetering() noexcept
         publish ({});
         sLevel.store (0.0f, std::memory_order_relaxed);
         sMono.store (false, std::memory_order_relaxed);
+        sGuard.store (1.0f, std::memory_order_relaxed);
     }
     watchers.fetch_add (1, std::memory_order_relaxed);
 }
@@ -761,12 +762,14 @@ void ParalluxProcessor::publishSignal() noexcept
 {
     sLevel.store (outThere.level(), std::memory_order_relaxed);
     sMono.store (inThere.mono(), std::memory_order_relaxed);
+    sGuard.store (chain.guard().sideGain(), std::memory_order_relaxed);
     sBlocks.fetch_add (1, std::memory_order_relaxed);
 }
 
 ParalluxProcessor::Signal ParalluxProcessor::signal() const noexcept
 {
-    return { sLevel.load (std::memory_order_relaxed), sMono.load (std::memory_order_relaxed), sBlocks.load (std::memory_order_relaxed) };
+    return { sLevel.load (std::memory_order_relaxed), sMono.load (std::memory_order_relaxed), sBlocks.load (std::memory_order_relaxed),
+             sGuard.load (std::memory_order_relaxed) };
 }
 
 void ParalluxProcessor::clearPeaks() noexcept
@@ -861,6 +864,13 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             outThere.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
             publish (meter.read());
             publishSignal();
+        }
+        // Held for mono: both sides get the fold, after the meters have read the stereo.
+        if (monoHeld.load (std::memory_order_relaxed))
+        {
+            float* l = buffer.getWritePointer (0);
+            float* r = buffer.getWritePointer (1);
+            for (int i = 0; i < n; ++i) l[i] = r[i] = 0.5f * (l[i] + r[i]);
         }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
@@ -977,6 +987,7 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto tree = params.copyState();
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
     tree.setProperty ("setup", currentSetup, nullptr);
+    tree.setProperty ("tips", tipsShown(), nullptr);
     if (otherSetup.isValid())
     {
         juce::ValueTree other { "OTHER_SETUP" };
@@ -1009,6 +1020,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             }
             else otherSetup = {};
             currentSetup = juce::jlimit (0, 1, int (tree.getProperty ("setup", 0)));
+            showTips (bool (tree.getProperty ("tips", true)));
             migrate (tree);
             params.replaceState (tree);
         }

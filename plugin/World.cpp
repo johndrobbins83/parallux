@@ -11,8 +11,9 @@ using juce::Colour;
 
 // The column (design/zones): six tiles of 160 x 104, Heaven at the top, Hell or Deep Sea at the
 // foot. The ground line is 70 pixels into the fourth tile. These are wireframe 1's numbers.
-constexpr int TW = 160, TH = 104, COLH = TH * 6, VIEW = 104, FIG = 29;
-constexpr float GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70, ENTER = TH * 5 - VIEW / 2.0f;
+// The window is 104 art pixels tall, or 120 with the dialogue box folded (wireframe 1, setTips).
+constexpr int TW = 160, TH = 104, COLH = TH * 6, FIG = 29;
+constexpr float GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70;
 constexpr float pi = juce::MathConstants<float>::pi;
 
 // The wireframe's seeded random, number for number, so the flocks and the fire fall the same.
@@ -37,8 +38,9 @@ juce::Image picture (const char* name)
 
 } // namespace
 
-float World::scrollAt (float a)
+float World::scrollAt (float a, int VIEW)
 {
+    const float ENTER = TH * 5 - VIEW / 2.0f;
     // Piecewise, not linear (design/zones): 0 stands him on the ground line, +100 is the top of
     // Heaven, -70 brings the window's centre into the bottom tile and -100 is at its foot.
     if (a >= 0) return SCROLL0 * (1 - a / 100);
@@ -46,16 +48,16 @@ float World::scrollAt (float a)
     return ENTER + (COLH - VIEW - ENTER) * ((a - DEEP) / (-100 - DEEP));
 }
 
-int World::zoneAt (float a)
+int World::zoneAt (float a, int VIEW)
 {
     if (a == 0.0f) return 3;
-    return juce::jlimit (0, 5, int (std::floor ((scrollAt (a) + VIEW / 2.0f) / TH)));
+    return juce::jlimit (0, 5, int (std::floor ((scrollAt (a, VIEW) + VIEW / 2.0f) / TH)));
 }
 
-juce::String World::zoneName (float a, bool wet)
+juce::String World::zoneName (float a, bool wet, int rows)
 {
     static const char* const names[] { "Heaven", "Space", "Sky", "Land", "Underground", "Hell" };
-    const int z = zoneAt (a);
+    const int z = zoneAt (a, rows);
     if (wet && z == 4) return "Underwater";
     if (wet && z == 5) return "Deep Sea";
     return names[z];
@@ -131,12 +133,34 @@ void World::advance()
             }
     }
     render();
+    // Held for mono, the world goes grey and a little darker while what is heard is the fold.
+    if (proc.monoHolding())
+    {
+        juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
+        for (int y = 0; y < frame.getHeight(); ++y)
+            for (int x = 0; x < artWidth; ++x)
+            {
+                const auto c = px.getPixelColour (x, y);
+                const auto v = juce::uint8 (juce::jlimit (0.0f, 255.0f, 0.8f * (0.299f * c.getRed() + 0.587f * c.getGreen() + 0.114f * c.getBlue())));
+                px.setPixelColour (x, y, Colour (v, v, v));
+            }
+    }
+    repaint();
+}
+
+void World::setRows (int r)
+{
+    r = juce::jlimit (artHeight, 120, r);
+    if (r == rows()) return;
+    frame = juce::Image (juce::Image::ARGB, artWidth, r, true);
+    render();
     repaint();
 }
 
 void World::render()
 {
-    const float a = axis, scrollY = scrollAt (a);
+    const int VIEW = rows();
+    const float a = axis, scrollY = scrollAt (a, VIEW);
     const int sy = round (scrollY);
     juce::Graphics g (frame);
 
@@ -173,7 +197,7 @@ void World::render()
         if (water) feet -= 12 * std::sin (pi * std::min (1.0f, -a / 10));
         under = water ? feet - FIG / 2.0f > GROUND : a < -2;
     }
-    const int zi = zoneAt (a);
+    const int zi = zoneAt (a, VIEW);
     const juce::String below = water ? "underwater" : "underground";
     static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
     juce::String key = a < 0 ? (under ? below : juce::String ("land")) : (zi >= 4 ? below : juce::String (keys[zi]));
@@ -249,12 +273,26 @@ void World::paint (juce::Graphics& g)
 {
     // Four times as big, every pixel a hard square.
     g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);
-    g.drawImageTransformed (frame, juce::AffineTransform::scale (float (getWidth()) / artWidth, float (getHeight()) / artHeight));
+    g.drawImageTransformed (frame, juce::AffineTransform::scale (float (getWidth()) / artWidth, float (getHeight()) / float (rows())));
     // The glass over it.
     juce::ColourGradient glass (juce::Colours::white.withAlpha (0.07f), 0, 0, juce::Colours::transparentWhite, float (getWidth()) * 0.6f, float (getHeight()), false);
     glass.addColour (0.4, juce::Colours::transparentWhite);
     g.setGradientFill (glass);
     g.fillAll();
+
+    // And the tag that says so.
+    if (proc.monoHolding())
+    {
+        g.setColour (Colour (0xfff0862c));
+        g.fillRoundedRectangle (12, 12, 92, 30, 15);
+        g.setColour (Colour (0xff111111));
+        g.drawRoundedRectangle (12, 12, 92, 30, 15, 3);
+        g.setColour (Colour (0xffe8e8f0));
+        g.drawRoundedRectangle (10, 10, 96, 34, 17, 1.5f);
+        g.setFont (plex (15, 700, 2));
+        g.setColour (Colour (0xff111111));
+        g.drawText ("MONO", juce::Rectangle<float> (12, 12, 92, 32), juce::Justification::centred, false);
+    }
 }
 
 std::unique_ptr<juce::AccessibilityHandler> World::createAccessibilityHandler()

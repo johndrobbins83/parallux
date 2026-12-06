@@ -14,7 +14,10 @@ constexpr float pi = juce::MathConstants<float>::pi;
 
 // The wireframe's rectangles (main.html, R), in the window's own pixels.
 const Rectangle<int> kBezel { 224, 20, 672, 584 }, kPreset { 240, 42, 640, 32 }, kScreen { 240, 82, 640, 416 }, kBox { 240, 506, 640, 86 };
-const Rectangle<int> kGuard { 30, 36, 180, 26 }, kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDpad { 76, 552, 110, 110 }, kDlcd { 51, 516, 160, 22 };
+// Folded (wireframe 1, setTips): the box is one line and the screen 64 px taller.
+const Rectangle<int> kBoxFolded { 240, 570, 640, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
+const Rectangle<int> kTipsOpen { 806, 514, 62, 20 }, kTipsFolded { 806, 573, 62, 20 }, kGuardLight { 24, 30, 186, 36 };
+const Rectangle<int> kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDpad { 76, 552, 110, 110 }, kDlcd { 51, 516, 160, 22 };
 const Rectangle<int> kShimtex { 924, 30, 168, 120 }, kGrains { 924, 150, 168, 120 }, kAir { 924, 270, 168, 120 };
 const Rectangle<int> kBelow { 936, 404, 144, 34 }, kKeep { 936, 448, 144, 26 }, kLand { 930, 494, 64, 64 }, kRand { 1012, 474, 64, 64 };
 const Rectangle<int> kAdv { 248, 630, 132, 34 }, kAb { 392, 630, 96, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 588, 150, 96 };
@@ -231,39 +234,59 @@ CorrelationLcd::CorrelationLcd (ParalluxProcessor& p) : proc (p)
     proc.startMetering();
 }
 
-CorrelationLcd::~CorrelationLcd() { proc.stopMetering(); }
+// Never left holding: a closed window must not leave the track in mono.
+CorrelationLcd::~CorrelationLcd() { proc.holdMono (false); proc.stopMetering(); }
+
+void CorrelationLcd::hold (bool on)
+{
+    if (on == held) return;
+    held = on;
+    proc.holdMono (on);
+    repaint();
+}
+
+void CorrelationLcd::mouseDown (const juce::MouseEvent&) { hold (true); }
+void CorrelationLcd::mouseUp (const juce::MouseEvent&) { hold (false); }
 
 void CorrelationLcd::refresh()
 {
     // Between blocks there is nothing new; stopped, it rests at +1, where silence is.
     const auto s = proc.signal();
-    if (s.blocks != lastBlocks) { lastBlocks = s.blocks; still = 0; playing = true; }
-    else if (++still > 15) playing = false;
-    const float next = playing ? juce::jlimit (-1.0f, 1.0f, proc.metered().correlation) : 1.0f;
+    if (s.blocks != lastBlocks) { lastBlocks = s.blocks; still = 0; isPlaying = true; }
+    else if (++still > 15) isPlaying = false;
+    const float next = isPlaying ? juce::jlimit (-1.0f, 1.0f, proc.metered().correlation) : 1.0f;
     ++ticks;
     if (std::abs (next - corr) > 0.004f || (next < 0.0f && ticks % 15 == 0)) { corr = next; repaint(); }
 }
 
 void CorrelationLcd::paint (Graphics& g)
 {
+    // Held, the glass turns amber and the needle stands at +1: what is heard is mono.
     const float cw = float (getWidth());
-    text (g, "CORRELATION", 0, 4, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
-    g.setColour (C::glass);
+    const bool hot = isMouseOver() || held;
+    text (g, "CORRELATION", 0, 4, 10, hot ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700, 1);
+    text (g, held ? "MONO" : "HOLD: MONO", cw, 4, 9, held ? C::accent : C::inkSoft, juce::Justification::centredRight, 700, 1);
+    g.setColour (held ? Colour (0xff2a1a0c) : C::glass);
     g.fillRoundedRectangle (0, 12, cw, 26, 5);
-    g.setColour (C::lcd);
+    if (hot) { g.setColour (held ? C::accent : juce::Colours::white.withAlpha (0.4f)); g.drawRoundedRectangle (1, 13, cw - 2, 24, 5, 2); }
+    g.setColour (held ? Colour (0xffc89a50) : C::lcd);
     g.fillRoundedRectangle (3, 15, cw - 6, 20, 3);
     auto zx = [&] (float c) { return 6 + (c + 1) / 2 * (cw - 12); };
-    g.setColour (Colour (0x99c8302a)); g.fillRect (4.0f, 30.0f, zx (0) - 4, 4.0f);
-    g.setColour (Colour (0x73c88214)); g.fillRect (zx (0), 30.0f, zx (0.3f) - zx (0), 4.0f);
+    if (! held)
+    {
+        g.setColour (Colour (0x99c8302a)); g.fillRect (4.0f, 30.0f, zx (0) - 4, 4.0f);
+        g.setColour (Colour (0x73c88214)); g.fillRect (zx (0), 30.0f, zx (0.3f) - zx (0), 4.0f);
+    }
     for (int i = 0; i <= 10; ++i) { g.setColour (Colour (0x591e2814)); g.fillRect (6 + float (i) * (cw - 12) / 10, 17.0f, 1.0f, i == 5 ? 16.0f : 4.0f); }
     // Below 0 the needle blinks: a warning, not an alarm.
-    const bool bad = corr < 0.0f;
-    if (! bad || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (corr) - 3, 16.0f, 6.0f, 18.0f); }
+    const float c = held ? 1.0f : corr;
+    const bool bad = c < 0.0f;
+    if (! bad || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (c) - 3, 16.0f, 6.0f, 18.0f); }
     text (g, "-1", 2, 46, 9, C::inkSoft, juce::Justification::centredLeft, 700);
     text (g, "+1", cw - 2, 46, 9, C::inkSoft, juce::Justification::centredRight, 700);
     if (bad) { g.setColour (C::cancelTag); g.fillRoundedRectangle (cw / 2 - 32, 39, 64, 14, 7); }
-    text (g, bad ? "CANCELS" : corr < 0.3f ? "THIN IN MONO" : "SAFE", cw / 2, 46, 9, bad ? juce::Colours::white : corr < 0.3f ? C::warn : C::inkSoft,
-          juce::Justification::centred, 700, 1);
+    text (g, held ? "MONO" : bad ? "CANCELS" : c < 0.3f ? "THIN IN MONO" : "SAFE", cw / 2, 46, 9,
+          held ? C::accent : bad ? juce::Colours::white : c < 0.3f ? C::warn : C::inkSoft, juce::Justification::centred, 700, 1);
 }
 
 std::unique_ptr<juce::AccessibilityHandler> CorrelationLcd::createAccessibilityHandler()
@@ -275,10 +298,72 @@ std::unique_ptr<juce::AccessibilityHandler> CorrelationLcd::createAccessibilityH
         String getCurrentValueAsString() const override
         {
             const float c = lcd.shown();
-            return String (c, 2) + (c < 0.0f ? ", cancels in mono" : c < 0.3f ? ", thin in mono" : ", safe");
+            return (lcd.held ? "Mono on. " : String()) + String (c, 2) + (c < 0.0f ? ", cancels in mono" : c < 0.3f ? ", thin in mono" : ", safe");
         }
         void setValueAsString (const String&) override {}
         CorrelationLcd& lcd;
+    };
+    // There is no holding with a screen reader, so its press turns the mono check on and off.
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::button,
+                                                         juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press, [this] { hold (! held); }),
+                                                         juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+}
+
+//==============================================================================
+GuardLight::GuardLight (ParalluxProcessor& p) : proc (p)
+{
+    setTitle (P::guardLight.name);
+    setDescription (P::guardLight.description);
+    setHelpText (P::guardLight.description);
+}
+
+juce::String GuardLight::setting() const
+{
+    return mode == 2 ? "HARD" : mode == 1 ? "SOFT" : "OFF";
+}
+
+void GuardLight::refresh()
+{
+    // What the guard leaves of the side, from the last block; 0.995 is where it counts as holding.
+    const float side = proc.signal().guardSide;
+    const int now = side < 0.995f ? juce::jlimit (1, 100, juce::roundToInt ((1.0f - side) * 100.0f)) : 0;
+    const int m = juce::roundToInt (proc.state().getRawParameterValue (P::corrGuard.id)->load());
+    ++ticks;
+    if (now != pulled || m != mode || now > 0) { pulled = now; mode = m; repaint(); }
+}
+
+void GuardLight::paint (Graphics& g)
+{
+    // The lamp, and a glow that breathes while it holds.
+    const float cx = 16, cy = 18;
+    const bool on = pulled > 0;
+    if (on)
+    {
+        const float pulse = 0.75f + 0.25f * std::sin (float (ticks) / 3.0f);
+        g.setColour (C::warn.withAlpha (0.3f * pulse));
+        g.fillEllipse (cx - 14, cy - 14, 28, 28);
+    }
+    g.setColour (on ? C::warn : mode > 0 ? Colour (0xff4a3a14) : Colour (0xff2a2620));
+    g.fillEllipse (cx - 6, cy - 6, 12, 12);
+    g.setColour (juce::Colours::white.withAlpha (0.5f));
+    g.fillEllipse (cx - 4, cy - 4, 4, 4);
+    text (g, "GUARD", cx + 14, cy, 11, isMouseOver() ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700);
+    text (g, on ? "HOLDING " + String (pulled) + "%" : setting(), float (getWidth()), cy, 9, on ? C::warn : C::inkSoft, juce::Justification::centredRight, 700, 1);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> GuardLight::createAccessibilityHandler()
+{
+    struct Value final : juce::AccessibilityTextValueInterface
+    {
+        explicit Value (GuardLight& l) : light (l) {}
+        bool isReadOnly() const override { return true; }
+        String getCurrentValueAsString() const override
+        {
+            if (light.holding() > 0) return "Holding the width back " + String (light.holding()) + "%";
+            return light.setting() == "OFF" ? "Off" : light.setting().toLowerCase().replaceSection (0, 1, light.setting().substring (0, 1)) + ", not holding";
+        }
+        void setValueAsString (const String&) override {}
+        GuardLight& light;
     };
     return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::image, juce::AccessibilityActions {},
                                                          juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
@@ -440,7 +525,20 @@ Console::Console (ParalluxProcessor& p)
           triangle (g, r.getRight() - 16, cy - 3, r.getRight() - 4, cy - 3, r.getRight() - 10, cy + 4);
           text (g, String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
       }),
-      world (p), corr (p), grille (p)
+      tipsButton (P::tips, [this] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+      {
+          const bool open = proc.tipsShown();
+          g.setColour (over ? Colour (0xff2e2e34) : Colour (0xff18181c));
+          g.fillRoundedRectangle (r, r.getHeight() / 2);
+          g.setColour (C::paper.withAlpha (0.5f));
+          g.drawRoundedRectangle (r.reduced (0.5f), r.getHeight() / 2, 1);
+          text (g, open ? "HIDE" : "SHOW", r.getCentreX() - 6, r.getCentreY() + 1, 10, Colour (0xffe6e8f4), juce::Justification::centred, 700, 1.5f);
+          g.setColour (Colour (0xffe6e8f4));
+          const float ax = r.getRight() - 13, ay = r.getCentreY();
+          if (open) triangle (g, ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
+          else triangle (g, ax - 4, ay + 2, ax + 4, ay + 2, ax, ay - 3);
+      }),
+      world (p), corr (p), guardLight (p), grille (p)
 {
     setOpaque (true);
     setTitle ("Parallux");
@@ -448,16 +546,22 @@ Console::Console (ParalluxProcessor& p)
 
     // In the order the keyboard and a screen reader go through them: down the left, the screen's
     // bar, the right column, the bottom row.
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world,
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &guardLight, &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world, &tipsButton,
                                                                         &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &ab, &mix, &out, &grille })
         addAndMakeVisible (c);
 
     for (auto* b : { &wider, &narrower, &farther, &nearer })
         b->setRepeatSpeed (350, 70);
-    wider.onClick    = [this] { step (P::macroWidth, 10.0f); };
-    narrower.onClick = [this] { step (P::macroWidth, -10.0f); };
-    farther.onClick  = [this] { step (P::macroDepth, 5.0f); };
-    nearer.onClick   = [this] { step (P::macroDepth, -5.0f); };
+    // Each press also puts Width and Depth in the box for a moment (wireframe 1).
+    auto pad = [this] (char dir, const P::Info& i, float by)
+    {
+        return [this, dir, &i, by] { step (i, by); dpadDir = dir; dpadAt = juce::Time::getMillisecondCounterHiRes(); repaint (kBoxArea); };
+    };
+    wider.onClick    = pad ('r', P::macroWidth, 10.0f);
+    narrower.onClick = pad ('l', P::macroWidth, -10.0f);
+    farther.onClick  = pad ('u', P::macroDepth, 5.0f);
+    nearer.onClick   = pad ('d', P::macroDepth, -5.0f);
+    tipsButton.onClick = [this] { fold (proc.tipsShown()); };
     land.onClick     = [this] { step (P::axis, -value (P::axis)); };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
     advanced.onClick = [this] { if (onAdvanced) onAdvanced(); };
@@ -479,6 +583,7 @@ Console::Console (ParalluxProcessor& p)
 
     addMouseListener (this, true);
     setSize (width, height);
+    fold (! proc.tipsShown());
     startTimerHz (30);
 }
 
@@ -501,8 +606,28 @@ void Console::resized()
     next.setBounds (kPreset.getRight() - 32, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
     presets.setBounds (kPreset.getX() + 36, kPreset.getY(), kPreset.getWidth() - 72, kPreset.getHeight());
     corr.setBounds (kCorr);
+    guardLight.setBounds (kGuardLight);
     grille.setBounds (kGrille);
-    world.setBounds (kScreen);
+    world.setBounds (kScreen.withHeight (world.rows() * World::scale));
+    tipsButton.setBounds (proc.tipsShown() ? kTipsOpen : kTipsFolded);
+}
+
+juce::Rectangle<int> Console::box() const { return proc.tipsShown() ? kBox : kBoxFolded; }
+
+void Console::fold (bool folded)
+{
+    proc.showTips (! folded);
+    world.setRows (folded ? 120 : World::artHeight);
+    resized();
+    repaint();
+}
+
+bool Console::dpadRecent() const { return juce::Time::getMillisecondCounterHiRes() - dpadAt < 1500.0; }
+
+juce::String Console::where() const
+{
+    const int a = juce::roundToInt (value (P::axis));
+    return "AXIS " + String (a > 0 ? "+" : "") + String (a) + (proc.tipsShown() ? "     " : "    ") + "SETUP " + String (proc.setup() == 0 ? "A" : "B");
 }
 
 float Console::value (const P::Info& i) const
@@ -556,13 +681,28 @@ void Console::showPresets()
 juce::String Console::zone() const
 {
     // Reckoned as the world reckons it, so the box and the picture never disagree.
-    return World::zoneName (value (P::axis), value (P::belowMode) > 0.5f);
+    return World::zoneName (value (P::axis), value (P::belowMode) > 0.5f, world.rows());
 }
 
 std::pair<juce::String, juce::String> Console::dialogue() const
 {
+    // In this order: the mono check while it is held, the D-pad just pressed, what is pointed at,
+    // and otherwise where it is, with the guard or a warning if there is one.
+    if (proc.monoHolding())
+    {
+        const float c = corr.shown();
+        return { "Mono", String (c >= 0.3f ? "It holds up in mono. " : c >= 0.0f ? "A little thinner in mono. " : "The sides cancel: some of it disappears in mono. ")
+                             + "Let go to hear stereo again." };
+    }
+    if (dpadRecent())
+        return { "Width " + String (juce::roundToInt (value (P::macroWidth))) + "%, Depth " + String (juce::roundToInt (value (P::macroDepth))) + "%",
+                 "Hold to keep going." };
     if (pointedAt != nullptr)
         return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (guardLight.holding() > 0)
+        return { zone(), "The guard is holding the width back " + String (guardLight.holding()) + "% so the mono fold does not cancel." };
+    if (corr.playing() && corr.shown() < 0.0f)
+        return { zone(), "Wide enough to cancel in mono: " + String (proc.metered().monoDb, 1) + " dB. Hold the meter to hear it, or turn the guard on." };
     return { zone(), "Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets." };
 }
 
@@ -571,7 +711,7 @@ void Console::mouseMove (const juce::MouseEvent& e)
     auto* c = e.eventComponent;
     while (c != nullptr && c->getParentComponent() != this) c = c->getParentComponent();
     if (c == this || (c != nullptr && c->getDescription().isEmpty())) c = nullptr;
-    if (c != pointedAt) { pointedAt = c; repaint (kBox.expanded (4)); }
+    if (c != pointedAt) { pointedAt = c; repaint (kBoxArea); }
 }
 
 void Console::mouseExit (const juce::MouseEvent& e)
@@ -579,21 +719,27 @@ void Console::mouseExit (const juce::MouseEvent& e)
     if (! getLocalBounds().contains (e.getEventRelativeTo (this).getPosition()) && pointedAt != nullptr)
     {
         pointedAt = nullptr;
-        repaint (kBox.expanded (4));
+        repaint (kBoxArea);
     }
 }
 
 void Console::timerCallback()
 {
     if (! isShowing()) return;
+    ++ticks;
     corr.refresh();
+    guardLight.refresh();
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), value (P::macroDepth), value (P::belowMode), value (P::keepLevel),
-                     value (P::corrGuard), proc.setup(), proc.getCurrentProgram() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBox.expanded (4)); repaint (kAxis.withX (0).withWidth (140)); }
+                     value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
+                     corr.playing() && corr.shown() < 0.0f };
+    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
-    if (now.guard != seen.guard) repaint (kGuard);
-    if (now.setup != seen.setup) { ab.repaint(); repaint (kBox.expanded (4)); }
+    // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
+    if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels
+        || (now.mono && ticks % 5 == 0) || ticks % 30 == 0)
+        repaint (kBoxArea);
+    if (now.setup != seen.setup) { ab.repaint(); repaint (kBoxArea); }
     if (now.program != seen.program) presets.repaint();
     seen = now;
 }
@@ -645,7 +791,7 @@ void Console::paintBezel (Graphics& g)
     g.setGradientFill (juce::ColourGradient (C::bezel0, 0, b.getY(), C::bezel1, 0, b.getBottom(), false));
     g.fillRoundedRectangle (b, 18);
     g.setColour (juce::Colours::black);
-    g.fillRect (kScreen.expanded (4));
+    g.fillRect (kScreen.withHeight (world.getHeight()).expanded (4));
     g.setColour (C::accent);
     g.fillRect (b.getX() + 18, b.getY() + 9, 200.0f, 2.0f);
     g.fillRect (b.getRight() - 218, b.getY() + 9, 200.0f, 2.0f);
@@ -662,27 +808,62 @@ void Console::paintBezel (Graphics& g)
 
 void Console::paintBox (Graphics& g)
 {
-    const auto b = kBox.toFloat();
+    const auto b = box().toFloat();
+    const bool mono = proc.monoHolding();
+    const auto [heading, line] = dialogue();
     g.setColour (juce::Colours::black);
+    if (! proc.tipsShown())
+    {
+        // Folded: where it is and the setup, or the mono reading while it is held.
+        g.fillRoundedRectangle (b, 6);
+        g.setColour (C::paper);
+        g.drawRoundedRectangle (b, 6, 2);
+        text (g, mono ? "MONO  " + String (proc.metered().monoDb, 1) + " dB" : zone().toUpperCase(), b.getX() + 14, b.getCentreY() + 1, 12,
+              mono ? C::gold : juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
+        text (g, where(), b.getRight() - 86, b.getCentreY() + 1, 12, C::gold, juce::Justification::centredRight, 700);
+        return;
+    }
     g.fillRoundedRectangle (b, 10);
     g.setColour (C::paper);
     g.drawRoundedRectangle (b, 10, 3);
     g.setColour (C::paper.withAlpha (0.3f));
     g.drawRoundedRectangle (b.reduced (5), 7, 1);
-    const auto [heading, line] = dialogue();
-    if (pointedAt != nullptr)
+    const float x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
+    const Colour soft (0xffb8bcd8);
+    if (mono)
     {
-        text (g, heading.toUpperCase(), b.getX() + 22, b.getY() + 24, 15, C::gold, juce::Justification::centredLeft, 700);
+        text (g, "MONO", x + 22, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
+        text (g, String (proc.metered().monoDb, 1) + " dB  against stereo", x + 100, y + 30, 18, C::gold, juce::Justification::centredLeft, 700, 0.5f);
+        text (g, line, x + 22, y + 62, 14, soft, juce::Justification::centredLeft, 500, 0.3f);
+    }
+    else if (dpadRecent())
+    {
+        text (g, "WIDTH  " + String (juce::roundToInt (value (P::macroWidth))) + "%", x + 22, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
+        text (g, "DEPTH  " + String (juce::roundToInt (value (P::macroDepth))) + "%", x + 250, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
+        text (g, dpadDir == 'l' ? "Narrower" : dpadDir == 'r' ? "Wider" : dpadDir == 'u' ? "Farther away" : "Nearer", x + w - 96, y + 30, 16, C::gold,
+              juce::Justification::centredRight, 700);
+        text (g, line, x + 22, y + 62, 14, soft, juce::Justification::centredLeft, 500, 0.3f);
+    }
+    else if (pointedAt != nullptr)
+    {
+        text (g, heading.toUpperCase(), x + 22, y + 24, 15, C::gold, juce::Justification::centredLeft, 700);
         g.setFont (plex (14, 500, 0.3f));
         g.setColour (Colour (0xffe6e8f4));
-        g.drawFittedText (line, Rectangle<int> (int (b.getX()) + 22, int (b.getY()) + 38, int (b.getWidth()) - 44, 40), juce::Justification::topLeft, 2, 1.0f);
-        return;
+        g.drawFittedText (line, Rectangle<int> (int (x) + 22, int (y) + 38, int (w) - 44, 40), juce::Justification::topLeft, 2, 1.0f);
     }
-    const float a = value (P::axis);
-    text (g, heading.toUpperCase(), b.getX() + 22, b.getY() + 26, 18, juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
-    text (g, "AXIS " + String (a > 0.0f ? "+" : "") + String (juce::roundToInt (a)) + "     SETUP " + String (proc.setup() == 0 ? "A" : "B"),
-          b.getRight() - 22, b.getY() + 26, 15, C::gold, juce::Justification::centredRight, 700);
-    text (g, line, b.getX() + 22, b.getY() + 60, 13, C::mist, juce::Justification::centredLeft, 500, 0.3f);
+    else
+    {
+        text (g, heading.toUpperCase(), x + 22, y + 26, 18, juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
+        text (g, where(), x + w - 96, y + 26, 15, C::gold, juce::Justification::centredRight, 700);
+        const bool guarding = guardLight.holding() > 0, cancels = ! guarding && corr.playing() && corr.shown() < 0.0f;
+        text (g, line, x + 22, y + 60, 13, guarding ? C::warn : cancels ? C::cancel : C::mist, juce::Justification::centredLeft, guarding || cancels ? 700 : 500, 0.3f);
+    }
+    // A little arrow, blinking, as in the games: there is more to read if you point at things.
+    if ((ticks / 30) % 2)
+    {
+        g.setColour (C::paper);
+        triangle (g, x + w - 26, y + h - 22, x + w - 16, y + h - 22, x + w - 21, y + h - 15);
+    }
 }
 
 void Console::paintAxisMarks (Graphics& g)
@@ -739,16 +920,6 @@ void Console::paintDpad (Graphics& g)
 
 void Console::paintLabels (Graphics& g)
 {
-    // The guard light and its setting; step 3 adds what it holds back.
-    const auto gd = kGuard.toFloat();
-    const int guard = juce::roundToInt (value (P::corrGuard));
-    g.setColour (guard > 0 ? Colour (0xff4a3a14) : Colour (0xff2a2620));
-    g.fillEllipse (gd.getX() + 4, gd.getY() + 6, 12, 12);
-    g.setColour (juce::Colours::white.withAlpha (0.5f));
-    g.fillEllipse (gd.getX() + 6, gd.getY() + 8, 4, 4);
-    text (g, "GUARD", gd.getX() + 24, gd.getY() + 12, 11, C::inkSoft, juce::Justification::centredLeft, 700);
-    text (g, guard == 2 ? "HARD" : guard == 1 ? "SOFT" : "OFF", gd.getRight(), gd.getY() + 12, 9, C::inkSoft, juce::Justification::centredRight, 700, 1);
-
     const auto bl = kBelow.toFloat();
     const bool water = value (P::belowMode) > 0.5f;
     moulded (g, "SUBTERRANEAN", bl.getCentreX(), bl.getY() - 10, 11);

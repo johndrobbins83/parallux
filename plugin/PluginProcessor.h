@@ -46,6 +46,17 @@ public:
     void switchSetup();
     int setup() const noexcept { return currentSetup; }   // 0 is A, 1 is B
 
+    // The mono hold (Stage F-1 step 3, wireframe 1): while the correlation meter is held, what
+    // leaves is the mono fold of the output, taken after the meters so they still read the stereo.
+    // For listening only: not a parameter, not saved, and let go when the window closes.
+    void holdMono (bool on) noexcept { monoHeld.store (on, std::memory_order_relaxed); }
+    bool monoHolding() const noexcept { return monoHeld.load (std::memory_order_relaxed); }
+
+    // Whether the dialogue box is open or folded to one line (wireframe 1). The window's own
+    // state, kept with the project, not a parameter (D-100).
+    bool tipsShown() const noexcept { return tips.load (std::memory_order_relaxed); }
+    void showTips (bool on) noexcept { tips.store (on, std::memory_order_relaxed); }
+
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
@@ -72,6 +83,7 @@ public:
         float level = 0.0f;            // of the output, linear
         bool monoInput = false;        // there is an input and it has no side
         unsigned blocks = 0;           // moves on with every block: the host is playing us
+        float guardSide = 1.0f;        // what the correlation guard leaves of the side: 1, not holding
     };
     Signal signal() const noexcept;
 
@@ -94,6 +106,8 @@ private:
     std::atomic<float> sLevel { 0.0f };
     std::atomic<bool> sMono { false };
     std::atomic<unsigned> sBlocks { 0 };
+    std::atomic<float> sGuard { 1.0f };
+    std::atomic<bool> monoHeld { false }, tips { true };
     std::atomic<int> watchers { 0 };
     std::atomic<bool> clearAsked { false };
     std::atomic<float> mCorr { 1.0f }, mMono { 0.0f }, mPeak { 0.0f }, mTrue { 0.0f };

@@ -70,23 +70,45 @@ private:
     Face face;
 };
 
-// The correlation LCD and the guard light above it, read from the output's own measurements.
+// The correlation LCD, read from the output's own measurements. Held, it is the mono check: what
+// leaves is the mono fold until it is let go (step 3). A screen reader's press turns it on and off.
 class CorrelationLcd final : public juce::Component
 {
 public:
     explicit CorrelationLcd (ParalluxProcessor&);
     ~CorrelationLcd() override;
     void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
     void refresh();                                   // from the panel's timer
     float shown() const noexcept { return corr; }
+    bool playing() const noexcept { return isPlaying; }
+    void hold (bool);
     std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
 private:
     ParalluxProcessor& proc;
     float corr = 1.0f;
-    bool playing = false;
+    bool isPlaying = false, held = false;
     unsigned lastBlocks = 0;
     int still = 0, ticks = 0;
+};
+
+// The guard light: amber while the correlation guard is pulling the width back, and by how much.
+class GuardLight final : public juce::Component
+{
+public:
+    explicit GuardLight (ParalluxProcessor&);
+    void paint (juce::Graphics&) override;
+    void refresh();
+    // How much of the side the guard is taking away now, 0 to 100 (0: not holding).
+    int holding() const noexcept { return pulled; }
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+private:
+    juce::String setting() const;
+    ParalluxProcessor& proc;
+    int pulled = 0, ticks = 0, mode = -1;
 };
 
 // The speaker grille: lights up with the level going out.
@@ -117,6 +139,10 @@ public:
 
     std::function<void()> onAdvanced;                 // ADVANCED was pressed
 
+    // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
+    juce::Rectangle<int> box() const;
+    void fold (bool folded);
+
     // What the dialogue box says now: the heading and the line under it.
     std::pair<juce::String, juce::String> dialogue() const;
     // Where the Axis has taken the sound, as the screen and the box name it.
@@ -131,6 +157,8 @@ private:
     void choosePreset (int);
     void showPresets();
     float value (const px::param::Info&) const;
+    bool dpadRecent() const;                          // the D-pad pressed in the last second and a half
+    juce::String where() const;                       // "AXIS +40     SETUP A"
 
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
@@ -142,15 +170,19 @@ private:
     ParalluxProcessor& proc;
     Dial shimtex, grains, air, mix, out;
     AxisSlider axis;
-    PanelButton wider, narrower, farther, nearer, land, rand, advanced, ab, below, keep, prev, next, presets;
+    PanelButton wider, narrower, farther, nearer, land, rand, advanced, ab, below, keep, prev, next, presets, tipsButton;
     std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
     World world;
     CorrelationLcd corr;
+    GuardLight guardLight;
     Grille grille;
     std::unique_ptr<juce::Drawable> wordmark;
     juce::Component* pointedAt = nullptr;
     juce::Random random;
-    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0; } seen;
+    double dpadAt = -1.0e9;                           // when the D-pad was last pressed, ms
+    char dpadDir = 0;                                 // and which way: l r u d
+    int ticks = 0;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false; } seen;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
 };

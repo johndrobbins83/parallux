@@ -1935,3 +1935,23 @@ piano rendered at Hell as is, Drive 0.30, Drive 0.15, and Drive 0.30 with the la
 right is .15". So Hell adds Drive 0.10, 0.15 in all. Deep Sea had 0.544 in all (Underwater has
 none); John, the same day: "apply same settings to deep sea, getting the same artifacts there". It
 is 0.15 in all too.
+
+**D-105 · The dialogue box's fold, the mono hold and the guard light (Stage F-1 step 3).**
+As wireframe 1 draws them:
+- HIDE folds the box to one line (where it is, the Axis, the setup, or the mono reading while held)
+  and the world grows 64 px into the room (120 art rows, not 104); SHOW opens it. Kept with the
+  project as a property of the state, beside the setup, not a parameter (D-100), so the host's
+  automation list does not change and the state version stays 17.
+- Holding the correlation meter is the mono check: what leaves is the mono fold of the output,
+  taken after the meters, so they still read the stereo and the box can say how much quieter the
+  fold is (the meter's mono-sum difference). The world goes grey with a MONO tag; the meter's glass
+  turns amber. For listening only: not a parameter, not saved, never automated, and let go when
+  the window closes. A screen reader's press turns it on and off, as holding cannot be done there.
+- The guard light is a control of its own now, with its description and a screen-reader reading:
+  amber, breathing, "HOLDING n%" while the correlation guard pulls the side back (n is what it
+  takes of the side), otherwise its setting. The box says the same in amber, or, with the guard
+  off and the correlation under 0 while playing, warns in red how much the fold loses.
+- After a D-pad press the box shows Width, Depth and the direction for a second and a half.
+- Not built, and why: the Binaural badge and headphone card (Binaural is cut to 1.1, D-82); the
+  wireframe's dashed needle for the correlation before the guard (the processor does not measure
+  it; LATER if wanted).
