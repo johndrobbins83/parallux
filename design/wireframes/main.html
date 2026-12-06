@@ -96,7 +96,7 @@ for (const f of [0, 1, 2]) SRC['splash_' + f] = 'npc_splash_' + f;
 const IM = {}; let loaded = 0;
 for (const k in SRC) {
   const im = new Image();
-  im.onload = () => { if (++loaded === Object.keys(SRC).length) requestAnimationFrame(frame); };
+  im.onload = () => { if (++loaded === Object.keys(SRC).length) fontReady.then(() => requestAnimationFrame(frame)); };
   im.onerror = () => document.body.insertAdjacentHTML('afterbegin', '<p style="color:#f88;padding:8px">Could not load ../zones/' + SRC[k] + '.png. Open this file from the repo, beside design/zones.</p>');
   im.src = '../zones/' + SRC[k] + '.png';
   IM[k] = im;
@@ -201,6 +201,20 @@ const STYLES = {
   C: { name: 'Toy', font: '"Trebuchet MS", "Segoe UI", Arial, sans-serif', cap: ['#ffc088', '#e8802c', '#8a4010'], grain: false, gloss: true },
 };
 let STYLE = STYLES.A;
+// Font step: the shortlist (design/style/fonts.html), all SIL OFL 1.1, in design/fonts with their
+// licences. #font=inter|plex|archivo|barlow draws the window in one; the frames wait for it.
+const FONTS = {
+  inter: ['Inter', [['Interopszwght.ttf', '100 900']]],
+  plex: ['IBM Plex Sans', [['IBMPlexSanswdthwght.ttf', '100 700']]],
+  archivo: ['Archivo', [['Archivowdthwght.ttf', '100 900']]],
+  barlow: ['Barlow', [['Barlow-Medium.ttf', '500'], ['Barlow-SemiBold.ttf', '600'], ['Barlow-Bold.ttf', '700'], ['Barlow-ExtraBold.ttf', '800'], ['Barlow-Black.ttf', '900']]],
+};
+let fontReady = Promise.resolve();
+function useFont(k) {
+  const [fam, files] = FONTS[k], dir = { inter: 'inter', plex: 'ibmplexsans', archivo: 'archivo', barlow: 'barlow' }[k];
+  fontReady = Promise.all(files.map(([file, weight]) => new FontFace(fam, 'url(../fonts/' + dir + '/' + file + ')', { weight }).load().then((ff) => document.fonts.add(ff)))).catch(() => {});
+  STYLE = Object.assign({}, STYLE, { font: '"' + fam + '", "Segoe UI", Arial, sans-serif' });
+}
 let LAYOUT = [];
 function printed(s, x, y, size, col, align, weight, italic, spacing) {
   g.font = (italic ? 'italic ' : '') + (weight || 700) + ' ' + size + 'px ' + STYLE.font;
@@ -759,7 +773,7 @@ function fieldPage(x0, y0) {
   miniDial(cxs[5], 404, 'send', 'SEND', fb, 0, 100, (v) => Math.round(v) + '%');
   // What all three share.
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(256, 466, 608, 1);
-  seg(256, 494, 144, 'mode', ['CLASSIC', '180', 'ULTRA'], () => F.mode, (i) => { F.mode = i; }, 'WIDTH MODE');
+  seg(252, 494, 152, 'mode', ['CLASSIC', '180', 'ULTRA'], () => F.mode, (i) => { F.mode = i; }, 'WIDTH MODE');
   miniDial(430, 506, 'haas', 'HAAS', null, 0, 25, (v) => v.toFixed(1) + ' ms', { dim: !ultra, get: () => F.haas, set: (v) => { F.haas = v; }, def: 0 });
   seg(462, 494, 54, 'sync', ['OFF', 'ON'], () => F.sync, (i) => { F.sync = i; }, 'SYNC');
   miniDial(552, 506, 'rate', F.sync ? 'RATE' : 'SPEED', null, F.sync ? 0 : 0, F.sync ? 7 : 1, (v) => F.sync ? RATES[F.rate] : F.hz.toFixed(2) + ' /s',
@@ -1442,7 +1456,7 @@ function frame() {
 // ------------------------------------------------------------------ the mouse
 let hover = null, drag = null, pressed = null, held = false, hoverArrow = null, hoverMenu = -1, menuHits = [];
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
-  if (k === 'style' && STYLES[v]) STYLE = STYLES[v]; else if (k === 'bare') document.body.classList.add('bare');
+  if (k === 'style' && STYLES[v]) STYLE = STYLES[v]; else if (k === 'font' && FONTS[v]) useFont(v); else if (k === 'bare') document.body.classList.add('bare');
   else if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';

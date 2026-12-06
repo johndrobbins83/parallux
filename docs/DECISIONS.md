@@ -1845,3 +1845,10 @@ sprite, tile or palette from any game.
   5.4:1 and 4.0:1 (zone-measure.txt). Open for John: the guard amber, #ffb020 (my pick; 6.6 from
   the mid yellow for deutan eyes, but always with its words) or #f1bb7e (11 from everything).
   The style frame pick (A, B or C) is also still John's.
+- John, 2026-12-05: "A and keep the amber". Style frame A, Factory, is the one (smooth black,
+  dark caps with an orange line, clean sans); the palette is approved with the guard at #ffb020.
+- Font shortlist (2026-12-05), design/style/fonts.html: style A in Inter, IBM Plex Sans, Archivo
+  and Barlow, all SIL OFL 1.1 (embeddable; licence ships with the plugin), in design/fonts with
+  their licences and listed in THIRD_PARTY.md. main.html takes #font=inter|plex|archivo|barlow.
+  Every page passes the overlap check in all four, after the Field page's Width Mode switch was
+  widened for Archivo. My pick: Inter, closest to the Segoe UI that A was approved in.
