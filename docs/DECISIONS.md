@@ -1984,3 +1984,14 @@ that". He chose minor thirds (+3, stacking into a diminished chord through the f
 Depths::weight, 10 dB louder at the bottom (-38 dB at full); from halfway in (-85) the bed is tape
 and the shimmer's interval is +3. An interval cannot glide, so it steps at -85, as proposed to John.
 An interval or a bed type set on the Advanced pages is kept. Heaven and Deep Sea are unchanged.
+
+**D-109 · Below Land, the filter and the water come in sooner.**
+John, 2026-12-06: "the filter needs to start earlier on the axis going underground and water", and
+"the wetness chorus needs to start earlier for underwater though as well as the vastness. it needs to
+feel like water if the character is in the water". The Subterranean cutoff now sits amount^0.7 of the
+way down (SubterraneanParams::early, Below::early 0.7) instead of amount: at -10, 7.8 kHz not 12.5 kHz;
+at -30, 2.6 kHz not 4.9 kHz; the bottom unchanged. Underwater's chorus and vastness come in at
+amount^0.5 (wetEarly): half of the place's own at -25, where the character is in the water, not a
+quarter. John chose both from three Axis sweeps each on his piano. Hell and Deep Sea are a little
+darker where they begin (-70); the bottom is as it was. Both curves ease in from Land over the first 25% (smoothstep from amount to the power): a power under 1 is endlessly steep at nothing, and the core step test (a hundredth down under 1 dB, not loosened) failed at 1.13 dB with the pure power; eased it reads 0.998 dB underwater (0.990 before the change). So at -10 the cutoff is 10.6 kHz, not the 7.8 kHz of the render John chose; from -20 (4.6 kHz) it is close, and from -25 to -50 it is his curve exactly. From -50 both ease back to the straight way, and are it from -70 down: John set Hell and Deep Sea by ear at -73 and -76.6 on the straight way, and with the power held all the way, Deep Sea at -90.6 (a Rand press) came out 6.3 dB over its input, past the plugin test's 6 dB; now it is 5.84 dB as before. Subtractive and time effects only: nothing is
+added to flatter the result (rule 8).

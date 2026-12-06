@@ -27,6 +27,8 @@ struct SubterraneanParams
 {
     float amount   = 0.0f;      // below.amount, 0-1: how far down
     float cutoff   = 250.0f;    // below.cutoff, Hz
+    float early    = 1.0f;      // how soon the cutoff comes down: it is at amount^early of the way, 0.2-1
+    float wetEarly = 1.0f;      // and the water's chorus and vastness, the same way
     int   slope    = 3;         // below.slope, in 12 dB an octave, 1-4
     float reso     = 0.10f;     // below.reso, 0-1
     float weight   = 9.0f;      // below.weight, dB
@@ -191,6 +193,8 @@ public:
     {
         take (p.amount, p_.amount, 0.0f, 1.0f);
         take (p.cutoff, p_.cutoff, 120.0f, 20000.0f);
+        take (p.early, p_.early, 0.2f, 1.0f);
+        take (p.wetEarly, p_.wetEarly, 0.2f, 1.0f);
         p_.slope = std::clamp (p.slope, 1, 4);
         take (p.reso, p_.reso, 0.0f, 1.0f);
         take (p.weight, p_.weight, 0.0f, 12.0f);
@@ -439,6 +443,22 @@ private:
         return m.g;
     }
 
+    // amount^e on the way down, but leaving Land as it always did and arriving at the lower levels as
+    // it always did (D-109): a power under 1 is endlessly steep at nothing, and the first hundredth down
+    // was already the biggest step, so it eases from d into the power over the first kSoon; and John set
+    // Hell and Deep Sea by ear at -73 and -76.6 on the straight way, so from kTurn it eases back to d,
+    // and is d itself from kBack down.
+    static float sooner (float d, float e) noexcept
+    {
+        constexpr float kSoon = 0.25f, kTurn = 0.5f, kBack = 0.7f;
+        if (e == 1.0f || ! (d > 0.0f) || d >= kBack) return d;
+        const float p = std::pow (d, e);
+        auto ease = [] (float x) { return x * x * (3.0f - 2.0f * x); };
+        if (d < kSoon) return d + (p - d) * ease (d / kSoon);
+        if (d > kTurn) return p + (d - p) * ease ((d - kTurn) / (kBack - kTurn));
+        return p;
+    }
+
     float tangent (double hz) const noexcept { return float (std::tan (0.5 * kTwoPi * std::min (hz, 0.45 * sr_) / sr_)); }
 
     void aim() noexcept
@@ -447,7 +467,7 @@ private:
         auto down = [] (float to, float by) { return 20000.0 * std::pow (double (to) / 20000.0, double (by)); };
         mix_.setTarget (std::min (1.0f, 5.0f * d));
         gate_.setTarget (d > 0.0f ? 1.0f : 0.0f);
-        cutoff_.log.setTarget (float (std::log (down (p_.cutoff, d))));
+        cutoff_.log.setTarget (float (std::log (down (p_.cutoff, sooner (d, p_.early)))));
         reso_.setTarget (1.0f - 0.85f * std::min (p_.reso, 0.15f + 0.4f * std::max (0.0f, p_.reso - 0.15f)) * d);
         weight_.setTarget (std::pow (10.0f, 0.05f * p_.weight * d) - 1.0f);
         weightAt_.setTarget (tangent (double (p_.weightHz)));
@@ -468,8 +488,9 @@ private:
         breatheHz_.setTarget (p_.breatheHz);
         WaterParams w = p_.water;
         w.wide *= d;
-        w.chorus *= d;
-        w.vast *= d;
+        const float dw = sooner (d, p_.wetEarly);
+        w.chorus *= dw;
+        w.vast *= dw;
         w.drift *= d;
         water_.setParams (w);
         last_.log.setTarget (float (std::log (down (p_.lastHz, std::min (1.0f, 2.0f * d)))));

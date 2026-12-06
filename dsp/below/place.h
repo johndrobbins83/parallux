@@ -18,6 +18,9 @@ struct Below
     float reso = 0.0f, narrow = 0.0f, ring = 0.0f, warble = 0.0f, smear = 0.0f, room = 0.0f, drive = 0.0f;
     float edge   = 1.0f;                    // below.edge, 0-1
     float tone = 0.0f;                      // below.tone, octaves
+    // How soon the cutoff comes down on the way: John's pick of three sweeps, 2026-12-06 (D-109).
+    float early = 0.7f;
+    float wetEarly = 0.5f;                  // how soon Underwater's chorus and vastness come in: John's pick (D-109)
     float press = 0.0f, wide = 0.0f, chorus = 0.0f, vast = 0.0f, drift = 0.0f;
     float soft = 0.0f, leak = 0.0f, breathe = 0.0f;
     float breatheRate = 0.0f;               // octaves
@@ -30,6 +33,8 @@ struct Below
         s.amount = amount;
         if (slope > 0) s.slope = slope;
         s.cutoff   *= std::exp2 (cutoff);
+        s.early = early;
+        s.wetEarly = wetEarly;
         s.ringHz   *= std::exp2 (ringAt);
         s.warbleHz *= std::exp2 (warbleRate);
         s.weightHz *= std::exp2 (weightAt);
