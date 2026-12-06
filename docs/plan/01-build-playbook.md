@@ -176,7 +176,8 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `out.parallel` | Field Select (D-97): which half the main output carries; OUT 2 and OUT 3 always carry the halves | Both / Left only / Right only | Both |
 | `macro.width` | Width (the D-pad, left and right; D-101): scales all three band widths from where the Field page sets them | 0–200% | 100% (as set) |
 | `macro.depth` | Depth (the D-pad, up and down; D-101): takes all three bands' distance towards the farthest | 0–100% | 0% (as set) |
-| `macro.shimtex` | Shimmer/Texture (front dial; D-101): scales the shimmer sends and the texture level from where they are set | 0–100% | 100% (as set) |
+| `macro.shimtex` | Shimmer/Texture Scale (Advanced page; D-101): scales the shimmer sends and the texture level from where they are set | 0–100% | 100% (as set) |
+| `macro.shine` | Shimmer/Texture (front dial; D-107): adds a wide, climbing shimmer and a faint texture bed on top of what is set | 0–100% | 0% (nothing added) |
 
 The front panel's Air dial is `dist.air` itself and its Grains dial `grain.mix`, so `macro.air` was never built (D-101).
 

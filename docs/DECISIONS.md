@@ -1962,3 +1962,16 @@ it it pushes all distance knobs". The D-pad's up and down now step dist.low, dis
 together, 10% a press (it was macro.depth, 5%), each kept in 0-100%, so the Room page's three
 Distance knobs move with it; the LCD's D is the mid band's Distance. macro.depth stays a parameter
 (no ID is removed, rule 4) on the Advanced page, at 0% unless set there.
+
+**D-107 · The front panel's Shimmer/Texture works from nothing (macro.shine).**
+John, 2026-12-06: the dial did nothing from Init, because macro.shimtex only scales what the Advanced
+pages set. A new parameter, macro.shine ("Shimmer/Texture", 0-100%, default 0%, state version 18),
+now sits on the front panel; macro.shimtex keeps its ID and meaning, renamed "Shimmer/Texture Scale"
+on the Advanced page, so no saved project changes. macro.shine adds on top of what is set: at full,
++45% room send in every band, everything sent to the shimmer, shimmer Amount up to 80% and Feedback
+to 60% (never lowered), the shimmer's return twice the room's width (a new WetParams::haloWidth,
+Params::shimmerWidth, 1 by default), and a texture bed at -48 dB, power-summed with any set. John
+chose option E of six renders on his piano ("less texture but more shimmer, and the shimmer needs to
+be wider"). On that piano (already wide, correlation 0.03 dry) it reads +3.8 dB and correlation -0.42
+at full; the shimmer's extra width is side only, so it partly cancels in mono, by John's choice.
+At 0% it adds nothing and the null holds.

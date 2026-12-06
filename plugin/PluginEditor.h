@@ -144,7 +144,7 @@ private:
     Menu grainScale, grainFreeze, grainShape;
     // The field envelopes (D-95): amount, attack, decay, sustain, release for width, position,
     // distance and texture; what starts them, and the light.
-    Knob macroWidth, macroDepth, macroShimTex;
+    Knob macroWidth, macroDepth, macroShimTex, shine;
     Knob envSens;
     Knob envKnobs[4][5];
     Menu envTrigger;

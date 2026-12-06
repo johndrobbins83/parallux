@@ -74,6 +74,7 @@ struct Params
     ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };  // shimmer.*
     DelayParams delay;          // delay.*; the seconds from the tempo, by the caller
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
+    float shimmerWidth = 1.0f;  // the shimmer's return, times the room's width (D-107); 1 as the room
 
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
@@ -341,7 +342,7 @@ public:
             d->setHorizon (p.horizon);
             d->setAir (p.air);
         }
-        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo };
+        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo, p.shimmerWidth };
         if (roomAt_[0] < 0.0f) snapRooms();
         sendWet();
         distBase_[0] = ownOrMid (p.distLow, p.dist); distBase_[1] = p.dist; distBase_[2] = ownOrMid (p.distHigh, p.dist);

@@ -17,8 +17,10 @@ inline constexpr Info macroWidth   { "macro.width",   "Width",
     "Widens or narrows all three bands at once, from where the Field page sets them. 100% leaves them as they are, 0% is mono, 200% twice as wide." };
 inline constexpr Info macroDepth   { "macro.depth",   "Depth",
     "Moves all three bands farther away at once, from where the Field page sets them. 0% leaves them where they are; 100% is as far as they go." };
-inline constexpr Info macroShimTex { "macro.shimtex", "Shimmer/Texture",
-    "Brings in the shimmer and the texture bed together, as the Advanced pages set them. 100% is as set, 0% is neither." };
+inline constexpr Info macroShimTex { "macro.shimtex", "Shimmer/Texture Scale",
+    "Scales the shimmer and the texture bed the Advanced pages set. 100% is as set, 0% is neither." };
+inline constexpr Info shine { "macro.shine", "Shimmer/Texture",
+    "Brings in a wide, climbing shimmer and a faint bed of texture, on top of what the Advanced pages set. 0% adds nothing." };
 inline constexpr Info inTrim    { "in.trim",       "Input Trim",
     "Level into the plugin, in dB." };
 inline constexpr Info outTrim   { "out.trim",      "Output Trim",

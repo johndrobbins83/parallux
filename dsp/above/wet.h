@@ -68,6 +68,7 @@ struct WetParams
     ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };
     DelayParams delay;
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;
+    float haloWidth = 1.0f;     // the shimmer's return, as wide as the room's times this, up to 2 (D-107)
 };
 
 class Wet
@@ -115,7 +116,10 @@ public:
     {
         SpaceParams s = p.space;
         s.shimmer = p.shimmer;
+        const float roomWidth = s.width;
+        if (isFinite (p.haloWidth)) s.width = std::clamp (s.width * p.haloWidth, 0.0f, 2.0f);
         halo_.setParams (s);
+        s.width = roomWidth;
         s.shimmer.amount = 0.0f;
         reverb_.setParams (s);
         delay_.setParams (p.delay);
