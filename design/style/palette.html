@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parallux - palette</title>
+<style>
+  body { margin: 0; background: #0c0c0e; color: #bbb; font: 14px/1.5 system-ui, sans-serif; padding: 24px 28px 60px; max-width: 1240px; }
+  h1 { color: #eee; font-size: 20px; margin: 0 0 4px; } h2 { color: #ffb060; font-size: 17px; margin: 30px 0 4px; }
+  p { margin: 0 0 10px; } b { color: #ddd; }
+  .sw { display: inline-flex; flex-direction: column; align-items: center; margin: 0 10px 8px 0; font-size: 12px; }
+  .sw i { display: block; width: 78px; height: 42px; border-radius: 6px; border: 1px solid #333; }
+  table { border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
+  td, th { padding: 3px 10px; border-bottom: 1px solid #222; text-align: left; } th { color: #888; font-weight: 600; }
+  td.ok { color: #8fd18f; } td.bad { color: #ff8a80; } td.mid { color: #ffd27a; }
+  .row { display: flex; align-items: center; gap: 0; margin: 2px 0; } .row span { width: 90px; font-size: 12px; color: #888; }
+  .row i { width: 64px; height: 26px; display: block; }
+  .thumbs { display: flex; gap: 12px; flex-wrap: wrap; } .frame { width: 296px; height: 185px; overflow: hidden; border-radius: 8px; }
+  .frame iframe { width: 1120px; height: 700px; border: 0; transform: scale(0.264); transform-origin: 0 0; pointer-events: none; }
+  .old { text-decoration: line-through; color: #777; } .note { color: #888; font-size: 12px; }
+  .ask { background: #1a1410; border: 1px solid #5a3a1a; border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+</style>
+<script src="cmath.js"></script>
+</head>
+<body>
+<h1>Palette</h1>
+<p>The plan asks for four things: one colour per band, checked for contrast and colour blindness; a guard colour that reads as a warning, not an error; and colours that stay readable over all the zones. Every number on this page is measured: contrast is WCAG's (4.5:1 for text, 3:1 for shapes), and "apart" is CIEDE2000, the standard measure of how different two colours look (above 10 is clearly different, below 5 is easy to mix up). Colour blindness is simulated with Machado's model at full strength: protan (no red cones), deutan (no green, the commonest) and tritan (no blue).</p>
+
+<h2>1 · The chrome</h2>
+<p>Settled in the wireframes: the black shell, the orange, light ink. The logo keeps its own orange ramp (D-23).</p>
+<div id="chrome"></div>
+
+<h2>2 · The bands</h2>
+<p>Settled by John at wireframe 2: from the Okabe-Ito set, which is designed for colour-blind eyes. Here as each kind of eye sees them, next to the orange.</p>
+<div id="bandsim"></div>
+<table id="bandtab"></table>
+
+<h2>3 · Safe, warning and cancel</h2>
+<p>Safe is the green of the meter glass. Warning (the guard light, "thin in mono") is amber. <b>Cancel was a red-orange, #ff7a50, and the measure caught it: for deutan and tritan eyes it is 3 to 4 apart from the orange, so a cancel could look like the brand colour.</b> It is now a true red, #e8453a, at least 10 apart from everything for every eye. That red is too dark for small text on the grey shell (3.6:1), so on the meter "CANCELS" is a red tag with white text (5.4:1), as MONO is an orange tag. The wireframe already has it: main.html#width=200.</p>
+<div id="sigsw"></div>
+<table id="sigtab"></table>
+<div class="ask"><b>One choice for John: the guard's amber.</b> #ffb020 (as in the wireframes) is a strong amber, 6.6 apart from the mid band's yellow for deutan eyes: they could be mixed up, but the guard always comes with its words ("HOLDING 12%") and sits on the front, while the bands live in the drawer. #f1bb7e is a paler apricot, 11 apart from everything for every eye, and reads calmer: more "careful" than "warning". My pick is to keep #ffb020.</div>
+<div id="guardsw"></div>
+
+<h2>4 · Over the zones</h2>
+<p>The meters and text sit on the shell, not over the art, so only two things are drawn on the picture: the MONO tag (top left, while mono is held, over the grey world) and the BINAURAL badge (top right). The wireframe has a measuring mode (main.html#measure) that sweeps the Axis from +100 to -100 in both places, with and without mono, and measures the world under each. <b>The first sweep failed:</b> the badge's white text was 2.4:1 over clouds and stars, and the MONO tag all but vanished over the grey Underground (1.04:1). Fixed: the badge is 85% black with a light edge, and the tag has a dark ring and a thin light one, so it stands out from dark and light worlds alike. The worst case in each zone now:</p>
+<table id="zonetab"></table>
+<div class="thumbs">
+  <div><div class="frame"><iframe src="../wireframes/main.html#bare&mono=1&bin=seen&axis=70"></iframe></div><div class="note">Space, mono held</div></div>
+  <div><div class="frame"><iframe src="../wireframes/main.html#bare&mono=1&bin=seen&axis=35"></iframe></div><div class="note">Sky, mono held</div></div>
+  <div><div class="frame"><iframe src="../wireframes/main.html#bare&mono=1&bin=seen&axis=-40"></iframe></div><div class="note">Underground, mono held</div></div>
+  <div><div class="frame"><iframe src="../wireframes/main.html#bare&bin=seen&axis=-95&mode=water"></iframe></div><div class="note">The deep sea</div></div>
+</div>
+<p class="note">The zone art keeps its own colours (they are places, not chrome), and the plugin's final art keeps the same rule: nothing readable is drawn on it except these two tags, each of which carries its own background.</p>
+
+<script>
+const BLACK = '#000000', SHELL = '#2a2a2e';
+const chrome = [['shell', SHELL], ['panel', '#000000'], ['accent', '#f0862c'], ['ink', '#e8e8f0'], ['soft ink', '#9a9cb0'], ['LCD', '#8fa070']];
+const bands = [['low', '#CC79A7'], ['mid', '#F0E442'], ['high', '#56B4E9']];
+const sig = [['safe', '#8fa070'], ['warning', '#ffb020'], ['cancel', '#e8453a'], ['cancel tag', '#c8302a']];
+const CV = [['normal', 'normal'], ['protan', 'protan'], ['deutan', 'deutan'], ['tritan', 'tritan']];
+const sw = (n, c, cls) => '<span class="sw"><i style="background:' + c + '"></i><span class="' + (cls || '') + '">' + n + '</span><span class="note">' + c + '</span></span>';
+const grade = (v, good, ok) => '<td class="' + (v >= good ? 'ok' : v >= ok ? 'mid' : 'bad') + '">' + v.toFixed(1) + '</td>';
+document.getElementById('chrome').innerHTML = chrome.map(([n, c]) => sw(n, c)).join('') + '<br>' + ['#120c0a', '#22150f', '#3a2114', '#683618', '#ba561a', '#e87c26', '#f8aa48', '#fce2ba'].map((c) => sw('logo', c)).join('');
+document.getElementById('bandsim').innerHTML = CV.map(([n, k]) => '<div class="row"><span>' + n + '</span>' + [...bands, ['accent', '#f0862c']].map(([, c]) => '<i style="background:' + sim(c, k) + '"></i>').join('') + '</div>').join('');
+const minApart = (c, others, k) => Math.min(...others.map((o) => de2000(sim(c, k), sim(o, k))));
+document.getElementById('bandtab').innerHTML = '<tr><th>band</th><th>on the panel</th><th>on the shell</th>' + CV.map(([n]) => '<th>apart, ' + n + '</th>').join('') + '</tr>' +
+  bands.map(([n, c]) => '<tr><td>' + sw(n, c) + '</td>' + grade(contrast(c, BLACK), 4.5, 3) + grade(contrast(c, SHELL), 4.5, 3) + CV.map(([, k]) => grade(minApart(c, [...bands.filter((b) => b[1] !== c).map((b) => b[1]), '#f0862c'], k), 10, 5)).join('') + '</tr>').join('');
+document.getElementById('sigsw').innerHTML = sig.map(([n, c]) => sw(n, c)).join('') + sw('old cancel', '#ff7a50', 'old');
+const all = [...bands.map((b) => b[1]), '#f0862c'];
+const sigRow = (n, c, others) => '<tr><td>' + sw(n, c) + '</td>' + grade(contrast(c, BLACK), 4.5, 3) + grade(contrast(c, SHELL), 4.5, 3) + CV.map(([, k]) => grade(minApart(c, others, k), 10, 5)).join('') + '</tr>';
+document.getElementById('sigtab').innerHTML = '<tr><th></th><th>on the panel</th><th>on the shell</th>' + CV.map(([n]) => '<th>nearest, ' + n + '</th>').join('') + '</tr>' +
+  sigRow('warning', '#ffb020', [...all, '#8fa070', '#e8453a']) + sigRow('cancel', '#e8453a', [...all, '#8fa070', '#ffb020']) + sigRow('old cancel', '#ff7a50', [...all, '#8fa070', '#ffb020']) +
+  '<tr><td class="note" colspan="7">White on the cancel tag: ' + contrast('#ffffff', '#c8302a').toFixed(1) + ':1. "Nearest" is the smallest distance to the bands, the orange and the other signals.</td></tr>';
+document.getElementById('guardsw').innerHTML = '<table><tr><th></th><th>on the shell</th>' + CV.map(([n]) => '<th>nearest, ' + n + '</th>').join('') + '</tr>' +
+  [['#ffb020 (keep)', '#ffb020'], ['#f1bb7e', '#f1bb7e']].map(([n, c]) => '<tr><td>' + sw(n, c) + '</td>' + grade(contrast(c, SHELL), 4.5, 3) + CV.map(([, k]) => grade(minApart(c, [...all, '#8fa070', '#e8453a'], k), 10, 5)).join('') + '</tr>').join('') + '</table>';
+const Z = [["water","Sky",5.5,4.78],["water","Underwater",5.8,4.37],["earth","Heaven",5.5,7.77],["water","Space",5.5,3.99],["water","Deep_Sea",6.2,4.03],["water","Land",5.4,8.50],["earth","Underground",6.6,3.96],["earth","Land",5.4,6.26],["earth","Space",5.5,3.99],["earth","Hell",8.4,8.38],["earth","Sky",5.5,4.78],["water","Heaven",5.5,7.77]];
+const order = ['Heaven', 'Space', 'Sky', 'Land', 'Underground', 'Hell', 'Underwater', 'Deep_Sea'];
+Z.sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]) || a[0].localeCompare(b[0]));
+document.getElementById('zonetab').innerHTML = '<tr><th>place</th><th>zone</th><th>BINAURAL text (needs 4.5)</th><th>MONO tag edge (needs 3)</th></tr>' +
+  Z.filter((z) => !(z[0] === 'water' && ['Heaven', 'Space', 'Sky'].includes(z[1]))).map(([p, z, b, m]) => '<tr><td>' + p + '</td><td>' + z.replace('_', ' ') + '</td>' + grade(b, 4.5, 3) + grade(m, 3, 2) + '</tr>').join('');
+</script>
+</body>
+</html>

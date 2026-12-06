@@ -1833,3 +1833,15 @@ sprite, tile or palette from any game.
   Windows stand-in for each (Segoe UI, Bahnschrift, Trebuchet); the font step shortlists
   embeddable fonts in the chosen spirit. main.html takes #style=A|B|C, and #bare for framing. The
   overlap check passes in B and C as in A.
+- Palette (2026-12-05), design/style/palette.html, every number measured (WCAG contrast; CIEDE2000
+  distance under Machado colour-blindness simulation, design/style/cmath.js). Bands as settled,
+  each at least 9.9 apart from the others and the orange for every eye. Cancel was #ff7a50, only
+  3-4 apart from the orange for deutan and tritan eyes: now red #e8453a (10.4 or more apart for
+  every eye), and on the meter "CANCELS" is a #c8302a tag with white text (5.4:1) since the red is
+  too dark for small text on the shell. Over the zones: main.html#measure sweeps the Axis in both
+  places, with and without mono, under the two things drawn on the picture. The first sweep
+  failed (BINAURAL text 2.4:1 over clouds, the MONO tag 1.04:1 over grey Underground); the badge
+  is now 85% black with a light edge and the tag has a dark ring and a light one: worst cases
+  5.4:1 and 4.0:1 (zone-measure.txt). Open for John: the guard amber, #ffb020 (my pick; 6.6 from
+  the mid yellow for deutan eyes, but always with its words) or #f1bb7e (11 from everything).
+  The style frame pick (A, B or C) is also still John's.

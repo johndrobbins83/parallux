@@ -183,6 +183,18 @@ const keyOf = (r) => Object.keys(R).find((k) => R[k] === r);
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 // Check mode (#check): every dial ring, text and switch drawn is recorded, and overlaps are listed.
 const CHECK = location.hash.includes('check');
+// Signal colours (palette step, design/style/palette.html): safe, warning (the guard and "thin in
+// mono") and cancel. Cancel is a red kept clear of the orange for colour-blind eyes too; small
+// text on the shell gets it as a tag with white text, since the red itself is too dark there.
+const SIG = { warn: '#ffb020', cancel: '#e8453a', cancelTag: '#c8302a' };
+// Palette step: #measure sweeps the Axis in both places, with and without mono, and measures the
+// world under the two tags drawn on it (MONO top left, BINAURAL top right). Contrast is WCAG's.
+const lum = (r, g2, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g2) + 0.0722 * f(b); };
+const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const MEASURE = location.hash.includes('measure') ? { rows: [], cur: null, sample(ox, oy, ow) {
+  const area = (x, y, w, h) => { const d = g.getImageData(x, y, w, h).data; let mx = 0, sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const L = lum(d[i], d[i + 1], d[i + 2]); mx = Math.max(mx, L); sum += L; n++; } return { max: mx, mean: sum / n }; };
+  this.cur = { left: area(ox + 12, oy + 12, 92, 30), right: area(ox + ow - 132, oy + 12, 120, 30) };
+} } : null;
 const STYLES = {
   A: { name: 'Factory', font: '"Segoe UI", "Helvetica Neue", Arial, sans-serif', cap: null, grain: false, gloss: false },
   B: { name: 'Studio', font: 'Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif', cap: ['#e4e4e8', '#a4a4ac', '#5c5c64'], grain: true, gloss: false },
@@ -312,7 +324,8 @@ function world() {
   const gl = g.createLinearGradient(ox, oy, ox + ow * 0.6, oy + oh);
   gl.addColorStop(0, 'rgba(255,255,255,0.07)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.0)');
   g.fillStyle = gl; g.fillRect(ox, oy, ow, oh);
-  if (S.mono) { rrect(ox + 12, oy + 12, 92, 30, 15); g.fillStyle = SH.accent; g.fill(); printed('MONO', ox + 58, oy + 28, 15, '#111', 'center', 900, false, 2); }
+  if (MEASURE) MEASURE.sample(ox, oy, ow);
+  if (S.mono) { rrect(ox + 12, oy + 12, 92, 30, 15); g.fillStyle = SH.accent; g.fill(); g.strokeStyle = '#111111'; g.lineWidth = 3; g.stroke(); rrect(ox + 10, oy + 10, 96, 34, 17); g.strokeStyle = '#e8e8f0'; g.lineWidth = 1.5; g.stroke(); printed('MONO', ox + 58, oy + 28, 15, '#111', 'center', 900, false, 2); }
   binauralBadge(ox, oy, ow, oh);
 }
 function tipsButton() {
@@ -331,7 +344,7 @@ function headphones(x, y, sc, col) {
 function binauralBadge(ox, oy, ow) {
   if (!BIN.on || !BIN.seen) return;
   const r = [ox + ow - 132, oy + 12, 120, 30], hot = hover === R.bin; R.bin = r;
-  rrect(r[0], r[1], r[2], r[3], 15); g.fillStyle = hot ? 'rgba(0,0,0,0.85)' : 'rgba(0,0,0,0.6)'; g.fill();
+  rrect(r[0], r[1], r[2], r[3], 15); g.fillStyle = hot ? 'rgba(0,0,0,0.95)' : 'rgba(0,0,0,0.85)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1.5; g.stroke();
   headphones(r[0] + 22, r[1] + 14, 0.9, '#ffffff'); printed('BINAURAL', r[0] + 74, r[1] + 16, 11, '#ffffff', 'center', 900, false, 1.5);
 }
 function binauralCard() {
@@ -373,8 +386,8 @@ function textBox(m) {
   } else {
     printed(zoneName.toUpperCase(), x + 22, y + 26, 18, '#ffffff', 'left', 800, false, 1.5);
     printed('AXIS ' + (S.axis > 0 ? '+' : '') + Math.round(S.axis) + '     SETUP ' + S.ab, x + w - 96, y + 26, 15, '#ffd27a', 'right', 800);
-    if (m.guard) printed('The guard is holding the width back ' + m.pulled + '% so the mono fold does not cancel.', x + 22, y + 60, 13, '#ffb020', 'left', 700, false, 0.3);
-    else if (m.corr < 0) printed('Wide enough to cancel in mono: ' + m.fold.toFixed(1) + ' dB. Hold the meter to hear it, or turn the guard on.', x + 22, y + 60, 13, '#ff9a70', 'left', 700, false, 0.3);
+    if (m.guard) printed('The guard is holding the width back ' + m.pulled + '% so the mono fold does not cancel.', x + 22, y + 60, 13, SIG.warn, 'left', 700, false, 0.3);
+    else if (m.corr < 0) printed('Wide enough to cancel in mono: ' + m.fold.toFixed(1) + ' dB. Hold the meter to hear it, or turn the guard on.', x + 22, y + 60, 13, SIG.cancel, 'left', 700, false, 0.3);
     else printed('Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets.', x + 22, y + 60, 13, '#9ea2c4', 'left', 500, false, 0.3);
   }
   tipsButton();
@@ -534,11 +547,11 @@ function keepToggle() {
 function meters(m) {
   const [gx, gy] = R.guard;
   const pulse = 0.75 + 0.25 * Math.sin(t / 6);
-  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? '#ffb020' : F.guard ? '#4a3a14' : '#2a2620'; g.fill();
+  g.beginPath(); g.arc(gx + 10, gy + 12, 6, 0, Math.PI * 2); g.fillStyle = m.guard ? SIG.warn : F.guard ? '#4a3a14' : '#2a2620'; g.fill();
   if (m.guard) { g.beginPath(); g.arc(gx + 10, gy + 12, 14, 0, Math.PI * 2); g.fillStyle = 'rgba(255,176,32,' + (0.3 * pulse) + ')'; g.fill(); }
   g.beginPath(); g.arc(gx + 8, gy + 10, 2, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fill();
   printed('GUARD', gx + 24, gy + 12, 11, hover === R.guard ? SH.ink : SH.inkSoft, 'left', 800);
-  printed(m.guard ? 'HOLDING ' + m.pulled + '%' : F.guard ? ['', 'SOFT', 'HARD'][F.guard] : 'OFF', gx + 180, gy + 12, 9, m.guard ? '#ffb020' : SH.inkSoft, 'right', 800, false, 1);
+  printed(m.guard ? 'HOLDING ' + m.pulled + '%' : F.guard ? ['', 'SOFT', 'HARD'][F.guard] : 'OFF', gx + 180, gy + 12, 9, m.guard ? SIG.warn : SH.inkSoft, 'right', 800, false, 1);
   // Correlation: a little LCD, which is also the mono button: hold it.
   const [cx, cy, cw] = R.corr, hot = hover === R.corr;
   printed('CORRELATION', cx, cy + 4, 10, hot ? SH.ink : SH.inkSoft, 'left', 800, false, 1);
@@ -548,7 +561,7 @@ function meters(m) {
   rrect(cx + 3, cy + 15, cw - 6, 20, 3); g.fillStyle = S.mono ? '#c89a50' : '#8fa070'; g.fill();
   // Printed zones on the glass: below 0 the mono fold cancels, 0 to 0.3 it gets thinner.
   if (!S.mono) { const zx = (c) => cx + 6 + (c + 1) / 2 * (cw - 12);
-    g.fillStyle = 'rgba(160,40,20,0.35)'; g.fillRect(cx + 4, cy + 30, zx(0) - cx - 4, 4);
+    g.fillStyle = 'rgba(200,48,42,0.6)'; g.fillRect(cx + 4, cy + 30, zx(0) - cx - 4, 4);
     g.fillStyle = 'rgba(200,130,20,0.45)'; g.fillRect(zx(0), cy + 30, zx(0.3) - zx(0), 4); }
   for (let i = 0; i <= 10; i++) { g.fillStyle = 'rgba(30,40,20,0.35)'; g.fillRect(cx + 6 + i * (cw - 12) / 10, cy + 17, 1, i === 5 ? 16 : 4); }
   const corr = S.mono ? 1 : m.corr, mx = cx + 6 + (corr + 1) / 2 * (cw - 12), bad = !S.mono && corr < 0;
@@ -556,7 +569,8 @@ function meters(m) {
   if (!bad || Math.floor(t / 15) % 2) { g.fillStyle = '#1e2a14'; g.fillRect(mx - 3, cy + 16, 6, 18); }
   if (m.guard && !S.mono) { const fx = cx + 6 + (m.raw + 1) / 2 * (cw - 12); g.strokeStyle = 'rgba(30,42,20,0.7)'; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.strokeRect(fx - 3, cy + 17, 6, 16); g.setLineDash([]); }
   printed('-1', cx + 2, cy + 46, 9, SH.inkSoft, 'left', 700, false, 0); printed('+1', cx + cw - 2, cy + 46, 9, SH.inkSoft, 'right', 700, false, 0);
-  printed(S.mono ? 'MONO' : corr < 0 ? 'CANCELS' : corr < 0.3 ? 'THIN IN MONO' : 'SAFE', cx + cw / 2, cy + 46, 9, S.mono ? SH.accent : corr < 0 ? '#ff7a50' : corr < 0.3 ? '#ffb020' : SH.inkSoft, 'center', 900, false, 1);
+  if (corr < 0 && !S.mono) { rrect(cx + cw / 2 - 32, cy + 39, 64, 14, 7); g.fillStyle = SIG.cancelTag; g.fill(); }
+  printed(S.mono ? 'MONO' : corr < 0 ? 'CANCELS' : corr < 0.3 ? 'THIN IN MONO' : 'SAFE', cx + cw / 2, cy + 46, 9, S.mono ? SH.accent : corr < 0 ? '#ffffff' : corr < 0.3 ? SIG.warn : SH.inkSoft, 'center', 900, false, 1);
 }
 function grille() {
   const [x, y, w, h] = R.grille, lvl = Math.max(0, Math.min(1, 0.55 + 0.12 * Math.sin(t / 9) + 0.06 * Math.sin(t / 3.3) + S.out / 40));
@@ -1382,6 +1396,16 @@ function overlaps() {
 }
 function frame() {
   t++;
+  if (MEASURE && t === 3) {
+    const acc = lum(...[1, 3, 5].map((i) => parseInt(SH.accent.slice(i, i + 2), 16))), out = [];
+    for (const mode of ['earth', 'water']) for (const mono of [false, true]) for (let a = 100; a >= -100; a -= 5) {
+      S.mode = mode; S.mono = mono; S.axis = a; world(); const c = MEASURE.cur;
+      // The badge is black at 60% over the world, white text on it; the pill is solid accent.
+      const under = 0.15 * c.right.max, badge = ratio(1, under), ring = lum(17, 17, 17);
+      out.push([mode, mono ? 1 : 0, a, zoneName.replace(' ', '_'), badge.toFixed(1), Math.max(ratio(acc, c.left.mean), ratio(ring, c.left.mean), ratio(lum(232, 232, 240), c.left.mean)).toFixed(2), ratio(1, c.right.max).toFixed(2)].join(' '));
+    }
+    const pre = document.createElement('pre'); pre.id = 'measure'; pre.textContent = 'MEASURE mode mono axis zone badgeText pillEdgeVsWorld whiteOnWorld' + String.fromCharCode(10) + out.join(String.fromCharCode(10)); document.body.appendChild(pre);
+  }
   if (!S.drawer) LAYOUT = [];
   // The D-pad repeats while held.
   if (held && pressed && pressed.what === 'dpad' && (t - pressed.at) > 18 && t % 4 === 0) step(pressed.dir);

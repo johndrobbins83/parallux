@@ -276,6 +276,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   checks every page for overlaps (main.html#check). All wireframes are signed off.
 - Style frames (design/style/frames.html): three options, A Factory, B Studio, C Toy, for John to
   pick one. Then the palette, the font shortlist and the logo.
+- Palette (design/style/palette.html): measured and fixed (cancel red, the tags over the zones);
+  for John to approve, with one choice, the guard amber. Next: the font shortlist, then the logo.
   After them, Stage C's style frames, palette, font and logo.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".
