@@ -1,0 +1,6 @@
+{
+  "name": "parallux-logo",
+  "private": true,
+  "description": "Builds the Parallux wordmark, icon and social image. A design tool; nothing here ships.",
+  "dependencies": { "opentype.js": "1.3.4" }
+}

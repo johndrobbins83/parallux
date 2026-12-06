@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parallux - logo files</title>
+<style>
+  body { margin: 0; background: #0c0c0e; color: #bbb; font: 14px/1.5 system-ui, sans-serif; padding: 24px; }
+  h1 { color: #eee; font-size: 20px; margin: 0 0 4px; } h2 { color: #ffb060; font-size: 17px; margin: 26px 0 6px; }
+  p { max-width: 1180px; margin: 0 0 10px; } .row { display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; }
+  .tile { padding: 18px; border-radius: 10px; } .dark { background: #1e1e22; } .light { background: #e8e8f0; } .orange { background: #f0862c; }
+  .cap { font-size: 12px; color: #888; text-align: center; } canvas { display: block; } #out { display: none; }
+</style>
+</head>
+<body>
+<h1>Logo: the wordmark, the icon and the social image</h1>
+<p>The wordmark from the wireframe, rebuilt as outlines on Archivo Black (SIL OFL 1.1) so it is ours to ship: the same swell towards the middle, the slant, the orange gradient, the gloss and the dark outline. The files are in design/logo, made by make_wordmark.js and this page.</p>
+<h2>Wordmark</h2>
+<div class="row"><div class="tile dark"><img src="parallux-wordmark.svg" width="600"></div><div class="tile light"><img src="parallux-wordmark.svg" width="420"></div></div>
+<div class="row" style="margin-top:12px"><div class="tile dark"><img src="parallux-wordmark-flat.svg" width="300"><div class="cap">one colour, for small or printed uses</div></div><div class="tile light"><img src="parallux-wordmark.svg" width="160"><div class="cap">160 px wide</div></div></div>
+<h2>Icon</h2>
+<p>The wordmark's P on a tile of the shell's black. From 16 to 32 px a simpler version (no gloss, no rim, thinner outline) so it stays a P.</p>
+<div class="row" id="icons"></div>
+<h2>Social image (1200 × 630)</h2>
+<div id="social"></div>
+<pre id="out"></pre>
+<script>
+const load = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = src; });
+const exp = {};
+(async () => {
+  const ff = await new FontFace('IBM Plex Sans', 'url(../fonts/ibmplexsans/IBMPlexSanswdthwght.ttf)', { weight: '100 700' }).load(); document.fonts.add(ff);
+  const [big, small, word, colE, colW] = await Promise.all(['parallux-icon.svg', 'parallux-icon-small.svg', 'parallux-wordmark.svg', '../zones/column_earth_x2.png', '../zones/column_water_x2.png'].map(load));
+  const box = document.getElementById('icons');
+  for (const s of [256, 128, 64, 48, 32, 24, 16]) {
+    const c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(s <= 32 ? small : big, 0, 0, s, s);
+    const d = document.createElement('div'); for (const bg of ['dark', 'light']) { const t = document.createElement('div'); t.className = 'tile ' + bg; const cc = document.createElement('canvas'); cc.width = cc.height = s; cc.getContext('2d').drawImage(c, 0, 0); t.appendChild(cc); d.appendChild(t); }
+    const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = s + ' px'; d.appendChild(cap); box.appendChild(d);
+    exp['parallux-icon-' + s + '.png'] = c.toDataURL('image/png');
+  }
+  // Social: the two worlds, heaven to hell and heaven to the deep sea, beside the wordmark.
+  const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2c2c32'); bg.addColorStop(1, '#141418'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  const ch = H - 60, cw = Math.round(colE.width * ch / colE.height), x0 = 60;
+  [[colE, x0], [colW, x0 + cw + 14]].forEach(([im, x]) => { g.fillStyle = '#000'; g.fillRect(x - 6, 24, cw + 12, ch + 12); g.drawImage(im, x, 30, cw, ch); g.strokeStyle = '#e8e8f0'; g.lineWidth = 3; g.strokeRect(x - 4.5, 25.5, cw + 9, ch + 9); });
+  const rx = x0 + 2 * cw + 14 + 50, rw = W - rx - 50, wh = word.height * rw / word.width, wy = H / 2 - wh / 2 - 30;
+  g.imageSmoothingEnabled = true; g.drawImage(word, rx, wy, rw, wh);
+  g.font = '600 30px "IBM Plex Sans"'; g.letterSpacing = '9px'; g.fillStyle = '#fce2ba'; g.textAlign = 'center'; g.fillText('AS ABOVE SO BELOW', rx + rw / 2 + 4, wy + wh + 40);
+  g.strokeStyle = '#f0862c'; g.lineWidth = 3; g.beginPath(); g.moveTo(rx + rw * 0.2, wy + wh + 76); g.lineTo(rx + rw * 0.8, wy + wh + 76); g.stroke();
+  c.style.width = '900px'; c.style.borderRadius = '8px'; document.getElementById('social').appendChild(c);
+  exp['parallux-social.png'] = c.toDataURL('image/png');
+  const w2 = document.createElement('canvas'); w2.width = 2000; w2.height = Math.round(word.height * 2000 / word.width); w2.getContext('2d').drawImage(word, 0, 0, w2.width, w2.height);
+  exp['parallux-wordmark-2000.png'] = w2.toDataURL('image/png');
+  if (location.hash.includes('export')) document.getElementById('out').textContent = JSON.stringify(exp);
+})();
+</script>
+</body>
+</html>

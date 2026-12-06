@@ -27,3 +27,5 @@ desktop.ini
 *.lib
 *.obj
 *.pdb
+
+node_modules/

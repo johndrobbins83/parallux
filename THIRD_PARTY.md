@@ -14,6 +14,8 @@ the same commit as its entry in this file (session rule 13).
 
 | What | License | Why |
 | --- | --- | --- |
+| Archivo Black (The Archivo Black Project Authors) | SIL OFL 1.1 | The letters of the wordmark (design/logo), turned into outlines. The logo files are artwork made with the font, which the OFL allows freely; the font file itself stays in design/fonts with its OFL.txt and does not ship. |
+| opentype.js 1.3.4 (Frederik De Bleser) | MIT | Design tool only: design/logo/make_wordmark.js reads the font to make the outlines. Installed by npm, never committed or shipped. |
 | IBM Plex Sans (IBM Corp., Reserved Font Name "Plex") | SIL OFL 1.1 | The plugin's font, chosen in Stage C. Its OFL.txt travels with it. A modified version, such as a subset, must not keep the name Plex. |
 
 OFL fonts can be bundled with any software, AGPL or commercial; the one rule is that the

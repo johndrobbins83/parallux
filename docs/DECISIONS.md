@@ -1857,3 +1857,12 @@ sprite, tile or palette from any game.
   and Barlow left the repo. Plex's top weight is 700, so labels asking for 800-900 get Bold. For
   Stage F: ship the font file unmodified with its OFL.txt, or if it is subset, give the subset
   another name (Plex is a Reserved Font Name).
+- John, 2026-12-06: the logo is the wireframe's wordmark. Its Arial Black is Monotype's, so it is
+  rebuilt as outlines on Archivo Black (SIL OFL 1.1), the same shapes, swell, 12 degree slant,
+  gradient, gloss and outline, by design/logo/make_wordmark.js (opentype.js, MIT, a design tool).
+  Files in design/logo: parallux-wordmark.svg (and a 2000 px PNG), a one-colour version, the icon
+  (the wordmark's P on a shell-black tile) as SVG and PNG at 16-256 px, with a simpler, larger P
+  from 16 to 32 px so it stays readable, and parallux-social.png (1200 x 630: the two worlds,
+  heaven to hell and to the deep sea, beside the wordmark and "As above so below" in Plex).
+  render.html shows them all and exports the PNGs. The older pixel logo files stay as history;
+  pal.py is still the house ramp (D-23).
