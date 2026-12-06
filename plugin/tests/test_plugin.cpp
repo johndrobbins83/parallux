@@ -2991,15 +2991,16 @@ void frontPanel (const char* picture)
     }
 
     // The D-pad steps Width and Depth; Land, the switches, A/B and the presets.
-    set (p, { { "macro.width", 100.0f }, { "macro.depth", 0.0f } });
+    set (p, { { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "dist.low", 0.0f }, { "dist.mid", 30.0f }, { "dist.high", 95.0f } });
     press ("Wider"); press ("Wider");
     check (get (p, "macro.width") == 120.0f, "Wider twice: Width 120%");
     press ("Narrower");
     check (get (p, "macro.width") == 110.0f, "Narrower: 110%");
     press ("Farther");
-    check (get (p, "macro.depth") == 5.0f, "Farther: Depth 5%");
+    check (get (p, "dist.low") == 10.0f && get (p, "dist.mid") == 40.0f && get (p, "dist.high") == 100.0f && get (p, "macro.depth") == 0.0f,
+           "Farther: every band's Distance 10% farther, none past 100%");
     press ("Nearer"); press ("Nearer");
-    check (get (p, "macro.depth") == 0.0f, "Nearer twice: back to 0%, not below");
+    check (get (p, "dist.low") == 0.0f && get (p, "dist.mid") == 20.0f && get (p, "dist.high") == 80.0f, "Nearer twice: 20% nearer, none under 0%");
     set (p, "macro.axis", 55.0f);
     press ("Land");
     check (get (p, "macro.axis") == 0.0f, "Land puts the Axis back at 0");

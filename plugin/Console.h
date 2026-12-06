@@ -154,6 +154,9 @@ public:
 private:
     void timerCallback() override;
     void step (const px::param::Info&, float by);
+    // Far and near (D-106): the three bands' Distance knobs together, each kept in 0-100%.
+    void stepDistance (float by);
+    float distance() const;                           // what the LCD shows as D: the mid band's
     void choosePreset (int);
     void showPresets();
     float value (const px::param::Info&) const;

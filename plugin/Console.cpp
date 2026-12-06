@@ -557,14 +557,15 @@ Console::Console (ParalluxProcessor& p)
     for (auto* b : { &wider, &narrower, &farther, &nearer })
         b->setRepeatSpeed (350, 70);
     // Each press also puts Width and Depth in the box for a moment (wireframe 1).
-    auto pad = [this] (char dir, const P::Info& i, float by)
+    auto pad = [this] (char dir, std::function<void()> act)
     {
-        return [this, dir, &i, by] { step (i, by); dpadDir = dir; dpadAt = juce::Time::getMillisecondCounterHiRes(); repaint (kBoxArea); };
+        return [this, dir, act] { act(); dpadDir = dir; dpadAt = juce::Time::getMillisecondCounterHiRes(); repaint (kBoxArea); };
     };
-    wider.onClick    = pad ('r', P::macroWidth, 10.0f);
-    narrower.onClick = pad ('l', P::macroWidth, -10.0f);
-    farther.onClick  = pad ('u', P::macroDepth, 5.0f);
-    nearer.onClick   = pad ('d', P::macroDepth, -5.0f);
+    wider.onClick    = pad ('r', [this] { step (P::macroWidth, 10.0f); });
+    narrower.onClick = pad ('l', [this] { step (P::macroWidth, -10.0f); });
+    // Up and down push every band's Distance, as John asked (D-106), 10% a press.
+    farther.onClick  = pad ('u', [this] { stepDistance (10.0f); });
+    nearer.onClick   = pad ('d', [this] { stepDistance (-10.0f); });
     tipsButton.onClick = [this] { fold (proc.tipsShown()); };
     land.onClick     = [this] { step (P::axis, -value (P::axis)); };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
@@ -625,6 +626,13 @@ void Console::fold (bool folded)
     resized();
     repaint();
 }
+
+void Console::stepDistance (float by)
+{
+    for (const auto* i : { &P::distLow, &P::dist, &P::distHigh }) step (*i, by);
+}
+
+float Console::distance() const { return value (P::dist); }
 
 bool Console::dpadRecent() const { return juce::Time::getMillisecondCounterHiRes() - dpadAt < 1500.0; }
 
@@ -699,7 +707,7 @@ std::pair<juce::String, juce::String> Console::dialogue() const
                              + "Let go to hear stereo again." };
     }
     if (dpadRecent())
-        return { "Width " + String (juce::roundToInt (value (P::macroWidth))) + "%, Depth " + String (juce::roundToInt (value (P::macroDepth))) + "%",
+        return { "Width " + String (juce::roundToInt (value (P::macroWidth))) + "%, Distance " + String (juce::roundToInt (distance())) + "%",
                  "Hold to keep going." };
     if (pointedAt != nullptr)
         return { pointedAt->getTitle(), pointedAt->getDescription() };
@@ -734,7 +742,7 @@ void Console::timerCallback()
     corr.refresh();
     guardLight.refresh();
     grille.refresh();
-    const Seen now { value (P::axis), value (P::macroWidth), value (P::macroDepth), value (P::belowMode), value (P::keepLevel),
+    const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
                      corr.playing() && corr.shown() < 0.0f };
     if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
@@ -843,7 +851,7 @@ void Console::paintBox (Graphics& g)
     else if (dpadRecent())
     {
         text (g, "WIDTH  " + String (juce::roundToInt (value (P::macroWidth))) + "%", x + 22, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
-        text (g, "DEPTH  " + String (juce::roundToInt (value (P::macroDepth))) + "%", x + 250, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
+        text (g, "DISTANCE  " + String (juce::roundToInt (distance())) + "%", x + 250, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
         text (g, dpadDir == 'l' ? "Narrower" : dpadDir == 'r' ? "Wider" : dpadDir == 'u' ? "Farther away" : "Nearer", x + w - 96, y + 30, 16, C::gold,
               juce::Justification::centredRight, 700);
         text (g, line, x + 22, y + 62, 14, soft, juce::Justification::centredLeft, 500, 0.3f);
@@ -915,7 +923,7 @@ void Console::paintDpad (Graphics& g)
     g.setColour (C::lcd);
     g.fillRoundedRectangle (l.reduced (2), 3);
     text (g, "W " + percent (value (P::macroWidth)), l.getX() + 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredLeft, 700, 0.5f);
-    text (g, "D " + percent (value (P::macroDepth)), l.getRight() - 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredRight, 700, 0.5f);
+    text (g, "D " + percent (distance()), l.getRight() - 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredRight, 700, 0.5f);
     text (g, "FAR", cx, cy - len - 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NEAR", cx, cy + len + 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NARROW", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);

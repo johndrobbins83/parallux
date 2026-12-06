@@ -1955,3 +1955,10 @@ As wireframe 1 draws them:
 - Not built, and why: the Binaural badge and headphone card (Binaural is cut to 1.1, D-82); the
   wireframe's dashed needle for the correlation before the guard (the processor does not measure
   it; LATER if wanted).
+
+**D-106 · Far and Near push every band's Distance.**
+John, 2026-12-06: "what i want is that to control the distance on all frequencies, so when you turn
+it it pushes all distance knobs". The D-pad's up and down now step dist.low, dist.mid and dist.high
+together, 10% a press (it was macro.depth, 5%), each kept in 0-100%, so the Room page's three
+Distance knobs move with it; the LCD's D is the mid band's Distance. macro.depth stays a parameter
+(no ID is removed, rule 4) on the Advanced page, at 0% unless set there.

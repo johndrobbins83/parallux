@@ -383,11 +383,11 @@ inline constexpr Info wider       { "", "Wider",
 inline constexpr Info narrower    { "", "Narrower",
     "Narrows all three bands a step. Hold to keep going; at 0% it is mono." };
 inline constexpr Info farther     { "", "Farther",
-    "Moves all three bands a step farther away. Hold to keep going." };
+    "Moves all three bands 10% farther away: every Distance knob on the Room page goes up together. Hold to keep going." };
 inline constexpr Info nearer      { "", "Nearer",
-    "Brings all three bands a step nearer, back to where the Field page sets them. Hold to keep going." };
-inline constexpr Info widthDepth  { "", "Width and Depth",
-    "What the D-pad has set: Width, 100% as set, 0% mono, 200% twice as wide; Depth, how much farther away, 0% as set." };
+    "Brings all three bands 10% nearer: every Distance knob on the Room page comes down together. Hold to keep going." };
+inline constexpr Info widthDepth  { "", "Width and Distance",
+    "What the D-pad has set: Width, 100% as set, 0% mono, 200% twice as wide; Distance, the mid band's, 0% right here." };
 inline constexpr Info advanced    { "", "Advanced",
     "Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls." };
 inline constexpr Info frontPanel  { "", "Front Panel",
