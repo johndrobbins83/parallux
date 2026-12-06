@@ -20,7 +20,8 @@ ground line, and Auto sweeps it end to end.
 | `column_water_x1.png` | heaven - space - sky - island - underwater - deep sea |
 | `zone_hell_x1.png`, `zone_deep_sea_x1.png` | The two lower levels (D-99, D-100), which replace deep rock and the deep at the foot of the columns |
 | `char_hell_x1.png` | The little devil the skeleton turns into in Hell |
-| `depths_check.png` | Hell with the devil and Deep Sea with the merman, at 4x |
+| `char_deepsea_x1.png` | The sea god the merman turns into in the Deep Sea (D-112), 28 x 31 |
+| `depths_check.png` | Hell with the devil and Deep Sea with the sea god, at 4x |
 | `depths.js` | Their generator, in Node (no Python on this machine): `node depths.js` redraws them, puts them in both columns and rebuilds the preview from `preview_tpl.html` |
 | `sky_flap.gif` | The cape flap on its own, for checking the timing |
 | `pal.py` `draw.py` `zones.py` `chars.py` `npcs.py` | The generators |
@@ -52,7 +53,7 @@ bottom tiles, kept for reference.)
   the window's centre is in the bottom tile; at -100 it is at its foot. In Hell
   the skeleton turns into a little devil and embers rise off the lava lake; in
   Deep Sea the merman sinks off the shelf edge into the dark, among a few cold
-  lights.
+  lights, and turns into a tentacled sea god.
 - **NPCs.** Birds in the sky, UFOs and satellites in space, angels in heaven,
   fish at both water depths and a shark that passes every few seconds.
 - **The cape** is two frames at about six a second, and only animates in the sky.

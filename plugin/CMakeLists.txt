@@ -51,6 +51,7 @@ juce_add_binary_data(ParalluxData SOURCES
     resources/IBMPlexSans-Bold.ttf
     resources/IBMPlexSans-OFL.txt
     resources/parallux-wordmark.svg
+    resources/world/char_deepsea_x1.png
     resources/world/char_heaven_x1.png
     resources/world/char_hell_x1.png
     resources/world/char_land_x1.png

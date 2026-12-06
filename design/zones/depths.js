@@ -1,9 +1,10 @@
 // The two lower levels (D-99, D-100): Hell under the earth column and Deep Sea under the water
-// column, and the little devil the skeleton turns into at the bottom (John, 2026-12-04). Written
+// column, the little devil the skeleton turns into at the bottom (John, 2026-12-04) and the sea god
+// the merman turns into (John, 2026-12-06). Written
 // in Node because this machine has no Python; it reads and writes PNGs with Node's own zlib and
 // needs no packages. The colours are the mock's palette (pal.py) plus the few new ones below.
 //
-//   node depths.js      writes zone_hell_x1.png, zone_deep_sea_x1.png, char_hell_x1.png,
+//   node depths.js      writes zone_hell_x1.png, zone_deep_sea_x1.png, char_hell_x1.png, char_deepsea_x1.png,
 //                       puts the two tiles at the foot of both columns (x1 and x2), writes
 //                       depths_check.png, and rebuilds zones-preview.html from preview_tpl.html.
 'use strict';
@@ -125,6 +126,7 @@ const P = {
   // the devil
   dv_red: [208, 56, 40], dv_red2: [148, 32, 32], dv_horn: [236, 224, 196], dv_eye: [255, 220, 80],
   dv_fang: [252, 252, 252], dv_hoof: [56, 24, 24],
+  sg_green: [76, 150, 104], sg_green2: [40, 92, 70], sg_eye: [214, 255, 110], sg_wing: [104, 84, 140], sg_wing2: [64, 50, 96],
 };
 
 // ---------------------------------------------------------------- Hell
@@ -240,6 +242,46 @@ const DEVIL = [
   '...KKKKK..KKKKK.....',
 ];
 const DMAP = { K: P.c_line, Z: P.dv_red, z: P.dv_red2, i: P.dv_horn, e: P.dv_eye, w: P.dv_fang, k: P.dv_hoof };
+// ---------------------------------------------------------------- the sea god, 28 x 31
+// John, 2026-12-06: in the Deep Sea the merman becomes a tentacled sea god, as the skeleton becomes
+// the devil in Hell. Our own sprite (approved by John 2026-12-06), a little bigger than the others
+// so it looms. Drawn as left halves and mirrored.
+const SEAGOD_HALF = [
+  'K.............',
+  'WK.........KKK',
+  'WWK......KKGGG',
+  'WwWK....KGGGgG',
+  'WwwWK..KGGgGGG',
+  'WwwWK..KGGGGGG',
+  'WwwwWK.KGeeKGG',
+  'WwwwWK.KGeeeGG',
+  'WwwwwWKKgGGGGG',
+  'WwwwwWKKGgGgGg',
+  'WwwwwWK.KgKgKg',
+  'WwwwwWKKGgKgKg',
+  'WwWwwWKGGgGgGg',
+  'W.WwWKGGGgGgGg',
+  '..W.WKGGGGgGgG',
+  '....KGKGGGgGgG',
+  '....KGKGGgGGGG',
+  '....KGKGGGGGGG',
+  '....KGKGgGGGGG',
+  '...KcKcKgGGGGG',
+  '...K.K.KgGGGgG',
+  '.......KgGGKgG',
+  '......KgGGK.Kg',
+  '.....KgGGK..Kg',
+  '....KgGK....Kg',
+  '...KgGK.....Kg',
+  '..KgGK.....KgK',
+  '.KgGK.....KgK.',
+  '.KgK.....KgK..',
+  '..KgK...KgK...',
+  '...KK...KK....',
+];
+const SEAGOD = SEAGOD_HALF.map((h) => h + [...h].reverse().join(''));
+const GMAP = { K: P.c_line, G: P.sg_green, g: P.sg_green2, e: P.sg_eye, W: P.sg_wing, w: P.sg_wing2, c: P.dv_horn };
+
 function sprite(rows, map) {
   rows.forEach((r, i) => { if (r.length !== rows[0].length) throw new Error('row ' + i + ' is ' + r.length + ' wide'); });
   const im = image(rows[0].length, rows.length);
@@ -250,10 +292,11 @@ function sprite(rows, map) {
 // ---------------------------------------------------------------- write it all
 module.exports = { load, save, image, encode, decode, scaled, paste, hell, deepSea };
 if (require.main === module) {
-const tHell = hell(), tDeep = deepSea(), devil = sprite(DEVIL, DMAP);
+const tHell = hell(), tDeep = deepSea(), devil = sprite(DEVIL, DMAP), god = sprite(SEAGOD, GMAP);
 save('zone_hell_x1.png', tHell);
 save('zone_deep_sea_x1.png', tDeep);
 save('char_hell_x1.png', devil);
+save('char_deepsea_x1.png', god);
 
 // The bottom tile of each column (its sixth, 520 to 624) becomes the new level.
 for (const [col, tile] of [['earth', tHell], ['water', tDeep]]) {
@@ -282,8 +325,7 @@ for (const [col, tile] of [['earth', tHell], ['water', tDeep]]) {
   const sheet = image(W * 2 + 4, H);
   paste(sheet, tHell, 0, 0); paste(sheet, devil, 70, 60);
   paste(sheet, tDeep, W + 4, 0);
-  const mer = decode(Buffer.from(JSON.parse(fs.readFileSync('zones-preview.html', 'utf8').match(/const IMG = (\{[\s\S]*?\});/)[1]).underwater, 'base64'));
-  paste(sheet, mer, W + 4 + 70, 60);
+  paste(sheet, god, W + 4 + 66, 58);
   for (let y = 0; y < H; y++) for (let x = W; x < W + 4; x++) px(sheet, x, y, [16, 14, 20]);
   save('depths_check.png', scaled(sheet, 4));
 }
@@ -292,7 +334,7 @@ for (const [col, tile] of [['earth', tHell], ['water', tDeep]]) {
 {
   const was = JSON.parse(fs.readFileSync('zones-preview.html', 'utf8').match(/const IMG = (\{[\s\S]*?\});/)[1]);
   const b64 = (f) => fs.readFileSync(f).toString('base64');
-  const img = Object.assign({}, was, { col_earth: b64('column_earth_x1.png'), col_water: b64('column_water_x1.png'), hell: b64('char_hell_x1.png') });
+  const img = Object.assign({}, was, { col_earth: b64('column_earth_x1.png'), col_water: b64('column_water_x1.png'), hell: b64('char_hell_x1.png'), deepsea: b64('char_deepsea_x1.png') });
   const tpl = fs.readFileSync('preview_tpl.html', 'utf8');
   if (!tpl.includes('const IMG = IMAGES;')) throw new Error('template');
   fs.writeFileSync('zones-preview.html', tpl.replace('const IMG = IMAGES;', 'const IMG = ' + JSON.stringify(img) + ';'));

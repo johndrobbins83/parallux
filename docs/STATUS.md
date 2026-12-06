@@ -21,9 +21,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   (amount^0.7) and Underwater's chorus and vastness come in sooner (amount^0.5), D-109;
   AIR's place on the front panel is now Brightness, ±8 dB above 2.5 kHz (D-110); below Land the
   grains as set are gone by -5, and in the depths the Grains dial adds to their cloud (D-111).
-  All of John's 2026-12-06 front-panel points are now answered. Air's place to
-  a brightness control; the grains to go under with the rest below Land (to settle with John). Next: the Deep Sea's Cthulhu (LATER, John's
-  idea), then step 4, the drawer's pages.
+  All of John's 2026-12-06 front-panel points are now answered.
+  Done 2026-12-06: in the Deep Sea the merman becomes a sea god, John's idea, sprite approved by
+  John first (D-112). Next: step 4, the drawer's pages.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

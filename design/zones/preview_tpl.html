@@ -228,7 +228,7 @@ function start() {
     }
     let key = a < 0 ? (under ? below : 'land') : ['heaven','space','sky','land', below, below][zi];
     // At the bottom the skeleton turns into a little devil (John, 2026-12-04), as Hell comes in.
-    if (mode === 'earth' && a <= DEEP) key = 'hell';
+    if (a <= DEEP) key = mode === 'earth' ? 'hell' : 'deepsea';
     if (key === 'sky') key = (Math.floor(t / 10) % 2) ? 'sky2' : 'sky';
     const im = px[key];
     const figX = 80 - im.width / 2;

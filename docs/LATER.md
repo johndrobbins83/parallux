@@ -85,6 +85,6 @@ Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the l
 - John, 2026-12-06: in the Deep Sea the merman morphs into Cthulhu, as the skeleton turns into the
   devil in Hell. Our own pixel sprite of a tentacled sea god (Lovecraft's stories are public domain;
   no game's or artist's version copied). Planned as its own sub-step after F-1 step 3, sprite shown
-  to John for approval first.
+  to John for approval first. BUILT 2026-12-06 (D-112).
 - The correlation meter's dashed second needle from wireframe 1: the correlation before the guard
   pulled the width back. Needs the meter to measure ahead of the guard (D-105).

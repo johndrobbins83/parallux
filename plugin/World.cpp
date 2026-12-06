@@ -72,7 +72,7 @@ World::World (ParalluxProcessor& p) : proc (p)
 
     earth = picture ("column_earth_x1.png");
     water0 = picture ("column_water_x1.png");
-    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell" })
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea" })
         sprites[n] = picture ((juce::String ("char_") + n + "_x1.png").toRawUTF8());
     for (const char* n : { "angel", "bird", "fish", "sat", "ufo" })
         for (int f = 0; f < 2; ++f)
@@ -201,7 +201,7 @@ void World::render()
     const juce::String below = water ? "underwater" : "underground";
     static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
     juce::String key = a < 0 ? (under ? below : juce::String ("land")) : (zi >= 4 ? below : juce::String (keys[zi]));
-    if (! water && a <= DEEP) key = "hell";
+    if (a <= DEEP) key = water ? "deepsea" : "hell";   // the devil, or the sea god (John, 2026-12-06)
     if (key == "sky") key = (t / 10) % 2 ? "sky2" : "sky";
     const auto& im = sprites[key];
     const float figY = feet - float (im.getHeight()) - float (sy) + (a >= 0 && key != "land" ? float (im.getHeight() - FIG) / 2 : 0.0f);
