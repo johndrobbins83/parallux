@@ -16,7 +16,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   what the Advanced pages set, and Init sets none; Air needs Depth above 0); Grains (-11 dB at
   50%), Depth (-1.5 dB at 50%) and Width (-11 dB) are heard. John's answers: Far/Near push all
   three Distance knobs (done, D-106); Shimmer/Texture works on its own from 0% (done, D-107,
-  John's pick E: +3.8 dB and correlation -0.42 at full on his wide piano); Air's place to
+  John's pick E: +3.8 dB and correlation -0.42 at full on his wide piano); in Hell it climbs
+  by minor thirds over a louder tape bed (D-108); Air's place to
   a brightness control; the grains to go under with the rest below Land (to settle with John). Next: the Deep Sea's Cthulhu (LATER, John's
   idea), then step 4, the drawer's pages.
 Stage: B - workshop and repo setup: DONE 2026-11-28

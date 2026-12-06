@@ -680,9 +680,23 @@ px::Params ParalluxProcessor::readParams() const noexcept
         p.shimmer.amount   += x * juce::jmax (0.0f, 0.8f - p.shimmer.amount);
         p.shimmer.feedback += x * juce::jmax (0.0f, 0.6f - p.shimmer.feedback);
         p.shimmerWidth = 1.0f + x;
-        const float bed = -48.0f + 20.0f * std::log10 (x);
-        p.texture.levelDb = p.texture.levelDb <= -60.5f ? bed
-                          : 10.0f * std::log10 (std::pow (10.0f, 0.1f * p.texture.levelDb) + std::pow (10.0f, 0.1f * bed));
+        // Hell's darker version (D-108), John: "the texture should go up more to give it sort of a creepy
+        // tape vibe subtly and ... the shimmer should shift to a minor chord tone". From -70 down in
+        // Underground the bed rises, to 10 dB louder at the bottom; from halfway in (-85) it is tape and
+        // the shimmer climbs by minor thirds (John's pick of three), stacking into a diminished chord.
+        // An interval cannot glide, so it changes at one point. An interval or a bed type set on the
+        // Advanced pages is kept. Heaven and Deep Sea are as they were.
+        const float hell = p.below.place == px::Place::Underground && p.axis < 0.0f ? px::Depths::weight (-p.axis) : 0.0f;
+        const bool dark = hell >= 0.5f;
+        if (dark && p.shimmer.interval == 12) p.shimmer.interval = 3;
+        const float bed = -48.0f + 10.0f * hell + 20.0f * std::log10 (x);
+        if (p.texture.levelDb <= -60.5f)
+        {
+            p.texture.levelDb = bed;
+            if (dark) p.texture.type = px::TextureType::tape;
+        }
+        else
+            p.texture.levelDb = 10.0f * std::log10 (std::pow (10.0f, 0.1f * p.texture.levelDb) + std::pow (10.0f, 0.1f * bed));
     }
     return p;
 }

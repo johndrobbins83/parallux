@@ -1975,3 +1975,12 @@ chose option E of six renders on his piano ("less texture but more shimmer, and 
 be wider"). On that piano (already wide, correlation 0.03 dry) it reads +3.8 dB and correlation -0.42
 at full; the shimmer's extra width is side only, so it partly cancels in mono, by John's choice.
 At 0% it adds nothing and the null holds.
+
+**D-108 · Shimmer/Texture is darker in Hell.**
+John, 2026-12-06: in Hell "the texture should go up more to give it sort of a creepy tape vibe subtly
+and ... the shimmer should shift to a minor chord tone, something ominous"; Heaven "sounds great, keep
+that". He chose minor thirds (+3, stacking into a diminished chord through the feedback) over +15 and
++8 from renders on his piano. In Underground, with macro.shine up: from -70 the bed rises with
+Depths::weight, 10 dB louder at the bottom (-38 dB at full); from halfway in (-85) the bed is tape
+and the shimmer's interval is +3. An interval cannot glide, so it steps at -85, as proposed to John.
+An interval or a bed type set on the Advanced pages is kept. Heaven and Deep Sea are unchanged.

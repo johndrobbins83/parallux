@@ -2904,6 +2904,24 @@ void macros()
         b = p.settings();
         check (std::fabs (b.halo.centre - 0.25f) < 1e-6f && std::fabs (b.halo.right - 0.4f) < 1e-6f && std::fabs (b.texture.levelDb - (-30.0f - 6.0206f)) < 1e-3f,
                "Shimmer and Texture at 50% halves the shimmer sends and turns the bed down 6 dB");
+        {
+            ParalluxProcessor h;
+            set (h, { { "macro.shine", 100.0f }, { "macro.axis", -100.0f } });
+            auto s = h.settings();
+            check (s.shimmer.interval == 3 && s.texture.type == px::TextureType::tape && std::fabs (s.texture.levelDb + 38.0f) < 1e-3f,
+                   "Shimmer/Texture at the bottom of Hell: minor thirds and a tape bed 10 dB up (D-108)");
+            set (h, "macro.axis", -80.0f);
+            s = h.settings();
+            check (s.shimmer.interval == 12 && s.texture.type != px::TextureType::tape && s.texture.levelDb > -48.0f && s.texture.levelDb < -38.0f,
+                   "above halfway into Hell: the octave still, the bed already rising");
+            set (h, { { "macro.axis", -100.0f }, { "below.mode", 1.0f } });
+            s = h.settings();
+            check (s.shimmer.interval == 12 && std::fabs (s.texture.levelDb + 48.0f) < 1e-3f, "Deep Sea is as it was");
+            set (h, { { "below.mode", 0.0f }, { "shimmer.interval", 5.0f } });
+            check (h.settings().shimmer.interval == 19, "an interval set on the Advanced page is kept in Hell");
+            set (h, { { "shimmer.interval", 4.0f }, { "macro.shine", 0.0f } });
+            check (h.settings().shimmer.interval == 12 && h.settings().texture.levelDb <= -60.5f, "at 0% Hell gets nothing from it");
+        }
         set (p, "macro.shimtex", 0.0f);
         b = p.settings();
         check (b.halo.left == 0.0f && b.halo.centre == 0.0f && b.halo.right == 0.0f && b.texture.levelDb <= -60.5f, "at 0% neither: no shimmer sent, the bed off");
