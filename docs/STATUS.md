@@ -326,7 +326,7 @@ Waiting on John: more test audio (have: stereo vocal, beat loop, bassline, noise
 Known issues: the Axis drives the places (D-76); its curves are John's to tune by ear.
   FIXED 2026-12-06 (D-104): John heard distortion artifacts in the default Hell on a bare
   piano. Not clipping; Hell's Drive (0.594 in all). Four renders of his piano, level-matched;
-  he chose Drive 0.15. Deep Sea still has Drive 0.544: worth the same piano check.
+  he chose Drive 0.15. Deep Sea had the same artifacts (John) and the same fix: Drive 0.15.
   Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files

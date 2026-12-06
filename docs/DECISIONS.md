@@ -1932,5 +1932,6 @@ and -70 dB with Underground's alone; resonance, warble, smear, chorus, vast and 
 1.5 dB, and aliasing was -86 dB (the clip's anti-aliasing works; oversampling would not help). His
 piano rendered at Hell as is, Drive 0.30, Drive 0.15, and Drive 0.30 with the last low-pass at
 800 Hz, level-matched (render/auditions/hell, not in the repo): "the only one of those that sounds
-right is .15". So Hell adds Drive 0.10, 0.15 in all. Deep Sea keeps its 0.544 (0.544 in all, as
-Underwater has none): John did not hear it here; a candidate for the same check (STATUS).
+right is .15". So Hell adds Drive 0.10, 0.15 in all. Deep Sea had 0.544 in all (Underwater has
+none); John, the same day: "apply same settings to deep sea, getting the same artifacts there". It
+is 0.15 in all too.

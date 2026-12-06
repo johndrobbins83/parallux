@@ -68,7 +68,9 @@ struct Depths
     static Below deepSea() noexcept
     {
         Below d;
-        d.press = 0.24f; d.drive = 0.544f; d.cutoff = 0.44f; d.reso = 1.0f; d.narrow = 0.856f;
+        // Drive 0.15, not John's 0.544 from his screenshot: the same artifacts as Hell, the same
+        // fix (John, 2026-12-06, D-104). Underwater has no drive of its own, so this is all of it.
+        d.press = 0.24f; d.drive = 0.15f; d.cutoff = 0.44f; d.reso = 1.0f; d.narrow = 0.856f;
         d.breathe = 0.672f; d.breatheRate = 0.59f; d.weight = 12.0f; d.soft = 0.272f; d.leak = 0.488f;
         d.warble = 0.736f; d.warbleRate = 1.91f; d.smear = 1.0f; d.room = 1.0f; d.wide = 1.0f;
         d.drift = 1.0f; d.driftRate = 1.46f; d.chorus = 1.0f; d.chorusRate = 1.40f; d.vast = 1.0f; d.vastTime = 1.20f;
