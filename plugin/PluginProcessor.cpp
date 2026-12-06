@@ -951,10 +951,38 @@ juce::AudioProcessorEditor* ParalluxProcessor::createEditor()
     return new ParalluxEditor (*this);
 }
 
+void ParalluxProcessor::switchSetup()
+{
+    auto now = params.copyState();
+    auto other = otherSetup.isValid() ? otherSetup : now.createCopy();
+    otherSetup = now;
+    migrate (other);
+    // Each parameter as one gesture, so the host records the switch like any other move.
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            const auto v = other.getChildWithProperty ("id", r->getParameterID());
+            if (! v.hasProperty ("value")) continue;
+            const float to = r->convertTo0to1 (float (v["value"]));
+            if (to == r->getValue()) continue;
+            r->beginChangeGesture();
+            r->setValueNotifyingHost (to);
+            r->endChangeGesture();
+        }
+    currentSetup = 1 - currentSetup;
+}
+
 void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto tree = params.copyState();
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
+    tree.setProperty ("setup", currentSetup, nullptr);
+    if (otherSetup.isValid())
+    {
+        juce::ValueTree other { "OTHER_SETUP" };
+        for (const auto& v : otherSetup) other.appendChild (v.createCopy(), nullptr);
+        tree.appendChild (other, nullptr);
+    }
 
     if (auto xml = tree.createXml())
         copyXmlToBinary (*xml, dest);
@@ -968,6 +996,19 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
         // Only our own state. Anything else would load as all defaults.
         if (tree.hasType (params.state.getType()))
         {
+            // The setup not in use travels inside, as a copy of the same kind of tree.
+            const auto other = tree.getChildWithName ("OTHER_SETUP");
+            if (other.isValid())
+            {
+                juce::ValueTree t { params.state.getType() };
+                for (const auto& v : other) t.appendChild (v.createCopy(), nullptr);
+                t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
+                migrate (t);
+                otherSetup = t;
+                tree.removeChild (other, nullptr);
+            }
+            else otherSetup = {};
+            currentSetup = juce::jlimit (0, 1, int (tree.getProperty ("setup", 0)));
             migrate (tree);
             params.replaceState (tree);
         }

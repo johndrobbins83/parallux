@@ -40,6 +40,12 @@ public:
     // Rand (D-98): from Init, a random setting within the ranges in Rand.h. On the message thread.
     void randomise (juce::Random&);
 
+    // A/B (Stage F-1b, from wireframe 1): two whole setups. Switching keeps what is set now as
+    // the setup being left and brings back the other; B starts as a copy of A. Both are saved
+    // with the project. On the message thread.
+    void switchSetup();
+    int setup() const noexcept { return currentSetup; }   // 0 is A, 1 is B
+
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
@@ -78,6 +84,8 @@ private:
     void publishSignal() noexcept;
 
     juce::AudioProcessorValueTreeState params;
+    juce::ValueTree otherSetup;     // the setup not in use, or invalid while B has never been opened
+    int currentSetup = 0;
     int program = 0;
     px::Chain chain;
     px::Meter meter;                    // the audio thread's, as is metering

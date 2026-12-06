@@ -1881,3 +1881,24 @@ were 0-100% trims from 0; these replace them (no build had them), and Air is `di
 so there is no macro.air. The wireframe drew Shimmer/Texture at 0%; it starts at 100% (as set) so a
 preset's shimmer and texture are heard. Rand starts them from Init like the rest. State version 17:
 older projects get them neutral. Until the front panel is built they sit on the Field page.
+
+**D-102 · The front panel in JUCE (Stage F-1b), and A/B setups.**
+plugin/Console.{h,cpp} draws wireframe 1 in style A at 1120 x 700, the size it was approved at, from
+the wireframe's own rectangles, in IBM Plex Sans (Medium, SemiBold, Bold, built into the plugin with
+their OFL text) and with the wordmark SVG. The window opens on it. The Axis slider, the three big
+dials (Shimmer/Texture, Grains = `grain.mix`, Air = `dist.air`), Dry/Wet and Out are the parameters
+themselves; the D-pad steps `macro.width` by 10% (0-200%) and `macro.depth` by 5% (up is farther),
+repeating when held; Land sets the Axis to 0, Rand is the same random setting as before (D-98); the
+Subterranean switch is `below.mode` and the lamp `axis.level`; the preset bar's arrows step and go
+round, and its middle opens the presets grouped by what comes before the colon. The dialogue box
+names what the mouse is over and gives its one-line description, or else the zone, the Axis and
+the setup. Every control has a title, description and accessibility handler, and none overlap
+(tested). Placeholders until their steps: the screen shows the zone's colours and name (step 2);
+the guard light shows only its setting (step 3); ADVANCED shows the listening editor's pages, with
+a Front Panel button in their header to go back (step 4 replaces them with the drawer). No window
+scaling yet (step 5).
+A/B: the processor keeps a second setup. The first press copies the current one into B, so B
+starts the same; after that each press swaps every parameter as one host gesture each, so the host
+can undo it. Both setups and which is on are saved with the project (an `OTHER_SETUP` child and a
+`setup` property), and the one not playing is migrated like any older state. Nothing in the audio
+path changed: no new parameter, no state version change, and the null test is untouched.

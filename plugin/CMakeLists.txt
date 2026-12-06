@@ -39,7 +39,17 @@ target_sources(Parallux PRIVATE
     PluginEditor.cpp
     BandEditor.cpp
     FieldDisplay.cpp
-    MeterDisplay.cpp)
+    MeterDisplay.cpp
+    Console.cpp)
+
+# The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it) and the wordmark.
+juce_add_binary_data(ParalluxData SOURCES
+    resources/IBMPlexSans-Medium.ttf
+    resources/IBMPlexSans-SemiBold.ttf
+    resources/IBMPlexSans-Bold.ttf
+    resources/IBMPlexSans-OFL.txt
+    resources/parallux-wordmark.svg)
+set_target_properties(ParalluxData PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_include_directories(Parallux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -60,6 +70,7 @@ target_compile_definitions(Parallux PUBLIC
 # deliberately absent; juce_audio_utils is only needed by the standalone.
 target_link_libraries(Parallux PRIVATE
     px_dsp
+    ParalluxData
     juce::juce_audio_processors
     juce::juce_gui_basics
   PUBLIC

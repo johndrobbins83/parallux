@@ -377,4 +377,32 @@ inline constexpr Info pageRoom    { "", "Distance and Room",
 inline constexpr Info meters      { "", "Meters",
     "What the output measures: correlation, the level lost in mono, the highest peak, and how much of each band is side. Click to clear the peak." };
 
+// The front panel (Stage F-1b): what its controls that are not parameters say.
+inline constexpr Info wider       { "", "Wider",
+    "Widens all three bands a step, from where the Field page sets them. Hold to keep going." };
+inline constexpr Info narrower    { "", "Narrower",
+    "Narrows all three bands a step. Hold to keep going; at 0% it is mono." };
+inline constexpr Info farther     { "", "Farther",
+    "Moves all three bands a step farther away. Hold to keep going." };
+inline constexpr Info nearer      { "", "Nearer",
+    "Brings all three bands a step nearer, back to where the Field page sets them. Hold to keep going." };
+inline constexpr Info widthDepth  { "", "Width and Depth",
+    "What the D-pad has set: Width, 100% as set, 0% mono, 200% twice as wide; Depth, how much farther away, 0% as set." };
+inline constexpr Info advanced    { "", "Advanced",
+    "Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls." };
+inline constexpr Info frontPanel  { "", "Front Panel",
+    "Back to the front panel: the Axis, the D-pad and the big dials." };
+inline constexpr Info setupAB     { "", "A/B",
+    "Two whole setups to compare. Click to switch; each keeps its own settings, so an idea can be tried on B and A is still there." };
+inline constexpr Info presetMenu  { "", "Presets",
+    "The factory presets, in groups. Choosing one starts from Init and sets what the preset sets." };
+inline constexpr Info presetPrev  { "", "Previous Preset",
+    "Steps to the preset before this one." };
+inline constexpr Info presetNext  { "", "Next Preset",
+    "Steps to the preset after this one." };
+inline constexpr Info correlation { "", "Correlation",
+    "How alike left and right are, from -1 to +1. Safe on the right; amber is thinner in mono; red, below 0, cancels." };
+inline constexpr Info grille      { "", "Output Level",
+    "The speaker grille lights up with the level going out." };
+
 } // namespace px::param

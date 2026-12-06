@@ -1,0 +1,789 @@
+#include "Console.h"
+#include "Presets.h"
+#include "BinaryData.h"
+
+#include <cmath>
+
+namespace px::ui {
+
+namespace {
+using juce::Colour; using juce::Graphics; using juce::Rectangle; using juce::String;
+namespace P = px::param;
+namespace C = colour;
+constexpr float pi = juce::MathConstants<float>::pi;
+
+// The wireframe's rectangles (main.html, R), in the window's own pixels.
+const Rectangle<int> kBezel { 224, 20, 672, 584 }, kPreset { 240, 42, 640, 32 }, kScreen { 240, 82, 640, 416 }, kBox { 240, 506, 640, 86 };
+const Rectangle<int> kGuard { 30, 36, 180, 26 }, kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDpad { 76, 552, 110, 110 }, kDlcd { 51, 516, 160, 22 };
+const Rectangle<int> kShimtex { 924, 30, 168, 120 }, kGrains { 924, 150, 168, 120 }, kAir { 924, 270, 168, 120 };
+const Rectangle<int> kBelow { 936, 404, 144, 34 }, kKeep { 936, 448, 144, 26 }, kLand { 930, 494, 64, 64 }, kRand { 1012, 474, 64, 64 };
+const Rectangle<int> kAdv { 248, 630, 132, 34 }, kAb { 392, 630, 96, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 588, 150, 96 };
+constexpr float kArm = 18.0f, kLen = 52.0f;
+
+juce::Typeface::Ptr typeface (const char* file)
+{
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+        if (String (BinaryData::originalFilenames[i]) == file)
+        {
+            int size = 0;
+            if (auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size))
+                return juce::Typeface::createSystemTypefaceFor (data, size_t (size));
+        }
+    return {};
+}
+
+const void* resource (const char* file, int& size)
+{
+    for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
+        if (String (BinaryData::originalFilenames[i]) == file)
+            return BinaryData::getNamedResource (BinaryData::namedResourceList[i], size);
+    size = 0;
+    return nullptr;
+}
+
+// Text centred on y, as the wireframe's printed() draws it.
+void text (Graphics& g, const String& s, float x, float y, float size, Colour c, juce::Justification j = juce::Justification::centred,
+           int weight = 700, float spacing = 0.0f)
+{
+    g.setFont (plex (size, weight, spacing));
+    g.setColour (c);
+    const float w = 900.0f, h = size * 2.0f;
+    const Rectangle<float> r = j == juce::Justification::centredLeft  ? Rectangle<float> (x, y - h / 2, w, h)
+                             : j == juce::Justification::centredRight ? Rectangle<float> (x - w, y - h / 2, w, h)
+                                                                      : Rectangle<float> (x - w / 2, y - h / 2, w, h);
+    g.drawText (s, r, j, false);
+}
+
+// Moulded into the plastic: a dark line under the ink.
+void moulded (Graphics& g, const String& s, float x, float y, float size, juce::Justification j = juce::Justification::centred)
+{
+    text (g, s, x, y + 1.0f, size, C::emboss, j, 700);
+    text (g, s, x, y, size, C::ink, j, 700);
+}
+
+void pill (Graphics& g, Rectangle<float> r, bool over, bool down)
+{
+    if (! down) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRoundedRectangle (r.translated (0, 3), r.getHeight() / 2); }
+    r = r.translated (0, down ? 2.0f : 0.0f);
+    g.setGradientFill (juce::ColourGradient (over ? Colour (0xff5a5a62) : C::pill0, 0, r.getY(), C::pill1, 0, r.getBottom(), false));
+    g.fillRoundedRectangle (r, r.getHeight() / 2);
+    const auto sheen = Rectangle<float> (r.getX() + 6, r.getY() + 3, r.getWidth() - 12, r.getHeight() / 2 - 4);
+    g.setColour (juce::Colours::white.withAlpha (0.07f));
+    g.fillRoundedRectangle (sheen, sheen.getHeight() / 2);
+}
+
+void triangle (Graphics& g, float ax, float ay, float bx, float by, float cx, float cy)
+{
+    juce::Path p; p.addTriangle (ax, ay, bx, by, cx, cy); g.fillPath (p);
+}
+
+String percent (double v) { return String (juce::roundToInt (v)) + "%"; }
+} // namespace
+
+juce::Font plex (float size, int weight, float spacing)
+{
+    static const auto medium = typeface ("IBMPlexSans-Medium.ttf"), semi = typeface ("IBMPlexSans-SemiBold.ttf"), bold = typeface ("IBMPlexSans-Bold.ttf");
+    const auto& t = weight >= 700 ? bold : weight >= 600 ? semi : medium;
+    // Point height is the em in pixels, as the wireframe sizes are; tracking is a share of the
+    // whole line height, which is about 1.3 em in Plex.
+    auto o = juce::FontOptions().withPointHeight (size).withKerningFactor (spacing / (size * 1.3f));
+    return juce::Font (t != nullptr ? o.withTypeface (t) : o);
+}
+
+//==============================================================================
+Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
+    : juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox), label (std::move (l)), big (b),
+      attachment (p.state(), info.id, *this)
+{
+    setTitle (info.name);
+    setDescription (info.description);
+    setHelpText (info.description);
+    setComponentID (info.id);
+    setMouseDragSensitivity (big ? 220 : 180);
+    if (auto* q = p.state().getParameter (info.id))
+        setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue()));
+}
+
+void Dial::paint (Graphics& g)
+{
+    const float w = float (getWidth()), h = float (getHeight()), cx = w / 2;
+    const float r = big ? 30.0f : 16.0f, cy = big ? 58.0f : 46.0f;
+    const bool hot = isMouseOverOrDragging();
+    moulded (g, label, cx, big ? 7.0f : 3.0f, big ? 14.0f : 11.0f);
+
+    const auto range = getNormalisableRange();
+    const float f = float (range.convertTo0to1 (getValue()));
+    const bool bipolar = range.start < 0.0 && range.end > 0.0;
+    const float a0 = 0.75f * pi, span = 1.5f * pi, turn = a0 + span * f;
+    for (int i = 0; i <= 20; ++i)
+    {
+        const float q = float (i) / 20.0f, an = a0 + span * q;
+        const bool major = i % 5 == 0;
+        const float lo = bipolar ? std::min (0.5f, f) : 0.0f, hi = bipolar ? std::max (0.5f, f) : f;
+        const bool lit = q >= lo - 1e-6f && q <= hi + 1e-6f;
+        g.setColour (lit ? C::accent : C::inkSoft.withAlpha (0.55f));
+        const float r0 = r + 6.0f, r1 = r + (major ? 13.0f : 10.0f);
+        g.drawLine (cx + std::cos (an) * r0, cy + std::sin (an) * r0, cx + std::cos (an) * r1, cy + std::sin (an) * r1, major ? 3.0f : 2.0f);
+    }
+    g.setColour (juce::Colours::black.withAlpha (0.4f));
+    g.fillEllipse (cx - r, cy - r + 4, 2 * r, 2 * r);
+    g.setColour (C::dial1);
+    g.fillEllipse (cx - r, cy - r, 2 * r, 2 * r);
+    // The knurled edge, catching the light from the top left.
+    for (int i = 0; i < 36; ++i)
+    {
+        const float an = turn + float (i) / 36.0f * 2.0f * pi, light = 0.5f + 0.5f * std::cos (an + 0.75f * pi);
+        g.setColour (juce::Colours::white.withAlpha (0.08f + 0.32f * light));
+        g.drawLine (cx + std::cos (an) * (r - 7), cy + std::sin (an) * (r - 7), cx + std::cos (an) * (r - 1), cy + std::sin (an) * (r - 1), 2.0f);
+    }
+    juce::ColourGradient cap (hot ? Colour (0xff9a9aa6) : Colour (0xff82828e), cx - r * 0.3f, cy - r * 0.35f, C::dial1, cx - r * 0.3f + r * 0.9f, cy - r * 0.35f, true);
+    cap.addColour (0.6, C::dial0);
+    g.setGradientFill (cap);
+    g.fillEllipse (cx - r * 0.74f, cy - r * 0.74f, r * 1.48f, r * 1.48f);
+    g.setColour (juce::Colours::black.withAlpha (0.5f));
+    g.drawEllipse (cx - r * 0.74f, cy - r * 0.74f, r * 1.48f, r * 1.48f, 1.5f);
+    const juce::Line<float> line (cx + std::cos (turn) * r * 0.2f, cy + std::sin (turn) * r * 0.2f, cx + std::cos (turn) * r * 0.66f, cy + std::sin (turn) * r * 0.66f);
+    g.setColour (juce::Colours::black);
+    g.drawLine (line, 6.0f);
+    g.setColour (C::accent);
+    g.drawLine (line, 3.5f);
+
+    auto shown = getTextFromValue (getValue());
+    if (shown.endsWith (" %")) shown = percent (getValue());
+    text (g, shown, cx, h - (big ? 20.0f : 5.0f), big ? 13.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
+}
+
+//==============================================================================
+struct AxisSlider::Look final : juce::LookAndFeel_V4
+{
+    juce::Slider::SliderLayout getSliderLayout (juce::Slider& s) override
+    {
+        juce::Slider::SliderLayout l;
+        l.sliderBounds = s.getLocalBounds().reduced (0, AxisSlider::inset);
+        return l;
+    }
+};
+
+AxisSlider::AxisSlider (ParalluxProcessor& p)
+    : juce::Slider (juce::Slider::LinearVertical, juce::Slider::NoTextBox), look (std::make_unique<Look>()),
+      attachment (p.state(), P::axis.id, *this)
+{
+    setLookAndFeel (look.get());
+    setTitle (P::axis.name);
+    setDescription (P::axis.description);
+    setHelpText (P::axis.description);
+    setComponentID (P::axis.id);
+    setSliderSnapsToMousePosition (false);
+    setDoubleClickReturnValue (true, 0.0);
+}
+
+AxisSlider::~AxisSlider() { setLookAndFeel (nullptr); }
+
+void AxisSlider::paint (Graphics& g)
+{
+    // The slot, the orange run from Land to where it is, and the ribbed cap.
+    const float tx = 18.0f, top = float (inset), bot = float (getHeight() - inset);
+    auto at = [&] (double v) { return top + (bot - top) * float (1.0 - (v + 100.0) / 200.0); };
+    const Rectangle<float> slot (tx - 2, top - 8, 20, bot - top + 16);
+    g.setColour (Colour (0xff141416));
+    g.fillRoundedRectangle (slot, 10);
+    g.setColour (juce::Colours::white.withAlpha (0.18f));
+    g.drawRoundedRectangle (slot.translated (-0.5f, 0.5f), 10, 1);
+    const float y = at (getValue()), y0 = at (0.0);
+    g.setColour (C::accent);
+    g.fillRect (tx + 6, std::min (y, y0), 4.0f, std::abs (y - y0));
+    const float cw = 52, ch = 34, cx = tx + 8 - cw / 2, cy = y - ch / 2;
+    g.setColour (juce::Colours::black.withAlpha (0.4f));
+    g.fillRoundedRectangle (cx, cy + 4, cw, ch, 7);
+    juce::ColourGradient cg (isMouseOverOrDragging() ? Colour (0xff8a8a96) : Colour (0xff74747e), 0, cy, C::dial1, 0, cy + ch, false);
+    cg.addColour (0.5, C::dial0);
+    g.setGradientFill (cg);
+    g.fillRoundedRectangle (cx, cy, cw, ch, 7);
+    for (int i = -2; i <= 2; ++i)
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRect (cx + 8, y + float (i) * 5 - 1, cw - 16, 2.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRect (cx + 8, y + float (i) * 5 + 1, cw - 16, 1.0f);
+    }
+    g.setColour (C::accent);
+    g.fillRect (cx + 2, y - 1, 5.0f, 2.0f);
+    g.fillRect (cx + cw - 7, y - 1, 5.0f, 2.0f);
+}
+
+//==============================================================================
+PanelButton::PanelButton (const P::Info& info, Face f) : juce::Button (info.name), face (std::move (f))
+{
+    setTitle (info.name);
+    setDescription (info.description);
+    setHelpText (info.description);
+}
+
+void PanelButton::paintButton (Graphics& g, bool over, bool down)
+{
+    if (face) face (g, getLocalBounds().toFloat(), over, down, getToggleState());
+}
+
+//==============================================================================
+CorrelationLcd::CorrelationLcd (ParalluxProcessor& p) : proc (p)
+{
+    setTitle (P::correlation.name);
+    setDescription (P::correlation.description);
+    setHelpText (P::correlation.description);
+    proc.startMetering();
+}
+
+CorrelationLcd::~CorrelationLcd() { proc.stopMetering(); }
+
+void CorrelationLcd::refresh()
+{
+    // Between blocks there is nothing new; stopped, it rests at +1, where silence is.
+    const auto s = proc.signal();
+    if (s.blocks != lastBlocks) { lastBlocks = s.blocks; still = 0; playing = true; }
+    else if (++still > 15) playing = false;
+    const float next = playing ? juce::jlimit (-1.0f, 1.0f, proc.metered().correlation) : 1.0f;
+    ++ticks;
+    if (std::abs (next - corr) > 0.004f || (next < 0.0f && ticks % 15 == 0)) { corr = next; repaint(); }
+}
+
+void CorrelationLcd::paint (Graphics& g)
+{
+    const float cw = float (getWidth());
+    text (g, "CORRELATION", 0, 4, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
+    g.setColour (C::glass);
+    g.fillRoundedRectangle (0, 12, cw, 26, 5);
+    g.setColour (C::lcd);
+    g.fillRoundedRectangle (3, 15, cw - 6, 20, 3);
+    auto zx = [&] (float c) { return 6 + (c + 1) / 2 * (cw - 12); };
+    g.setColour (Colour (0x99c8302a)); g.fillRect (4.0f, 30.0f, zx (0) - 4, 4.0f);
+    g.setColour (Colour (0x73c88214)); g.fillRect (zx (0), 30.0f, zx (0.3f) - zx (0), 4.0f);
+    for (int i = 0; i <= 10; ++i) { g.setColour (Colour (0x591e2814)); g.fillRect (6 + float (i) * (cw - 12) / 10, 17.0f, 1.0f, i == 5 ? 16.0f : 4.0f); }
+    // Below 0 the needle blinks: a warning, not an alarm.
+    const bool bad = corr < 0.0f;
+    if (! bad || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (corr) - 3, 16.0f, 6.0f, 18.0f); }
+    text (g, "-1", 2, 46, 9, C::inkSoft, juce::Justification::centredLeft, 700);
+    text (g, "+1", cw - 2, 46, 9, C::inkSoft, juce::Justification::centredRight, 700);
+    if (bad) { g.setColour (C::cancelTag); g.fillRoundedRectangle (cw / 2 - 32, 39, 64, 14, 7); }
+    text (g, bad ? "CANCELS" : corr < 0.3f ? "THIN IN MONO" : "SAFE", cw / 2, 46, 9, bad ? juce::Colours::white : corr < 0.3f ? C::warn : C::inkSoft,
+          juce::Justification::centred, 700, 1);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> CorrelationLcd::createAccessibilityHandler()
+{
+    struct Value final : juce::AccessibilityTextValueInterface
+    {
+        explicit Value (CorrelationLcd& l) : lcd (l) {}
+        bool isReadOnly() const override { return true; }
+        String getCurrentValueAsString() const override
+        {
+            const float c = lcd.shown();
+            return String (c, 2) + (c < 0.0f ? ", cancels in mono" : c < 0.3f ? ", thin in mono" : ", safe");
+        }
+        void setValueAsString (const String&) override {}
+        CorrelationLcd& lcd;
+    };
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::image, juce::AccessibilityActions {},
+                                                         juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+}
+
+//==============================================================================
+Grille::Grille (ParalluxProcessor& p) : proc (p)
+{
+    setTitle (P::grille.name);
+    setDescription (P::grille.description);
+    setHelpText (P::grille.description);
+    setInterceptsMouseClicks (true, false);
+}
+
+void Grille::refresh()
+{
+    // -48 dB is the first slot, 0 dB all six; it falls back slower than it rises.
+    const float db = juce::Decibels::gainToDecibels (proc.signal().level, -100.0f);
+    const float to = juce::jlimit (0.0f, 1.0f, (db + 48.0f) / 48.0f);
+    const float next = to > level ? to : level + (to - level) * 0.25f;
+    if (std::abs (next - level) > 0.01f) { level = next; repaint(); }
+}
+
+void Grille::paint (Graphics& g)
+{
+    const float h = float (getHeight());
+    for (int i = 0; i < 6; ++i)
+    {
+        const float sx = 16.0f + float (i) * 22.0f;
+        const bool lit = float (i) / 6.0f < level - 1e-3f;
+        juce::Graphics::ScopedSaveState s (g);
+        g.addTransform (juce::AffineTransform::rotation (-0.42f).translated (sx, h / 2));
+        const Rectangle<float> slot (-5, -h / 2 + 8, 10, h - 16);
+        g.setColour (C::slot); g.fillRoundedRectangle (slot, 5);
+        if (lit) { g.setColour (i >= 5 ? Colour (0xe6ff5a3c) : Colour (0xffffaa46).withAlpha (0.45f + 0.4f * level)); g.fillRoundedRectangle (-3, -h / 2 + 10, 6, h - 20, 3); }
+        g.setColour (juce::Colours::white.withAlpha (0.15f)); g.drawRoundedRectangle (slot, 5, 1);
+    }
+}
+
+std::unique_ptr<juce::AccessibilityHandler> Grille::createAccessibilityHandler()
+{
+    struct Value final : juce::AccessibilityTextValueInterface
+    {
+        explicit Value (Grille& gr) : grille (gr) {}
+        bool isReadOnly() const override { return true; }
+        String getCurrentValueAsString() const override { return String (juce::roundToInt (grille.shown() * 6.0f)) + " of 6 lit"; }
+        void setValueAsString (const String&) override {}
+        Grille& grille;
+    };
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::image, juce::AccessibilityActions {},
+                                                         juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+}
+
+//==============================================================================
+namespace {
+PanelButton::Face arrow (char dir)
+{
+    return [dir] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
+    {
+        if (down) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRect (r); }
+        g.setColour (juce::Colours::white.withAlpha (over ? 0.8f : 0.5f));
+        const float cx = r.getCentreX(), cy = r.getCentreY();
+        // The point sits 8 px in from the arm's end, as on the wireframe.
+        if (dir == 'u') triangle (g, cx, r.getY() + 8, cx - 7, r.getY() + 18, cx + 7, r.getY() + 18);
+        if (dir == 'd') triangle (g, cx, r.getBottom() - 8, cx - 7, r.getBottom() - 18, cx + 7, r.getBottom() - 18);
+        if (dir == 'l') triangle (g, r.getX() + 8, cy, r.getX() + 18, cy - 7, r.getX() + 18, cy + 7);
+        if (dir == 'r') triangle (g, r.getRight() - 8, cy, r.getRight() - 18, cy - 7, r.getRight() - 18, cy + 7);
+    };
+}
+
+PanelButton::Face round()
+{
+    return [] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
+    {
+        const float cx = r.getCentreX(), cy = r.getCentreY(), rad = r.getWidth() / 2 - 4, dy = down ? 2.0f : 0.0f;
+        g.setColour (juce::Colours::black.withAlpha (0.18f)); g.fillEllipse (cx - rad - 5, cy - rad - 5, 2 * rad + 10, 2 * rad + 10);
+        if (! down) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillEllipse (cx - rad, cy - rad + 4, 2 * rad, 2 * rad); }
+        juce::ColourGradient bg (over ? juce::Colours::white : juce::Colours::white.withAlpha (0.85f), cx - rad * 0.35f, cy - rad * 0.4f + dy,
+                                 C::button1, cx - rad * 0.35f + rad * 1.2f, cy - rad * 0.4f + dy, true);
+        bg.addColour (0.18, C::button0);
+        g.setGradientFill (bg);
+        g.fillEllipse (cx - rad, cy - rad + dy, 2 * rad, 2 * rad);
+    };
+}
+} // namespace
+
+Console::Console (ParalluxProcessor& p)
+    : proc (p),
+      shimtex (p, P::macroShimTex, juce::String (juce::CharPointer_UTF8 ("SHIMMER \xc2\xb7 TEXTURE")), true), grains (p, P::grainMix, "GRAINS", true), air (p, P::air, "AIR", true),
+      mix (p, P::mix, "DRY/WET", false), out (p, P::outTrim, "OUT", false), axis (p),
+      wider (P::wider, arrow ('r')), narrower (P::narrower, arrow ('l')), farther (P::farther, arrow ('u')), nearer (P::nearer, arrow ('d')),
+      land (P::land, round()), rand (P::rand, round()),
+      advanced (P::advanced, [] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
+      {
+          pill (g, r, over, down);
+          const float y = r.getY() + (down ? 2.0f : 0.0f), h = r.getHeight();
+          // Three little sliders: the sign for "more controls".
+          for (int i = 0; i < 3; ++i)
+          {
+              const float lx = r.getX() + 20 + float (i) * 8;
+              g.setColour (juce::Colours::white.withAlpha (0.35f)); g.fillRect (lx, y + 9, 2.0f, h - 18);
+              g.setColour (Colour (0xffe8e6e0)); g.fillRect (lx - 3, y + 10 + float (std::array<int, 3> { 8, 2, 12 }[size_t (i)]), 8.0f, 4.0f);
+          }
+          text (g, "ADVANCED", r.getX() + 50, y + h / 2, 12, Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1);
+      }),
+      ab (P::setupAB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
+      {
+          pill (g, r, over, down);
+          const float y = r.getY() + (down ? 2.0f : 0.0f), h = r.getHeight();
+          for (int k = 0; k < 2; ++k)
+          {
+              const bool on = proc.setup() == k;
+              const float cx = r.getX() + r.getWidth() * (k == 0 ? 0.3f : 0.7f);
+              if (on) { g.setColour (C::accent.withAlpha (0.18f)); g.fillEllipse (cx - 17, y + h / 2 - 17, 34, 34); }
+              g.setColour (on ? C::accent : juce::Colours::black.withAlpha (0.35f));
+              g.fillEllipse (cx - 12, y + h / 2 - 12, 24, 24);
+              text (g, k == 0 ? "A" : "B", cx, y + h / 2 + 1, 14, on ? Colour (0xff1a1a1e) : Colour (0xffc8c6c0), juce::Justification::centred, 700);
+          }
+          g.setColour (juce::Colours::white.withAlpha (0.25f));
+          g.fillRect (r.getCentreX() - 1, y + 9, 2.0f, h - 18);
+      }),
+      below (P::belowMode, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool water)
+      {
+          g.setColour (Colour (0xff141416));
+          g.fillRoundedRectangle (r.reduced (0, 6), (r.getHeight() - 12) / 2);
+          const float half = r.getWidth() / 2, kx = water ? r.getX() + half - 3 : r.getX() + 3;
+          g.setColour (juce::Colours::black.withAlpha (0.35f));
+          g.fillRoundedRectangle (kx, r.getY() + 4, half, r.getHeight() - 4, 8);
+          g.setGradientFill (juce::ColourGradient (over ? Colour (0xff9a9aa6) : Colour (0xff82828e), 0, r.getY(), C::dial1, 0, r.getBottom(), false));
+          g.fillRoundedRectangle (kx, r.getY() + 2, half, r.getHeight() - 4, 8);
+          for (int i = -2; i <= 2; ++i) { g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillRect (kx + half / 2 + float (i) * 5 - 1, r.getY() + 9, 2.0f, r.getHeight() - 18); }
+      }),
+      keep (P::keepLevel, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool on)
+      {
+          const float lx = r.getX() + 10, ly = r.getCentreY() + 6;
+          if (on) { g.setColour (Colour (0x40ffb040)); g.fillEllipse (lx - 10, ly - 10, 20, 20); }
+          g.setColour (on ? Colour (0xffffb040) : Colour (0xff3a2e22));
+          g.fillEllipse (lx - 5, ly - 5, 10, 10);
+          text (g, "KEEP LEVEL", lx + 16, ly, 11, over ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700);
+          text (g, on ? "ON" : "OFF", r.getRight() - 4, ly, 11, on ? C::ink : C::inkSoft, juce::Justification::centredRight, 700);
+      }),
+      prev (P::presetPrev, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+      {
+          g.setColour (over ? Colour (0xff2e2e34) : Colour (0xff18181c)); g.fillRoundedRectangle (r, 5);
+          g.setColour (C::paper); triangle (g, r.getCentreX() - 5, r.getCentreY(), r.getCentreX() + 4, r.getCentreY() - 6, r.getCentreX() + 4, r.getCentreY() + 6);
+      }),
+      next (P::presetNext, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+      {
+          g.setColour (over ? Colour (0xff2e2e34) : Colour (0xff18181c)); g.fillRoundedRectangle (r, 5);
+          g.setColour (C::paper); triangle (g, r.getCentreX() + 5, r.getCentreY(), r.getCentreX() - 4, r.getCentreY() - 6, r.getCentreX() - 4, r.getCentreY() + 6);
+      }),
+      presets (P::presetMenu, [this] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+      {
+          const int n = proc.getCurrentProgram();
+          const float cy = r.getCentreY();
+          text (g, "PRESET", r.getX() + 8, cy, 10, Colour (0xff7e84b0), juce::Justification::centredLeft, 700, 2);
+          text (g, proc.getProgramName (n), r.getCentreX(), cy, 15, juce::Colours::white, juce::Justification::centred, 700, 0.6f);
+          g.setColour (over ? C::gold : C::mist);
+          triangle (g, r.getRight() - 16, cy - 3, r.getRight() - 4, cy - 3, r.getRight() - 10, cy + 4);
+          text (g, String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
+      }),
+      corr (p), grille (p)
+{
+    setOpaque (true);
+    setTitle ("Parallux");
+    setFocusContainerType (juce::Component::FocusContainerType::keyboardFocusContainer);
+
+    // In the order the keyboard and a screen reader go through them: down the left, the screen's
+    // bar, the right column, the bottom row.
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next,
+                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &ab, &mix, &out, &grille })
+        addAndMakeVisible (c);
+
+    for (auto* b : { &wider, &narrower, &farther, &nearer })
+        b->setRepeatSpeed (350, 70);
+    wider.onClick    = [this] { step (P::macroWidth, 10.0f); };
+    narrower.onClick = [this] { step (P::macroWidth, -10.0f); };
+    farther.onClick  = [this] { step (P::macroDepth, 5.0f); };
+    nearer.onClick   = [this] { step (P::macroDepth, -5.0f); };
+    land.onClick     = [this] { step (P::axis, -value (P::axis)); };
+    rand.onClick     = [this] { proc.randomise (random); repaint(); };
+    advanced.onClick = [this] { if (onAdvanced) onAdvanced(); };
+    ab.onClick       = [this] { proc.switchSetup(); repaint(); };
+    prev.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); };
+    next.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); };
+    presets.onClick  = [this] { showPresets(); };
+    below.setComponentID (P::belowMode.id);
+    keep.setComponentID (P::keepLevel.id);
+    for (auto* b : { &below, &keep }) b->setClickingTogglesState (true);
+    belowAttachment = std::make_unique<juce::ButtonParameterAttachment> (*p.state().getParameter (P::belowMode.id), below);
+    keepAttachment  = std::make_unique<juce::ButtonParameterAttachment> (*p.state().getParameter (P::keepLevel.id), keep);
+    belowAttachment->sendInitialUpdate();
+    keepAttachment->sendInitialUpdate();
+
+    int size = 0;
+    if (auto* svg = resource ("parallux-wordmark.svg", size))
+        wordmark = juce::Drawable::createFromImageData (svg, size_t (size));
+
+    addMouseListener (this, true);
+    setSize (width, height);
+    startTimerHz (30);
+}
+
+Console::~Console() { removeMouseListener (this); }
+
+void Console::resized()
+{
+    shimtex.setBounds (kShimtex); grains.setBounds (kGrains); air.setBounds (kAir);
+    mix.setBounds (kMix); out.setBounds (kOut);
+    axis.setBounds (136, kAxis.getY(), 52, kAxis.getHeight());
+    const int cx = kDpad.getCentreX(), cy = kDpad.getCentreY(), arm = int (kArm), len = int (kLen);
+    farther.setBounds (cx - arm, cy - len, 2 * arm, len - arm);
+    nearer.setBounds (cx - arm, cy + arm, 2 * arm, len - arm);
+    narrower.setBounds (cx - len, cy - arm, len - arm, 2 * arm);
+    wider.setBounds (cx + arm, cy - arm, len - arm, 2 * arm);
+    land.setBounds (kLand); rand.setBounds (kRand);
+    advanced.setBounds (kAdv); ab.setBounds (kAb);
+    below.setBounds (kBelow); keep.setBounds (kKeep);
+    prev.setBounds (kPreset.getX() + 4, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
+    next.setBounds (kPreset.getRight() - 32, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
+    presets.setBounds (kPreset.getX() + 36, kPreset.getY(), kPreset.getWidth() - 72, kPreset.getHeight());
+    corr.setBounds (kCorr);
+    grille.setBounds (kGrille);
+}
+
+float Console::value (const P::Info& i) const
+{
+    auto* r = proc.state().getParameter (i.id);
+    return r != nullptr ? r->convertFrom0to1 (r->getValue()) : 0.0f;
+}
+
+void Console::step (const P::Info& i, float by)
+{
+    if (auto* r = proc.state().getParameter (i.id))
+    {
+        const auto range = r->getNormalisableRange();
+        const float to = juce::jlimit (range.start, range.end, value (i) + by);
+        r->beginChangeGesture();
+        r->setValueNotifyingHost (r->convertTo0to1 (to));
+        r->endChangeGesture();
+    }
+}
+
+void Console::choosePreset (int index)
+{
+    proc.setCurrentProgram (index);
+    proc.updateHostDisplay (juce::AudioProcessor::ChangeDetails().withProgramChanged (true));
+    repaint();
+}
+
+void Console::showPresets()
+{
+    // Grouped by what comes before the colon in the name: "Underground: Buried" is in Underground.
+    juce::PopupMenu menu;
+    std::vector<std::pair<String, juce::PopupMenu>> groups;
+    const int now = proc.getCurrentProgram();
+    for (int i = 0; i < proc.getNumPrograms(); ++i)
+    {
+        const auto name = proc.getProgramName (i);
+        if (! name.contains (":")) { menu.addItem (i + 1, name, true, i == now); continue; }
+        const auto group = name.upToFirstOccurrenceOf (":", false, false), rest = name.fromFirstOccurrenceOf (":", false, false).trim();
+        auto it = std::find_if (groups.begin(), groups.end(), [&] (auto& gr) { return gr.first == group; });
+        if (it == groups.end()) { groups.push_back ({ group, {} }); it = groups.end() - 1; }
+        it->second.addItem (i + 1, rest, true, i == now);
+    }
+    for (auto& [name, sub] : groups) menu.addSubMenu (name, sub);
+    juce::Component::SafePointer<Console> self (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&presets), [self] (int chosen)
+    {
+        if (self != nullptr && chosen > 0) self->choosePreset (chosen - 1);
+    });
+}
+
+juce::String Console::zone() const
+{
+    const float a = value (P::axis);
+    const bool water = value (P::belowMode) > 0.5f;
+    if (a >= 83.0f) return "Heaven";
+    if (a >= 50.0f) return "Space";
+    if (a >= 17.0f) return "Sky";
+    if (a > -17.0f) return "Land";
+    if (a > -70.0f) return water ? "Underwater" : "Underground";
+    return water ? "Deep Sea" : "Hell";
+}
+
+std::pair<juce::String, juce::String> Console::dialogue() const
+{
+    if (pointedAt != nullptr)
+        return { pointedAt->getTitle(), pointedAt->getDescription() };
+    return { zone(), "Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets." };
+}
+
+void Console::mouseMove (const juce::MouseEvent& e)
+{
+    auto* c = e.eventComponent;
+    while (c != nullptr && c->getParentComponent() != this) c = c->getParentComponent();
+    if (c == this || (c != nullptr && c->getDescription().isEmpty())) c = nullptr;
+    if (c != pointedAt) { pointedAt = c; repaint (kBox.expanded (4)); }
+}
+
+void Console::mouseExit (const juce::MouseEvent& e)
+{
+    if (! getLocalBounds().contains (e.getEventRelativeTo (this).getPosition()) && pointedAt != nullptr)
+    {
+        pointedAt = nullptr;
+        repaint (kBox.expanded (4));
+    }
+}
+
+void Console::timerCallback()
+{
+    if (! isShowing()) return;
+    corr.refresh();
+    grille.refresh();
+    const Seen now { value (P::axis), value (P::macroWidth), value (P::macroDepth), value (P::belowMode), value (P::keepLevel),
+                     value (P::corrGuard), proc.setup(), proc.getCurrentProgram() };
+    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kScreen.expanded (4)); repaint (kBox.expanded (4)); repaint (kAxis.withX (0).withWidth (140)); }
+    if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
+    if (now.guard != seen.guard) repaint (kGuard);
+    if (now.setup != seen.setup) { ab.repaint(); repaint (kBox.expanded (4)); }
+    if (now.program != seen.program) presets.repaint();
+    seen = now;
+}
+
+//==============================================================================
+void Console::paint (Graphics& g)
+{
+    paintShell (g);
+    paintBezel (g);
+    paintScreen (g);
+    paintBox (g);
+    paintAxisMarks (g);
+    paintDpad (g);
+    paintLabels (g);
+}
+
+void Console::paintShell (Graphics& g)
+{
+    g.fillAll (Colour (0xff0c0c0e));
+    const Rectangle<float> body (4, 4, 1112, 692);
+    juce::ColourGradient gr (C::body0, 0, 0, C::body2, 0, 700, false);
+    gr.addColour (0.55, C::body1);
+    g.setGradientFill (gr);
+    g.fillRoundedRectangle (body, 34);
+    g.setColour (C::edge);
+    g.drawRoundedRectangle (body, 34, 3);
+    g.setColour (juce::Colours::white.withAlpha (0.08f));
+    g.fillRoundedRectangle (10, 8, 1100, 30, 26);
+    g.setColour (juce::Colours::black.withAlpha (0.18f));
+    g.drawRoundedRectangle (14, 14, 1092, 672, 28, 1);
+    for (const float x0 : { 24.0f, 1036.0f })
+        for (int i = 0; i < 5; ++i) { g.setColour (juce::Colours::black.withAlpha (0.16f)); g.fillRoundedRectangle (x0 + float (i) * 12, 668, 6, 18, 3); }
+
+    // The tray the two rubber buttons sit in.
+    const Rectangle<float> tray (float (kAdv.getX() - 10), float (kAdv.getY() - 10), float (kAb.getRight() - kAdv.getX() + 20), float (kAdv.getHeight() + 20));
+    g.setColour (juce::Colours::black.withAlpha (0.3f));
+    g.fillRoundedRectangle (tray, tray.getHeight() / 2);
+    g.setColour (juce::Colours::white.withAlpha (0.10f));
+    g.drawRoundedRectangle (tray.translated (0.5f, 1.5f).withSizeKeepingCentre (tray.getWidth() - 1, tray.getHeight() - 1), tray.getHeight() / 2, 1);
+
+    if (wordmark != nullptr)
+        wordmark->drawWithin (g, Rectangle<float> (510, 636, 196, 60), juce::RectanglePlacement::centred, 1.0f);
+}
+
+void Console::paintBezel (Graphics& g)
+{
+    const auto b = kBezel.toFloat();
+    g.setColour (juce::Colours::black.withAlpha (0.35f));
+    g.fillRoundedRectangle (b.translated (0, 3), 18);
+    g.setGradientFill (juce::ColourGradient (C::bezel0, 0, b.getY(), C::bezel1, 0, b.getBottom(), false));
+    g.fillRoundedRectangle (b, 18);
+    g.setColour (juce::Colours::black);
+    g.fillRect (kScreen.expanded (4));
+    g.setColour (C::accent);
+    g.fillRect (b.getX() + 18, b.getY() + 9, 200.0f, 2.0f);
+    g.fillRect (b.getRight() - 218, b.getY() + 9, 200.0f, 2.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.3f));
+    g.fillRect (b.getX() + 18, b.getY() + 13, 200.0f, 1.0f);
+    g.fillRect (b.getRight() - 218, b.getY() + 13, 200.0f, 1.0f);
+    text (g, "AS  ABOVE  SO  BELOW", b.getCentreX(), b.getY() + 11, 10, juce::Colours::white.withAlpha (0.6f), juce::Justification::centred, 700, 3);
+    const auto pr = kPreset.toFloat();
+    g.setColour (juce::Colours::black);
+    g.fillRoundedRectangle (pr, 7);
+    g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
+    g.drawRoundedRectangle (pr, 7, 2);
+}
+
+void Console::paintScreen (Graphics& g)
+{
+    // Step 2 puts the world here. Until then, the zone's colours and its name.
+    const auto z = zone();
+    const auto s = kScreen.toFloat();
+    struct Sky { Colour top, bottom; };
+    const Sky sky = z == "Heaven" ? Sky { Colour (0xfffff4d6), Colour (0xfff2c46a) }
+                  : z == "Space" ? Sky { Colour (0xff05061a), Colour (0xff22245a) }
+                  : z == "Sky" ? Sky { Colour (0xff5aa8e8), Colour (0xffcfe8ff) }
+                  : z == "Land" ? Sky { Colour (0xff8cc8f0), Colour (0xff4caa48) }
+                  : z == "Underground" ? Sky { Colour (0xff5a3a22), Colour (0xff2a1a10) }
+                  : z == "Hell" ? Sky { Colour (0xff3a0a06), Colour (0xffc8401a) }
+                  : z == "Underwater" ? Sky { Colour (0xff2a7ab8), Colour (0xff0c2c50) }
+                  : Sky { Colour (0xff0a1a36), Colour (0xff02040c) };
+    g.setGradientFill (juce::ColourGradient (sky.top, 0, s.getY(), sky.bottom, 0, s.getBottom(), false));
+    g.fillRect (s);
+    g.setColour (juce::Colours::white.withAlpha (0.07f));
+    g.fillRect (s.withHeight (s.getHeight() * 0.4f));
+    const bool light = z == "Heaven" || z == "Sky";
+    text (g, z.toUpperCase(), s.getCentreX(), s.getCentreY(), 40, (light ? juce::Colours::black : juce::Colours::white).withAlpha (0.55f), juce::Justification::centred, 700, 6);
+}
+
+void Console::paintBox (Graphics& g)
+{
+    const auto b = kBox.toFloat();
+    g.setColour (juce::Colours::black);
+    g.fillRoundedRectangle (b, 10);
+    g.setColour (C::paper);
+    g.drawRoundedRectangle (b, 10, 3);
+    g.setColour (C::paper.withAlpha (0.3f));
+    g.drawRoundedRectangle (b.reduced (5), 7, 1);
+    const auto [heading, line] = dialogue();
+    if (pointedAt != nullptr)
+    {
+        text (g, heading.toUpperCase(), b.getX() + 22, b.getY() + 24, 15, C::gold, juce::Justification::centredLeft, 700);
+        g.setFont (plex (14, 500, 0.3f));
+        g.setColour (Colour (0xffe6e8f4));
+        g.drawFittedText (line, Rectangle<int> (int (b.getX()) + 22, int (b.getY()) + 38, int (b.getWidth()) - 44, 40), juce::Justification::topLeft, 2, 1.0f);
+        return;
+    }
+    const float a = value (P::axis);
+    text (g, heading.toUpperCase(), b.getX() + 22, b.getY() + 26, 18, juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
+    text (g, "AXIS " + String (a > 0.0f ? "+" : "") + String (juce::roundToInt (a)) + "     SETUP " + String (proc.setup() == 0 ? "A" : "B"),
+          b.getRight() - 22, b.getY() + 26, 15, C::gold, juce::Justification::centredRight, 700);
+    text (g, line, b.getX() + 22, b.getY() + 60, 13, C::mist, juce::Justification::centredLeft, 500, 0.3f);
+}
+
+void Console::paintAxisMarks (Graphics& g)
+{
+    const auto a = kAxis.toFloat();
+    moulded (g, "AXIS", a.getCentreX(), a.getY() - 14, 15);
+    const float tx = a.getRight() - 46, top = a.getY() + 14, bot = a.getBottom() - 14;
+    auto at = [&] (float v) { return top + (bot - top) * (1 - (v + 100) / 200); };
+    const bool water = value (P::belowMode) > 0.5f;
+    const float now = value (P::axis);
+    const std::pair<float, const char*> marks[] { { 100.0f, "HEAVEN" }, { 67.0f, "SPACE" }, { 33.0f, "SKY" }, { 0.0f, "LAND" },
+                                                  { -35.0f, water ? "UNDERWATER" : "UNDERGROUND" }, { -85.0f, water ? "DEEP SEA" : "HELL" } };
+    for (const auto& [v, n] : marks)
+    {
+        const float y = at (v);
+        g.setColour (v == 0 ? C::ink : C::inkSoft);
+        g.fillRect (tx - 22, y - (v == 0 ? 1.5f : 1.0f), 14.0f, v == 0 ? 3.0f : 2.0f);
+        text (g, n, tx - 28, y, v == 0 ? 13.0f : 10.0f, std::abs (now - v) < 9 || v == 0 ? C::ink : C::inkSoft, juce::Justification::centredRight, 700, 1);
+    }
+    for (int v = -100; v <= 100; v += 10) { g.setColour (C::inkSoft); g.fillRect (tx - 14, at (float (v)) - 0.5f, 6.0f, 1.0f); }
+}
+
+void Console::paintDpad (Graphics& g)
+{
+    const float cx = float (kDpad.getCentreX()), cy = float (kDpad.getCentreY()), arm = kArm, len = kLen;
+    g.setColour (juce::Colours::black.withAlpha (0.16f));
+    g.fillEllipse (cx - 58, cy - 58, 116, 116);
+    juce::Path cross;
+    cross.startNewSubPath (cx - arm, cy - len);
+    for (auto [x, y] : std::initializer_list<std::pair<float, float>> { { cx + arm, cy - len }, { cx + arm, cy - arm }, { cx + len, cy - arm }, { cx + len, cy + arm },
+                                                                         { cx + arm, cy + arm }, { cx + arm, cy + len }, { cx - arm, cy + len }, { cx - arm, cy + arm },
+                                                                         { cx - len, cy + arm }, { cx - len, cy - arm }, { cx - arm, cy - arm } })
+        cross.lineTo (x, y);
+    cross.closeSubPath();
+    g.setColour (juce::Colours::black.withAlpha (0.4f));
+    g.fillPath (cross, juce::AffineTransform::translation (0, 4));
+    g.setGradientFill (juce::ColourGradient (C::pill0, 0, cy - len, Colour (0xff18181c), 0, cy + len, false));
+    g.fillPath (cross);
+    g.setColour (juce::Colours::black.withAlpha (0.25f));
+    g.fillEllipse (cx - 9, cy - 9, 18, 18);
+
+    const auto l = kDlcd.toFloat();
+    g.setColour (C::glass);
+    g.fillRoundedRectangle (l, 4);
+    g.setColour (C::lcd);
+    g.fillRoundedRectangle (l.reduced (2), 3);
+    text (g, "W " + percent (value (P::macroWidth)), l.getX() + 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredLeft, 700, 0.5f);
+    text (g, "D " + percent (value (P::macroDepth)), l.getRight() - 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredRight, 700, 0.5f);
+    text (g, "FAR", cx, cy - len - 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
+    text (g, "NEAR", cx, cy + len + 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
+    text (g, "NARROW", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);
+    text (g, "WIDE", cx + len + 6, cy, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
+}
+
+void Console::paintLabels (Graphics& g)
+{
+    // The guard light and its setting; step 3 adds what it holds back.
+    const auto gd = kGuard.toFloat();
+    const int guard = juce::roundToInt (value (P::corrGuard));
+    g.setColour (guard > 0 ? Colour (0xff4a3a14) : Colour (0xff2a2620));
+    g.fillEllipse (gd.getX() + 4, gd.getY() + 6, 12, 12);
+    g.setColour (juce::Colours::white.withAlpha (0.5f));
+    g.fillEllipse (gd.getX() + 6, gd.getY() + 8, 4, 4);
+    text (g, "GUARD", gd.getX() + 24, gd.getY() + 12, 11, C::inkSoft, juce::Justification::centredLeft, 700);
+    text (g, guard == 2 ? "HARD" : guard == 1 ? "SOFT" : "OFF", gd.getRight(), gd.getY() + 12, 9, C::inkSoft, juce::Justification::centredRight, 700, 1);
+
+    const auto bl = kBelow.toFloat();
+    const bool water = value (P::belowMode) > 0.5f;
+    moulded (g, "SUBTERRANEAN", bl.getCentreX(), bl.getY() - 10, 11);
+    text (g, "EARTH", bl.getX() + bl.getWidth() / 4, bl.getBottom() + 9, 10, water ? C::inkSoft : C::ink, juce::Justification::centred, 700);
+    text (g, "WATER", bl.getX() + bl.getWidth() * 0.75f, bl.getBottom() + 9, 10, water ? C::ink : C::inkSoft, juce::Justification::centred, 700);
+    moulded (g, "LAND", float (kLand.getCentreX()), float (kLand.getY() + kLand.getWidth() + 10), 13);
+    moulded (g, "RAND", float (kRand.getCentreX()), float (kRand.getY() + kRand.getWidth() + 10), 13);
+}
+
+} // namespace px::ui

@@ -178,6 +178,13 @@ double sideLevel (const Audio& a, int from)
     return 10.0 * std::log10 (e / (a.getNumSamples() - from) + 1e-30);
 }
 
+// The window opens on the front panel (Stage F-1b); the pages most tests read are behind ADVANCED.
+juce::AudioProcessorEditor* behindFront (juce::AudioProcessorEditor* e)
+{
+    if (auto* p = dynamic_cast<ParalluxEditor*> (e)) p->showFront (false);
+    return e;
+}
+
 void parameters()
 {
     ParalluxProcessor p;
@@ -715,7 +722,7 @@ void playback()
 void editor (const char* picture)
 {
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> e (behindFront (p.createEditor()));
     check (e != nullptr, "the editor opens");
     if (e == nullptr) return;
 
@@ -1054,7 +1061,7 @@ void bandEditor()
 
     // In the real window: there, clear of every other control, and painting.
     ParalluxProcessor w;
-    std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
     BandEditor* panel = nullptr;
     for (auto* c : window->getChildren()) if (auto* b = dynamic_cast<BandEditor*> (c)) panel = b;
     check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()), "the window has a band editor");
@@ -1311,7 +1318,7 @@ void fieldDisplay()
            && value->isReadOnly() && value->getCurrentValueAsString() == d.summary(), "a screen reader can read it out");
 
     ParalluxProcessor w;
-    std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
     FieldDisplay* panel = nullptr;
     for (auto* c : window->getChildren()) if (auto* f = dynamic_cast<FieldDisplay*> (c)) panel = f;
     check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()) && panel->getWidth() >= 200, "the window has a field display");
@@ -1640,7 +1647,7 @@ void meters()
     ParalluxProcessor w;
     prepare (w, 2, 2, 256);
     {
-        std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+        std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
         MeterDisplay* panel = nullptr;
         for (auto* c : window->getChildren()) if (auto* f = dynamic_cast<MeterDisplay*> (c)) panel = f;
         check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()) && panel->getWidth() >= 500, "the window has meters");
@@ -1832,7 +1839,7 @@ void hints()
 
     // Controls that are doing nothing are faint, and can still be used.
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
     auto find = [&] (const char* title) -> juce::Component*
     {
         for (auto* c : window->getChildren()) if (c->getTitle() == title && dynamic_cast<juce::Slider*> (c) != nullptr) return c;
@@ -1868,7 +1875,7 @@ void hints()
     // A project saved in Ultra opens with them lit.
     ParalluxProcessor u;
     set (u, "width.mode", 2.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
     for (auto* c : second->getChildren()) if (c->getTitle() == "Haas Offset") check (c->getAlpha() == 1.0f, "opened in Ultra, they are lit");
 }
 
@@ -2059,7 +2066,7 @@ void room()
 
     // Room B's own controls are faint while it is room A, and can still be used.
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
     for (float link : { -1.0f, 99.9f, 100.0f, 0.0f, 100.0f })
     {
         if (link >= 0.0f) set (p, "space.link", link);
@@ -2083,7 +2090,7 @@ void room()
     }
     ParalluxProcessor u;
     set (u, "space.link", 20.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
     for (auto* c : second->getChildren()) if (c->getTitle() == "Size B") check (c->getAlpha() == 1.0f, "opened unlinked, they are lit");
 
     // The focused band stands out on this page as well.
@@ -2347,7 +2354,7 @@ void sides()
 
     // Of the two times, the one not in use is faint, and can still be used.
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
     for (float sync : { -1.0f, 0.0f, 1.0f, 0.0f })
     {
         if (sync >= 0.0f) set (p, "delay.sync", sync);
@@ -2367,7 +2374,7 @@ void sides()
     }
     ParalluxProcessor u;
     set (u, "delay.sync", 0.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
     for (auto* c : second->getChildren()) if (c->getTitle() == "Delay Speed") check (c->getAlpha() == 1.0f, "opened free, the milliseconds are lit");
 }
 
@@ -2635,7 +2642,7 @@ void landButton()
 {
     ParalluxProcessor p;
     set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f } });
-    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> e (behindFront (p.createEditor()));
     juce::TextButton* land = nullptr;
     for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == "Land") land = b;
     check (land != nullptr, "there is a Land button");
@@ -2893,6 +2900,128 @@ void macros()
         const Audio o = play (p, in, 2, 256);
         check (largest (o, 0, in, 0, 24000) > 0.01, "Depth at 100% is heard");
     }
+}
+
+// The front panel (Stage F-1b): it opens first, every control on it can be read and reached and
+// does what it says, nothing covers anything, and ADVANCED goes to the pages and back.
+void frontPanel (const char* picture)
+{
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
+    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1120 && e->getHeight() == 700, "the window opens on the front panel, 1120 by 700");
+    if (ed == nullptr || ed->frontPanel() == nullptr) return;
+    auto* f = ed->frontPanel();
+    int shown = 0;
+    for (auto* c : e->getChildren()) if (c != f && c->isVisible()) ++shown;
+    check (shown == 0, "and nothing of the pages behind it is there for the keyboard or a screen reader");
+
+    std::vector<juce::Component*> controls;
+    for (auto* c : f->getChildren()) controls.push_back (c);
+    check (controls.size() == 21, "the front panel has its twenty-one controls (it has " + std::to_string (controls.size()) + ")");
+    std::vector<juce::String> titles;
+    for (auto* c : controls)
+    {
+        const std::string name = c->getTitle().toStdString();
+        check (c->getTitle().isNotEmpty() && c->getDescription().isNotEmpty() && c->getHelpText().isNotEmpty(), "front: a title and a description: " + name);
+        check (c->isAccessible() && c->createAccessibilityHandler() != nullptr, "front: an accessibility handler: " + name);
+        check (c->isVisible() && ! c->getBounds().isEmpty() && f->getLocalBounds().contains (c->getBounds()), "front: seen, and inside the window: " + name);
+        for (auto* o : controls)
+            check (o == c || ! o->getBounds().intersects (c->getBounds()), "front: not overlapping: " + name + " and " + o->getTitle().toStdString());
+        titles.push_back (c->getTitle());
+    }
+    std::sort (titles.begin(), titles.end());
+    check (std::adjacent_find (titles.begin(), titles.end()) == titles.end(), "front: no two controls are announced alike");
+
+    auto find = [&] (const char* title) -> juce::Component* { for (auto* c : controls) if (c->getTitle() == title) return c; return nullptr; };
+    // A plain button runs what a click runs; a switch is flipped with its click message, which is
+    // what its parameter listens for. (JUCE runs no message loop in a plugin's tests.)
+    auto press = [&] (const char* title)
+    {
+        auto* b = dynamic_cast<juce::Button*> (find (title));
+        if (b == nullptr) { check (false, std::string ("there is a button ") + title); return; }
+        if (b->getClickingTogglesState()) b->setToggleState (! b->getToggleState(), juce::sendNotificationSync);
+        else if (b->onClick) b->onClick();
+    };
+
+    // The dials and the Axis are the parameters themselves.
+    for (auto [title, id, to] : std::initializer_list<std::tuple<const char*, const char*, float>> {
+             { "Axis", "macro.axis", -40.0f }, { "Shimmer/Texture", "macro.shimtex", 30.0f }, { "Grain Mix", "grain.mix", 25.0f },
+             { "Distance Air", "dist.air", 150.0f }, { "Dry/Wet", "out.mix", 70.0f }, { "Output Trim", "out.trim", -6.0f } })
+    {
+        auto* s = dynamic_cast<juce::Slider*> (find (title));
+        check (s != nullptr, std::string ("front: there is a dial or slider for ") + title);
+        if (s == nullptr) continue;
+        s->setValue (to, juce::sendNotificationSync);
+        check (std::fabs (get (p, id) - to) < 0.051f, std::string ("front: ") + title + " moves " + id);
+        set (p, id, 0.0f);
+        check (std::fabs (float (s->getValue()) - get (p, id)) < 0.051f, std::string ("front: and follows it: ") + title);
+    }
+
+    // The D-pad steps Width and Depth; Land, the switches, A/B and the presets.
+    set (p, { { "macro.width", 100.0f }, { "macro.depth", 0.0f } });
+    press ("Wider"); press ("Wider");
+    check (get (p, "macro.width") == 120.0f, "Wider twice: Width 120%");
+    press ("Narrower");
+    check (get (p, "macro.width") == 110.0f, "Narrower: 110%");
+    press ("Farther");
+    check (get (p, "macro.depth") == 5.0f, "Farther: Depth 5%");
+    press ("Nearer"); press ("Nearer");
+    check (get (p, "macro.depth") == 0.0f, "Nearer twice: back to 0%, not below");
+    set (p, "macro.axis", 55.0f);
+    press ("Land");
+    check (get (p, "macro.axis") == 0.0f, "Land puts the Axis back at 0");
+    press ("Below Place");
+    check (get (p, "below.mode") == 1.0f, "the Subterranean switch goes to Water");
+    press ("Keep Level");
+    check (get (p, "axis.level") == 0.0f, "Keep Level turns off");
+    set (p, "width.mid", 150.0f);
+    press ("A/B");
+    check (p.setup() == 1 && get (p, "width.mid") == 150.0f, "B starts as a copy of A");
+    set (p, "width.mid", 40.0f);
+    press ("A/B");
+    check (p.setup() == 0 && get (p, "width.mid") == 150.0f, "and A comes back as it was");
+    press ("A/B");
+    check (p.setup() == 1 && get (p, "width.mid") == 40.0f, "and B as it was left");
+    {
+        ParalluxProcessor q; load (q, save (p));
+        check (q.setup() == 1 && get (q, "width.mid") == 40.0f, "a project keeps which setup is on");
+        q.switchSetup();
+        check (q.setup() == 0 && get (q, "width.mid") == 150.0f, "and the other one with it");
+    }
+    press ("Next Preset");
+    check (p.getCurrentProgram() == 1 && get (p, "macro.axis") == -100.0f, "the next preset is chosen and set");
+    press ("Previous Preset"); press ("Previous Preset");
+    check (p.getCurrentProgram() == p.getNumPrograms() - 1, "and the arrows go round");
+    {
+        auto* c = dynamic_cast<px::ui::Console*> (f);
+        set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+        check (c->zone() == "Land", "at 0 the box says Land");
+        set (p, "macro.axis", -90.0f);
+        check (c->zone() == "Hell", "at -90 in Earth, Hell");
+        set (p, "below.mode", 1.0f);
+        check (c->zone() == "Deep Sea", "and in Water, the deep sea");
+        set (p, "macro.axis", 70.0f);
+        check (c->zone() == "Space", "at +70, Space");
+    }
+
+    if (picture != nullptr)
+    {
+        set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+        p.setCurrentProgram (0);
+        juce::File out (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
+        out.deleteFile();
+        juce::FileOutputStream s (out);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
+    }
+
+    press ("Advanced");
+    check (! ed->frontShown() && e->getWidth() == 940 && e->getHeight() == 828, "ADVANCED shows the pages");
+    juce::TextButton* back = nullptr;
+    for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == "Front Panel") back = b;
+    check (back != nullptr && back->isVisible() && back->getDescription().isNotEmpty(), "and there is a way back");
+    if (back != nullptr && back->onClick) back->onClick();
+    check (ed->frontShown() && e->getWidth() == 1120, "which goes back to the front panel");
 }
 
 void routing()
@@ -3158,6 +3287,7 @@ int main (int argc, char** argv)
     routing();
     randomSettings();
     macros();
+    frontPanel (argc > 2 ? argv[2] : nullptr);
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

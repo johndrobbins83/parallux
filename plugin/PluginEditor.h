@@ -5,6 +5,7 @@
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
 #include "ParamInfo.h"
+#include "Console.h"
 
 // Blinks on each hit or MIDI note that starts the field envelopes (D-95), so the sensitivity can be
 // set by eye; a screen reader is told how many there have been.
@@ -83,6 +84,12 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    // The window opens on the front panel (Stage F-1b); ADVANCED shows these pages instead, until
+    // the drawer is built (step 4), and the Front Panel button goes back.
+    void showFront (bool);
+    bool frontShown() const noexcept { return front != nullptr && front->isVisible(); }
+    px::ui::Console* frontPanel() noexcept { return front.get(); }
+
 private:
     using APVTS = juce::AudioProcessorValueTreeState;
 
@@ -148,6 +155,9 @@ private:
     juce::Label title, subtitle;
     std::unique_ptr<juce::ParameterAttachment> modeWatch, linkWatch, syncWatch;
     juce::TooltipWindow tooltips { this, 400 };
+    juce::TextButton frontButton;
+    std::unique_ptr<px::ui::Console> front;
+    std::vector<juce::Component::SafePointer<juce::Component>> behind;   // what the front panel hid
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxEditor)
 };

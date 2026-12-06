@@ -1,0 +1,153 @@
+#pragma once
+
+// The front panel (Stage F-1b): the approved wireframe 1 (design/wireframes/main.html), style A,
+// in the palette and IBM Plex Sans chosen in Stage C. Drawn at 1120 x 700, the size the wireframe
+// was approved at. The world on the screen comes in step 2; the mono hold, the guard's reading and
+// the folded dialogue box in step 3; the drawer's own pages in step 4. Until then ADVANCED opens
+// the listening editor's pages.
+
+#include "PluginProcessor.h"
+#include "ParamInfo.h"
+
+namespace px::ui {
+
+// The house font, IBM Plex Sans (SIL OFL 1.1), from the plugin's own data. Weights 500, 600, 700.
+juce::Font plex (float size, int weight = 700, float spacing = 0.0f);
+
+// The black shell's colours (wireframe 1, "black"), the accent and the signal colours (palette).
+namespace colour {
+inline const juce::Colour body0 { 0xff3a3a3e }, body1 { 0xff2b2b2f }, body2 { 0xff1f1f22 }, edge { 0xff111113 };
+inline const juce::Colour ink { 0xffdddbd3 }, inkSoft { 0xff8c8a84 }, emboss { 0x99000000 };
+inline const juce::Colour bezel0 { 0xff18181b }, bezel1 { 0xff101012 }, slot { 0xff0e0e10 };
+inline const juce::Colour dial0 { 0xff5c5c62 }, dial1 { 0xff26262a }, pill0 { 0xff4a4a50 }, pill1 { 0xff222226 };
+inline const juce::Colour button0 { 0xfff39a3c }, button1 { 0xffa84e0e };
+inline const juce::Colour accent { 0xfff0862c }, warn { 0xffffb020 }, cancel { 0xffe8453a }, cancelTag { 0xffc8302a };
+inline const juce::Colour lcd { 0xff8fa070 }, lcdInk { 0xff1e2a14 }, glass { 0xff1a1e14 };
+inline const juce::Colour gold { 0xffffd27a }, paper { 0xffe8e8f0 }, mist { 0xff9ea2c4 };
+}
+
+// A dial on the panel: its name above, its value below, the ring of ticks lit to where it is.
+class Dial final : public juce::Slider
+{
+public:
+    Dial (ParalluxProcessor&, const px::param::Info&, juce::String label, bool big);
+    void paint (juce::Graphics&) override;
+
+private:
+    juce::String label;
+    bool big;
+    juce::AudioProcessorValueTreeState::SliderAttachment attachment;
+};
+
+// The Axis: one long slider, Heaven at the top, the Below Place at the bottom.
+class AxisSlider final : public juce::Slider
+{
+public:
+    explicit AxisSlider (ParalluxProcessor&);
+    ~AxisSlider() override;
+    void paint (juce::Graphics&) override;
+    static constexpr int inset = 14;      // the track runs from here to the height less this
+
+private:
+    struct Look;
+    std::unique_ptr<Look> look;
+    juce::AudioProcessorValueTreeState::SliderAttachment attachment;
+};
+
+// A button the panel draws itself; what it looks like is given when it is made.
+class PanelButton final : public juce::Button
+{
+public:
+    using Face = std::function<void (juce::Graphics&, juce::Rectangle<float>, bool over, bool down, bool on)>;
+    PanelButton (const px::param::Info&, Face);
+    void paintButton (juce::Graphics&, bool over, bool down) override;
+
+private:
+    Face face;
+};
+
+// The correlation LCD and the guard light above it, read from the output's own measurements.
+class CorrelationLcd final : public juce::Component
+{
+public:
+    explicit CorrelationLcd (ParalluxProcessor&);
+    ~CorrelationLcd() override;
+    void paint (juce::Graphics&) override;
+    void refresh();                                   // from the panel's timer
+    float shown() const noexcept { return corr; }
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+private:
+    ParalluxProcessor& proc;
+    float corr = 1.0f;
+    bool playing = false;
+    unsigned lastBlocks = 0;
+    int still = 0, ticks = 0;
+};
+
+// The speaker grille: lights up with the level going out.
+class Grille final : public juce::Component
+{
+public:
+    explicit Grille (ParalluxProcessor&);
+    void paint (juce::Graphics&) override;
+    void refresh();
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+    float shown() const noexcept { return level; }
+
+private:
+    ParalluxProcessor& proc;
+    float level = 0.0f;
+};
+
+class Console final : public juce::Component, private juce::Timer
+{
+public:
+    explicit Console (ParalluxProcessor&);
+    ~Console() override;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+
+    std::function<void()> onAdvanced;                 // ADVANCED was pressed
+
+    // What the dialogue box says now: the heading and the line under it.
+    std::pair<juce::String, juce::String> dialogue() const;
+    // Where the Axis has taken the sound, as the screen and the box name it.
+    juce::String zone() const;
+
+    static constexpr int width = 1120, height = 700;
+
+private:
+    void timerCallback() override;
+    void step (const px::param::Info&, float by);
+    void choosePreset (int);
+    void showPresets();
+    float value (const px::param::Info&) const;
+
+    void paintShell (juce::Graphics&);
+    void paintBezel (juce::Graphics&);
+    void paintScreen (juce::Graphics&);
+    void paintBox (juce::Graphics&);
+    void paintAxisMarks (juce::Graphics&);
+    void paintDpad (juce::Graphics&);
+    void paintLabels (juce::Graphics&);
+
+    ParalluxProcessor& proc;
+    Dial shimtex, grains, air, mix, out;
+    AxisSlider axis;
+    PanelButton wider, narrower, farther, nearer, land, rand, advanced, ab, below, keep, prev, next, presets;
+    std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
+    CorrelationLcd corr;
+    Grille grille;
+    std::unique_ptr<juce::Drawable> wordmark;
+    juce::Component* pointedAt = nullptr;
+    juce::Random random;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0; } seen;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
+};
+
+} // namespace px::ui

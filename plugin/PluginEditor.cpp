@@ -304,6 +304,43 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
 
     setSize (940, 828);
     showPage (Page::Field);
+
+    frontButton.setButtonText (P::frontPanel.name);
+    frontButton.setTitle (P::frontPanel.name);
+    frontButton.setDescription (P::frontPanel.description);
+    frontButton.setHelpText (P::frontPanel.description);
+    frontButton.setTooltip (P::frontPanel.description);
+    frontButton.setColour (juce::TextButton::buttonColourId, kRust);
+    frontButton.setColour (juce::TextButton::textColourOffId, kCream);
+    frontButton.onClick = [this] { showFront (true); };
+    addAndMakeVisible (frontButton);
+    front = std::make_unique<px::ui::Console> (p);
+    front->onAdvanced = [this] { showFront (false); };
+    addChildComponent (*front);
+    showFront (true);
+}
+
+void ParalluxEditor::showFront (bool on)
+{
+    if (on == frontShown()) return;
+    if (on)
+    {
+        // Everything else out of sight, and out of the keyboard's and a screen reader's way.
+        behind.clear();
+        for (auto* c : getChildren())
+            if (c != front.get() && c->isVisible()) { behind.push_back (c); c->setVisible (false); }
+        front->setVisible (true);
+        front->toFront (true);
+        setSize (px::ui::Console::width, px::ui::Console::height);
+    }
+    else
+    {
+        front->setVisible (false);
+        for (auto& c : behind) if (c != nullptr) c->setVisible (true);
+        behind.clear();
+        setSize (940, 828);
+    }
+    resized();
 }
 
 // A page that is not shown is not there for the keyboard or a screen reader.
@@ -437,10 +474,17 @@ void ParalluxEditor::paint (juce::Graphics& g)
 
 void ParalluxEditor::resized()
 {
+    if (front != nullptr)
+    {
+        // Out of the way when hidden, so nothing behind it is covered.
+        front->setBounds (frontShown() ? getLocalBounds() : juce::Rectangle<int>());
+        if (frontShown()) return;
+    }
     auto r = getLocalBounds();
     auto head = r.removeFromTop (64).reduced (16, 6);
     meters.setBounds (head.removeFromRight (560));
     title.setBounds (head.removeFromTop (32));
+    frontButton.setBounds (head.removeFromRight (110).withTrimmedRight (8));
     subtitle.setBounds (head);
 
     r.reduce (16, 10);
