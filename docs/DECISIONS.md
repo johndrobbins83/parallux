@@ -1852,3 +1852,8 @@ sprite, tile or palette from any game.
   their licences and listed in THIRD_PARTY.md. main.html takes #font=inter|plex|archivo|barlow.
   Every page passes the overlap check in all four, after the Field page's Width Mode switch was
   widened for Archivo. My pick: Inter, closest to the Segoe UI that A was approved in.
+- John, 2026-12-05: font "B", IBM Plex Sans. The wireframe now draws in it (it is style A's font,
+  loaded before the first frame) and passes the overlap check in all 22 states. Inter, Archivo
+  and Barlow left the repo. Plex's top weight is 700, so labels asking for 800-900 get Bold. For
+  Stage F: ship the font file unmodified with its OFL.txt, or if it is subset, give the subset
+  another name (Plex is a Reserved Font Name).

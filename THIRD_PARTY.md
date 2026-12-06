@@ -10,18 +10,14 @@ the same commit as its entry in this file (session rule 13).
 | JUCE 9 (submodule pinned at 9.0.6) | AGPLv3 or the JUCE licence (dual) | Plugin wrapper, VST3/CLAP/Standalone, GUI. Settled in Stage A along with this project's own license. |
 | clap-juce-extensions | MIT | Builds the CLAP format from the same JUCE target. Optional: its absence never stops the VST3. |
 
-## Design files (in design/fonts, for the font step; the chosen one ships in the plugin later)
+## Design files (in design/fonts; ships in the plugin from Stage F)
 
 | What | License | Why |
 | --- | --- | --- |
-| Inter (The Inter Project Authors) | SIL OFL 1.1 | Font shortlist. Embedding in software is allowed; its OFL.txt travels with it. |
-| IBM Plex Sans (IBM Corp., Reserved Font Name "Plex") | SIL OFL 1.1 | Font shortlist. A modified version, such as a subset, could not keep the name Plex. |
-| Archivo (The Archivo Project Authors) | SIL OFL 1.1 | Font shortlist. |
-| Barlow (The Barlow Project Authors) | SIL OFL 1.1 | Font shortlist. |
+| IBM Plex Sans (IBM Corp., Reserved Font Name "Plex") | SIL OFL 1.1 | The plugin's font, chosen in Stage C. Its OFL.txt travels with it. A modified version, such as a subset, must not keep the name Plex. |
 
 OFL fonts can be bundled with any software, AGPL or commercial; the one rule is that the
-font is not sold on its own and its licence ships with it. The three not chosen leave the
-repo when the font is picked.
+font is not sold on its own and its licence ships with it.
 
 ## CI tools (downloaded by GitHub Actions, never linked or shipped)
 

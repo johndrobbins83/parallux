@@ -278,8 +278,8 @@ Next step: Stage C, design, audited 2026-12-05. Its "done when" is approved wire
   pick one. Then the palette, the font shortlist and the logo.
 - Palette (design/style/palette.html): measured and fixed (cancel red, the tags over the zones);
   approved 2026-12-05 with the guard at #ffb020. Style frame A chosen.
-- Font shortlist (design/style/fonts.html): Inter, IBM Plex Sans, Archivo, Barlow, for John to
-  pick one. Then the logo.
+- Font: IBM Plex Sans, chosen 2026-12-05 (design/fonts/ibmplexsans). Next: the logo, the last
+  item in Stage C.
   After them, Stage C's style frames, palette, font and logo.
   Stage F's Axis tuning carries on from D-99, by ear, alongside.
   John, on the cloud's 08:08 build (D-90): "love it. proceed".

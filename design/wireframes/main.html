@@ -196,25 +196,14 @@ const MEASURE = location.hash.includes('measure') ? { rows: [], cur: null, sampl
   this.cur = { left: area(ox + 12, oy + 12, 92, 30), right: area(ox + ow - 132, oy + 12, 120, 30) };
 } } : null;
 const STYLES = {
-  A: { name: 'Factory', font: '"Segoe UI", "Helvetica Neue", Arial, sans-serif', cap: null, grain: false, gloss: false },
+  A: { name: 'Factory', font: '"IBM Plex Sans", "Segoe UI", Arial, sans-serif', cap: null, grain: false, gloss: false },
   B: { name: 'Studio', font: 'Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif', cap: ['#e4e4e8', '#a4a4ac', '#5c5c64'], grain: true, gloss: false },
   C: { name: 'Toy', font: '"Trebuchet MS", "Segoe UI", Arial, sans-serif', cap: ['#ffc088', '#e8802c', '#8a4010'], grain: false, gloss: true },
 };
 let STYLE = STYLES.A;
-// Font step: the shortlist (design/style/fonts.html), all SIL OFL 1.1, in design/fonts with their
-// licences. #font=inter|plex|archivo|barlow draws the window in one; the frames wait for it.
-const FONTS = {
-  inter: ['Inter', [['Interopszwght.ttf', '100 900']]],
-  plex: ['IBM Plex Sans', [['IBMPlexSanswdthwght.ttf', '100 700']]],
-  archivo: ['Archivo', [['Archivowdthwght.ttf', '100 900']]],
-  barlow: ['Barlow', [['Barlow-Medium.ttf', '500'], ['Barlow-SemiBold.ttf', '600'], ['Barlow-Bold.ttf', '700'], ['Barlow-ExtraBold.ttf', '800'], ['Barlow-Black.ttf', '900']]],
-};
-let fontReady = Promise.resolve();
-function useFont(k) {
-  const [fam, files] = FONTS[k], dir = { inter: 'inter', plex: 'ibmplexsans', archivo: 'archivo', barlow: 'barlow' }[k];
-  fontReady = Promise.all(files.map(([file, weight]) => new FontFace(fam, 'url(../fonts/' + dir + '/' + file + ')', { weight }).load().then((ff) => document.fonts.add(ff)))).catch(() => {});
-  STYLE = Object.assign({}, STYLE, { font: '"' + fam + '", "Segoe UI", Arial, sans-serif' });
-}
+// The font (John, 2026-12-05): IBM Plex Sans, SIL OFL 1.1, in design/fonts/ibmplexsans with its
+// licence. The frames wait for it. Its name is reserved: a subset of it must not be called Plex.
+let fontReady = new FontFace('IBM Plex Sans', 'url(../fonts/ibmplexsans/IBMPlexSanswdthwght.ttf)', { weight: '100 700' }).load().then((ff) => document.fonts.add(ff)).catch(() => {});
 let LAYOUT = [];
 function printed(s, x, y, size, col, align, weight, italic, spacing) {
   g.font = (italic ? 'italic ' : '') + (weight || 700) + ' ' + size + 'px ' + STYLE.font;
@@ -1456,7 +1445,7 @@ function frame() {
 // ------------------------------------------------------------------ the mouse
 let hover = null, drag = null, pressed = null, held = false, hoverArrow = null, hoverMenu = -1, menuHits = [];
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) {
-  if (k === 'style' && STYLES[v]) STYLE = STYLES[v]; else if (k === 'font' && FONTS[v]) useFont(v); else if (k === 'bare') document.body.classList.add('bare');
+  if (k === 'style' && STYLES[v]) STYLE = STYLES[v]; else if (k === 'bare') document.body.classList.add('bare');
   else if (k === 'mode') S.mode = v; else if (k === 'shell' && SHELLS[v]) SH = SHELLS[v];
   else if (k === 'drawer') { S.drawer = true; S.tab = +v || 0; } else if (k === 'hover') hover = R[v];
   else if (k === 'tips') S.tips = v !== '0';
