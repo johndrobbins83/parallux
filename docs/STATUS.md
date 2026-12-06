@@ -332,8 +332,14 @@ Known issues: the Axis drives the places (D-76); its curves are John's to tune b
   taken away (-71.9 with no Hell at all); resonance, warble, smear, chorus, vast and drift
   change it by under 1.5 dB. The drive comes after the low-pass, so its products sit as fizz
   over a muffled sound, plainest on a clean source like piano. Probe: out/hell (ignored).
-  It is John's own Hell setting, so what to do is his call: less Hell Drive, a low-pass after
-  the drive, or oversampling it. Next: render his dry piano both ways for an A/B.
+  It is John's own Hell setting, so what to do is his call. Measured on Hell's stage alone
+  (out/hell/probe2.cpp; two tones, share above 1 kHz): as is -42 dB; Drive 0.30 -49, 0.15 -55
+  to -59, Underground's 0.05 -70; the existing last low-pass (1500 Hz) moved to 800 Hz -49, to
+  500 Hz -56 (above 1 kHz only; the fizz under 1 kHz stays); Drive 0.30 with 800 Hz -55.
+  Aliasing, with the modulation off, -86 dB: the clip's anti-aliasing works, so oversampling
+  would not help. With Hell's warble and chorus on, the drive's harmonics are pitch-smeared off
+  the harmonic grid (-35 dB), which may be the "artifact" part. Next: John's dry piano rendered
+  as is, Drive 0.15, and Drive 0.30 with 800 Hz, level-matched, for him to choose.
   Ultra adds level (+2 to +4 dB per channel on
   John's vocal, folded to mono) and can tilt the image; level-match before
   judging. The limiter costs more than D-22's 0.5 dB fold on hot files
