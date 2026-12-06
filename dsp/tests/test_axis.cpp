@@ -343,6 +343,18 @@ int main()
         const px::GrainParams g = own.onAxis().grain;
         check (std::fabs (g.mix - std::min (1.0f, 0.2f + CloudPlaces::heaven().mix)) < 1e-4f && std::fabs (g.sizeMs - (60 + CloudPlaces::heaven().sizeMs - 120)) < 1e-3f,
                "added to the cloud as set (" + num (g.mix) + ", " + num (g.sizeMs) + " ms)");
+        // Below (D-111): the cloud as set is gone by -5, none on the way down to the depths, and there the
+        // set mix takes the depths' own cloud the rest of the way to all of it; 0 leaves it as tuned.
+        {
+            P set = at (0); set.grain.mix = 0.64f;
+            bool gone = true; for (int i = 50; i <= 800; ++i) { P q = set; q.axis = -float (i) / 1000; gone = gone && q.onAxis().grain.mix == 0; }
+            P q = set; q.axis = -0.025f; const float half = q.onAxis().grain.mix;
+            check (gone && std::fabs (half - 0.32f) < 1e-4f, "below Land the cloud as set fades out by -5 and stays out to -80 (half at -2.5: " + num (half) + ")");
+            P tuned = at (-1), more = at (-1), all = at (-1); more.grain.mix = 0.5f; all.grain.mix = 1.0f;
+            const float m0 = tuned.onAxis().grain.mix, m5 = more.onAxis().grain.mix, m1 = all.onAxis().grain.mix, b = CloudPlaces::below().mix;
+            check (std::fabs (m0 - b) < 1e-5f && std::fabs (m5 - (b + 0.5f * (1 - b))) < 1e-5f && m1 == 1.0f,
+                   "at the bottom 0 is the cloud as tuned, and the dial adds the rest on top (" + num (m0) + ", " + num (m5) + ", " + num (m1) + ")");
+        }
         P off = at (1); off.axisCloud = false;
         check (off.onAxis().grain.mix == 0, "and the switch keeps it out");
         // Heard: at Heaven and at the bottom the cloud adds to the sound, and stays bounded.

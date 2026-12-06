@@ -134,7 +134,11 @@ struct Params
             // Turned back up by a fixed amount for the way down, after below and before the
             // ceiling, as a place above is turned down (D-87).
             if (keepLevel) p.keepGain = KeepLevel::gain (p.below.amount, below.place) * Depths::keep (Depths::weight (-a), below.place);
-            addCloud (p, CloudPlaces::at (a));
+            // Below, what is above is gone (D-111), as D-85 has it the other way: the cloud as set fades
+            // out over the first steps down, and is off from there. In Hell and Deep Sea the set mix
+            // turns their own cloud up instead (addCloud).
+            p.grain.mix = std::clamp (grain.mix * (1.0f + a / kBelowGone), 0.0f, 1.0f);
+            addCloud (p, CloudPlaces::at (a), true);
             return p;
         }
         // Above, what is below is gone (D-85): an Amount set in the drawer fades out over the
@@ -170,16 +174,23 @@ struct Params
     // The cloud the Axis brings (D-92), added to the cloud as set: with the Granular page at its
     // defaults, a place is John's shot exactly. Its scale and shape are the place's half way in,
     // unless they are set otherwise on the page.
-    void addCloud (Params& p, const CloudPlaces::At& c) const noexcept
+    void addCloud (Params& p, const CloudPlaces::At& c, bool under = false) const noexcept
     {
         if (! axisCloud || ! (c.weight > 0.0f)) return;
         const GrainParams d;
         const float w = c.weight;
+        // Under Land (D-111, John: 0% "as you tuned it", the dial "adding more on top"): the place's
+        // cloud as it is, and the Grains dial takes it the rest of the way to all of it.
+        if (under)
+        {
+            const float more = std::clamp (grain.mix, 0.0f, 1.0f);
+            p.grain.mix = std::clamp (p.grain.mix + w * (c.g.mix + more * (1.0f - c.g.mix)), 0.0f, 1.0f);
+        }
         // The place's cloud whole as soon as it is there, its mix alone fading it in (D-99): so a step
         // of the Axis is the same grains a little louder, never other grains, and nothing on the
         // way sits off the place's scale. Between Space and Heaven the place itself moves (at()).
         auto add = [] (float set, float place, float def, float lo, float hi) { return std::clamp (set + (place - def), lo, hi); };
-        p.grain.mix       = std::clamp (grain.mix + w * c.g.mix, 0.0f, 1.0f);
+        if (! under) p.grain.mix = std::clamp (grain.mix + w * c.g.mix, 0.0f, 1.0f);
         p.grain.sizeMs    = add (grain.sizeMs, c.g.sizeMs, d.sizeMs, 20.0f, 500.0f);
         p.grain.density   = add (grain.density, c.g.density, d.density, 1.0f, 40.0f);
         p.grain.pitch     = add (grain.pitch, c.g.pitch, d.pitch, -24.0f, 24.0f);

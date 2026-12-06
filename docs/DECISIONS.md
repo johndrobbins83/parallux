@@ -2009,3 +2009,12 @@ guard and the ceiling hold like the rest; it is not counted on to stay bounded (
 all and the plugin nulls, bit for bit. Not a module of the playbook's list: added to "Modules at a
 glance" and the parameter table (rule 11). dist.air stays on the Room page as it was. The amount
 (8 dB) and the corner (2.5 kHz) are mine, for John's ears.
+
+**D-111 · Below Land the grains as set are gone; in the depths the Grains dial adds to the cloud.**
+John, 2026-12-06: "The grains dont change volume nor do they go away right away when i go below land.
+they just stay until I get to hell and they stay the same volume". The cloud set with the Grains dial
+now fades out over the first 5 steps below Land (gone at -5), as D-85 fades the Below stage out over
+the first steps above: Underground and Underwater have no grains of their own to -80. From -80 the
+depths bring their own cloud in as before (D-99), and the Grains dial turns it up from as tuned (0%,
+mix 0.7, John's choice: "make 0% mean as you tuned it, with the dial adding more on top") to all of
+it (100%, mix 1.0, about +3 dB). Above Land nothing changes.
