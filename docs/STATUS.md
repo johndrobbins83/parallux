@@ -1,8 +1,10 @@
 # Status
 
 Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/main.html), style
-  frame A, the palette (design/style/palette.html), IBM Plex Sans, the logo (design/logo). Next:
-  Stage F-1, final art: the approved window built in the plugin.
+  frame A, the palette (design/style/palette.html), IBM Plex Sans, the logo (design/logo). Stage F-1, final art, in steps: (1) the shell and the front panel, (2) the game screen, (3) the
+  dialogue box, meters, mono check and guard light, (4) the drawer's pages, (5) the 2% CPU check.
+  Step 1a done 2026-12-06: the front panel's macros, Width, Depth and Shimmer/Texture (D-101),
+  state version 17, on the Field page for now. Next: 1b, the shell and front panel.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

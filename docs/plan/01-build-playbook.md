@@ -174,9 +174,11 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `out.trim` | Output trim | −24 to +24 dB | 0 dB |
 | `out.mix` | Dry/wet | 0–100% | 100% |
 | `out.parallel` | Field Select (D-97): which half the main output carries; OUT 2 and OUT 3 always carry the halves | Both / Left only / Right only | Both |
-| `macro.width` | Width trim (above) | 0–100% | 0% |
-| `macro.depth` | Depth trim (above) | 0–100% | 0% |
-| `macro.air` | Air trim (above) | 0–100% | 0% |
+| `macro.width` | Width (the D-pad, left and right; D-101): scales all three band widths from where the Field page sets them | 0–200% | 100% (as set) |
+| `macro.depth` | Depth (the D-pad, up and down; D-101): takes all three bands' distance towards the farthest | 0–100% | 0% (as set) |
+| `macro.shimtex` | Shimmer/Texture (front dial; D-101): scales the shimmer sends and the texture level from where they are set | 0–100% | 100% (as set) |
+
+The front panel's Air dial is `dist.air` itself and its Grains dial `grain.mix`, so `macro.air` was never built (D-101).
 
 A hundred and six parameter IDs once the `<band>` and `<field>` groups are expanded. **The Axis is the whole front panel for a first-time user.** At 0 the plugin is a null. Positive values drive a curve across the width, distance, space and air parameters; negative values drive the below stage's cutoff, shelf, scoop, narrow and sealed room together, so one gesture takes a sound from overhead to underground. The three Above trims and the ten `below.*` controls are what the Axis is moving, and touching one directly takes it off the Axis until Init puts it back — the same relationship a macro has to its targets everywhere else.
 

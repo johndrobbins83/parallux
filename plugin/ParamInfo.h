@@ -11,6 +11,14 @@ struct Info { const char* id; const char* name; const char* description; };
 
 inline constexpr Info axis      { "macro.axis",    "Axis",
     "Where the sound is. Below 0 it goes under, into the Below Place. 0 is Land, as set. Above, Sky at +33, Space at +66 and Heaven at +100. The other controls add to it." };
+// The front panel's macros (Stage F-1, from wireframe 1). Each scales what the Advanced pages set,
+// so at its default the plugin sounds exactly as those pages say.
+inline constexpr Info macroWidth   { "macro.width",   "Width",
+    "Widens or narrows all three bands at once, from where the Field page sets them. 100% leaves them as they are, 0% is mono, 200% twice as wide." };
+inline constexpr Info macroDepth   { "macro.depth",   "Depth",
+    "Moves all three bands farther away at once, from where the Field page sets them. 0% leaves them where they are; 100% is as far as they go." };
+inline constexpr Info macroShimTex { "macro.shimtex", "Shimmer/Texture",
+    "Brings in the shimmer and the texture bed together, as the Advanced pages set them. 100% is as set, 0% is neither." };
 inline constexpr Info inTrim    { "in.trim",       "Input Trim",
     "Level into the plugin, in dB." };
 inline constexpr Info outTrim   { "out.trim",      "Output Trim",

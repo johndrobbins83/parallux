@@ -85,6 +85,10 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (outTrim, P::outTrim, rotary);
     setUp (mix, P::mix, rotary);
     setUp (parallel, P::parallel);
+    // The front panel's macros (Stage F-1), here until the front panel itself is built.
+    setUp (macroWidth, P::macroWidth, rotary);
+    setUp (macroDepth, P::macroDepth, rotary);
+    setUp (macroShimTex, P::macroShimTex, rotary);
     setUp (distLow, P::distLow, rotary);
     setUp (dist, P::dist, rotary);
     setUp (distHigh, P::distHigh, rotary);
@@ -537,7 +541,8 @@ void ParalluxEditor::resized()
                                      &decorrLow.slider, &decorr.slider, &decorrHigh.slider });
     place (r.removeFromTop (rowH), { &panLow.slider, &pan.slider, &panHigh.slider,
                                      &depthLow.slider, &depth.slider, &depthHigh.slider });
-    place (r.removeFromTop (rowH), { &lfoSync.box, &lfoRate.box, &lfoHz.slider, &lfoShape.box });
+    place (r.removeFromTop (rowH), { &lfoSync.box, &lfoRate.box, &lfoHz.slider, &lfoShape.box,
+                                     &macroWidth.slider, &macroDepth.slider, &macroShimTex.slider });
     place (r,                      { &bassMono.slider, &corrGuard.box, &ceiling.slider,
                                      &inTrim.slider, &outTrim.slider, &mix.slider, &parallel.box });
 }

@@ -1868,3 +1868,16 @@ sprite, tile or palette from any game.
   pal.py is still the house ramp (D-23).
 - John, 2026-12-06: the logo "apporoved". Stage C is done: the wireframes, style frame A, the
   palette (guard #ffb020), IBM Plex Sans and the logo files are all approved.
+
+**D-101 · The front panel's macros: Width, Depth and Shimmer/Texture.**
+Stage F-1's first step, so the approved front panel has something to drive. `macro.width` (0-200%,
+100%) multiplies all three band widths, never past 200%; `macro.depth` (0-100%, 0%) takes every
+band's distance that far towards the farthest; `macro.shimtex` (0-100%, 100%, named
+"Shimmer/Texture" so it is not taken for an L C R control) scales the three shimmer sends and turns
+the texture bed down by its level in dB (0% is neither). Each works on what the Advanced pages set,
+in readParams, so the DSP and the render tool are unchanged; at their defaults the values pass
+through untouched and the plugin nulls (tested). The plan's macro.width, macro.depth and macro.air
+were 0-100% trims from 0; these replace them (no build had them), and Air is `dist.air` itself,
+so there is no macro.air. The wireframe drew Shimmer/Texture at 0%; it starts at 100% (as set) so a
+preset's shimmer and texture are heard. Rand starts them from Init like the rest. State version 17:
+older projects get them neutral. Until the front panel is built they sit on the Field page.

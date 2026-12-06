@@ -113,6 +113,7 @@ private:
     std::atomic<float> *pDuck {}, *pDuckRelease {}, *pAttack {}, *pSustain {};
     std::atomic<float> *pTexType {}, *pTexLevel {}, *pTexBand {}, *pTexWidth {}, *pTexPan {}, *pTexDuck {}, *pTexStop {}, *pTexFade {};
     std::atomic<float> *pKeep {};
+    std::atomic<float> *pMacroWidth {}, *pMacroDepth {}, *pMacroShimTex {};
     static constexpr std::size_t kGrains = 13;
     std::array<std::atomic<float>*, kGrains> pGrain {};
     // env.trigger, env.sens, then amount, a, d, s, r for width, pan, dist and tex (D-95).

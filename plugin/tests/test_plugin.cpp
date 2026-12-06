@@ -58,7 +58,8 @@ const std::vector<const char*> kIds {
     "env.pan.amount", "env.pan.a", "env.pan.d", "env.pan.s", "env.pan.r",
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
-    "out.parallel" };
+    "out.parallel",
+    "macro.width", "macro.depth", "macro.shimtex" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -190,7 +191,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : 16), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : 17), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -215,7 +216,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
-                            { "out.parallel", 0.0f },
+                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -329,7 +330,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 16, "projects are saved as version 16");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 17, "projects are saved as version 17");
     }
 
     // Things that are not a project, or only part of one.
@@ -2033,7 +2034,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2329,7 +2330,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2554,7 +2555,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2679,7 +2680,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel") xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex") xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -2830,6 +2831,68 @@ void randomSettings()
                        + "; level " + std::to_string (quietest) + " to " + std::to_string (loudest) + " dB, mono fold at worst " + std::to_string (worstFold)
                        + " dB, peak " + std::to_string (topPeak));
     check (moved == 50 && axes > 15 && axes < 45, "and every one is somewhere new (" + std::to_string (axes) + " of 50 off Land)");
+}
+
+// The front panel's macros (Stage F-1): neutral at their defaults, and each scales what the
+// Advanced pages set.
+void macros()
+{
+    {
+        ParalluxProcessor p;
+        set (p, { { "width.low", 60.0f }, { "width.mid", 120.0f }, { "width.high", 180.0f }, { "dist.low", 0.0f }, { "dist.mid", 40.0f }, { "dist.high", 100.0f },
+                  { "shimmer.left", 30.0f }, { "shimmer.centre", 50.0f }, { "shimmer.right", 80.0f }, { "tex.level", -30.0f } });
+        const auto a = p.settings();
+        auto pc = [&p] (const char* id) { return get (p, id) / 100.0f; };
+        auto same = [] (float x, float y) { return std::fabs (x - y) < 1e-6f; };
+        check (same (a.widthLow, pc ("width.low")) && same (a.width, pc ("width.mid")) && same (a.widthHigh, pc ("width.high")) && same (a.distLow, pc ("dist.low"))
+               && same (a.dist, pc ("dist.mid")) && same (a.distHigh, pc ("dist.high")) && same (a.halo.left, pc ("shimmer.left")) && same (a.halo.centre, pc ("shimmer.centre"))
+               && same (a.halo.right, pc ("shimmer.right")) && same (a.texture.levelDb, get (p, "tex.level")),
+               "at their defaults the macros leave every value as the Advanced pages set it (the null test below shows it is bit for bit)");
+        set (p, "macro.width", 50.0f);
+        auto b = p.settings();
+        check (std::fabs (b.widthLow - 0.3f) < 1e-6f && std::fabs (b.width - 0.6f) < 1e-6f && std::fabs (b.widthHigh - 0.9f) < 1e-6f, "Width at 50% halves every band's width");
+        set (p, "macro.width", 200.0f);
+        b = p.settings();
+        check (std::fabs (b.widthLow - 1.2f) < 1e-6f && b.width == 2.0f && b.widthHigh == 2.0f, "Width at 200% doubles them, never past 200%");
+        set (p, "macro.width", 0.0f);
+        check (p.settings().widthLow == 0.0f && p.settings().width == 0.0f && p.settings().widthHigh == 0.0f, "Width at 0% is mono");
+        set (p, { { "macro.width", 100.0f }, { "macro.depth", 50.0f } });
+        b = p.settings();
+        check (std::fabs (b.distLow - 0.5f) < 1e-6f && std::fabs (b.dist - 0.7f) < 1e-6f && b.distHigh == 1.0f, "Depth at 50% takes every band halfway to as far as it goes");
+        set (p, "macro.depth", 100.0f);
+        check (p.settings().distLow == 1.0f && p.settings().dist == 1.0f, "Depth at 100% is as far as they go");
+        set (p, { { "macro.depth", 0.0f }, { "macro.shimtex", 50.0f } });
+        b = p.settings();
+        check (std::fabs (b.halo.centre - 0.25f) < 1e-6f && std::fabs (b.halo.right - 0.4f) < 1e-6f && std::fabs (b.texture.levelDb - (-30.0f - 6.0206f)) < 1e-3f,
+               "Shimmer and Texture at 50% halves the shimmer sends and turns the bed down 6 dB");
+        set (p, "macro.shimtex", 0.0f);
+        b = p.settings();
+        check (b.halo.left == 0.0f && b.halo.centre == 0.0f && b.halo.right == 0.0f && b.texture.levelDb <= -60.5f, "at 0% neither: no shimmer sent, the bed off");
+    }
+
+    // The null holds with the macros at their defaults, and they are heard when moved.
+    Audio in (2, 48000);
+    for (int i = 0; i < in.getNumSamples(); ++i)
+    {
+        const double u = double (i) / 48000.0;
+        in.setSample (0, i, float (0.3 * std::sin (6.283185307179586 * 220 * u) + 0.1 * std::sin (6.283185307179586 * 3100 * u)));
+        in.setSample (1, i, float (0.3 * std::sin (6.283185307179586 * 220 * u) - 0.1 * std::sin (6.283185307179586 * 3100 * u)));
+    }
+    {
+        ParalluxProcessor p; prepare (p, 2, 2, 256);
+        const Audio o = play (p, in, 2, 256);
+        check (largest (o, 0, in, 0) < 1e-6 && largest (o, 1, in, 1) < 1e-6, "with the macros at their defaults the plugin still nulls");
+    }
+    {
+        ParalluxProcessor p; set (p, "macro.width", 0.0f); prepare (p, 2, 2, 256);
+        const Audio o = play (p, in, 2, 256);
+        check (sideLevel (o, 24000) < sideLevel (in, 24000) - 40.0, "Width at 0% is heard: the sides are gone");
+    }
+    {
+        ParalluxProcessor p; set (p, "macro.depth", 100.0f); prepare (p, 2, 2, 256);
+        const Audio o = play (p, in, 2, 256);
+        check (largest (o, 0, in, 0, 24000) > 0.01, "Depth at 100% is heard");
+    }
 }
 
 void routing()
@@ -3094,6 +3157,7 @@ int main (int argc, char** argv)
     envelopes();
     routing();
     randomSettings();
+    macros();
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");

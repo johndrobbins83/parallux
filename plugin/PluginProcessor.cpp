@@ -25,10 +25,12 @@ namespace {
 //      and an 8 gets with them
 //  10  Phase 3: the wet duck and the transient shaper (D-81), which older projects are without
 //  11  Phase 5: the texture field (D-84), off in older projects
-constexpr int kStateVersion = 16;
+//  ...
+//  17  Stage F-1: the front panel's Width, Depth and Shimmer and Texture macros, neutral in older projects
+constexpr int kStateVersion = 17;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -136,6 +138,11 @@ void migrate (juce::ValueTree& tree)
 
     // Before Field Select: the whole field (D-97).
     add (P::parallel, 0.0f);
+
+    // Before the front panel's macros: neutral.
+    add (P::macroWidth, 100.0f);
+    add (P::macroDepth, 0.0f);
+    add (P::macroShimTex, 100.0f);
 }
 }
 
@@ -369,6 +376,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     // Output routing (D-97): the plan's fallback, Field Select, in place of its off/on.
     choice (P::parallel, { "Both", "Left only", "Right only" }, 0, kRouting);
 
+    // The front panel's macros (Stage F-1). Neutral at their defaults, so the plugin nulls.
+    fl (P::macroWidth, steps (0.0f, 200.0f, 10), 100.0f, pct, kMacros);
+    fl (P::macroDepth, steps (0.0f, 100.0f, 10), 0.0f, pct, kMacros);
+    fl (P::macroShimTex, steps (0.0f, 100.0f, 10), 100.0f, pct, kMacros);
+
     return l;
 }
 
@@ -421,6 +433,7 @@ ParalluxProcessor::ParalluxProcessor()
     pTexType = raw (P::texType); pTexLevel = raw (P::texLevel); pTexBand = raw (P::texBand); pTexWidth = raw (P::texWidth);
     pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     pKeep = raw (P::keepLevel);
+    pMacroWidth = raw (P::macroWidth); pMacroDepth = raw (P::macroDepth); pMacroShimTex = raw (P::macroShimTex);
     const P::Info* env[kEnvs] { &P::envTrigger, &P::envSens,
                                 &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR,
                                 &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR,
@@ -636,6 +649,21 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.below.leak       = below (26) / 100.0f;
     p.below.breathe    = below (27) / 100.0f;
     p.below.breatheRate = below (28);
+
+    // The front panel's macros (Stage F-1), on top of what the Advanced pages set. Each is left
+    // alone at its default, so the values above pass through bit for bit and the plugin nulls.
+    const float w = pMacroWidth->load() / 100.0f, d = pMacroDepth->load() / 100.0f, st = pMacroShimTex->load() / 100.0f;
+    if (w != 1.0f)
+        for (float* b : { &p.widthLow, &p.width, &p.widthHigh })
+            *b = juce::jlimit (0.0f, 2.0f, *b * w);
+    if (d != 0.0f)
+        for (float* b : { &p.distLow, &p.dist, &p.distHigh })
+            *b += d * (1.0f - *b);
+    if (st != 1.0f)
+    {
+        p.halo = { p.halo.left * st, p.halo.centre * st, p.halo.right * st };
+        p.texture.levelDb = st <= 0.0f ? -61.0f : std::max (-61.0f, p.texture.levelDb + 20.0f * std::log10 (st));
+    }
     return p;
 }
 
