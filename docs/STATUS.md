@@ -18,7 +18,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   three Distance knobs (done, D-106); Shimmer/Texture works on its own from 0% (done, D-107,
   John's pick E: +3.8 dB and correlation -0.42 at full on his wide piano); in Hell it climbs
   by minor thirds over a louder tape bed (D-108). Below Land the filter closes sooner
-  (amount^0.7) and Underwater's chorus and vastness come in sooner (amount^0.5), D-109; Air's place to
+  (amount^0.7) and Underwater's chorus and vastness come in sooner (amount^0.5), D-109;
+  AIR's place on the front panel is now Brightness, ±8 dB above 2.5 kHz (D-110); Air's place to
   a brightness control; the grains to go under with the rest below Land (to settle with John). Next: the Deep Sea's Cthulhu (LATER, John's
   idea), then step 4, the drawer's pages.
 Stage: B - workshop and repo setup: DONE 2026-11-28

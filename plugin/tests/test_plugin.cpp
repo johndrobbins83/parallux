@@ -59,7 +59,7 @@ const std::vector<const char*> kIds {
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
-    "macro.width", "macro.depth", "macro.shimtex", "macro.shine" };
+    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -198,7 +198,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : 18), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : 19), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -223,7 +223,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
-                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f },
+                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -337,7 +337,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 18, "projects are saved as version 18");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 19, "projects are saved as version 19");
     }
 
     // Things that are not a project, or only part of one.
@@ -2041,7 +2041,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine")
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -2337,7 +2337,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2562,7 +2562,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2687,7 +2687,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine") xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright") xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -2859,7 +2859,7 @@ void heardFromInit()
     const Audio init = render ({});
     for (auto [name, id, v] : std::initializer_list<std::tuple<const char*, const char*, float>> {
              { "Shimmer/Texture 50%", "macro.shine", 50.0f }, { "Shimmer/Texture 100%", "macro.shine", 100.0f }, { "Grains 50%", "grain.mix", 50.0f }, { "Grains 100%", "grain.mix", 100.0f },
-             { "Air 300%", "dist.air", 300.0f }, { "Air 0%", "dist.air", 0.0f }, { "Depth (Far) 50%", "macro.depth", 50.0f }, { "Depth (Far) 100%", "macro.depth", 100.0f },
+             { "Brightness +100%", "tone.bright", 100.0f }, { "Brightness -100%", "tone.bright", -100.0f }, { "Depth (Far) 50%", "macro.depth", 50.0f }, { "Depth (Far) 100%", "macro.depth", 100.0f },
              { "Width 200%", "macro.width", 200.0f }, { "Width 0%", "macro.width", 0.0f } })
     {
         const Audio o = render ({ { id, v } });
@@ -2868,9 +2868,7 @@ void heardFromInit()
             for (int i = 48000; i < o.getNumSamples(); ++i) { const double x = o.getSample (c, i) - init.getSample (c, i); d += x * x; e += double (init.getSample (c, i)) * init.getSample (c, i); }
         const double db = 10 * std::log10 (d / e + 1e-30);
         std::printf ("  heard from Init: %-20s %7.1f dB\n", name, db);
-        // Air does nothing from Init, as built (D-101; it needs a Distance): open, for John.
-        if (std::string (id) != "dist.air")
-            check (db > -40.0, std::string ("from Init, ") + name + " is heard");
+        check (db > -40.0, std::string ("from Init, ") + name + " is heard");
     }
 }
 
@@ -2997,7 +2995,7 @@ void frontPanel (const char* picture)
     // The dials and the Axis are the parameters themselves.
     for (auto [title, id, to] : std::initializer_list<std::tuple<const char*, const char*, float>> {
              { "Axis", "macro.axis", -40.0f }, { "Shimmer/Texture", "macro.shine", 30.0f }, { "Grain Mix", "grain.mix", 25.0f },
-             { "Distance Air", "dist.air", 150.0f }, { "Dry/Wet", "out.mix", 70.0f }, { "Output Trim", "out.trim", -6.0f } })
+             { "Brightness", "tone.bright", 50.0f }, { "Dry/Wet", "out.mix", 70.0f }, { "Output Trim", "out.trim", -6.0f } })
     {
         auto* s = dynamic_cast<juce::Slider*> (find (title));
         check (s != nullptr, std::string ("front: there is a dial or slider for ") + title);

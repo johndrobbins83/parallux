@@ -37,6 +37,7 @@
 #include "below/keep.h"
 #include "below/place.h"
 #include "output/ease.h"
+#include "output/bright.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -75,6 +76,7 @@ struct Params
     DelayParams delay;          // delay.*; the seconds from the tempo, by the caller
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
     float shimmerWidth = 1.0f;  // the shimmer's return, times the room's width (D-107); 1 as the room
+    float brightness = 0.0f;    // tone.bright, -1 to +1: the top, up to 8 dB either way (D-110)
 
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
@@ -241,6 +243,7 @@ struct Params
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f
             && ! (texture.levelDb > -60.5f)
             && ! (grain.mix > 0.0f)
+            && brightness == 0.0f
             && ! env.any();
     }
 };
@@ -255,6 +258,7 @@ public:
         exp_.prepare (sampleRate);
         guard_.prepare (sampleRate);
         ease_.prepare (sampleRate);
+        bright_.prepare (sampleRate);
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->prepare (sampleRate);
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
@@ -295,6 +299,7 @@ public:
         sweep_ = 0.0f;
         guard_.reset();
         ease_.reset();
+        bright_.reset();
     }
 
     void setParams (const Params& asSet)
@@ -325,6 +330,7 @@ public:
         sTrimIn_.setTarget (p.trimIn);
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
+        bright_.setAmount (p.brightness);
         sPlace_.setTarget (p.placeGain);
         sKeep_.setTarget (p.keepGain);
         if (isFinite (p.grain.room)) sGrainRoom_.setTarget (std::clamp (p.grain.room, 0.0f, 1.0f));
@@ -398,6 +404,7 @@ public:
         envelopes_.snap();
         below_.snap();
         ease_.snap (below_.heard());
+        bright_.snap();
         lfo_.snap();
         snapGains();
         sKeep_.snap (params_.keepGain);
@@ -470,7 +477,8 @@ public:
                         && ! shaper_.shaping()
                         && ! texture_.active()
                         && ! granular_.active()
-                        && ! envelopes_.armed();
+                        && ! envelopes_.armed()
+                        && ! bright_.active();
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -675,6 +683,8 @@ public:
             const bool easing = below_.heard() || params_.lift > 0.0f || params_.shaper.attack > 0.0f || params_.shaper.sustain > 0.0f;
             if (easing || ! ease_.settled()) ease_.process (l, r, params_.ceiling, land || easing);
 
+            // Brightness (D-110), before the guard, so that what it turns up is held like the rest.
+            bright_.process (l, r);
             guard_.process (l, r);
 
             const float tout = sTrimOut_.next(), mix = sMix_.next();
@@ -788,6 +798,7 @@ private:
     Expander exp_;
     Guard guard_;
     Ease ease_;
+    Bright bright_;
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;

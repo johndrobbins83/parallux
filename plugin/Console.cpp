@@ -456,7 +456,7 @@ PanelButton::Face round()
 
 Console::Console (ParalluxProcessor& p)
     : proc (p),
-      shimtex (p, P::shine, juce::String (juce::CharPointer_UTF8 ("SHIMMER \xc2\xb7 TEXTURE")), true), grains (p, P::grainMix, "GRAINS", true), air (p, P::air, "AIR", true),
+      shimtex (p, P::shine, juce::String (juce::CharPointer_UTF8 ("SHIMMER \xc2\xb7 TEXTURE")), true), grains (p, P::grainMix, "GRAINS", true), air (p, P::bright, "BRIGHTNESS", true),
       mix (p, P::mix, "DRY/WET", false), out (p, P::outTrim, "OUT", false), axis (p),
       wider (P::wider, arrow ('r')), narrower (P::narrower, arrow ('l')), farther (P::farther, arrow ('u')), nearer (P::nearer, arrow ('d')),
       land (P::land, round()), rand (P::rand, round()),

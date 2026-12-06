@@ -90,6 +90,7 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p)
     setUp (macroDepth, P::macroDepth, rotary);
     setUp (macroShimTex, P::macroShimTex, rotary);
     setUp (shine, P::shine, rotary);
+    setUp (bright, P::bright, rotary);
     setUp (distLow, P::distLow, rotary);
     setUp (dist, P::dist, rotary);
     setUp (distHigh, P::distHigh, rotary);
@@ -587,7 +588,7 @@ void ParalluxEditor::resized()
     place (r.removeFromTop (rowH), { &panLow.slider, &pan.slider, &panHigh.slider,
                                      &depthLow.slider, &depth.slider, &depthHigh.slider });
     place (r.removeFromTop (rowH), { &lfoSync.box, &lfoRate.box, &lfoHz.slider, &lfoShape.box,
-                                     &macroWidth.slider, &macroDepth.slider, &macroShimTex.slider, &shine.slider });
+                                     &macroWidth.slider, &macroDepth.slider, &macroShimTex.slider, &shine.slider, &bright.slider });
     place (r,                      { &bassMono.slider, &corrGuard.box, &ceiling.slider,
                                      &inTrim.slider, &outTrim.slider, &mix.slider, &parallel.box });
 }

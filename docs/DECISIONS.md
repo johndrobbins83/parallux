@@ -1995,3 +1995,17 @@ amount^0.5 (wetEarly): half of the place's own at -25, where the character is in
 quarter. John chose both from three Axis sweeps each on his piano. Hell and Deep Sea are a little
 darker where they begin (-70); the bottom is as it was. Both curves ease in from Land over the first 25% (smoothstep from amount to the power): a power under 1 is endlessly steep at nothing, and the core step test (a hundredth down under 1 dB, not loosened) failed at 1.13 dB with the pure power; eased it reads 0.998 dB underwater (0.990 before the change). So at -10 the cutoff is 10.6 kHz, not the 7.8 kHz of the render John chose; from -20 (4.6 kHz) it is close, and from -25 to -50 it is his curve exactly. From -50 both ease back to the straight way, and are it from -70 down: John set Hell and Deep Sea by ear at -73 and -76.6 on the straight way, and with the power held all the way, Deep Sea at -90.6 (a Rand press) came out 6.3 dB over its input, past the plugin test's 6 dB; now it is 5.84 dB as before. Subtractive and time effects only: nothing is
 added to flatter the result (rule 8).
+
+**D-110 · Brightness takes AIR's place on the front panel.**
+John, 2026-12-06: AIR "doesnt seem to do anything" (dist.air shapes only what Distance pushes away,
+so from Init it does nothing), and he asked for "brightness or a setting we have that supports this
+general idea, doesnt have to be called air". No existing setting brightens the whole sound, so a new
+stage, dsp/output/bright.h, and a new parameter, tone.bright ("Brightness", -100 to +100%, default
+0, state version 19): a first-order shelf at 2.5 kHz by the bilinear transform, +8 dB at the top at
++100%, -8 dB at -100%, the bass untouched (test_bright: +7.97 / -7.80 dB at 16 kHz, 0.01 dB at
+60 Hz). It runs after the below stage and the ease and before the guard, so what it turns up the
+guard and the ceiling hold like the rest; it is not counted on to stay bounded (8 dB at most, rule
+6). Both sides alike, so it adds no width and the mono fold follows the sound; at 0 it is not run at
+all and the plugin nulls, bit for bit. Not a module of the playbook's list: added to "Modules at a
+glance" and the parameter table (rule 11). dist.air stays on the Room page as it was. The amount
+(8 dB) and the corner (2.5 kHz) are mine, for John's ears.

@@ -28,10 +28,11 @@ namespace {
 //  ...
 //  17  Stage F-1: the front panel's Width, Depth and Shimmer and Texture macros, neutral in older projects
 //  18  The front panel's own Shimmer/Texture (D-107), adding nothing in older projects
-constexpr int kStateVersion = 18;
+//  19  Brightness (D-110), untouched in older projects
+constexpr int kStateVersion = 19;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -147,6 +148,9 @@ void migrate (juce::ValueTree& tree)
 
     // Before the front panel's own Shimmer/Texture: nothing added (D-107).
     add (P::shine, 0.0f);
+
+    // Before Brightness: untouched (D-110).
+    add (P::bright, 0.0f);
 }
 }
 
@@ -385,6 +389,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::macroDepth, steps (0.0f, 100.0f, 10), 0.0f, pct, kMacros);
     fl (P::macroShimTex, steps (0.0f, 100.0f, 10), 100.0f, pct, kMacros);
     fl (P::shine, steps (0.0f, 100.0f, 10), 0.0f, pct, kShine);
+    fl (P::bright, steps (-100.0f, 100.0f, 10), 0.0f, pct, kBright);
 
     return l;
 }
@@ -438,7 +443,7 @@ ParalluxProcessor::ParalluxProcessor()
     pTexType = raw (P::texType); pTexLevel = raw (P::texLevel); pTexBand = raw (P::texBand); pTexWidth = raw (P::texWidth);
     pTexPan = raw (P::texPan); pTexDuck = raw (P::texDuck); pTexStop = raw (P::texStop); pTexFade = raw (P::texFade);
     pKeep = raw (P::keepLevel);
-    pMacroWidth = raw (P::macroWidth); pMacroDepth = raw (P::macroDepth); pMacroShimTex = raw (P::macroShimTex); pShine = raw (P::shine);
+    pMacroWidth = raw (P::macroWidth); pMacroDepth = raw (P::macroDepth); pMacroShimTex = raw (P::macroShimTex); pShine = raw (P::shine); pBright = raw (P::bright);
     const P::Info* env[kEnvs] { &P::envTrigger, &P::envSens,
                                 &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR,
                                 &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR,
@@ -669,6 +674,7 @@ px::Params ParalluxProcessor::readParams() const noexcept
         p.halo = { p.halo.left * st, p.halo.centre * st, p.halo.right * st };
         p.texture.levelDb = st <= 0.0f ? -61.0f : std::max (-61.0f, p.texture.levelDb + 20.0f * std::log10 (st));
     }
+    p.brightness = juce::jlimit (-1.0f, 1.0f, pBright->load() / 100.0f);
     // The front panel's Shimmer/Texture (D-107), on top of all that: John's pick E, 2026-12-06, of six
     // renders on his piano ("less texture but more shimmer, and the shimmer needs to be wider"). At
     // full: 45% more sent to the room in every band, everything sent to the shimmer, which climbs to

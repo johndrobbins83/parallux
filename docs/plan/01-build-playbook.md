@@ -76,6 +76,7 @@ IN (mono or stereo)
   |                           modes: Underground | Underwater | Through the wall
   |
   +-- 16 Renderer ........... Stereo (M/S shuffler) OR Binaural (HRTF)
+  +-- Brightness ............ a ±8 dB first-order shelf at 2.5 kHz, both sides alike (D-110)
   +-- 17 Guard stage ........ bass mono, correlation guard, limiter, NaN guard
   +-- 18 Meters ............. goniometer, correlation, axis, mono-sum check
   +-- 19 Output routing ..... OUT main + OUT 2 (left field) + OUT 3 (right field)
@@ -177,6 +178,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `macro.width` | Width (the D-pad, left and right; D-101): scales all three band widths from where the Field page sets them | 0–200% | 100% (as set) |
 | `macro.depth` | Depth (the D-pad, up and down; D-101): takes all three bands' distance towards the farthest | 0–100% | 0% (as set) |
 | `macro.shimtex` | Shimmer/Texture Scale (Advanced page; D-101): scales the shimmer sends and the texture level from where they are set | 0–100% | 100% (as set) |
+| `tone.bright` | Brightness (front dial, where AIR was; D-110): the top of the whole sound up or down, a first-order shelf at 2.5 kHz | −100 to +100% (±8 dB) | 0% (not run) |
 | `macro.shine` | Shimmer/Texture (front dial; D-107): adds a wide, climbing shimmer and a faint texture bed on top of what is set | 0–100% | 0% (nothing added) |
 
 The front panel's Air dial is `dist.air` itself and its Grains dial `grain.mix`, so `macro.air` was never built (D-101).

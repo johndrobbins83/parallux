@@ -19,6 +19,8 @@ inline constexpr Info macroDepth   { "macro.depth",   "Depth",
     "Moves all three bands farther away at once, from where the Field page sets them. 0% leaves them where they are; 100% is as far as they go." };
 inline constexpr Info macroShimTex { "macro.shimtex", "Shimmer/Texture Scale",
     "Scales the shimmer and the texture bed the Advanced pages set. 100% is as set, 0% is neither." };
+inline constexpr Info bright { "tone.bright", "Brightness",
+    "Turns the top of the whole sound up or down, above about 2.5 kHz: +100% is 8 dB brighter, -100% 8 dB darker, 0% untouched." };
 inline constexpr Info shine { "macro.shine", "Shimmer/Texture",
     "Brings in a wide, climbing shimmer and a faint bed of texture, on top of what the Advanced pages set. 0% adds nothing." };
 inline constexpr Info inTrim    { "in.trim",       "Input Trim",
