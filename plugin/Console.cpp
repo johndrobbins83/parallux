@@ -20,9 +20,9 @@ constexpr float kDrawerScale = 1.125f;
 const Rectangle<int> kBezel { 242, 20, 756, 657 }, kPreset { 260, 44, 720, 34 }, kScreen { 260, 88, 720, 468 }, kBox { 260, 566, 720, 98 };
 // Folded (wireframe 1, setTips): the box is one line and the screen 64 px taller.
 const Rectangle<int> kBoxFolded { 260, 638, 720, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
-const Rectangle<int> kTipsOpen { 906, 574, 62, 20 }, kTipsFolded { 906, 641, 62, 20 }, kGuardLight { 33, 30, 186, 36 };
+const Rectangle<int> kTipsOpen { 906, 574, 62, 20 }, kTipsFolded { 906, 641, 62, 20 }, kGuardLight { 33, 37, 186, 36 };   // level with the Shimmer title
 // The D-pad's readout only shows while the D-pad is pointed at or pressed (John, 2026-12-07).
-const Rectangle<int> kCorr { 39, 70, 180, 52 }, kAxis { 49, 176, 160, 380 }, kDpad { 72, 628, 124, 124 }, kDlcd { 54, 590, 160, 22 };
+const Rectangle<int> kCorr { 39, 77, 180, 52 }, kAxis { 49, 176, 160, 380 }, kDpad { 72, 628, 124, 124 }, kDlcd { 54, 590, 160, 22 };
 // The right column, loosened (John, 2026-12-06: "very close and tight ... the notches of the meter
 // are touching the base of the knob titles"): smaller tick rings with a clear gap under each title,
 // and the switch, the lamp, LAND, RAND and the grille spaced out under them.
