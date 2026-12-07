@@ -1,4 +1,5 @@
 #include "Console.h"
+#include "Motion.h"
 #include "Drawer.h"
 #include "Presets.h"
 #include "BinaryData.h"
@@ -335,7 +336,7 @@ void CorrelationLcd::paint (Graphics& g)
     // Below 0 the needle blinks: a warning, not an alarm.
     const float c = held ? 1.0f : corr;
     const bool bad = c < 0.0f;
-    if (! bad || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (c) - 3, 16.0f, 6.0f, 18.0f); }
+    if (! bad || reducedMotion() || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (c) - 3, 16.0f, 6.0f, 18.0f); }
     text (g, "-1", 2, 46, 9, C::inkSoft, juce::Justification::centredLeft, 700);
     text (g, "+1", cw - 2, 46, 9, C::inkSoft, juce::Justification::centredRight, 700);
     if (bad) { g.setColour (C::cancelTag); g.fillRoundedRectangle (cw / 2 - 32, 39, 64, 14, 7); }
@@ -383,7 +384,7 @@ void GuardLight::refresh()
     const int now = side < 0.995f ? juce::jlimit (1, 100, juce::roundToInt ((1.0f - side) * 100.0f)) : 0;
     const int m = juce::roundToInt (proc.state().getRawParameterValue (P::corrGuard.id)->load());
     ++ticks;
-    if (now != pulled || m != mode || now > 0) { pulled = now; mode = m; repaint(); }
+    if (now != pulled || m != mode || (now > 0 && ! reducedMotion())) { pulled = now; mode = m; repaint(); }
 }
 
 void GuardLight::paint (Graphics& g)
@@ -393,7 +394,7 @@ void GuardLight::paint (Graphics& g)
     const bool on = pulled > 0;
     if (on)
     {
-        const float pulse = 0.75f + 0.25f * std::sin (float (ticks) / 3.0f);
+        const float pulse = reducedMotion() ? 1.0f : 0.75f + 0.25f * std::sin (float (ticks) / 3.0f);
         g.setColour (C::warn.withAlpha (0.3f * pulse));
         g.fillEllipse (cx - 14, cy - 14, 28, 28);
     }
@@ -841,7 +842,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kMine = 200000;
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
     juce::PopupMenu yours;
@@ -850,6 +851,8 @@ void Console::showPresets()
     if (mine.isEmpty()) menu.addItem (kMine - 1, "My presets (none saved yet)", false);
     else menu.addSubMenu ("My presets", yours);
     menu.addItem (kFolder, "Show my presets folder");
+    menu.addSeparator();
+    menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
     const int now = proc.getCurrentProgram();
@@ -868,6 +871,12 @@ void Console::showPresets()
     {
         if (self == nullptr || chosen <= 0) return;
         if (chosen == kSave) { self->askPresetName(); return; }
+        if (chosen == kMotion)
+        {
+            setReducedMotion (! reducedMotion());
+            if (auto* top = self->getTopLevelComponent()) top->repaint();
+            return;
+        }
         if (chosen == kFolder)
         {
             auto folder = ParalluxProcessor::presetFolder();
@@ -1157,7 +1166,7 @@ void Console::paintBox (Graphics& g)
         text (g, line, x + 22, y + 60, 13, guarding ? C::warn : cancels ? C::cancel : C::mist, juce::Justification::centredLeft, guarding || cancels ? 700 : 500, 0.3f);
     }
     // A little arrow, blinking, as in the games: there is more to read if you point at things.
-    if ((ticks / 30) % 2)
+    if (reducedMotion() || (ticks / 30) % 2)
     {
         g.setColour (C::paper);
         triangle (g, x + w - 26, y + h - 22, x + w - 16, y + h - 22, x + w - 21, y + h - 15);

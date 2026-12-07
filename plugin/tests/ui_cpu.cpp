@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "Drawer.h"
+#include "Motion.h"
 
 #include <windows.h>
 #include <tlhelp32.h>
@@ -208,6 +209,8 @@ private:
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    // Motion on, whatever is saved for the person running it; PX_REDUCED=1 measures reduced motion.
+    px::ui::setReducedMotion (std::getenv ("PX_REDUCED") != nullptr, false);
     calibrate();
     const double each = argc > 1 ? juce::jmax (2.0, std::atof (argv[1])) : 12.0;
     ParalluxProcessor proc;

@@ -4,6 +4,7 @@
 // its place, and the strip of the last second they are taken from.
 
 #include "PluginProcessor.h"
+#include "Motion.h"
 #include "ParamInfo.h"
 
 namespace px::ui {
@@ -33,6 +34,7 @@ private:
     GrainCloud* source;
     std::vector<Grain> live;
     juce::String shownKey;                     // what the cloud was last drawn from
+    juce::String stillKey;                     // what the still cloud was built from (reduced motion)
     bool shownAny = true;
     double next = 0.0;
     juce::Random rnd { 0x5eed };

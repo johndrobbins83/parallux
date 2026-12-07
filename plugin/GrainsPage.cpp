@@ -1,4 +1,5 @@
 #include "GrainsPage.h"
+#include "Motion.h"
 #include "Console.h"
 #include "above/granular.h"
 
@@ -43,6 +44,38 @@ std::vector<int> GrainCloud::steps() const
 void GrainCloud::advance (double now)
 {
     if (kind != cloud) return;
+    if (reducedMotion())
+    {
+        // Reduced motion (D-129): a still cloud, drawn from the settings as the moving one would
+        // scatter it, built again only when they change.
+        juce::String key;
+        for (const auto* id : { P::grainDensity.id, P::grainSpread.id, P::grainScale.id, P::grainPitch.id, P::grainPan.id,
+                                P::grainPosition.id, P::grainReverse.id, P::grainSize.id })
+            key << value (id) << "/";
+        key << int (on());
+        if (key == stillKey) return;
+        stillKey = key;
+        live.clear();
+        next = 0.0;
+        if (! on()) return;
+        juce::Random r (3);
+        const auto scale = px::GrainScale (juce::roundToInt (value (P::grainScale.id)));
+        const int n = juce::jlimit (4, 24, juce::roundToInt (value (P::grainDensity.id) / 2.0f));
+        for (int i = 0; i < n; ++i)
+        {
+            Grain g;
+            g.born = now;
+            g.life = 1.0e9f;
+            g.semis = juce::jlimit (-24.0f, 24.0f, value (P::grainPitch.id)
+                                    + px::Granular::snapToScale ((r.nextFloat() * 2.0f - 1.0f) * 24.0f * value (P::grainSpread.id) / 100.0f, scale));
+            g.pan = (r.nextFloat() * 2.0f - 1.0f) * value (P::grainPan.id) / 100.0f;
+            g.back = r.nextFloat() * value (P::grainPosition.id) / 100.0f;
+            g.backwards = r.nextFloat() * 100.0f < value (P::grainReverse.id);
+            live.push_back (g);
+        }
+        return;
+    }
+    if (stillKey.isNotEmpty()) { stillKey.clear(); live.clear(); }
     // New grains at the density, evenly or at random by Timing; their pitch scattered and held to
     // the scale as the engine does it, their place by Pan, their source by Reach.
     if (on() && now >= next)
@@ -74,7 +107,8 @@ void GrainCloud::timerCallback()
     for (const auto* id : { P::grainMix.id, P::grainSize.id, P::grainRoom.id, P::grainShape.id, P::grainFreeze.id, P::grainScale.id })
         key << value (id) << "/";
     key << int (on());
-    const bool any = ! live.empty();
+    key << "|" << stillKey;
+    const bool any = ! live.empty() && ! reducedMotion();
     if (any || shownAny || key != shownKey) { shownKey = key; repaint(); }
     shownAny = any;
 }
@@ -96,7 +130,7 @@ void GrainCloud::paint (juce::Graphics& g)
         juce::RectangleList<float> bars;
         for (float x = 0; x < w; x += 3)
         {
-            const float a = 0.3f + 0.7f * std::abs (std::sin (x * 0.05f + (frozen ? 0.0f : float (std::fmod (now * 9.0, 6.283185307)))) * std::sin (x * 0.013f));
+            const float a = 0.3f + 0.7f * std::abs (std::sin (x * 0.05f + (frozen || reducedMotion() ? 0.0f : float (std::fmod (now * 9.0, 6.283185307)))) * std::sin (x * 0.013f));
             bars.addWithoutMerging ({ x, h / 2 - a * 9, 2.0f, a * 18 });
         }
         g.setColour (Colour (0x40c8cad8));
@@ -128,7 +162,7 @@ void GrainCloud::paint (juce::Graphics& g)
     const bool clear = value (P::grainShape.id) > 0.5f;
     for (const auto& gr : live)
     {
-        const float age = float ((now - gr.born) / double (gr.life));
+        const float age = reducedMotion() ? 0.5f : float ((now - gr.born) / double (gr.life));
         if (age < 0.0f || age > 1.0f) continue;
         const float env = clear ? juce::jmin (1.0f, juce::jmin (age, 1.0f - age) * 6.0f) : std::sin (juce::MathConstants<float>::pi * age);
         const float x = w / 2 + gr.pan * 260.0f, y = yOf (gr.semis), len = 8.0f + size * 0.12f;

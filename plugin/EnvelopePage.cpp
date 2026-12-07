@@ -1,4 +1,5 @@
 #include "EnvelopePage.h"
+#include "Motion.h"
 #include "Console.h"
 
 #include <cmath>
@@ -73,7 +74,7 @@ std::optional<juce::Point<float>> EnvCard::runner() const
         x = c.xa + (c.xd - c.xa) * u;
     }
     else if (st == 3)
-        x = c.xd + (c.xs - c.xd) * float (juce::jlimit (0.0, 1.0, (juce::Time::getMillisecondCounterHiRes() - sustainSince) / 500.0));
+        x = c.xd + (c.xs - c.xd) * float (reducedMotion() ? 1.0 : juce::jlimit (0.0, 1.0, (juce::Time::getMillisecondCounterHiRes() - sustainSince) / 500.0));
     else if (st == 4)
     {
         const float u = juce::jlimit (0.0f, 1.0f, -std::log (juce::jmax (1.0e-4f, v / juce::jmax (1.0e-4f, releasedFrom))) / 4.6f);

@@ -1,4 +1,5 @@
 #include "LcrPage.h"
+#include "Motion.h"
 #include "Console.h"
 
 #include <cmath>
@@ -32,8 +33,9 @@ void LcrView::timerCallback()
     if (! isShowing()) return;
     // With something sent, the line runs and the passes twinkle. With nothing sent the view holds
     // still, dimmed, and is drawn again only when what it is drawn from changes (D-123 part 6).
-    if (sent()) { shownKey.clear(); repaint(); return; }
+    if (sent() && ! reducedMotion()) { shownKey.clear(); repaint(); return; }
     juce::String key;
+    key << int (sent()) << "|";
     if (kind == echoes) for (const auto& e : echoList()) key << e.at << "," << e.side << "," << e.level << "," << e.dark << ";";
     else { key << proc.settings().shimmer.interval << ":"; for (const auto& p : passes()) key << p.semitones << "," << p.level << ";"; }
     if (key != shownKey) { shownKey = key; repaint(); }
@@ -85,7 +87,9 @@ void LcrView::paint (juce::Graphics& g)
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
     const bool any = sent();
-    const double now = any ? juce::Time::getMillisecondCounterHiRes() / 1000.0 : 0.0;     // still when nothing is sent
+    // Still when nothing is sent; with reduced motion, every echo lit and no line running (D-129).
+    const bool still = reducedMotion();
+    const double now = any && ! still ? juce::Time::getMillisecondCounterHiRes() / 1000.0 : 0.0;
     if (kind == echoes)
     {
         text (g, "ECHOES", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
@@ -97,11 +101,14 @@ void LcrView::paint (juce::Graphics& g)
         {
             const float x = 20 + e.at / kSpan * (w - 40), y = h / 2 + 6 - e.side * 30, rad = 3 + 6 * e.level;
             const Colour c ((juce::uint8) juce::roundToInt (255 * e.dark), (juce::uint8) juce::roundToInt (160 * e.dark + 40), (juce::uint8) juce::roundToInt (80 * e.dark + 20));
-            g.setColour (c.withAlpha ((any ? 1.0f : 0.3f) * (ph >= e.at ? 1.0f : 0.3f)));
+            g.setColour (c.withAlpha ((any ? 1.0f : 0.3f) * (ph >= e.at || still ? 1.0f : 0.3f)));
             g.fillEllipse (x - rad, y - rad, 2 * rad, 2 * rad);
         }
-        g.setColour (juce::Colours::white.withAlpha (0.4f));
-        g.fillRect (20 + ph / kSpan * (w - 40), 20.0f, 1.0f, h - 26);
+        if (! still)
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.4f));
+            g.fillRect (20 + ph / kSpan * (w - 40), 20.0f, 1.0f, h - 26);
+        }
         if (! any) text (g, "NOTHING SENT TO THE DELAY YET", w / 2, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
         return;
     }
@@ -117,7 +124,7 @@ void LcrView::paint (juce::Graphics& g)
         for (int k = 0; k < 4; ++k)
         {
             const float tw = float (std::fmod (now * 7.5 + n * 3 + k * 7, 10.0));
-            if (tw < 3) g.fillRect (x + float (k) * 8, y - 8 - tw * 2, 2.0f, 2.0f);
+            if (tw < 3 && ! still) g.fillRect (x + float (k) * 8, y - 8 - tw * 2, 2.0f, 2.0f);
         }
         ++n;
     }

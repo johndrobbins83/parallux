@@ -1,4 +1,5 @@
 #include "TexturePage.h"
+#include "Motion.h"
 #include "Console.h"
 
 #include <cmath>
@@ -58,8 +59,8 @@ void TextureView::timerCallback()
     {
         const juce::String key = juce::String (int (on())) + "/" + juce::String (int (open() < 1.0e-3f)) + "/" + juce::String (value (P::texType.id))
                                + "/" + juce::String (value (P::texBand.id)) + "/" + juce::String (value (P::lowMid.id)) + "/" + juce::String (value (P::midHigh.id))
-                               + "/" + juce::String (level());
-        const bool speckle = add > 0.0f;
+                               + "/" + juce::String (level()) + "/" + juce::String (reducedMotion() ? juce::roundToInt (add * 200.0f) : 0);
+        const bool speckle = add > 0.0f && ! reducedMotion();
         if (key != shownKey || (speckle && ++ticks % 3 == 0) || speckle != shownSpeckle) { shownKey = key; shownSpeckle = speckle; repaint(); }
     }
     else if (kind == adds)
@@ -123,7 +124,7 @@ void TextureView::paint (juce::Graphics& g)
             text (g, f < 1000.0f ? String (int (f)) : String (int (f / 1000.0f)) + "k", xOf (f) + 3, h - 9, 9, juce::Colours::white.withAlpha (0.35f), juce::Justification::centredLeft, 600, 0);
         }
         const Colour tint[] { Colour (0xfff0f0ff), Colour (0xffffaac8), Colour (0xff96dcff), Colour (0xffffd278) };
-        juce::Random rnd (int64_t (juce::Time::getMillisecondCounter() / 100));
+        juce::Random rnd (reducedMotion() ? 7 : int64_t (juce::Time::getMillisecondCounter() / 100));
         const float now = open();
         for (float x = 0; x < w; x += 3)
         {

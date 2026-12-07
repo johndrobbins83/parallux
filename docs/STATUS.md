@@ -59,7 +59,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   compare against out/base. What is left is outside our drawing; a kernel profile needs admin rights.
   Part 6 (D-123): the drawer pages draw only what changes; every page inside the budget (Below
   2.4%, Texture 2.3%, Grains 3.6%, L C R 2.2%). Left over: the Axis sweep (6.8% front, 5.8% Below).
-  Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
+  5c done (D-129): Reduce Motion, in the presets menu, kept per person, from Windows by default.
+  Next: 5d window scaling 75-200%. Open from 5b: the Axis sweep, outside our drawing.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

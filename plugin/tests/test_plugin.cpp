@@ -15,6 +15,7 @@
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "Rand.h"
+#include "Motion.h"
 
 #include <algorithm>
 #include <cmath>
@@ -2707,6 +2708,35 @@ void frontPanel (const char* picture)
         }
         check (inside, "the window never runs off the column");
         check (down, "and moves one way only as the Axis goes down");
+
+        // Step 5c. Reduced motion: no glide, and a still frame of where the Axis is (D-129).
+        {
+            px::ui::setReducedMotion (true, false);
+            set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+            run (2);
+            set (p, "macro.axis", 100.0f);
+            run (1);
+            check (w.shownAxis() == 100.0f && w.shownZone() == "Heaven", "reduced motion: the Axis's jump is a cut, not a glide");
+            run (1);
+            bool still = true;
+            for (int i = 0; i < 60; ++i) { w.advance(); still = still && w.lastRepaintShare() == 0.0f; }
+            check (still, "and then nothing moves: two seconds, not a block drawn again");
+            set (p, "macro.axis", -100.0f);
+            run (1);
+            check (w.lastRepaintShare() > 0.0f && w.shownZone() == "Underworld", "a move of the Axis is still shown at once");
+            px::ui::setReducedMotion (false, false);
+            std::string seen;
+            // Land has nothing that moves of its own; Heaven, the sky and the depths do.
+            for (float a : { 100.0f, 50.0f, -100.0f })
+            {
+                set (p, "macro.axis", a);
+                run (60);
+                int moving = 0;
+                for (int i = 0; i < 60; ++i) { w.advance(); moving += w.lastRepaintShare() > 0.0f ? 1 : 0; }
+                seen += std::to_string (int (a)) + ": " + std::to_string (moving) + "  ";
+            }
+            check (seen.find (": 0 ") == std::string::npos, "with motion back on, the world moves again (frames that moved, by Axis: " + seen + ")");
+        }
         set (p, "below.mode", 0.0f);
         for (auto [a, name] : std::initializer_list<std::pair<float, const char*>> { { 100, "Heaven" }, { 66, "Space" }, { 33, "Sky" }, { 0, "Land" },
                                                                                        { 10, "Land" }, { -40, "Underground" }, { -85, "Underworld" } })
@@ -2935,6 +2965,24 @@ void frontPanel (const char* picture)
             set (p, "grain.mix", 0.0f);
             for (int i = 1; i <= 40; ++i) cloud->advance (1003.0 + i * 0.05);
             check (cloud->grains().empty(), "with the Mix at 0, no new grains and the last die away");
+
+            // Reduced motion (D-129): a still cloud from the same settings, the same every frame.
+            px::ui::setReducedMotion (true, false);
+            set (p, "grain.mix", 50.0f);
+            cloud->advance (2000.0);
+            const auto first = cloud->grains();
+            for (int i = 1; i <= 40; ++i) cloud->advance (2000.0 + i * 0.05);
+            bool same = first.size() == cloud->grains().size() && ! first.empty();
+            for (size_t i = 0; same && i < first.size(); ++i)
+                same = first[i].semis == cloud->grains()[i].semis && first[i].pan == cloud->grains()[i].pan;
+            bool scaleOk = true;
+            for (const auto& gr : cloud->grains()) scaleOk = scaleOk && std::find (st.begin(), st.end(), juce::roundToInt (gr.semis)) != st.end();
+            check (same && scaleOk, "reduced motion: a still cloud, on the scale's lines, the same two seconds on (" + std::to_string (first.size()) + " grains)");
+            set (p, "grain.mix", 0.0f);
+            cloud->advance (2003.0);
+            check (cloud->grains().empty(), "and empty when the grains are off");
+            px::ui::setReducedMotion (false, false);
+            cloud->advance (2004.0);
         }
         set (p, { { "grain.spread", 20.0f }, { "grain.panSpread", 60.0f }, { "grain.density", 8.0f } });
     }
@@ -3473,6 +3521,9 @@ void grain()
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    // Whatever the person running the tests has chosen, the tests start with motion on, and never
+    // write the choice down (D-129).
+    px::ui::setReducedMotion (false, false);
     parameters();
     {
         // Everything after this looks parameters up by these IDs.

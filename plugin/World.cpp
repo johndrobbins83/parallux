@@ -1,4 +1,5 @@
 #include "World.h"
+#include "Motion.h"
 #include "Console.h"
 
 #include <cmath>
@@ -128,15 +129,17 @@ void World::advance()
     // The Axis glides to where the parameter is, fast enough to feel joined to the slider and slow
     // enough that a preset's jump reads as a journey: most of the way in about a quarter second.
     const float target = proc.state().getRawParameterValue (P::axis.id)->load();
+    // Reduced motion: no glide and no time passing; a still frame of where the Axis is (D-129).
+    const bool still = reducedMotion();
     axis += (target - axis) * 0.38f;
-    if (std::abs (target - axis) < 0.05f) axis = target;
+    if (std::abs (target - axis) < 0.05f || still) axis = target;
     const bool wet = proc.state().getRawParameterValue (P::belowMode.id)->load() > 0.5f;
     // A clean cut from one underworld to the other, on the next frame (John, 2026-12-06: a dissolve
     // showed both at once and looked awkward).
     water = wet;
 
     // Two of the wireframe's 60 Hz steps per 30 Hz frame, so everything moves at the approved speed.
-    for (int step = 0; step < 2; ++step)
+    for (int step = 0; step < (still ? 0 : 2); ++step)
     {
         ++t;
         for (auto* l : { &angels, &ufos, &sats, &birds, &fish, &fish2 })
@@ -319,7 +322,7 @@ void World::render()
     // Crossing the surface in water throws up a three-frame splash.
     if (water && under != wasUnder) splashAt = t;
     wasUnder = under;
-    if (water && t - splashAt < 24)
+    if (water && t - splashAt < 24 && ! reducedMotion())
     {
         const auto f = "splash_" + juce::String (std::min (2, (t - splashAt) / 8));
         const float y = GROUND - 3 - float (sy);

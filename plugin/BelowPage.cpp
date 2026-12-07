@@ -1,4 +1,5 @@
 #include "BelowPage.h"
+#include "Motion.h"
 #include "Console.h"
 
 #include <cmath>
@@ -98,13 +99,14 @@ void BelowCurve::place()
 void BelowCurve::timerCallback()
 {
     if (! isShowing()) return;
-    ++ticks;
+    const bool still = reducedMotion();
+    if (! still) ++ticks;
     const auto n = now(), d = deep();
     const bool w = proc.settings().below.place == px::Place::Underwater;
     // The curves glide to where they are going, so a change of place is seen.
-    auto glide = [this] (px::SubterraneanParams& shown, const px::SubterraneanParams& to)
+    auto glide = [this, still] (px::SubterraneanParams& shown, const px::SubterraneanParams& to)
     {
-        if (first) { shown = to; return; }
+        if (first || still) { shown = to; return; }
         const float k = 0.16f;
         auto mix = [k] (float& a, float b) { a = std::abs (b - a) < 1.0e-4f * std::max (1.0f, std::abs (b)) ? b : a + (b - a) * k; };
         auto mixLog = [k] (float& a, float b) { a = std::abs (b - a) < 1.0e-3f * b ? b : a * std::pow (b / a, k); };
@@ -125,7 +127,7 @@ void BelowCurve::timerCallback()
     water = w;
     // Drawn again only while something on it moves: the curves gliding, a change of place, or the
     // bubbles of the deep sea. Earth, settled, is still (D-123 part 6).
-    if (wasFirst || w || w != wasWater || ! same (wasNow, shownNow) || ! same (wasDeep, shownDeep))
+    if (wasFirst || (w && ! still) || w != wasWater || ! same (wasNow, shownNow) || ! same (wasDeep, shownDeep))
     {
         place();
         repaint();

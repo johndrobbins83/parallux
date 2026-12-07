@@ -2340,3 +2340,17 @@ sweeping over "nothing sent"). Old build and new in turn, same machine: Below 7.
 5.4 -> 2.3%, Grains 5.0 -> 3.6%, L C R 3.8 -> 2.2%, Below while sweeping 9.5 -> 5.8%. Every page is now
 inside the D-128 budget (about 4.1% here). Still over: the Axis sweep, 6.8% on the front, 5.8% on
 Below; what is left of it lies outside our drawing (part 5).
+
+**D-129 · Reduced motion (step 5c, 2026-12-07).** A setting for the person, not the project: kept in
+their own settings file (AppData, Parallux, settings.xml), and until they choose, taken from Windows'
+"Animation effects" (Accessibility, Visual effects). It is switched in the presets menu, "Reduce
+Motion", a ticked item, as there is no settings page yet; the menu's description says so. With it on
+nothing moves for show: the world is a still frame of where the Axis is (no glide, flocks, fire or
+splash; a move of the Axis is a cut); the Below curve jumps and its bubbles stop; the Texture speckle
+holds its pattern but follows the level; the grain cloud is a still cloud drawn from the settings, the
+reach strip stops; the L C R views light every echo and run no line or twinkles; the envelope's step
+to sustain is a cut; the box's arrow, the guard light's breathing and the meter's blink below 0 hold
+steady. What reads the sound keeps reading it: the meters, the six-second strip, the pan dots, the
+marks of grains playing. Land, which has nothing moving of its own, looks the same either way, which
+is what "deliberate rather than broken" asks. The tests and ui_cpu set it themselves and never write
+it (PX_REDUCED=1 measures it).
