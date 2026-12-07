@@ -2288,3 +2288,11 @@ at 75% (930 x 615, inside the display) changed nothing. ui_cpu now prints the di
 window's place, puts the window at the top left, and takes PX_SCALE for the host's scaling and
 PX_ENGINE for the renderer. The budget is to be judged on John's normal setup, his display on and
 at its own resolution.
+
+**D-123, part 3 measured on John's real setup (2026-12-07).** The 1024 x 768 display was his two
+Samsung Odyssey 32" monitors asleep; awake, both at 2560 x 1440. Process less audio, 8 s each: the
+front 1.3% with no sound, 1.8% still, 7.3% sweeping; Room with no sound 1.2%; minimised 0.9-1.3%; the
+pages with sound Field 2.4%, Room 2.3%, Envelopes 2.1%, L C R 3.9%, Texture 5.2%, Grains 5.1%,
+Below 7.4% (9.3% sweeping). The idle window is inside the budget. Still over: the Axis sweep and the
+L C R, Texture, Grains and Below pages, with Field, Room and Envelopes just over. Measure with the
+monitors awake.
