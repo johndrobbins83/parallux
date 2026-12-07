@@ -456,6 +456,11 @@ inline constexpr Info dotRing      { "", "Ring",
     "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
 inline constexpr Info handleTone   { "", "Tone",
     "Drag the handle: moves the place's last low-pass, after the drive." };
+// The L C R page (step 4g, wireframe 7).
+inline constexpr Info lcrEchoes    { "", "Echoes",
+    "Where the echoes land, left or right, as the line runs across three seconds; smaller as they fade with the feedback, darker as the tone takes their treble." };
+inline constexpr Info lcrShimmer   { "", "Shimmer Passes",
+    "How the shimmer climbs: each pass pitched by the interval, fainter by the feedback." };
 // The Envelopes page (step 4f, wireframe 6).
 inline constexpr Info envShape     { "", "Envelope",
     "The shape each hit plays: up in the attack, down to the sustain in the decay, away in the release. Drag its points; the white dot runs the shape after each hit." };

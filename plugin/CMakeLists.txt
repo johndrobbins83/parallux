@@ -47,6 +47,7 @@ target_sources(Parallux PRIVATE
     RoomPage.cpp
     TexturePage.cpp
     EnvelopePage.cpp
+    LcrPage.cpp
     World.cpp)
 
 # The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it), the wordmark, and the

@@ -2117,3 +2117,14 @@ shape from the envelope itself: the chain's envelopes gained a read-only stage(f
 processor publishes each field's level and stage after each block, so the dot is where the
 envelope really is (in the hold, which has no time of its own, it slides across in half a second).
 Nothing in the audio path changed.
+
+**D-119 · Step 4g: the L C R page as wireframe 7 draws it.** What each side sends: a three by three
+of dials, left, centre and right against reverb, delay and shimmer. Beside it the echoes, drawn from
+the delay's own settings (its time already worked out from the tempo): where each lands, left or
+right, smaller with the feedback and darker with the tone, lit as a line runs across three seconds;
+and the shimmer's climb, each pass up by the interval and fainter by the feedback. Each says when
+nothing is sent to it yet. Then the delay (Sync as segments, Time as a note while synced and in
+milliseconds while free, in the same place, as the Field page does Rate and Speed), the shimmer
+(Interval as segments), the duck and the shaper. My call: the Shimmer/Texture scale
+(macro.shimtex), which the wireframe did not place, sits at the end of the delay row under FRONT
+DIAL, since it sets how far the front panel's Shimmer · Texture dial reaches.

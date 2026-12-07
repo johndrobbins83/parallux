@@ -5,6 +5,7 @@
 #include "RoomPage.h"
 #include "TexturePage.h"
 #include "EnvelopePage.h"
+#include "LcrPage.h"
 
 namespace px::ui {
 
@@ -103,6 +104,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
 
     buildField();
     buildRoom();
+    buildLcr();
     buildTexture();
     buildEnvelopes();
     buildBelow();
@@ -113,11 +115,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     // and the Subterranean switch, which the wireframes put on their pages too.
     using R = std::vector<Cell>;
     const std::vector<std::vector<R>> grid {
-        { R { { "REVERB L", &P::reverbL }, { "REVERB C", &P::reverbC }, { "REVERB R", &P::reverbR }, { "DUCK", &P::duckAmount }, { "RELEASE", &P::duckRelease } },
-          R { { "DELAY L", &P::echoL }, { "DELAY C", &P::echoC }, { "DELAY R", &P::echoR }, { "ATTACK", &P::transAttack }, { "SUSTAIN", &P::transSustain } },
-          R { { "SHIMMER L", &P::haloL }, { "SHIMMER C", &P::haloC }, { "SHIMMER R", &P::haloR }, { "SHIM/TEX SCALE", &P::macroShimTex } },
-          R { { "SYNC", &P::delaySync }, { "TIME", &P::delayTime }, { "SPEED", &P::delayMs }, { "FEEDBACK", &P::delayFeedback }, { "PING-PONG", &P::delayPing }, { "TONE", &P::delayTone }, { "WIDTH", &P::delayWidth } },
-          R { { "PAN", &P::delayPan }, { "SHIMMER", &P::shimAmount }, { "INTERVAL", &P::shimInterval }, { "SHIM FEEDBACK", &P::shimFeedback }, { "SHIM TONE", &P::shimTone } } },
+        {},                                       // L C R: its own page (step 4g)
         {},                                       // Texture: its own page (step 4e)
         { R { { "MIX", &P::grainMix }, { "SIZE", &P::grainSize }, { "DENSITY", &P::grainDensity }, { "TIMING", &P::grainTiming }, { "SHAPE", &P::grainShape } },
           R { { "PITCH", &P::grainPitch }, { "SCATTER", &P::grainSpread }, { "SCALE", &P::grainScale } },
@@ -337,6 +335,38 @@ void Drawer::buildTexture()
     }
 }
 
+// Wireframe 7, L C R: what each side sends to the reverb, the delay and the shimmer, beside
+// pictures of the echoes and the shimmer's climb; then the delay, the shimmer, the duck and the
+// shaper. The delay's Time is a note while synced and milliseconds while not, in one place.
+void Drawer::buildLcr()
+{
+    lcrViews.push_back (std::make_unique<LcrView> (proc, LcrView::echoes));
+    lcrViews.push_back (std::make_unique<LcrView> (proc, LcrView::shimmer));
+    put (Lcr, *lcrViews[0], {}, { 316, 84, 324, 96 }, {});
+    put (Lcr, *lcrViews[1], {}, { 316, 188, 324, 104 }, {});
+    const P::Info* sends[3][3] { { &P::reverbL, &P::reverbC, &P::reverbR }, { &P::echoL, &P::echoC, &P::echoR }, { &P::haloL, &P::haloC, &P::haloR } };
+    const int cols[] { 142, 206, 270 }, rows[] { 140, 203, 266 };
+    for (int rI = 0; rI < 3; ++rI)
+        for (int cI = 0; cI < 3; ++cI)
+            addDial (Lcr, *sends[rI][cI], {}, { cols[cI] - 30, rows[rI] - 28, 60, 58 }, {}, true);
+    auto dial = [this] (int cx, int y, const P::Info& info, const char* label, int only = 0)
+    {
+        const Rectangle<int> r (cx - 30, y, 60, 58);
+        return &addDial (Lcr, info, label, r, { float (cx), float (y) + 4 }, true, -1, only);
+    };
+    constexpr int y1 = 332, y2 = 440;
+    addSegments (Lcr, P::delaySync, "SYNC", { "OFF", "ON" }, { 42, y1 + 18, 70, 24 }, { 77.0f, float (y1) + 4 });
+    dial (152, y1, P::delayTime, "TIME", 4);
+    dial (152, y1, P::delayMs, "TIME", 5);
+    dial (224, y1, P::delayFeedback, "FEEDBACK"); dial (296, y1, P::delayPing, "PING-PONG"); dial (368, y1, P::delayTone, "TONE");
+    dial (440, y1, P::delayWidth, "WIDTH"); dial (512, y1, P::delayPan, "PAN");
+    dial (604, y1, P::macroShimTex, "SCALE");
+    addSegments (Lcr, P::shimInterval, "INTERVAL", {}, { 42, y2 + 18, 150, 24 }, { 117.0f, float (y2) + 4 });
+    dial (226, y2, P::shimAmount, "AMOUNT"); dial (288, y2, P::shimFeedback, "FEEDBACK"); dial (350, y2, P::shimTone, "TONE");
+    dial (418, y2, P::duckAmount, "DEPTH"); dial (480, y2, P::duckRelease, "RELEASE");
+    dial (548, y2, P::transAttack, "ATTACK"); dial (610, y2, P::transSustain, "SUSTAIN");
+}
+
 // Wireframe 6, Envelopes: what starts them, how readily, a light for each hit; then a card for
 // each field's shape, its points dragged, with its Amount beside it.
 void Drawer::buildEnvelopes()
@@ -522,6 +552,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Lcr)
+        return { kTabInfo[shown]->name, "Left, centre and right each send their own share to the reverb, the delay and the shimmer. "
+                                        "The pictures show where the echoes land and how the shimmer climbs." };
     if (shown == Envelopes)
         return { kTabInfo[shown]->name, "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
                                         "The white dot runs the shape after each hit." };
@@ -557,7 +590,7 @@ void Drawer::refresh()
     for (int pg = 0; pg < pages; ++pg)
         for (auto& c : placed[pg])
         {
-            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || c.only == 3 || (c.only == 1) == lfoSynced)
+            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || c.only == 3 || (c.only <= 2 ? (c.only == 1) == lfoSynced : (c.only == 4) == delaySynced))
                                 && (c.only != 3 || ! linked);
             if (c.control->isVisible() != wanted) { c.control->setVisible (wanted); repaint (c.bounds.expanded (2, 14)); }
             const String id = c.control->getComponentID();
@@ -638,6 +671,21 @@ void Drawer::paint (Graphics& g)
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
 
+    if (shown == Lcr)
+    {
+        auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };
+        head ("WHAT EACH SIDE SENDS", 42, 88);
+        const char* cols[] { "LEFT", "CENTRE", "RIGHT" };
+        for (int i = 0; i < 3; ++i) text (g, cols[i], 142.0f + 64.0f * float (i), 104, 9, Colour (0xff9a9cb0), juce::Justification::centred, 700, 1.5f);
+        const char* rows[] { "REVERB", "DELAY", "SHIMMER" };
+        for (int i = 0; i < 3; ++i) text (g, rows[i], 42, 140.0f + 63.0f * float (i), 10, Colour (0xffc8cad8), juce::Justification::centredLeft, 700, 1.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (kPad + 2, 306, getWidth() - 2 * kPad - 4, 1);
+        g.fillRect (kPad + 2, 414, getWidth() - 2 * kPad - 4, 1);
+        head ("DELAY", 42, 318);
+        text (g, "FRONT DIAL", 604, 318, 10, Colour (0xffffd27a), juce::Justification::centred, 700, 2);
+        head ("SHIMMER", 42, 426); head ("DUCK", 392, 426); head ("SHAPER", 522, 426);
+    }
     if (shown == Envelopes)
     {
         g.setFont (plex (9.5f, 600));

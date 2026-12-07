@@ -9,6 +9,7 @@
 #include "RoomPage.h"
 #include "TexturePage.h"
 #include "EnvelopePage.h"
+#include "LcrPage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3239,7 +3240,8 @@ void frontPanel (const char* picture)
                 if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
             // Shown for that band, or swapped in by its switch (Rate and Speed, as Sync has it).
             for (auto* c : d.controls (pg))
-                if (c->isVisible() || c->getComponentID() == "pan.lfoHz" || c->getComponentID() == "pan.lfoRate")
+                if (c->isVisible() || c->getComponentID() == "pan.lfoHz" || c->getComponentID() == "pan.lfoRate"
+                    || c->getComponentID() == "delay.ms" || c->getComponentID() == "delay.time")
                 {
                     std::vector<juce::Component*> ids { c };
                     for (auto* k : c->getChildren()) ids.push_back (k);
@@ -3283,6 +3285,41 @@ void frontPanel (const char* picture)
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The L C R page (step 4g, wireframe 7).
+    if (tabs[2]->onClick) tabs[2]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (2)) if (c->getTitle() == t) return c; return nullptr; };
+        auto shownId = [&] (const char* id) { for (auto* c : d.controls (2)) if (c->getComponentID() == id) return c->isVisible(); return false; };
+        auto* echoes = dynamic_cast<px::ui::LcrView*> (title ("Echoes"));
+        auto* climb = dynamic_cast<px::ui::LcrView*> (title ("Shimmer Passes"));
+        check (echoes != nullptr && climb != nullptr && echoes->isVisible() && climb->isVisible(), "L C R: the echoes and the shimmer's climb");
+        bool sends = true;
+        for (auto* id : { "reverb.left", "reverb.centre", "reverb.right", "delay.left", "delay.centre", "delay.right", "shimmer.left", "shimmer.centre", "shimmer.right" })
+            sends = sends && shownId (id);
+        check (sends, "L C R: the nine sends, each a dial");
+        set (p, "delay.sync", 1.0f); d.refresh();
+        const bool noteShown = shownId ("delay.time") && ! shownId ("delay.ms");
+        set (p, "delay.sync", 0.0f); d.refresh();
+        check (noteShown && shownId ("delay.ms") && ! shownId ("delay.time"), "L C R: Time as a note while synced, in milliseconds while free");
+        set (p, { { "delay.ms", 500.0f }, { "delay.feedback", 50.0f }, { "delay.pingpong", 100.0f }, { "delay.width", 100.0f }, { "delay.pan", 0.0f } });
+        if (echoes != nullptr)
+        {
+            const auto list = echoes->echoList();
+            check (list.size() >= 5 && std::fabs (list[0].at - 0.5f) < 1e-3f && std::fabs (list[1].at - 1.0f) < 1e-3f
+                   && std::fabs (list[1].level - 0.5f) < 1e-3f && list[0].side * list[1].side < 0.0f,
+                   "the echoes every 500 ms, half as loud each time, crossing from side to side");
+            set (p, "delay.pingpong", 0.0f);
+            check (std::fabs (echoes->echoList()[0].side) < 1e-4f, "with no ping-pong, they stay in the middle");
+        }
+        set (p, { { "delay.sync", 1.0f }, { "delay.ms", 250.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f } });
+        if (climb != nullptr)
+        {
+            const auto passes = climb->passes();
+            check (! passes.empty() && passes[0].semitones == p.settings().shimmer.interval && (passes.size() < 2 || passes[1].semitones == 2 * passes[0].semitones),
+                   "the shimmer climbs by its interval each pass");
+        }
+    }
 
     // The Envelopes page (step 4f, wireframe 6).
     if (tabs[5]->onClick) tabs[5]->onClick();

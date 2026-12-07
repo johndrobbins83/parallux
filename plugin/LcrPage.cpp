@@ -1,0 +1,115 @@
+#include "LcrPage.h"
+#include "Console.h"
+
+#include <cmath>
+
+namespace px::ui {
+
+namespace {
+namespace P = px::param;
+using juce::Colour; using juce::String;
+constexpr float kSpan = 3.0f;                   // seconds the echoes are drawn over
+}
+
+LcrView::LcrView (ParalluxProcessor& p, Kind k) : proc (p), kind (k)
+{
+    const P::Info& info = k == echoes ? P::lcrEchoes : P::lcrShimmer;
+    setTitle (info.name);
+    setDescription (info.description);
+    setHelpText (info.description);
+    startTimerHz (30);
+}
+
+float LcrView::value (const char* id) const
+{
+    auto* r = proc.state().getParameter (id);
+    return r != nullptr ? r->convertFrom0to1 (r->getValue()) : 0.0f;
+}
+
+void LcrView::timerCallback() { if (isShowing()) repaint(); }
+
+bool LcrView::sent() const
+{
+    if (kind == echoes) return value (P::echoL.id) + value (P::echoC.id) + value (P::echoR.id) > 0.0f;
+    return value (P::haloL.id) + value (P::haloC.id) + value (P::haloR.id) > 0.0f;
+}
+
+std::vector<LcrView::Echo> LcrView::echoList() const
+{
+    const auto d = proc.settings().delay;
+    const float sec = juce::jmax (0.01f, d.seconds);
+    // The first echo starts on the side that sends more; each one after crosses as far as Ping-Pong.
+    const float start = value (P::echoL.id) >= value (P::echoR.id) ? -1.0f : 1.0f;
+    const float dark = juce::jlimit (0.0f, 1.0f, std::log (d.tone / 1000.0f) / std::log (20.0f));
+    std::vector<Echo> out;
+    int n = 0;
+    for (float at = sec; at < kSpan; at += sec, ++n)
+    {
+        const float level = std::pow (d.feedback, float (n));
+        if (level < 0.02f) break;
+        const float side = juce::jlimit (-1.0f, 1.0f, (n % 2 ? -start : start) * d.pingpong + d.pan) * (d.width / 2.0f + 0.5f) * 0.9f;
+        out.push_back ({ at, side, level, juce::jlimit (0.15f, 1.0f, 1.0f - float (n) * (1.0f - dark) * 0.25f) });
+    }
+    return out;
+}
+
+std::vector<LcrView::Pass> LcrView::passes() const
+{
+    const auto s = proc.settings().shimmer;
+    std::vector<Pass> out;
+    for (int n = 0; n < 7; ++n)
+    {
+        const float lv = s.amount * std::pow (s.feedback + 0.1f, float (n));
+        if (lv < 0.03f) break;
+        out.push_back ({ s.interval * (n + 1), lv });
+    }
+    return out;
+}
+
+void LcrView::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    const float w = r.getWidth(), h = r.getHeight();
+    g.setColour (Colour (0xff0b0b0e));
+    g.fillRoundedRectangle (r, 6.0f);
+    const bool any = sent();
+    const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    if (kind == echoes)
+    {
+        text (g, "ECHOES", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+        text (g, "L", w - 10, h / 2 + 6 - 30, 10, Colour (0xff6a6c80), juce::Justification::centredRight, 700, 0);
+        text (g, "R", w - 10, h / 2 + 6 + 30, 10, Colour (0xff6a6c80), juce::Justification::centredRight, 700, 0);
+        // A line runs across every three seconds; each echo lights as it passes.
+        const float ph = float (std::fmod (now, double (kSpan)));
+        for (const auto& e : echoList())
+        {
+            const float x = 20 + e.at / kSpan * (w - 40), y = h / 2 + 6 - e.side * 30, rad = 3 + 6 * e.level;
+            const Colour c ((juce::uint8) juce::roundToInt (255 * e.dark), (juce::uint8) juce::roundToInt (160 * e.dark + 40), (juce::uint8) juce::roundToInt (80 * e.dark + 20));
+            g.setColour (c.withAlpha ((any ? 1.0f : 0.3f) * (ph >= e.at ? 1.0f : 0.3f)));
+            g.fillEllipse (x - rad, y - rad, 2 * rad, 2 * rad);
+        }
+        g.setColour (juce::Colours::white.withAlpha (0.4f));
+        g.fillRect (20 + ph / kSpan * (w - 40), 20.0f, 1.0f, h - 26);
+        if (! any) text (g, "NOTHING SENT TO THE DELAY YET", w / 2, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
+        return;
+    }
+    const int step = proc.settings().shimmer.interval;
+    text (g, "SHIMMER  " + String (step > 0 ? "+" : "") + String (step) + " ST", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+    int n = 0;
+    for (const auto& p : passes())
+    {
+        const float y = h - 18 - juce::jlimit (0.0f, 1.0f, (float (p.semitones) + 24.0f) / 96.0f) * (h - 34), x = 30.0f + float (n) * 40.0f;
+        const float a = (any ? 1.0f : 0.3f) * (0.4f + 0.6f * p.level);
+        g.setColour (Colour (0xffbfe8ff).withAlpha (a));
+        g.fillRoundedRectangle (x, y - 3, 30, 6, 3.0f);
+        for (int k = 0; k < 4; ++k)
+        {
+            const float tw = float (std::fmod (now * 7.5 + n * 3 + k * 7, 10.0));
+            if (tw < 3) g.fillRect (x + float (k) * 8, y - 8 - tw * 2, 2.0f, 2.0f);
+        }
+        ++n;
+    }
+    if (! any) text (g, "NOTHING SENT TO THE SHIMMER YET", w / 2, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
+}
+
+} // namespace px::ui
