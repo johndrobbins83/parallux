@@ -2241,3 +2241,20 @@ clears the wordmark. switchSetup and setup() are gone; their tests are rewritten
 box and the Axis scale when the Axis moves, and committed it so: in 1573736 and c1bebbf the box's
 zone and AXIS number and the scale's lit mark did not follow the Axis. Put back with D-125. With
 it, the front while sweeping is 7.6%, not the 5.0% given in part 2; Below while sweeping 9.4%.
+
+**D-126 · The front panel re-laid (John, 2026-12-07: "That looks terrible").** His six points:
+(1) the wordmark is centred in the window; (2) Advanced is bigger (196 x 46, its sign and a 16 px
+word centred, an orange ring while open) and A and B sit under it in one well; (3) A and B are
+small Land/Rand buttons, the arrows gone: a click brings the slot back, a double-click saves into
+it (the click waits out the double-click time first, so a double-click never brings the old one
+back before saving); Enter brings back, Shift+Enter saves, a screen reader has press and menu; a
+slot holding nothing is greyed, the last one used ringed in orange, a save flashes white; (4) the
+W/D readout over the D-pad shows only while an arrow is pointed at or pressed, and for the 1.5 s
+after; (5) Dry/Wet and Out were clipped, not covered: every dial drew its name half above its own
+top edge. Names now sit wholly inside the dial (y 8, big dials 9), and Dry/Wet and Out sit clear
+under the bezel; (6) more room, my call on his suggestion: the window is 1240 x 820 (was 1120 x
+700). The bezel is an eighth bigger (756 x 657): the screen is 720 x 468, the world at 4.5 (every
+other art pixel one wider, a regular pattern, rather than 4.4's irregular one), and the drawer
+keeps its own 672 x 584 and is drawn at 1.125 by a transform, so every Advanced page is an eighth
+bigger with no page laid out again. The columns move out with it and the Axis is 380 px. Step 5d
+(window scaling) will need 75% more often at this size; 1240 x 820 at 75% is 930 x 615.

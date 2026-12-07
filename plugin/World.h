@@ -18,7 +18,8 @@ public:
     void paint (juce::Graphics&) override;
     std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
-    static constexpr int artWidth = 160, artHeight = 104, scale = 4;
+    static constexpr int artWidth = 160, artHeight = 104;
+    static constexpr float scale = 4.5f;      // 720 px wide; every other art pixel one wider (D-126)
 
     // Which of the column's six tiles the window's centre is in at an Axis value, the same
     // reckoning the picture uses: 0 Heaven, 1 Space, 2 Sky, 3 Land, 4 Underground or Underwater,

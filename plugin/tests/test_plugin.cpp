@@ -764,7 +764,7 @@ void editor (const char* picture)
     ParalluxProcessor p;
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
-    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1120 && e->getHeight() == 700, "the editor opens on the front panel");
+    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1240 && e->getHeight() == 820, "the editor opens on the front panel");
     auto* d = drawerOf (e.get());
     if (d == nullptr) { check (false, "the editor has a drawer"); return; }
     std::map<juce::String, std::set<juce::String>> byTitle, byDescription;
@@ -2514,7 +2514,7 @@ void frontPanel (const char* picture)
     ParalluxProcessor p;
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
-    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1120 && e->getHeight() == 700, "the window opens on the front panel, 1120 by 700");
+    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1240 && e->getHeight() == 820, "the window opens on the front panel, 1240 by 820 (D-126)");
     if (ed == nullptr || ed->frontPanel() == nullptr) return;
     auto* f = ed->frontPanel();
     int shown = 0;
@@ -2523,7 +2523,7 @@ void frontPanel (const char* picture)
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
-    check (controls.size() == 27, "the front panel has its twenty-four controls (A and B are four: two arrows, two letters), the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
+    check (controls.size() == 25, "the front panel has its twenty-two controls, the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
     {
@@ -2581,28 +2581,61 @@ void frontPanel (const char* picture)
     check (get (p, "below.mode") == 1.0f, "the Subterranean switch goes to Water");
     press ("Keep Level");
     check (get (p, "axis.level") == 0.0f, "Keep Level turns off");
-    // A and B (D-125): the arrow saves into the slot, the letter brings it back.
+    // A and B (D-126): a double-click saves into the slot, a click brings it back.
+    auto* ballA = dynamic_cast<px::ui::SlotBall*> (find ("A"));
+    auto* ballB = dynamic_cast<px::ui::SlotBall*> (find ("B"));
+    check (ballA != nullptr && ballB != nullptr, "A and B are there");
+    if (ballA == nullptr || ballB == nullptr) return;
+    check (ballA->getDescription().contains ("Double-click to save") && ballA->getDescription().contains ("click to bring it back"), "A says how it works");
     check (! p.slotFilled (0) && ! p.slotFilled (1) && p.slot() == -1, "A and B start empty");
+    auto click = [] (px::ui::SlotBall* b, int clicks)
+    {
+        // A real mouse: down and up, the second as a double-click, then the waiting out.
+        auto& src = juce::Desktop::getInstance().getMainMouseSource();
+        const juce::Point<float> at (10, 10);
+        const auto t = juce::Time::getCurrentTime();
+        for (int i = 1; i <= clicks; ++i)
+        {
+            const juce::MouseEvent down (src, at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, b, b, t, at, t, i, false);
+            const juce::MouseEvent up (src, at, {}, 1.0f, 0, 0, 0, 0, b, b, t, at, t, i, false);
+            static_cast<juce::Component*> (b)->mouseDown (down); static_cast<juce::Component*> (b)->mouseUp (up);
+        }
+        const double until = juce::Time::getMillisecondCounterHiRes() + juce::MouseEvent::getDoubleClickTimeout() + 200;
+        while (juce::Time::getMillisecondCounterHiRes() < until) { juce::Timer::callPendingTimersSynchronously(); juce::Thread::sleep (10); }
+    };
     set (p, "width.mid", 150.0f);
-    press ("Recall A");
-    check (get (p, "width.mid") == 150.0f && p.slot() == -1, "an empty letter changes nothing");
-    press ("Save to A");
-    check (p.slotFilled (0) && ! p.slotFilled (1) && p.slot() == 0, "the arrow saves into A");
+    click (ballA, 1);
+    check (get (p, "width.mid") == 150.0f && p.slot() == -1, "clicking an empty one changes nothing");
+    click (ballA, 2);
+    check (p.slotFilled (0) && ! p.slotFilled (1) && p.slot() == 0 && get (p, "width.mid") == 150.0f, "a double-click saves into A, changing nothing heard");
     set (p, "width.mid", 40.0f);
-    press ("Save to B");
-    check (p.slotFilled (1) && p.slot() == 1 && get (p, "width.mid") == 40.0f, "and into B, changing nothing heard");
+    click (ballB, 2);
+    check (p.slotFilled (1) && p.slot() == 1 && get (p, "width.mid") == 40.0f, "and into B");
     set (p, "width.mid", 90.0f);
-    press ("Recall A");
-    check (p.slot() == 0 && get (p, "width.mid") == 150.0f, "A comes back as it was saved");
-    press ("Recall B");
-    check (p.slot() == 1 && get (p, "width.mid") == 40.0f, "and B");
-    press ("Recall B");
-    check (get (p, "width.mid") == 40.0f, "and again, as often as you like: recalling does not change the slot");
+    click (ballA, 1);
+    check (p.slot() == 0 && get (p, "width.mid") == 150.0f, "a click brings A back as it was saved");
+    set (p, "width.mid", 60.0f);
+    click (ballA, 2);
+    click (ballB, 1); click (ballA, 1);
+    check (get (p, "width.mid") == 60.0f, "a double-click saves what was there, never A's old one brought back first");
+    if (auto h = ballB->createAccessibilityHandler()) h->getActions().invoke (juce::AccessibilityActionType::press);
+    check (p.slot() == 1 && get (p, "width.mid") == 40.0f, "for a screen reader, B comes back at once");
+    ballA->keyPressed (juce::KeyPress (juce::KeyPress::returnKey, juce::ModifierKeys::shiftModifier, 0));
+    check (p.slot() == 0 && get (p, "width.mid") == 40.0f, "Shift+Enter saves");
+    if (auto h = ballB->createAccessibilityHandler())
+    {
+        check (h->getActions().contains (juce::AccessibilityActionType::press) && h->getActions().contains (juce::AccessibilityActionType::showMenu), "a screen reader has both");
+        set (p, "width.mid", 70.0f);
+        h->getActions().invoke (juce::AccessibilityActionType::showMenu);
+        set (p, "width.mid", 10.0f);
+        h->getActions().invoke (juce::AccessibilityActionType::press);
+        check (get (p, "width.mid") == 70.0f, "its menu saves and its press brings back");
+    }
     {
         ParalluxProcessor q; load (q, save (p));
-        check (q.slotFilled (0) && q.slotFilled (1) && q.slot() == 1 && get (q, "width.mid") == 40.0f, "a project keeps A and B and which was last");
+        check (q.slotFilled (0) && q.slotFilled (1) && q.slot() == 1 && get (q, "width.mid") == 70.0f, "a project keeps A and B and which was last");
         q.recallSlot (0);
-        check (get (q, "width.mid") == 150.0f, "and A comes back from it");
+        check (get (q, "width.mid") == 40.0f, "and A comes back from it");
     }
     {
         // A project from before D-125, when A/B switched between two live setups, B in use.
@@ -2684,10 +2717,10 @@ void frontPanel (const char* picture)
 
         // Step 3. The box folds to one line and the world grows into the room, and that is kept.
         auto* c = dynamic_cast<px::ui::Console*> (f);
-        check (p.tipsShown() && c->box().getHeight() == 86 && w.getHeight() == 416, "the box starts open");
+        check (p.tipsShown() && c->box().getHeight() == 98 && w.getHeight() == 468, "the box starts open");
         press ("Hide or Show");
-        check (! p.tipsShown() && w.rows() == 120 && w.getHeight() == 480 && c->box().getHeight() == 26, "Hide folds it to a line and the world is 64 px taller");
-        check (c->box().getY() > w.getBottom() && c->box().getBottom() < 604, "with the line under the world, inside the bezel");
+        check (! p.tipsShown() && w.rows() == 120 && w.getHeight() == 540 && c->box().getHeight() == 26, "Hide folds it to a line and the world is 72 px taller (16 rows at 4.5)");
+        check (c->box().getY() > w.getBottom() && c->box().getBottom() < 677, "with the line under the world, inside the bezel");
         {
             ParalluxProcessor q; load (q, save (p));
             check (! q.tipsShown(), "a project keeps it folded");
@@ -2696,7 +2729,7 @@ void frontPanel (const char* picture)
         for (int a = 100; a >= -100; --a) { const float y = px::ui::World::scrollAt (float (a), 120); inside120 = inside120 && y >= 0.0f && y <= 624.0f - 120.0f; }
         check (inside120, "folded, the window still never runs off the column");
         press ("Hide or Show");
-        check (p.tipsShown() && w.rows() == 104 && w.getHeight() == 416, "Show opens it again");
+        check (p.tipsShown() && w.rows() == 104 && w.getHeight() == 468, "Show opens it again");
 
         // Held, the correlation meter makes what leaves the mono fold; let go, stereo again.
         prepare (p, 2, 2, 256);
@@ -2783,9 +2816,9 @@ void frontPanel (const char* picture)
     // The drawer (step 4a): ADVANCED opens it over the screen, in the same window.
     check (! f->drawerOpen(), "the drawer starts closed");
     press ("Advanced");
-    check (ed->frontShown() && f->drawerOpen() && e->getWidth() == 1120 && e->getHeight() == 700, "ADVANCED opens the drawer, in the same window");
+    check (ed->frontShown() && f->drawerOpen() && e->getWidth() == 1240 && e->getHeight() == 820, "ADVANCED opens the drawer, in the same window");
     auto& d = f->advancedDrawer();
-    check (d.getBounds() == juce::Rectangle<int> (224, 20, 672, 584), "over the screen's bezel");
+    check (d.getBounds() == juce::Rectangle<int> (0, 0, 672, 584) && d.getBoundsInParent() == juce::Rectangle<int> (242, 20, 756, 657), "over the screen's bezel, its 672 x 584 drawn an eighth bigger (D-126)");
     for (const char* t : { "The World", "Presets", "Previous Preset", "Next Preset", "Hide or Show" })
         check (find (t) != nullptr && ! find (t)->isVisible(), std::string ("what it covers is out of the keyboard's way: ") + t);
     const auto tabs = d.tabs();

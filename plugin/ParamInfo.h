@@ -374,15 +374,11 @@ inline constexpr Info widthDepth  { "", "Width and Distance",
     "What the D-pad has set: Width, 100% as set, 0% mono, 200% twice as wide; Distance, the mid band's, 0% right here." };
 inline constexpr Info advanced    { "", "Advanced",
     "Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls." };
-// A and B (D-125): two quick-save slots, each with its save arrow.
-inline constexpr Info saveA       { "", "Save to A",
-    "Saves everything as it is now into A, replacing what A held. Press A to bring it back; save it as a preset to keep it for good." };
-inline constexpr Info slotA       { "", "Recall A",
-    "Brings back what you saved in A. Empty until you press the arrow beside it." };
-inline constexpr Info saveB       { "", "Save to B",
-    "Saves everything as it is now into B, replacing what B held. Press B to bring it back; save it as a preset to keep it for good." };
-inline constexpr Info slotB       { "", "Recall B",
-    "Brings back what you saved in B. Empty until you press the arrow beside it." };
+// A and B (D-126): two quick-save slots.
+inline constexpr Info slotA       { "", "A",
+    "Quick save A. Double-click to save what you have now into A; click to bring it back. To keep it for good, save it as a preset." };
+inline constexpr Info slotB       { "", "B",
+    "Quick save B. Double-click to save what you have now into B; click to bring it back. To keep it for good, save it as a preset." };
 inline constexpr Info presetMenu  { "", "Presets",
     "Save what you have as your own preset, open one you saved, or pick a factory preset. Yours are kept in Documents, Parallux, Presets." };
 inline constexpr Info presetName  { "", "Preset Name",

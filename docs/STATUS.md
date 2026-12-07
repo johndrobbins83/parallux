@@ -46,6 +46,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   John's notes 2026-12-07 done (D-124): Underworld for Hell, room over the drawer's dials, Land
   resets everything but the levels, Save current settings as... in the preset menu.
   A and B are two quick-save slots, an arrow to save and the letter to recall (D-125).
+  Front panel re-laid at 1240 x 820 (D-126): the display and the drawer an eighth bigger, Advanced
+  bigger with A and B under it (click recalls, double-click saves), the wordmark centred, the
+  D-pad readout on hover only. The CPU numbers in D-123 predate it and are to be measured again.
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

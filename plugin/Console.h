@@ -56,6 +56,31 @@ private:
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;
 };
 
+// A or B (D-126): a small Land/Rand button. A click brings the slot back; a double-click saves
+// what is set now into it. The click waits out the double-click time first, so a double-click
+// never brings back the old one before saving. Enter brings it back, Shift+Enter saves; a screen
+// reader has the same two as its press and its menu.
+class SlotBall final : public juce::Button, private juce::Timer
+{
+public:
+    SlotBall (ParalluxProcessor&, const px::param::Info&, int slot);
+    void paintButton (juce::Graphics&, bool over, bool down) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+    void save();
+    void recall();
+    std::function<void()> onChange;          // after either
+    double savedAt = -1.0e9;                 // for the flash, ms
+
+private:
+    void clicked() override;
+    void timerCallback() override;
+    ParalluxProcessor& proc;
+    const int slot;
+    int clicks = 0;
+};
+
 // The Axis: one long slider, Heaven at the top, the Below Place at the bottom.
 class AxisSlider final : public juce::Slider
 {
@@ -179,7 +204,7 @@ public:
     juce::String zone() const;
     World& screen() noexcept { return world; }
 
-    static constexpr int width = 1120, height = 700;
+    static constexpr int width = 1240, height = 820;
 
 private:
     void timerCallback() override;
@@ -192,7 +217,8 @@ private:
     void askPresetName();          // the Save dialog (D-124)
     float value (const px::param::Info&) const;
     bool dpadRecent() const;                          // the D-pad pressed in the last second and a half
-    juce::String where() const;                       // "AXIS +40     SETUP A"
+    juce::String where() const;                       // "AXIS +40"
+    bool readoutShown() const;                        // the D-pad pointed at or pressed
 
     // The shell and the bezel, which never move, drawn once into an image at the display's own
     // scale and copied after that (step 5b, D-123): every small repaint used to draw them again.
@@ -200,19 +226,18 @@ private:
     float backdropScale = 0.0f;
     int backdropRows = 0;
     void paintShell (juce::Graphics&);
-    void paintSave (juce::Graphics&, juce::Rectangle<float>, int slot, bool over, bool down);
-    void paintSlot (juce::Graphics&, juce::Rectangle<float>, int slot, bool over, bool down);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);
     void paintAxisMarks (juce::Graphics&);
     void paintDpad (juce::Graphics&);
     void paintLabels (juce::Graphics&);
+    void paintSlotLabels (juce::Graphics&);
 
     ParalluxProcessor& proc;
     Dial shimtex, grains, air, mix, out;
     AxisSlider axis;
-    PanelButton wider, narrower, farther, nearer, land, rand, advanced, saveA, slotA, saveB, slotB, below, keep, prev, next, presets, tipsButton;
-    double savedAt[2] { -1.0e9, -1.0e9 };    // when each slot was last saved into, for its flash
+    PanelButton wider, narrower, farther, nearer, land, rand, advanced, below, keep, prev, next, presets, tipsButton;
+    SlotBall slotA, slotB;
     std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
     World world;
     CorrelationLcd corr;
@@ -225,7 +250,7 @@ private:
     double dpadAt = -1.0e9;                           // when the D-pad was last pressed, ms
     char dpadDir = 0;                                 // and which way: l r u d
     int ticks = 0;
-    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int slots = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false; } seen;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int slots = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false, readout = false; } seen;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
 };

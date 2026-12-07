@@ -14,17 +14,25 @@ namespace C = colour;
 constexpr float pi = juce::MathConstants<float>::pi;
 
 // The wireframe's rectangles (main.html, R), in the window's own pixels.
-const Rectangle<int> kBezel { 224, 20, 672, 584 }, kPreset { 240, 42, 640, 32 }, kScreen { 240, 82, 640, 416 }, kBox { 240, 506, 640, 86 };
+// D-126 (John, 2026-12-07: more room in the shell, the display a tad bigger): 1240 x 800, the bezel
+// an eighth bigger than the drawer's own 672 x 584, which is drawn at that scale.
+constexpr float kDrawerScale = 1.125f;
+const Rectangle<int> kBezel { 242, 20, 756, 657 }, kPreset { 260, 44, 720, 34 }, kScreen { 260, 88, 720, 468 }, kBox { 260, 566, 720, 98 };
 // Folded (wireframe 1, setTips): the box is one line and the screen 64 px taller.
-const Rectangle<int> kBoxFolded { 240, 570, 640, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
-const Rectangle<int> kTipsOpen { 806, 514, 62, 20 }, kTipsFolded { 806, 573, 62, 20 }, kGuardLight { 24, 30, 186, 36 };
-const Rectangle<int> kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDpad { 76, 552, 110, 110 }, kDlcd { 51, 516, 160, 22 };
+const Rectangle<int> kBoxFolded { 260, 638, 720, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
+const Rectangle<int> kTipsOpen { 906, 574, 62, 20 }, kTipsFolded { 906, 641, 62, 20 }, kGuardLight { 33, 30, 186, 36 };
+// The D-pad's readout only shows while the D-pad is pointed at or pressed (John, 2026-12-07).
+const Rectangle<int> kCorr { 39, 70, 180, 52 }, kAxis { 49, 176, 160, 380 }, kDpad { 85, 642, 110, 110 }, kDlcd { 60, 594, 160, 22 };
 // The right column, loosened (John, 2026-12-06: "very close and tight ... the notches of the meter
 // are touching the base of the knob titles"): smaller tick rings with a clear gap under each title,
 // and the switch, the lamp, LAND, RAND and the grille spaced out under them.
-const Rectangle<int> kShimtex { 924, 22, 168, 108 }, kGrains { 924, 150, 168, 108 }, kAir { 924, 278, 168, 108 };
-const Rectangle<int> kBelow { 936, 412, 144, 28 }, kKeep { 936, 458, 144, 22 }, kLand { 934, 500, 56, 56 }, kRand { 1016, 488, 56, 56 };
-const Rectangle<int> kAdv { 248, 630, 120, 34 }, kAb { 376, 630, 110, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 590, 150, 94 };
+const Rectangle<int> kShimtex { 1035, 26, 168, 108 }, kGrains { 1035, 158, 168, 108 }, kAir { 1035, 290, 168, 108 };
+const Rectangle<int> kBelow { 1047, 428, 144, 28 }, kKeep { 1047, 476, 144, 22 }, kLand { 1045, 522, 56, 56 }, kRand { 1127, 510, 56, 56 };
+const Rectangle<int> kGrille { 1047, 662, 150, 120 };
+// Under the bezel: Advanced, bigger, with A and B under it (small Land and Rand buttons); the
+// wordmark in the middle of the window; Dry/Wet and Out clear of the box.
+const Rectangle<int> kAdv { 266, 694, 196, 46 }, kSlotA { 317, 752, 34, 34 }, kSlotB { 377, 752, 34, 34 };
+const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kMix { 790, 698, 84, 96 }, kOut { 884, 698, 84, 96 };
 constexpr float kArm = 18.0f, kLen = 52.0f;
 
 juce::Typeface::Ptr typeface (const char* file)
@@ -118,7 +126,8 @@ void Dial::paint (Graphics& g)
     // The ring's top stays a clear 8 px or more under the title.
     const float r = compact ? 11.0f : big ? 25.0f : 16.0f, cy = compact ? 28.0f : big ? 60.0f : 47.0f;
     const bool hot = isMouseOverOrDragging();
-    moulded (g, label, cx, big ? 7.0f : 3.0f, big ? 14.0f : 11.0f);
+    // The name wholly inside the dial, so nothing above can cover or clip it (John, 2026-12-07).
+    moulded (g, label, cx, big ? 9.0f : 8.0f, big ? 14.0f : 11.0f);
 
     const auto range = getNormalisableRange();
     const float placeOwn = own ? juce::jlimit (0.0f, 2.0f, own()) : 0.0f;
@@ -491,6 +500,87 @@ PanelButton::Face round()
 }
 } // namespace
 
+//==============================================================================
+SlotBall::SlotBall (ParalluxProcessor& p, const P::Info& info, int k) : juce::Button (info.name), proc (p), slot (k)
+{
+    setTitle (info.name);
+    setDescription (info.description);
+    setHelpText (info.description);
+    setTooltip (info.description);
+    setWantsKeyboardFocus (true);
+}
+
+void SlotBall::save()
+{
+    stopTimer();
+    proc.storeSlot (slot);
+    savedAt = juce::Time::getMillisecondCounterHiRes();
+    repaint();
+    if (onChange) onChange();
+}
+
+void SlotBall::recall()
+{
+    if (proc.recallSlot (slot) && onChange) onChange();
+    repaint();
+}
+
+void SlotBall::mouseUp (const juce::MouseEvent& e)
+{
+    clicks = e.getNumberOfClicks();
+    juce::Button::mouseUp (e);
+    clicks = 0;
+}
+
+void SlotBall::clicked()
+{
+    if (clicks >= 2) { save(); return; }
+    // A first click waits to see whether a second comes; from the keyboard or a screen reader,
+    // there is no second.
+    if (clicks == 1) startTimer (juce::MouseEvent::getDoubleClickTimeout() + 20);
+    else recall();
+}
+
+void SlotBall::timerCallback()
+{
+    stopTimer();
+    recall();
+}
+
+bool SlotBall::keyPressed (const juce::KeyPress& key)
+{
+    if (key.getKeyCode() == juce::KeyPress::returnKey && key.getModifiers().isShiftDown()) { save(); return true; }
+    return juce::Button::keyPressed (key);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> SlotBall::createAccessibilityHandler()
+{
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::button,
+                                                         juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press, [this] { recall(); })
+                                                                                    .addAction (juce::AccessibilityActionType::showMenu, [this] { save(); }));
+}
+
+void SlotBall::paintButton (Graphics& g, bool over, bool down)
+{
+    // A small Land/Rand button: lit round its edge when it is the one last saved or brought back,
+    // grey while it holds nothing, a white ring for a moment when it has just been saved into.
+    const auto r = getLocalBounds().toFloat();
+    const bool filled = proc.slotFilled (slot), on = filled && proc.slot() == slot;
+    const float cx = r.getCentreX(), cy = r.getCentreY(), rad = r.getWidth() / 2 - 4;
+    if (on) { g.setColour (C::accent.withAlpha (0.35f)); g.fillEllipse (cx - rad - 4, cy - rad - 4, 2 * rad + 8, 2 * rad + 8); }
+    round() (g, r, over, down, false);
+    if (! filled)
+    {
+        g.setColour (Colour (0xff2a2a30).withAlpha (0.72f));
+        g.fillEllipse (cx - rad, cy - rad + (down ? 2.0f : 0.0f), 2 * rad, 2 * rad);
+    }
+    if (juce::Time::getMillisecondCounterHiRes() - savedAt < 600.0)
+    {
+        g.setColour (juce::Colours::white);
+        g.drawEllipse (cx - rad - 2, cy - rad - 2, 2 * rad + 4, 2 * rad + 4, 2.0f);
+    }
+}
+
 Console::Console (ParalluxProcessor& p)
     : proc (p),
       shimtex (p, P::shine, juce::String (juce::CharPointer_UTF8 ("SHIMMER \xc2\xb7 TEXTURE")), true), grains (p, P::grainMix, "GRAINS", true), air (p, P::bright, "BRIGHTNESS", true),
@@ -501,19 +591,17 @@ Console::Console (ParalluxProcessor& p)
       {
           pill (g, r, over, down);
           const float y = r.getY() + (down ? 2.0f : 0.0f), h = r.getHeight();
-          // Three little sliders: the sign for "more controls".
+          // Three little sliders, the sign for "more controls", then the word, centred together.
+          if (open) { g.setColour (C::accent); g.drawRoundedRectangle (r.reduced (1.5f).translated (0, down ? 2.0f : 0.0f), (h - 3) / 2, 2.0f); }
+          const float x0 = r.getCentreX() - 64;
           for (int i = 0; i < 3; ++i)
           {
-              const float lx = r.getX() + 20 + float (i) * 8;
-              g.setColour (juce::Colours::white.withAlpha (0.35f)); g.fillRect (lx, y + 9, 2.0f, h - 18);
-              g.setColour (Colour (0xffe8e6e0)); g.fillRect (lx - 3, y + 10 + float (std::array<int, 3> { 8, 2, 12 }[size_t (i)]), 8.0f, 4.0f);
+              const float lx = x0 + float (i) * 10;
+              g.setColour (juce::Colours::white.withAlpha (0.35f)); g.fillRect (lx, y + 12, 2.0f, h - 24);
+              g.setColour (open ? C::accent : Colour (0xffe8e6e0)); g.fillRect (lx - 4, y + 13 + float (std::array<int, 3> { 10, 3, 15 }[size_t (i)]), 10.0f, 5.0f);
           }
-          text (g, "ADVANCED", r.getX() + 50, y + h / 2, 12, open ? C::accent : Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1);
+          text (g, "ADVANCED", x0 + 36, y + h / 2 + 1, 16, open ? C::accent : Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1.5f);
       }),
-      saveA (P::saveA, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSave (g, r, 0, over, down); }),
-      slotA (P::slotA, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSlot (g, r, 0, over, down); }),
-      saveB (P::saveB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSave (g, r, 1, over, down); }),
-      slotB (P::slotB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSlot (g, r, 1, over, down); }),
       below (P::belowMode, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool water)
       {
           g.setColour (Colour (0xff141416));
@@ -569,6 +657,7 @@ Console::Console (ParalluxProcessor& p)
           if (open) triangle (g, ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
           else triangle (g, ax - 4, ay + 2, ax + 4, ay + 2, ax, ay - 3);
       }),
+      slotA (p, P::slotA, 0), slotB (p, P::slotB, 1),
       world (p), corr (p), guardLight (p), grille (p)
 {
     setOpaque (true);
@@ -578,7 +667,7 @@ Console::Console (ParalluxProcessor& p)
     // In the order the keyboard and a screen reader go through them: down the left, the screen's
     // bar, the right column, the bottom row.
     for (juce::Component* c : std::initializer_list<juce::Component*> { &guardLight, &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world, &tipsButton,
-                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &saveA, &slotA, &saveB, &slotB, &mix, &out, &grille })
+                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &slotA, &slotB, &mix, &out, &grille })
         addAndMakeVisible (c);
 
     for (auto* b : { &wider, &narrower, &farther, &nearer })
@@ -602,20 +691,7 @@ Console::Console (ParalluxProcessor& p)
     };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
     advanced.onClick = [this] { openDrawer (! drawerOpen()); };
-    // A and B (D-125): the arrow saves into the slot, the letter brings it back.
-    for (int k = 0; k < 2; ++k)
-    {
-        (k == 0 ? saveA : saveB).onClick = [this, k]
-        {
-            proc.storeSlot (k);
-            savedAt[k] = juce::Time::getMillisecondCounterHiRes();
-            repaint (kAb.expanded (6));
-        };
-        (k == 0 ? slotA : slotB).onClick = [this, k]
-        {
-            if (proc.recallSlot (k)) repaint();
-        };
-    }
+    for (auto* s : { &slotA, &slotB }) s->onChange = [this] { repaint(); };
     prev.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); };
     next.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); };
     presets.onClick  = [this] { showPresets(); };
@@ -648,7 +724,7 @@ void Console::resized()
 {
     shimtex.setBounds (kShimtex); grains.setBounds (kGrains); air.setBounds (kAir);
     mix.setBounds (kMix); out.setBounds (kOut);
-    axis.setBounds (136, kAxis.getY(), 52, kAxis.getHeight());
+    axis.setBounds (kAxis.getX() + 96, kAxis.getY(), 52, kAxis.getHeight());
     const int cx = kDpad.getCentreX(), cy = kDpad.getCentreY(), arm = int (kArm), len = int (kLen);
     farther.setBounds (cx - arm, cy - len, 2 * arm, len - arm);
     nearer.setBounds (cx - arm, cy + arm, 2 * arm, len - arm);
@@ -656,13 +732,7 @@ void Console::resized()
     wider.setBounds (cx + arm, cy - arm, len - arm, 2 * arm);
     land.setBounds (kLand); rand.setBounds (kRand);
     advanced.setBounds (kAdv);
-    // Each half of the pill: the save arrow, then the letter.
-    for (int k = 0; k < 2; ++k)
-    {
-        const int x = kAb.getX() + k * kAb.getWidth() / 2;
-        (k == 0 ? saveA : saveB).setBounds (x + 3, kAb.getY(), 23, kAb.getHeight());
-        (k == 0 ? slotA : slotB).setBounds (x + 26, kAb.getY(), 28, kAb.getHeight());
-    }
+    slotA.setBounds (kSlotA); slotB.setBounds (kSlotB);
     below.setBounds (kBelow); keep.setBounds (kKeep);
     prev.setBounds (kPreset.getX() + 4, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
     next.setBounds (kPreset.getRight() - 32, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
@@ -670,9 +740,14 @@ void Console::resized()
     corr.setBounds (kCorr);
     guardLight.setBounds (kGuardLight);
     grille.setBounds (kGrille);
-    world.setBounds (kScreen.withHeight (world.rows() * World::scale));
+    world.setBounds (kScreen.withHeight (juce::roundToInt (float (world.rows()) * World::scale)));
     tipsButton.setBounds (proc.tipsShown() ? kTipsOpen : kTipsFolded);
-    if (drawer != nullptr) drawer->setBounds (kBezel);
+    // The drawer keeps its own 672 x 584 and is drawn an eighth bigger, over the bezel.
+    if (drawer != nullptr)
+    {
+        drawer->setBounds (0, 0, 672, 584);
+        drawer->setTransform (juce::AffineTransform::scale (kDrawerScale).translated (float (kBezel.getX()), float (kBezel.getY())));
+    }
 }
 
 // Open, the drawer covers the bezel, and what it covers is not there for the keyboard or a screen
@@ -709,6 +784,13 @@ void Console::stepDistance (float by)
 float Console::distance() const { return value (P::dist); }
 
 bool Console::dpadRecent() const { return juce::Time::getMillisecondCounterHiRes() - dpadAt < 1500.0; }
+
+bool Console::readoutShown() const
+{
+    for (auto* b : { &wider, &narrower, &farther, &nearer })
+        if (b->isOver() || b->isDown()) return true;
+    return dpadRecent();
+}
 
 juce::String Console::where() const
 {
@@ -900,7 +982,7 @@ void Console::tick()
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), (proc.slot() + 1) + 3 * int (proc.slotFilled (0)) + 6 * int (proc.slotFilled (1)), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
-                     corr.playing() && corr.shown() < 0.0f, monoHint() };
+                     corr.playing() && corr.shown() < 0.0f, monoHint(), readoutShown() };
     if (now.axis != seen.axis || now.mode != seen.mode) { if (boxSeen) repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
@@ -909,8 +991,9 @@ void Console::tick()
         if (boxSeen) repaint (kBoxArea);
     // A slot just saved into flashes for 0.6 s.
     const double t = juce::Time::getMillisecondCounterHiRes();
-    const bool flashing = t - savedAt[0] < 700.0 || t - savedAt[1] < 700.0;
-    if (now.slots != seen.slots || flashing) { repaint (kAb.expanded (6)); if (boxSeen && now.slots != seen.slots) repaint (kBoxArea); }
+    for (auto* s : { &slotA, &slotB })
+        if (now.slots != seen.slots || t - s->savedAt < 700.0) s->repaint();
+    if (now.readout != seen.readout) repaint (kDlcd.expanded (2));
     if (now.program != seen.program) presets.repaint();
     seen = now;
 }
@@ -940,38 +1023,36 @@ void Console::paint (Graphics& g)
     if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY() - 26, kAxis.getRight(), kAxis.getHeight() + 30))) paintAxisMarks (g);
     if (g.clipRegionIntersects (kDpad.getUnion (kDlcd).expanded (70, 20))) paintDpad (g);
     if (g.clipRegionIntersects (kBelow.getUnion (kLand).getUnion (kRand).expanded (12, 28))) paintLabels (g);
+    if (g.clipRegionIntersects (kSlotA.getUnion (kSlotB).expanded (8, 20))) paintSlotLabels (g);
 }
 
 void Console::paintShell (Graphics& g)
 {
     g.fillAll (Colour (0xff0c0c0e));
-    const Rectangle<float> body (4, 4, 1112, 692);
-    juce::ColourGradient gr (C::body0, 0, 0, C::body2, 0, 700, false);
+    const float W = float (width), H = float (height);
+    const Rectangle<float> body (4, 4, W - 8, H - 8);
+    juce::ColourGradient gr (C::body0, 0, 0, C::body2, 0, H, false);
     gr.addColour (0.55, C::body1);
     g.setGradientFill (gr);
     g.fillRoundedRectangle (body, 34);
     g.setColour (C::edge);
     g.drawRoundedRectangle (body, 34, 3);
     g.setColour (juce::Colours::white.withAlpha (0.08f));
-    g.fillRoundedRectangle (10, 8, 1100, 30, 26);
+    g.fillRoundedRectangle (10, 8, W - 20, 30, 26);
     g.setColour (juce::Colours::black.withAlpha (0.18f));
-    g.drawRoundedRectangle (14, 14, 1092, 672, 28, 1);
-    for (const float x0 : { 24.0f, 1036.0f })
-        for (int i = 0; i < 5; ++i) { g.setColour (juce::Colours::black.withAlpha (0.16f)); g.fillRoundedRectangle (x0 + float (i) * 12, 668, 6, 18, 3); }
+    g.drawRoundedRectangle (14, 14, W - 28, H - 28, 28, 1);
 
-    // The tray the two rubber buttons sit in.
-    const Rectangle<float> tray (float (kAdv.getX() - 10), float (kAdv.getY() - 10), float (kAb.getRight() - kAdv.getX() + 20), float (kAdv.getHeight() + 20));
-    g.setColour (juce::Colours::black.withAlpha (0.3f));
-    g.fillRoundedRectangle (tray, tray.getHeight() / 2);
-    g.setColour (juce::Colours::white.withAlpha (0.10f));
-    g.drawRoundedRectangle (tray.translated (0.5f, 1.5f).withSizeKeepingCentre (tray.getWidth() - 1, tray.getHeight() - 1), tray.getHeight() / 2, 1);
-    // The pill A and B sit on, with a line between the two halves.
-    pill (g, kAb.toFloat(), false, false);
-    g.setColour (juce::Colours::white.withAlpha (0.25f));
-    g.fillRect (float (kAb.getCentreX()) - 1, float (kAb.getY()) + 9, 2.0f, float (kAb.getHeight()) - 18);
+    // The well Advanced and A, B sit in.
+    const auto well = kAdv.getUnion (kSlotA).getUnion (kSlotB).toFloat().expanded (12, 8).withBottom (float (kSlotB.getBottom()) + 22);
+    g.setColour (juce::Colours::black.withAlpha (0.22f));
+    g.fillRoundedRectangle (well, 22);
+    g.setColour (juce::Colours::white.withAlpha (0.08f));
+    g.drawRoundedRectangle (well.translated (0, 1).reduced (0.5f), 22, 1);
 
+    // The wordmark, in the middle of the window (John, 2026-12-07).
     if (wordmark != nullptr)
-        wordmark->drawWithin (g, Rectangle<float> (510, 636, 196, 60), juce::RectanglePlacement::centred, 1.0f);
+        wordmark->drawWithin (g, Rectangle<float> (W / 2 - float (kWordmark.getWidth()) / 2, float (kWordmark.getY()), float (kWordmark.getWidth()), float (kWordmark.getHeight())),
+                              juce::RectanglePlacement::centred, 1.0f);
 }
 
 void Console::paintBezel (Graphics& g)
@@ -1094,52 +1175,21 @@ void Console::paintDpad (Graphics& g)
     g.setColour (juce::Colours::black.withAlpha (0.25f));
     g.fillEllipse (cx - 9, cy - 9, 18, 18);
 
-    const auto l = kDlcd.toFloat();
-    g.setColour (C::glass);
-    g.fillRoundedRectangle (l, 4);
-    g.setColour (C::lcd);
-    g.fillRoundedRectangle (l.reduced (2), 3);
-    text (g, "W " + percent (value (P::macroWidth)), l.getX() + 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredLeft, 700, 0.5f);
-    text (g, "D " + percent (distance()), l.getRight() - 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredRight, 700, 0.5f);
+    // What the D-pad has set, only while it is pointed at or pressed (John, 2026-12-07).
+    if (readoutShown())
+    {
+        const auto l = kDlcd.toFloat();
+        g.setColour (C::glass);
+        g.fillRoundedRectangle (l, 4);
+        g.setColour (C::lcd);
+        g.fillRoundedRectangle (l.reduced (2), 3);
+        text (g, "W " + percent (value (P::macroWidth)), l.getX() + 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredLeft, 700, 0.5f);
+        text (g, "D " + percent (distance()), l.getRight() - 10, l.getCentreY() + 1, 12, C::lcdInk, juce::Justification::centredRight, 700, 0.5f);
+    }
     text (g, "FAR", cx, cy - len - 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NEAR", cx, cy + len + 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NARROW", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);
     text (g, "WIDE", cx + len + 6, cy, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
-}
-
-void Console::paintSave (Graphics& g, Rectangle<float> r, int k, bool over, bool down)
-{
-    // A small down arrow into a tray: save into this slot. It and its letter flash when it has.
-    const bool flash = juce::Time::getMillisecondCounterHiRes() - savedAt[k] < 600.0;
-    const float cx = r.getCentreX(), cy = r.getCentreY() + (down ? 1.0f : 0.0f);
-    g.setColour (flash ? C::accent : over ? Colour (0xff3a3a42) : juce::Colours::black.withAlpha (0.3f));
-    g.fillEllipse (cx - 9, cy - 9, 18, 18);
-    const Colour ink = flash ? Colour (0xff1a1a1e) : over ? juce::Colours::white : Colour (0xffc8c6c0);
-    g.setColour (ink);
-    g.fillRect (cx - 1.0f, cy - 6.0f, 2.0f, 7.0f);
-    triangle (g, cx - 4, cy, cx + 4, cy, cx, cy + 4);
-    g.fillRect (cx - 5.0f, cy + 5.0f, 10.0f, 1.5f);
-}
-
-void Console::paintSlot (Graphics& g, Rectangle<float> r, int k, bool over, bool down)
-{
-    // The letter: lit when it is the slot last saved or brought back, solid when it holds
-    // something, an outline while empty.
-    const bool filled = proc.slotFilled (k), on = filled && proc.slot() == k;
-    const bool flash = juce::Time::getMillisecondCounterHiRes() - savedAt[k] < 600.0;
-    const float cx = r.getCentreX(), cy = r.getCentreY() + (down ? 1.0f : 0.0f);
-    if (on || flash) { g.setColour (C::accent.withAlpha (0.18f)); g.fillEllipse (cx - 15, cy - 15, 30, 30); }
-    if (filled)
-    {
-        g.setColour (on ? C::accent : over ? Colour (0xff3a3a42) : juce::Colours::black.withAlpha (0.35f));
-        g.fillEllipse (cx - 12, cy - 12, 24, 24);
-    }
-    else
-    {
-        g.setColour (juce::Colours::white.withAlpha (over ? 0.4f : 0.22f));
-        g.drawEllipse (cx - 11.5f, cy - 11.5f, 23, 23, 1.0f);
-    }
-    text (g, k == 0 ? "A" : "B", cx, cy + 1, 14, on ? Colour (0xff1a1a1e) : filled ? Colour (0xffc8c6c0) : Colour (0xff6a6c80), juce::Justification::centred, 700);
 }
 
 void Console::paintLabels (Graphics& g)
@@ -1151,6 +1201,12 @@ void Console::paintLabels (Graphics& g)
     text (g, "WATER", bl.getX() + bl.getWidth() * 0.75f, bl.getBottom() + 9, 10, water ? C::ink : C::inkSoft, juce::Justification::centred, 700);
     moulded (g, "LAND", float (kLand.getCentreX()), float (kLand.getY() + kLand.getWidth() + 10), 13);
     moulded (g, "RAND", float (kRand.getCentreX()), float (kRand.getY() + kRand.getWidth() + 10), 13);
+}
+
+void Console::paintSlotLabels (Graphics& g)
+{
+    moulded (g, "A", float (kSlotA.getCentreX()), float (kSlotA.getBottom() + 9), 12);
+    moulded (g, "B", float (kSlotB.getCentreX()), float (kSlotB.getBottom() + 9), 12);
 }
 
 } // namespace px::ui
