@@ -456,6 +456,9 @@ inline constexpr Info dotRing      { "", "Ring",
     "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
 inline constexpr Info handleTone   { "", "Tone",
     "Drag the handle: moves the place's last low-pass, after the drive." };
+// The Room page (step 4d, wireframe 4).
+inline constexpr Info roomView     { "", "The Room",
+    "The room from above, around your head. Size draws it bigger, Decay adds echoes outside it, Damping turns it from bright to warm; as Link comes down, room B splits off." };
 inline constexpr Info drawerHelp   { "", "Advanced",
     "Every control the front panel does not show, a page at a time." };
 

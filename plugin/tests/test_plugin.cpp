@@ -6,6 +6,7 @@
 #include "Drawer.h"
 #include "DrawerParts.h"
 #include "BelowPage.h"
+#include "RoomPage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3229,6 +3230,7 @@ void frontPanel (const char* picture)
         for (auto* c : d.getChildren()) if (c->isVisible()) ++seen;
         check (seen == int (cs.size()) + 8, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
         // Every page's controls are counted, whichever band is chosen: the Field page shows one band's six at a time.
+        if (pg == 1) { set (p, "space.link", 50.0f); d.refresh(); }      // room B's controls, shown once Link comes down
         for (int band = 0; band < (pg == 0 ? 3 : 1); ++band)
         {
             if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == std::array<const char*, 3> { "Low Band", "Mid Band", "High Band" }[size_t (band)])
@@ -3249,6 +3251,7 @@ void frontPanel (const char* picture)
                     }
                 }
         }
+        if (pg == 1) { set (p, "space.link", 100.0f); d.refresh(); }
         if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == "Mid Band") if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
         for (auto* c : cs)
         {
@@ -3278,6 +3281,36 @@ void frontPanel (const char* picture)
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The Room page (step 4d, wireframe 4).
+    if (tabs[1]->onClick) tabs[1]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (1)) if (c->getTitle() == t) return c; return nullptr; };
+        auto shownId = [&] (const char* id) { for (auto* c : d.controls (1)) if (c->getComponentID() == id) return c->isVisible(); return false; };
+        auto* view = dynamic_cast<px::ui::RoomView*> (title ("The Room"));
+        check (view != nullptr && view->isVisible(), "Room: the room from above");
+        set (p, { { "space.link", 100.0f }, { "space.morph", 0.0f } }); d.refresh();
+        check (view != nullptr && view->apart() == 0.0f && view->hearing() == "BOTH EARS HEAR ONE ROOM" && shownId ("space.size.a") && ! shownId ("space.size.b"),
+               "Room: linked, one room for both ears, and room B's controls not shown");
+        set (p, "space.link", 40.0f); d.refresh();
+        check (view != nullptr && std::fabs (view->apart() - 0.6f) < 1e-5f && view->hearing() == "LEFT EAR HEARS A, RIGHT EAR HEARS B" && shownId ("space.size.b") && shownId ("space.predelay.b"),
+               "Room: Link at 40%, room B splits off and its controls are there");
+        if (picture != nullptr)
+        {
+            set (p, { { "space.size.b", 80.0f }, { "space.decay.b", 6.0f }, { "space.damp.b", 2000.0f } });
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture).getSiblingFile ("drawer-room-split.png");
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+            set (p, { { "space.size.b", 40.0f }, { "space.decay.b", 1.8f }, { "space.damp.b", 6000.0f } });
+        }
+        set (p, "space.morph", -100.0f);
+        check (view != nullptr && view->hearing() == "BOTH EARS HEAR ROOM A", "Morph all the way to A: both ears hear room A");
+        set (p, "space.morph", 30.0f);
+        check (view != nullptr && view->hearing() == "EACH EAR ITS OWN ROOM, LEANING TO B 30%", "and part way to B");
+        set (p, { { "space.link", 100.0f }, { "space.morph", 0.0f } }); d.refresh();
+        check (! shownId ("dist.mid") && ! shownId ("space.send.mid"), "Room: each band's Distance and Send are on the Field page");
+    }
 
     // The Below page (step 4c, wireframe 3).
     if (tabs[6]->onClick) tabs[6]->onClick();

@@ -2078,3 +2078,15 @@ place's own (John: "keep the total"), and still turns what is added; what the pl
 with nothing added, is dimmed, as are speeds of what is off, and Edge without drive. My calls: the
 curve's model is the wireframe's (a Butterworth-shaped low-pass with a resonance bump, a low shelf
 for weight, a narrow bump for the ring, the last low-pass), now fed by the DSP's own numbers.
+
+**D-116 · Step 4d: the Room page as wireframe 4 draws it.** The room from above, around the head:
+Size draws it bigger, Decay adds echo rings outside it, Damping turns it from bright to warm, a
+dotted ring round the head for the pre-delay; Pan moves it and Width stretches it. At Link 100% it
+is one room, and in room B's place a dashed note ("one room for both ears: turn Link down for a
+second room"), as the plan asks; as Link comes down room B splits off to the right, drawn as what it
+really is (A moved towards B's own settings as far as Link says), and its four controls appear. The
+line at the foot says which ear hears which room, as Morph has it; Morph is dimmed while linked.
+Then What Comes Back: Morph, Pan, Width, Level, Horizon, and Air (dist.air, which the wireframe did
+not draw; my call to put it beside Horizon, since both are about distance). Each band's Distance and
+Send are now only on the Field page, with the rest of the band (a change from D-114, where they were
+on both): the Room page is the room.

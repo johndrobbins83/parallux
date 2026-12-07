@@ -10,7 +10,7 @@
 #include "HitLight.h"
 
 class BandEditor;
-namespace px::ui { class PanLanes; class BelowCurve; }
+namespace px::ui { class PanLanes; class BelowCurve; class RoomView; }
 
 namespace px::ui {
 
@@ -53,7 +53,7 @@ private:
         juce::Rectangle<int> bounds;
         juce::Point<float> labelAt;
         int band = -1;                                // shown only while this band is chosen
-        int only = 0;                                 // 1: only while the auto-pan is synced, 2: free
+        int only = 0;                                 // 1: only while the auto-pan is synced, 2: free; 3: room B, once Link comes down
         std::function<bool()> idle;                   // dimmed while this says so
     };
 
@@ -61,6 +61,7 @@ private:
     float value (const char* id) const;
     void buildField();
     void buildBelow();
+    void buildRoom();
     float placeOwn (const juce::String& id) const;
     Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
     Dial& addDial (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, bool small, int band = -1, int only = 0);
@@ -76,6 +77,7 @@ private:
     std::unique_ptr<BandEditor> bands;
     std::unique_ptr<PanLanes> lanes;
     std::unique_ptr<BelowCurve> belowCurve;
+    std::unique_ptr<RoomView> roomView;
     juce::Component* soloButton = nullptr;
     HitLight hitLight;
     juce::Component* pointedAt = nullptr;

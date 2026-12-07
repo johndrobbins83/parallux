@@ -2,6 +2,7 @@
 #include "BandEditor.h"
 #include "DrawerParts.h"
 #include "BelowPage.h"
+#include "RoomPage.h"
 
 namespace px::ui {
 
@@ -99,6 +100,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     addAndMakeVisible (*close);
 
     buildField();
+    buildRoom();
     buildBelow();
 
     // The other pages, row by row, as the wireframes group them, until each gets its own picture
@@ -107,10 +109,6 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     // and the Subterranean switch, which the wireframes put on their pages too.
     using R = std::vector<Cell>;
     const std::vector<std::vector<R>> grid {
-        { R { { "DIST LOW", &P::distLow }, { "DIST MID", &P::dist }, { "DIST HIGH", &P::distHigh }, { "HORIZON", &P::horizon }, { "AIR", &P::air } },
-          R { { "SEND LOW", &P::sendLow }, { "SEND MID", &P::send }, { "SEND HIGH", &P::sendHigh }, { "LEVEL", &P::spaceMix }, { "LINK", &P::link }, { "MORPH", &P::morph } },
-          R { { "SIZE A", &P::sizeA }, { "DECAY A", &P::decayA }, { "DAMP A", &P::dampA }, { "PRE A", &P::preA }, { "PAN", &P::spacePan }, { "WIDTH", &P::spaceWidth } },
-          R { { "SIZE B", &P::sizeB }, { "DECAY B", &P::decayB }, { "DAMP B", &P::dampB }, { "PRE B", &P::preB } } },
         { R { { "REVERB L", &P::reverbL }, { "REVERB C", &P::reverbC }, { "REVERB R", &P::reverbR }, { "DUCK", &P::duckAmount }, { "RELEASE", &P::duckRelease } },
           R { { "DELAY L", &P::echoL }, { "DELAY C", &P::echoC }, { "DELAY R", &P::echoR }, { "ATTACK", &P::transAttack }, { "SUSTAIN", &P::transSustain } },
           R { { "SHIMMER L", &P::haloL }, { "SHIMMER C", &P::haloC }, { "SHIMMER R", &P::haloR }, { "SHIM/TEX SCALE", &P::macroShimTex } },
@@ -127,10 +125,10 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
           R { { "DISTANCE", &P::envDistAmt }, { "ATTACK", &P::envDistA }, { "DECAY", &P::envDistD }, { "SUSTAIN", &P::envDistS }, { "RELEASE", &P::envDistR } },
           R { { "TEXTURE", &P::envTexAmt }, { "ATTACK", &P::envTexA }, { "DECAY", &P::envTexD }, { "SUSTAIN", &P::envTexS }, { "RELEASE", &P::envTexR } } }
     };
-    for (int pg = Room; pg < Below; ++pg)
+    for (int pg = Lcr; pg < Below; ++pg)
     {
         int y = kTop;
-        for (const auto& row : grid[size_t (pg - Room)])
+        for (const auto& row : grid[size_t (pg - Lcr)])
         {
             int x = kPad + (672 - 2 * kPad - int (row.size()) * kCellW) / 2;
             for (const auto& cell : row)
@@ -292,6 +290,28 @@ void Drawer::buildField()
     { auto r = row (y2, 350, 120); addChoice (Field, P::parallel, "FIELD SELECT", seg (r), r.second); }
 }
 
+// Wireframe 4, Room: the room from above; room A, Link and room B (B's controls only once Link
+// comes down, a note in their place until then, as the plan asks); then what comes back. The
+// bands' Distance and Send are on the Field page with the rest of each band.
+void Drawer::buildRoom()
+{
+    roomView = std::make_unique<RoomView> (proc);
+    put (Room, *roomView, {}, { 32, 80, 608, 168 }, {});
+    auto dial = [this] (int cx, int y, const P::Info& info, const char* label, int only = 0)
+    {
+        const Rectangle<int> r (cx - 30, y, 60, 58);
+        addDial (Room, info, label, r, { float (cx), float (y) + 4 }, true, -1, only);
+    };
+    const int row1 = 292, row2 = 414;
+    dial (70, row1, P::sizeA, "SIZE"); dial (138, row1, P::decayA, "DECAY"); dial (206, row1, P::dampA, "DAMPING"); dial (274, row1, P::preA, "PREDELAY");
+    dial (336, row1, P::link, "LINK");
+    dial (398, row1, P::sizeB, "SIZE", 3); dial (466, row1, P::decayB, "DECAY", 3); dial (534, row1, P::dampB, "DAMPING", 3); dial (602, row1, P::preB, "PREDELAY", 3);
+    dial (96, row2, P::morph, "MORPH");
+    placed[Room].back().idle = [this] { return value (P::link.id) >= 100.0f; };
+    dial (196, row2, P::spacePan, "PAN"); dial (296, row2, P::spaceWidth, "WIDTH"); dial (396, row2, P::spaceMix, "LEVEL");
+    dial (516, row2, P::horizon, "HORIZON"); dial (596, row2, P::air, "AIR");
+}
+
 // Wireframe 3: the place, picked from two cards; Amount; the curve drawn inside the place; the
 // slope; then the place's character in four groups, each dial showing what the place does in all
 // with a white dot at its own. What this place barely uses is dimmed, never hidden.
@@ -346,7 +366,7 @@ void Drawer::buildBelow()
             }
             g.setOpacity (1.0f);
             text (g, k == 0 ? "EARTH" : "WATER", r.getX() + 10, r.getY() + 64, 13, on ? juce::Colours::white : Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 2);
-            text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND · HELL")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER · DEEP SEA")),
+            text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND \xc2\xb7 HELL")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER \xc2\xb7 DEEP SEA")),
                   r.getX() + 10, r.getY() + 78, 8.5f, on ? C::accent : Colour (0xff6a6c80), juce::Justification::centredLeft, 700, 0.8f);
         });
         card->onClick = [this, k]
@@ -448,6 +468,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Room)
+        return { kTabInfo[shown]->name, "The picture is the room from above, around your head. Size draws it bigger, Decay adds echoes outside it, "
+                                        "Damping turns it from bright to warm. Nothing is heard until a Distance or a Send is up, on the Field page." };
     if (shown == Below)
         return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. "
                                         "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
@@ -474,7 +497,8 @@ void Drawer::refresh()
     for (int pg = 0; pg < pages; ++pg)
         for (auto& c : placed[pg])
         {
-            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || (c.only == 1) == lfoSynced);
+            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || c.only == 3 || (c.only == 1) == lfoSynced)
+                                && (c.only != 3 || ! linked);
             if (c.control->isVisible() != wanted) { c.control->setVisible (wanted); repaint (c.bounds.expanded (2, 14)); }
             const String id = c.control->getComponentID();
             bool idle = false;
@@ -548,6 +572,28 @@ void Drawer::paint (Graphics& g)
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
 
+    if (shown == Room)
+    {
+        const bool linked = value (P::link.id) >= 100.0f;
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (kPad + 2, 258, getWidth() - 2 * kPad - 4, 1);
+        g.fillRect (kPad + 2, 378, getWidth() - 2 * kPad - 4, 1);
+        text (g, linked ? String ("THE ROOM") : String (juce::CharPointer_UTF8 ("ROOM A  \xc2\xb7  LEFT EAR")), 46, 272, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2);
+        text (g, "WHAT COMES BACK", 46, 392, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2);
+        if (linked)
+        {
+            // Room B's place, until Link comes down.
+            const Rectangle<float> note (376, 284, 248, 74);
+            juce::Path box; box.addRoundedRectangle (note, 8.0f);
+            juce::Path dashed; const float dl[] { 4.0f, 4.0f };
+            juce::PathStrokeType (1.0f).createDashedStroke (dashed, box, dl, 2);
+            g.setColour (juce::Colours::white.withAlpha (0.15f));
+            g.fillPath (dashed);
+            text (g, "ONE ROOM FOR BOTH EARS", note.getCentreX(), note.getY() + 28, 11, Colour (0xffc8cad8), juce::Justification::centred, 700, 1.5f);
+            text (g, "Turn LINK down for a second room", note.getCentreX(), note.getY() + 48, 10, Colour (0xff6a6c80), juce::Justification::centred, 600, 0.3f);
+        }
+        else text (g, juce::String (juce::CharPointer_UTF8 ("ROOM B  \xc2\xb7  RIGHT EAR")), float (getWidth() - kPad - 4), 272, 10, Colour (0xffffd27a), juce::Justification::centredRight, 700, 2);
+    }
     if (shown == Below)
     {
         g.setFont (plex (9.5f, 600));
