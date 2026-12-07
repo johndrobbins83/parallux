@@ -212,6 +212,14 @@ public:
     std::array<double, kBands> weights() const noexcept { return w_; }
     double duckDb() const noexcept { return duckDb_; }
     double gate() const noexcept { return gate_; }
+    // For the page's picture: how loud the sound coming in is (linear peak, held), and how much of
+    // the bed its gate and duck let through now, 0 to 1, before the level. Read-only.
+    double heard() const noexcept { return env_; }
+    double open() const noexcept
+    {
+        if (! active()) return 0.0;
+        return (0.5 - 0.5 * std::cos (3.141592653589793 * gate_)) * std::pow (10.0, -duckDb_ / 20.0);
+    }
     bool changing() const noexcept { return fade_ > 0; }
     // A source's power at a frequency, in dB against its level at 1 kHz.
     double responseDb (TextureType t, double hz) const noexcept

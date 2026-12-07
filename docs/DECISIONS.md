@@ -2090,3 +2090,17 @@ Then What Comes Back: Morph, Pan, Width, Level, Horizon, and Air (dist.air, whic
 not draw; my call to put it beside Horizon, since both are about distance). Each band's Distance and
 Send are now only on the Field page, with the rest of the band (a change from D-114, where they were
 on both): the Room page is the room.
+
+**D-117 · Step 4e: the Texture page as wireframe 5 draws it.** The noise across the frequencies,
+speckled in the source's colour, as high as the level and how open the bed is now, shaped by the
+source and the band at the plugin's own splits (a drawing with the wireframe's shapes, not a
+measurement); it says OFF when the level is down and WAITING FOR SOUND while the bed is shut. Under
+it the last six seconds: grey is the sound coming in (its height -60 dBFS to 0), orange the bed.
+The wireframe drew made-up hits; the page draws the real ones: the texture gained two read-only
+readings (Texture::heard, the held peak its gate and duck use; Texture::open, what its gate and duck
+let through, 0 to 1) and the chain a const texture() accessor, which the processor publishes
+after each block as it does the sweep. Nothing in the audio path changed; the core tests and the
+null pass as before. The strip does not show the texture envelope's lift (my call: the page is
+about the bed's own gate and duck; the Envelopes page will show its own). Then Source and Band as
+segments, Level; In the Picture (Width, Position) and In the Gaps (Duck, Stop After, Fade Out),
+dimmed while the bed is off; and the ADDS meter, the bed now in dB, OFF or SHUT.

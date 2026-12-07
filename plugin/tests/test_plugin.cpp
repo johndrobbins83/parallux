@@ -7,6 +7,7 @@
 #include "DrawerParts.h"
 #include "BelowPage.h"
 #include "RoomPage.h"
+#include "TexturePage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3282,6 +3283,50 @@ void frontPanel (const char* picture)
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
 
+    // The Texture page (step 4e, wireframe 5).
+    if (tabs[3]->onClick) tabs[3]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (3)) if (c->getTitle() == t) return c; return nullptr; };
+        auto dimmedAt = [&] (px::ui::Drawer& dr, const char* id) { for (auto* c : dr.controls (3)) if (c->getComponentID() == id) return c->getAlpha() < 0.5f; return false; };
+        auto* noise = dynamic_cast<px::ui::TextureView*> (title ("Texture Noise"));
+        auto* last = dynamic_cast<px::ui::TextureView*> (title ("Texture Last Six Seconds"));
+        auto* adds = dynamic_cast<px::ui::TextureView*> (title ("Texture Adds"));
+        check (noise != nullptr && last != nullptr && adds != nullptr && noise->isVisible() && last->isVisible() && adds->isVisible(),
+               "Texture: the noise, the last six seconds and the meter");
+        check (dynamic_cast<px::ui::Segments*> (title ("Texture Source")) != nullptr && dynamic_cast<px::ui::Segments*> (title ("Texture Band")) != nullptr,
+               "Texture: Source and Band as segments");
+        set (p, "tex.level", -61.0f); d.refresh();
+        check (adds != nullptr && ! adds->on() && adds->addsText() == "OFF" && dimmedAt (d, "tex.duck") && dimmedAt (d, "tex.fade") && ! dimmedAt (d, "tex.level"),
+               "Texture off: the meter says so and the bed's dials are dimmed, not the level");
+        set (p, "tex.level", -20.0f); d.refresh();
+        check (adds != nullptr && adds->on() && ! dimmedAt (d, "tex.duck"), "Texture on: its dials wake");
+        using TV = px::ui::TextureView;
+        check (TV::shapeDb (0, 4, 300.0f, 200.0f, 2000.0f) == 0.0f && TV::shapeDb (1, 4, 4000.0f, 200.0f, 2000.0f) < -5.0f
+               && TV::shapeDb (0, 1, 2000.0f, 200.0f, 2000.0f) < -70.0f && TV::shapeDb (0, 3, 100.0f, 200.0f, 2000.0f) < -100.0f,
+               "Texture: pink falls, the low band ends at its split, the high band starts at its");
+        set (p, "tex.level", -61.0f); d.refresh();
+    }
+    {
+        // What the page reads comes from the bed itself: open with sound, shut after Stop After.
+        ParalluxProcessor q;
+        q.setRateAndBufferSizeDetails (48000.0, 480);
+        q.prepareToPlay (48000.0, 480);
+        set (q, { { "tex.level", -12.0f }, { "tex.duck", 0.0f }, { "tex.stop", 200.0f }, { "tex.fade", 100.0f } });
+        px::ui::TextureView strip (q, px::ui::TextureView::history);
+        play (q, tone (440.0, 24000), 2, 480);
+        strip.take();
+        const auto heard = strip.kept()[size_t (strip.newest())];
+        check (q.textureSound() > 0.1f && q.textureOpen() > 0.9f && heard.sound > 0.5f && heard.bed > 0.9f, "Texture: with sound, the strip shows it and the bed open");
+        Audio quiet (2, 48000); quiet.clear();
+        play (q, quiet, 2, 480);
+        strip.take();
+        check (q.textureSound() < 0.001f && q.textureOpen() < 1.0e-3f && strip.kept()[size_t (strip.newest())].bed == 0.0f && strip.addsText() == "SHUT",
+               "and a second after it stops, the bed has stopped and the strip shows that");
+        set (q, "tex.duck", 100.0f);
+        play (q, tone (440.0, 24000), 2, 480);
+        check (q.textureOpen() > 0.0f && q.textureOpen() < 0.1f, "with Duck at 100%, the bed is down under the sound");
+    }
+
     // The Room page (step 4d, wireframe 4).
     if (tabs[1]->onClick) tabs[1]->onClick();
     {
@@ -3422,12 +3467,14 @@ void frontPanel (const char* picture)
         set (p, "width.low", 100.0f);
     }
     else check (false, "drawer: Width Low is a dial");
-    if (auto* b = dynamic_cast<juce::ComboBox*> (pick ("texture.type") != nullptr ? pick ("texture.type") : pick ("tex.type")))
+    if (auto* b = dynamic_cast<px::ui::Segments*> (pick ("tex.type")))
     {
-        b->setSelectedItemIndex (2, juce::sendNotificationSync);
-        check (get (p, "tex.type") == 2.0f && b->getText() == p.state().getParameter ("tex.type")->getCurrentValueAsText(), "drawer: Texture Source is a switch that sets tex.type (" + b->getText().toStdString() + ")");
+        // A row of segments since step 4e (wireframe 5).
+        if (b->segment (2).onClick) b->segment (2).onClick();
+        check (get (p, "tex.type") == 2.0f && b->chosen() == 2 && b->segment (2).getTitle() == "Texture Source: " + p.state().getParameter ("tex.type")->getCurrentValueAsText(),
+               "drawer: Texture Source is a switch that sets tex.type (" + b->segment (2).getTitle().toStdString() + ")");
         set (p, "tex.type", 0.0f);
-        check (b->getSelectedItemIndex() == 0, "and follows it");
+        check (b->chosen() == 0 && b->segment (0).getToggleState(), "and follows it");
     }
     else check (false, "drawer: Texture Source is a switch");
     // What does nothing as things are set is dimmed, not hidden.

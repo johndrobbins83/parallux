@@ -914,6 +914,8 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         }
         shownSweep.store (chain.sweep(), std::memory_order_relaxed);
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
+        shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
+        shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
         route (buffer, n);
         return;
     }
@@ -946,6 +948,8 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     }
     shownSweep.store (chain.sweep(), std::memory_order_relaxed);
     shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
+    shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
+    shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
 }
 
 int ParalluxProcessor::getNumPrograms() { return px::presets::kCount; }

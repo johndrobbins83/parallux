@@ -3,6 +3,7 @@
 #include "DrawerParts.h"
 #include "BelowPage.h"
 #include "RoomPage.h"
+#include "TexturePage.h"
 
 namespace px::ui {
 
@@ -101,6 +102,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
 
     buildField();
     buildRoom();
+    buildTexture();
     buildBelow();
 
     // The other pages, row by row, as the wireframes group them, until each gets its own picture
@@ -114,8 +116,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
           R { { "SHIMMER L", &P::haloL }, { "SHIMMER C", &P::haloC }, { "SHIMMER R", &P::haloR }, { "SHIM/TEX SCALE", &P::macroShimTex } },
           R { { "SYNC", &P::delaySync }, { "TIME", &P::delayTime }, { "SPEED", &P::delayMs }, { "FEEDBACK", &P::delayFeedback }, { "PING-PONG", &P::delayPing }, { "TONE", &P::delayTone }, { "WIDTH", &P::delayWidth } },
           R { { "PAN", &P::delayPan }, { "SHIMMER", &P::shimAmount }, { "INTERVAL", &P::shimInterval }, { "SHIM FEEDBACK", &P::shimFeedback }, { "SHIM TONE", &P::shimTone } } },
-        { R { { "SOURCE", &P::texType }, { "LEVEL", &P::texLevel }, { "BAND", &P::texBand }, { "WIDTH", &P::texWidth } },
-          R { { "POSITION", &P::texPan }, { "DUCK", &P::texDuck }, { "STOP AFTER", &P::texStop }, { "FADE", &P::texFade } } },
+        {},                                       // Texture: its own page (step 4e)
         { R { { "MIX", &P::grainMix }, { "SIZE", &P::grainSize }, { "DENSITY", &P::grainDensity }, { "TIMING", &P::grainTiming }, { "SHAPE", &P::grainShape } },
           R { { "PITCH", &P::grainPitch }, { "SCATTER", &P::grainSpread }, { "SCALE", &P::grainScale } },
           R { { "REACH BACK", &P::grainPosition }, { "PAN", &P::grainPan }, { "BACKWARDS", &P::grainReverse }, { "ROOM", &P::grainRoom }, { "FREEZE", &P::grainFreeze } } },
@@ -312,6 +313,32 @@ void Drawer::buildRoom()
     dial (516, row2, P::horizon, "HORIZON"); dial (596, row2, P::air, "AIR");
 }
 
+// Wireframe 5, Texture: the noise across the frequencies, the last six seconds of the sound and
+// the bed, then the source, the band and the level; what places it in the picture and what lets
+// it fill the gaps; and a meter of what it adds now.
+void Drawer::buildTexture()
+{
+    for (auto k : { TextureView::spectrum, TextureView::history, TextureView::adds })
+        texViews.push_back (std::make_unique<TextureView> (proc, k));
+    put (Texture, *texViews[0], {}, { 32, 80, 608, 120 }, {});
+    put (Texture, *texViews[1], {}, { 32, 208, 608, 64 }, {});
+    put (Texture, *texViews[2], {}, { 556, 376, 64, 140 }, {});
+    auto row = [] (int y, int x, int w) { return std::make_pair (Rectangle<int> (x, y, w, 58), juce::Point<float> (float (x) + float (w) / 2, float (y) + 4)); };
+    auto seg = [] (std::pair<Rectangle<int>, juce::Point<float>> r) { return Rectangle<int> (r.first.getX(), r.first.getY() + 18, r.first.getWidth(), 24); };
+    { auto r = row (296, 32, 210);  addSegments (Texture, P::texType, "SOURCE", { "WHITE", "PINK", "AIR", "TAPE" }, seg (r), r.second); }
+    { auto r = row (296, 262, 260); addSegments (Texture, P::texBand, "BAND", { "FOLLOW", "LOW", "MID", "HIGH", "FULL" }, seg (r), r.second); }
+    { auto r = row (296, 548, 70);  addDial (Texture, P::texLevel, "LEVEL", r.first, r.second, true); }
+    auto off = [this] { return value (P::texLevel.id) <= -60.5f; };
+    const std::pair<int, const P::Info*> gaps[] { { 76, &P::texWidth }, { 156, &P::texPan }, { 266, &P::texDuck }, { 346, &P::texStop }, { 426, &P::texFade } };
+    const char* const names[] { "WIDTH", "POSITION", "DUCK", "STOP AFTER", "FADE OUT" };
+    for (int i = 0; i < 5; ++i)
+    {
+        auto r = row (400, gaps[i].first - 36, 72);
+        addDial (Texture, *gaps[i].second, names[i], r.first, r.second, true);
+        placed[Texture].back().idle = off;
+    }
+}
+
 // Wireframe 3: the place, picked from two cards; Amount; the curve drawn inside the place; the
 // slope; then the place's character in four groups, each dial showing what the place does in all
 // with a white dot at its own. What this place barely uses is dimmed, never hidden.
@@ -468,6 +495,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Texture)
+        return { kTabInfo[shown]->name, "Top: the noise across the frequencies. Under it, the last six seconds: grey is the sound, orange the bed, "
+                                        "which ducks under the sound and stops when the gaps get long." };
     if (shown == Room)
         return { kTabInfo[shown]->name, "The picture is the room from above, around your head. Size draws it bigger, Decay adds echoes outside it, "
                                         "Damping turns it from bright to warm. Nothing is heard until a Distance or a Send is up, on the Field page." };
@@ -572,6 +602,13 @@ void Drawer::paint (Graphics& g)
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
 
+    if (shown == Texture)
+    {
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (kPad + 2, 284, getWidth() - 2 * kPad - 4, 1);
+        text (g, "IN THE PICTURE", 116, 386, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
+        text (g, "IN THE GAPS", 346, 386, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
+    }
     if (shown == Room)
     {
         const bool linked = value (P::link.id) >= 100.0f;

@@ -69,6 +69,9 @@ public:
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
     // How many hits or notes have started the envelopes, for the light (D-95).
     int envelopeHits() const noexcept { return shownHits.load (std::memory_order_relaxed); }
+    // For the Texture page: the sound coming in (linear peak) and how open the bed is (0 to 1).
+    float textureSound() const noexcept { return shownTexSound.load (std::memory_order_relaxed); }
+    float textureOpen() const noexcept { return shownTexOpen.load (std::memory_order_relaxed); }
 
     // The output's measurements, taken only while something is watching. All of
     // these are for the window's thread.
@@ -150,6 +153,7 @@ private:
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
     std::atomic<float> shownSweep { 0.0f };
     std::atomic<int> shownHits { 0 };
+    std::atomic<float> shownTexSound { 0.0f }, shownTexOpen { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

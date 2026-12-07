@@ -456,6 +456,13 @@ inline constexpr Info dotRing      { "", "Ring",
     "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
 inline constexpr Info handleTone   { "", "Tone",
     "Drag the handle: moves the place's last low-pass, after the drive." };
+// The Texture page (step 4e, wireframe 5).
+inline constexpr Info texSpectrum  { "", "Texture Noise",
+    "The bed across the frequencies: its colour from the source, its height from the level and how open it is now, its place from the band. A drawing, not a measurement." };
+inline constexpr Info texHistory   { "", "Texture Last Six Seconds",
+    "The last six seconds: grey is the sound coming in, orange the bed, which ducks under the sound and stops when the gaps get long." };
+inline constexpr Info texAdds      { "", "Texture Adds",
+    "How loud the bed is now, after its duck and its stop." };
 // The Room page (step 4d, wireframe 4).
 inline constexpr Info roomView     { "", "The Room",
     "The room from above, around your head. Size draws it bigger, Decay adds echoes outside it, Damping turns it from bright to warm; as Link comes down, room B splits off." };

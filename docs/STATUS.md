@@ -30,8 +30,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Field page as wireframe 2 (D-114): band curve, pan lanes, the chosen band's six, shared controls.
   4c done 2026-12-06: the Below page as wireframe 3 (D-115): place cards, the curve in the place
   with its dots, the dials showing the place's total. 4d done 2026-12-06: the Room page as
-  wireframe 4 (D-116): the room from above, room B once Link comes down. Next: 4e Texture, then
-  4f Envelopes, 4g L C R, 4h Grains.
+  wireframe 4 (D-116): the room from above, room B once Link comes down. 4e done 2026-12-06:
+  the Texture page as wireframe 5 (D-117): the noise, the real last six seconds of sound and bed,
+  the ADDS meter. Next: 4f Envelopes, then 4g L C R, 4h Grains.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

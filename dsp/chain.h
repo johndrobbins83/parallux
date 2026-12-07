@@ -397,6 +397,7 @@ public:
 
     // For the tests.
     const FieldEnvelopes& envelopes() const noexcept { return envelopes_; }
+    const Texture& texture() const noexcept { return texture_; }
 
     void snapSmoothers()
     {
