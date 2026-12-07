@@ -2170,3 +2170,21 @@ went. A per-band check written in this step first asked the other bands to read 
 meter holds an empty band's last reading, so with John's say-so (2026-12-07, "1") it checks what the
 old bar test did: each band, fed half side, reads 50%. Whether an empty band should fall back is
 left open, not changed.
+
+**D-123 · Step 5b: what the window costs, measured, and the first cuts.** plugin/tests/ui_cpu.cpp
+opens the real window on the desktop, lets JUCE's own message loop run its timers and paint (JUCE
+9, Direct2D), plays quiet noise through the processor in real time on its own thread (moving the
+Axis from there while sweeping, as host automation does), and counts CPU cycles of the message
+thread and of every thread of the process less the audio thread (QueryThreadCycleTime: thread
+times come in 15.6 ms ticks, too coarse for 2%), scenario by scenario. Not a ctest, since it
+depends on the machine; run by hand (`ui_cpu.exe [seconds]`, or `ui_cpu.exe 2 paint` for what each
+part costs to paint and the world to build a frame). First run, process less audio: front 5.4%
+still and 17% sweeping, drawer pages 6.8-13%, 26% on Below while sweeping; minimised 1.2%. Cuts
+that change nothing seen: the world repaints only the 8 x 8 blocks of art that changed since the
+last frame (still, that is the flocks, the fire and the lights); the shell and bezel are drawn
+once into an image at the display's scale and copied after that; the drawer's moving pictures
+paint their own corners and are opaque, so a frame of theirs no longer draws the page behind them;
+the box is not repainted while the drawer covers it; an envelope card whose Amount is 0 does not
+redraw on each hit. After them: front 2.4% still, 8.6% sweeping, drawer pages 3.0-7.6%,
+minimised 0.8%. Still over; next, the world's own frame (0.4-0.5 ms, built from general drawing
+calls) and what repaints at 30 Hz with nothing changing.

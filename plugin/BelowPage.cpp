@@ -31,6 +31,7 @@ BelowCurve::BelowCurve (ParalluxProcessor& p) : proc (p)
     dots.push_back (std::make_unique<Dot> (*this, p, P::dotCutoff, P::belowCutoff.id, P::belowReso.id, 0));
     dots.push_back (std::make_unique<Dot> (*this, p, P::handleTone, P::belowTone.id, nullptr, 3));
     for (auto& d : dots) addAndMakeVisible (*d);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (30);
 }
 
@@ -124,6 +125,7 @@ void BelowCurve::paint (Graphics& g)
     if (first) { shownNow = now(); shownDeep = deep(); water = proc.settings().below.place == px::Place::Underwater; first = false; }
     const auto r = getLocalBounds().toFloat();
     const float w = r.getWidth(), h = r.getHeight();
+    g.fillAll (juce::Colours::black);                  // the page, at its corners
     g.saveState();
     juce::Path clip; clip.addRoundedRectangle (r, 6.0f); g.reduceClipRegion (clip);
     g.setGradientFill (juce::ColourGradient (water ? Colour (0xff0b2c48) : Colour (0xff2a1a10), 0, 0, water ? Colour (0xff030e1a) : Colour (0xff0c0705), 0, h, false));

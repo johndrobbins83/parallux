@@ -17,6 +17,7 @@ LcrView::LcrView (ParalluxProcessor& p, Kind k) : proc (p), kind (k)
     setTitle (info.name);
     setDescription (info.description);
     setHelpText (info.description);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (30);
 }
 
@@ -70,6 +71,7 @@ void LcrView::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
     const float w = r.getWidth(), h = r.getHeight();
+    g.fillAll (juce::Colours::black);
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
     const bool any = sent();

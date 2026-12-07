@@ -784,19 +784,21 @@ void Console::timerCallback()
 void Console::tick()
 {
     ++ticks;
+    // Covered by the drawer, the box is not drawn again: that would draw the page over it again.
+    const bool boxSeen = ! drawerOpen();
     corr.refresh();
     guardLight.refresh();
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
                      corr.playing() && corr.shown() < 0.0f, monoHint() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
+    if (now.axis != seen.axis || now.mode != seen.mode) { if (boxSeen) repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
     if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels || now.monoIn != seen.monoIn
         || (now.mono && ticks % 5 == 0) || ticks % 30 == 0)
-        repaint (kBoxArea);
-    if (now.setup != seen.setup) { ab.repaint(); repaint (kBoxArea); }
+        if (boxSeen) repaint (kBoxArea);
+    if (now.setup != seen.setup) { ab.repaint(); if (boxSeen) repaint (kBoxArea); }
     if (now.program != seen.program) presets.repaint();
     seen = now;
 }
@@ -804,8 +806,22 @@ void Console::tick()
 //==============================================================================
 void Console::paint (Graphics& g)
 {
-    paintShell (g);
-    paintBezel (g);
+    const float k = juce::jmax (1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    if (! backdrop.isValid() || backdropScale != k || backdropRows != world.getHeight())
+    {
+        backdrop = juce::Image (juce::Image::ARGB, juce::roundToInt (float (getWidth()) * k), juce::roundToInt (float (getHeight()) * k), true);
+        Graphics b (backdrop);
+        b.addTransform (juce::AffineTransform::scale (k));
+        paintShell (b);
+        paintBezel (b);
+        backdropScale = k;
+        backdropRows = world.getHeight();
+    }
+    g.drawImageTransformed (backdrop, juce::AffineTransform::scale (1.0f / k));
+    // The preset field's outline lights under the mouse, so it is not in the image.
+    const auto pr = kPreset.toFloat();
+    g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
+    g.drawRoundedRectangle (pr, 7, 2);
     paintBox (g);
     paintAxisMarks (g);
     paintDpad (g);
@@ -859,8 +875,6 @@ void Console::paintBezel (Graphics& g)
     const auto pr = kPreset.toFloat();
     g.setColour (juce::Colours::black);
     g.fillRoundedRectangle (pr, 7);
-    g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
-    g.drawRoundedRectangle (pr, 7, 2);
 }
 
 void Console::paintBox (Graphics& g)

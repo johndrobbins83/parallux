@@ -18,6 +18,7 @@ RoomView::RoomView (ParalluxProcessor& p) : proc (p)
     setTitle (P::roomView.name);
     setDescription (P::roomView.description);
     setHelpText (P::roomView.description);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (15);
 }
 
@@ -50,6 +51,7 @@ juce::String RoomView::hearing() const
 void RoomView::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
+    g.fillAll (juce::Colours::black);
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
     g.saveState();

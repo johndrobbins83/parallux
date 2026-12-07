@@ -17,6 +17,7 @@ GrainCloud::GrainCloud (ParalluxProcessor& p, Kind k, GrainCloud* s) : proc (p),
     setTitle (info.name);
     setDescription (info.description);
     setHelpText (info.description);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (30);
 }
 
@@ -74,6 +75,7 @@ void GrainCloud::paint (juce::Graphics& g)
     const float w = r.getWidth(), h = r.getHeight();
     const bool frozen = value (P::grainFreeze.id) > 0.5f;
     const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    g.fillAll (juce::Colours::black);
     g.setColour (frozen && kind == cloud ? Colour (0xff0a1420) : Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, kind == cloud ? 6.0f : 4.0f);
     if (kind == reach)

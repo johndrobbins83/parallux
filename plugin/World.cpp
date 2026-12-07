@@ -2,6 +2,7 @@
 #include "Console.h"
 
 #include <cmath>
+#include <cstring>
 
 namespace px::ui {
 
@@ -145,7 +146,47 @@ void World::advance()
                 px.setPixelColour (x, y, Colour (v, v, v));
             }
     }
-    repaint();
+    repaintChanged();
+}
+
+void World::repaintChanged()
+{
+    // Only the blocks of art that changed since the last frame are painted again: with the Axis
+    // still, that is what moves (the flocks, the fire, the lights), not the whole screen. The
+    // block is 8 art pixels square; a block is repainted with a pixel's margin all round, so the
+    // smoothing at its edge never leaves a seam.
+    constexpr int B = 8;
+    const int w = frame.getWidth(), h = frame.getHeight();
+    if (! before.isValid() || before.getWidth() != w || before.getHeight() != h)
+    {
+        before = frame.createCopy();
+        repaintShare = 1.0f;
+        repaint();
+        return;
+    }
+    juce::RectangleList<int> changed;
+    int blocks = 0, total = 0;
+    {
+        const juce::Image::BitmapData now (frame, juce::Image::BitmapData::readOnly), was (before, juce::Image::BitmapData::readOnly);
+        for (int by = 0; by < h; by += B)
+            for (int bx = 0; bx < w; bx += B)
+            {
+                ++total;
+                bool differs = false;
+                for (int y = by; y < juce::jmin (h, by + B) && ! differs; ++y)
+                    differs = std::memcmp (now.getPixelPointer (bx, y), was.getPixelPointer (bx, y), size_t (juce::jmin (B, w - bx) * now.pixelStride)) != 0;
+                if (differs) { ++blocks; changed.addWithoutMerging ({ bx, by, B, B }); }
+            }
+    }
+    repaintShare = total > 0 ? float (blocks) / float (total) : 0.0f;
+    if (blocks == 0) return;
+    before = frame.createCopy();
+    if (repaintShare > 0.5f) { repaint(); return; }
+    changed.consolidate();
+    const float sx = float (getWidth()) / float (w), sy = float (getHeight()) / float (h);
+    for (const auto& r : changed)
+        repaint (juce::Rectangle<float> (float (r.getX()) * sx, float (r.getY()) * sy, float (r.getWidth()) * sx, float (r.getHeight()) * sy)
+                     .getSmallestIntegerContainer().expanded (1));
 }
 
 void World::setRows (int r)
@@ -153,6 +194,7 @@ void World::setRows (int r)
     r = juce::jlimit (artHeight, 120, r);
     if (r == rows()) return;
     frame = juce::Image (juce::Image::ARGB, artWidth, r, true);
+    before = {};
     render();
     repaint();
 }

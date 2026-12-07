@@ -8,3 +8,12 @@ target_compile_definitions(test_plugin PRIVATE
 target_link_libraries(test_plugin PRIVATE Parallux)
 set_target_properties(test_plugin PROPERTIES FOLDER "Tests")
 add_test(NAME plugin COMMAND test_plugin)
+
+# What the window costs (step 5b): run by hand, not by ctest, since it depends on the machine.
+add_executable(ui_cpu ui_cpu.cpp)
+target_include_directories(ui_cpu PRIVATE
+    $<TARGET_PROPERTY:Parallux,INCLUDE_DIRECTORIES>)
+target_compile_definitions(ui_cpu PRIVATE
+    $<TARGET_PROPERTY:Parallux,COMPILE_DEFINITIONS>)
+target_link_libraries(ui_cpu PRIVATE Parallux)
+set_target_properties(ui_cpu PROPERTIES FOLDER "Tests")

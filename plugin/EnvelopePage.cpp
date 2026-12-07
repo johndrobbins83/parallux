@@ -28,6 +28,7 @@ EnvCard::EnvCard (ParalluxProcessor& p, int f, String l, const P::Info* const id
     points.push_back (std::make_unique<Point> (*this, *params[2], params[3], 1));
     points.push_back (std::make_unique<Point> (*this, *params[4], nullptr, 2));
     for (auto& pt : points) addAndMakeVisible (*pt);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (30);
 }
 
@@ -86,7 +87,8 @@ void EnvCard::timerCallback()
     const int st = proc.envelopeStage (field);
     if (st == 3 && lastStage != 3) sustainSince = juce::Time::getMillisecondCounterHiRes();
     if (st == 4 && lastStage != 4) releasedFrom = juce::jmax (1.0e-3f, lastStage == 3 ? value (3) / 100.0f : proc.envelopeLevel (field));
-    const bool moving = st != 0 || lastStage != 0;
+    // Off, there is no dot, so a hit changes nothing here.
+    const bool moving = (st != 0 || lastStage != 0) && ! off();
     lastStage = st;
     if (moving && isShowing()) repaint();
 }
@@ -104,6 +106,11 @@ void EnvCard::resized() { place(); }
 
 void EnvCard::paint (Graphics& g)
 {
+    // The card's own ground (the drawer draws the part beside it, under the Amount), its left
+    // corners rounded as the card's.
+    g.fillAll (juce::Colours::black);
+    g.setColour (Colour (0xff0b0b0e));
+    g.fillRoundedRectangle (getLocalBounds().toFloat().withWidth (float (getWidth()) + 20.0f), 6.0f);
     const bool dim = off();
     text (g, label, 10, 13, 10, dim ? Colour (0xff6a6c80) : colour::gold, juce::Justification::centredLeft, 700, 2);
     const auto c = corners();

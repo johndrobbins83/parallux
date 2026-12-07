@@ -1,0 +1,250 @@
+// What the window costs (Stage F step 5b): the real editor on the desktop, JUCE's own message loop
+// driving its timers and painting, and audio played through the processor in real time on its own
+// thread, as a host would. It measures the CPU time of the message thread (where the timers run and
+// everything is painted) and of the whole process less the audio thread, against the wall clock,
+// in each scenario; the plan's budget is 2% of a core (playbook, Stage F, "Final art").
+//
+// Not a ctest: it depends on the machine and what else runs on it. Run it with the release build:
+//   build\plugin\tests\Release\ui_cpu.exe [seconds per scenario, default 8]
+
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
+#include "Drawer.h"
+
+#include <windows.h>
+#include <tlhelp32.h>
+
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <random>
+#include <thread>
+#include <vector>
+
+namespace {
+
+// Threads' time in cycles, which Windows counts exactly (its thread times come in 15.6 ms ticks,
+// too coarse for a 2% budget), turned into seconds at the rate the cycle counter runs.
+double cyclesPerSecond = 1.0;
+
+double cpuSeconds (HANDLE thread)
+{
+    ULONG64 cycles = 0;
+    if (! QueryThreadCycleTime (thread, &cycles)) return 0.0;
+    return double (cycles) / cyclesPerSecond;
+}
+
+// Every thread of this process, whatever started it (the graphics back end has its own).
+double processSeconds()
+{
+    double sum = 0.0;
+    HANDLE snap = CreateToolhelp32Snapshot (TH32CS_SNAPTHREAD, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0.0;
+    THREADENTRY32 te { sizeof (THREADENTRY32) };
+    for (BOOL ok = Thread32First (snap, &te); ok; ok = Thread32Next (snap, &te))
+        if (te.th32OwnerProcessID == GetCurrentProcessId())
+            if (HANDLE h = OpenThread (THREAD_QUERY_LIMITED_INFORMATION, FALSE, te.th32ThreadID))
+            {
+                sum += cpuSeconds (h);
+                CloseHandle (h);
+            }
+    CloseHandle (snap);
+    return sum;
+}
+
+void calibrate()
+{
+    // Busy for a quarter of a second on this thread: cycles against the wall clock.
+    ULONG64 c0 = 0, c1 = 0;
+    QueryThreadCycleTime (GetCurrentThread(), &c0);
+    const double t0 = juce::Time::getMillisecondCounterHiRes();
+    volatile double x = 0.0;
+    while (juce::Time::getMillisecondCounterHiRes() - t0 < 250.0) x = x + 1.0;
+    QueryThreadCycleTime (GetCurrentThread(), &c1);
+    cyclesPerSecond = double (c1 - c0) / ((juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0);
+}
+
+struct Scenario
+{
+    const char* name;
+    std::function<void()> enter;
+    bool sweep = false;
+    bool silent = false;
+};
+
+class Run final : private juce::Timer
+{
+public:
+    Run (ParalluxProcessor& p, ParalluxEditor& e, double secondsEach) : proc (p), editor (e), each (secondsEach)
+    {
+        mainThread = OpenThread (THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
+        auto& front = *editor.frontPanel();
+        auto drawerPage = [&front] (int page) { return [&front, page] { front.openDrawer (true); front.advancedDrawer().show (page); }; };
+        const char* pages[] { "drawer: Field", "drawer: Room", "drawer: L C R", "drawer: Texture", "drawer: Grains", "drawer: Envelopes", "drawer: Below" };
+        list.push_back ({ "front, no sound", [&front] { front.openDrawer (false); }, false, true });
+        list.push_back ({ "front, world hidden", [&front] { front.openDrawer (false); front.screen().setVisible (false); } });
+        list.push_back ({ "front, Axis still", [&front] { front.openDrawer (false); front.screen().setVisible (true); } });
+        list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); }, true });
+        for (int pg = 0; pg < 7; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
+        list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
+        list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); } });
+        audio = std::thread ([this] { play(); });
+        begin (0);
+        startTimer (50);
+    }
+
+    ~Run() override
+    {
+        stopTimer();
+        running = false;
+        if (audio.joinable()) audio.join();
+        if (mainThread != nullptr) CloseHandle (mainThread);
+    }
+
+    bool failed = false;
+
+private:
+    void begin (int i)
+    {
+        at = i;
+        list[size_t (i)].enter();
+        sweeping = list[size_t (i)].sweep;
+        silent = list[size_t (i)].silent;
+        warm = true;
+        started = juce::Time::getMillisecondCounterHiRes();
+    }
+
+    void timerCallback() override
+    {
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        if (warm && now - started > 1000.0)
+        {
+            // A second to settle (the drawer opening, the Axis catching up), then measure.
+            warm = false;
+            started = now;
+            ui0 = cpuSeconds (mainThread);
+            all0 = processSeconds() - audioSeconds.load();
+            return;
+        }
+        if (warm || now - started < each * 1000.0) return;
+        const double wall = (now - started) / 1000.0;
+        const double ui = 100.0 * (cpuSeconds (mainThread) - ui0) / wall;
+        const double all = 100.0 * (processSeconds() - audioSeconds.load() - all0) / wall;
+        const bool over = all > 2.0;
+        failed = failed || over;
+        std::printf ("%-30s  message thread %5.2f%%   process less audio %5.2f%%   %s\n", list[size_t (at)].name, ui, all, over ? "OVER 2%" : "ok");
+        std::fflush (stdout);
+        if (at + 1 < int (list.size())) begin (at + 1);
+        else { stopTimer(); juce::MessageManager::getInstance()->stopDispatchLoop(); }
+    }
+
+    void play()
+    {
+        // 10 ms blocks of quiet noise in real time, as a host's audio thread; the Axis moved from
+        // here while sweeping, as host automation is.
+        HANDLE self = OpenThread (THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
+        std::mt19937 rng (7);
+        std::uniform_real_distribution<float> u (-0.2f, 0.2f);
+        juce::AudioBuffer<float> b (2, 480);
+        juce::MidiBuffer midi;
+        auto* axis = proc.state().getParameter ("macro.axis");
+        auto next = std::chrono::steady_clock::now();
+        double phase = 0.0;
+        while (running)
+        {
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < 480; ++i) b.setSample (c, i, silent ? 0.0f : u (rng));
+            if (sweeping)
+            {
+                phase += 0.01 / 8.0;                    // end to end and back in 16 s
+                const double t = std::fmod (phase, 2.0);
+                axis->setValueNotifyingHost (float (t < 1.0 ? t : 2.0 - t));
+            }
+            proc.processBlock (b, midi);
+            audioSeconds.store (cpuSeconds (self));
+            next += std::chrono::milliseconds (10);
+            std::this_thread::sleep_until (next);
+        }
+        CloseHandle (self);
+    }
+
+    ParalluxProcessor& proc;
+    ParalluxEditor& editor;
+    const double each;
+    std::vector<Scenario> list;
+    int at = 0;
+    bool warm = true;
+    double started = 0.0, ui0 = 0.0, all0 = 0.0;
+    HANDLE mainThread = nullptr;
+    std::thread audio;
+    std::atomic<bool> running { true }, sweeping { false }, silent { false };
+    std::atomic<double> audioSeconds { 0.0 };
+};
+
+} // namespace
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI init;
+    calibrate();
+    const double each = argc > 1 ? juce::jmax (2.0, std::atof (argv[1])) : 12.0;
+    ParalluxProcessor proc;
+    proc.setRateAndBufferSizeDetails (48000.0, 480);
+    proc.prepareToPlay (48000.0, 480);
+    std::unique_ptr<juce::AudioProcessorEditor> made (proc.createEditor());
+    auto* editor = dynamic_cast<ParalluxEditor*> (made.get());
+    if (editor == nullptr) { std::printf ("no editor\n"); return 1; }
+    editor->setTopLeftPosition (80, 80);
+    editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar | juce::ComponentPeer::windowAppearsOnTaskbar);
+    editor->setVisible (true);
+    if (argc > 2 && juce::String (argv[2]) == "paint")
+    {
+        // Where the time goes: each part painted alone into an image, 60 times, on the software
+        // renderer. Relative costs, to know what to work on; the run below is the measurement.
+        auto time = [] (const char* name, juce::Component& c, juce::Rectangle<int> area)
+        {
+            juce::Image img (juce::Image::ARGB, juce::jmax (1, area.getWidth()), juce::jmax (1, area.getHeight()), true, juce::SoftwareImageType());
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            for (int i = 0; i < 60; ++i)
+            {
+                juce::Graphics g (img);
+                g.setOrigin (-area.getPosition());
+                c.paintEntireComponent (g, false);
+            }
+            std::printf ("%-28s %7.3f ms a paint\n", name, (juce::Time::getMillisecondCounterHiRes() - t0) / 60.0);
+        };
+        auto& front = *editor->frontPanel();
+        time ("whole window, front", *editor, editor->getLocalBounds());
+        time ("world alone", front.screen(), front.screen().getLocalBounds());
+        {
+            // A frame of the world's own work (the art put together at 160 x 104), still and while
+            // the Axis moves.
+            auto* axis = proc.state().getParameter ("macro.axis");
+            for (bool moving : { false, true })
+            {
+                const double t0 = juce::Time::getMillisecondCounterHiRes();
+                for (int i = 0; i < 120; ++i)
+                {
+                    if (moving) axis->setValueNotifyingHost (float (i % 60) / 60.0f);
+                    front.screen().advance();
+                }
+                std::printf ("%-28s %7.3f ms a frame\n", moving ? "world frame, Axis moving" : "world frame, Axis still",
+                             (juce::Time::getMillisecondCounterHiRes() - t0) / 120.0);
+            }
+        }
+        auto& d = front.advancedDrawer();
+        front.openDrawer (true);
+        const char* pages[] { "drawer Field", "drawer Room", "drawer L C R", "drawer Texture", "drawer Grains", "drawer Envelopes", "drawer Below" };
+        for (int pg = 0; pg < 7; ++pg) { d.show (pg); time (pages[pg], d, d.getLocalBounds()); }
+        return 0;
+    }
+    std::printf ("Parallux window CPU, %.0f s each, budget 2%% of a core\n", each);
+    bool failed = false;
+    {
+        Run run (proc, *editor, each);
+        juce::MessageManager::getInstance()->runDispatchLoop();
+        failed = run.failed;
+    }
+    made.reset();
+    return failed ? 1 : 0;
+}

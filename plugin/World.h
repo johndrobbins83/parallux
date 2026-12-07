@@ -44,6 +44,14 @@ private:
 
     ParalluxProcessor& proc;
     juce::Image frame { juce::Image::ARGB, artWidth, artHeight, true };
+    // The frame before, to repaint only the blocks that changed (step 5b, D-123).
+    juce::Image before;
+    void repaintChanged();
+public:
+    // For the tests: how much of the screen the last frame asked to repaint, 0 to 1.
+    float lastRepaintShare() const noexcept { return repaintShare; }
+private:
+    float repaintShare = 1.0f;
     juce::Image earth, water0;
     std::map<juce::String, juce::Image> sprites;
     std::vector<Mover> angels, ufos, sats, birds, fish, fish2;

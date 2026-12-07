@@ -186,6 +186,11 @@ private:
     bool dpadRecent() const;                          // the D-pad pressed in the last second and a half
     juce::String where() const;                       // "AXIS +40     SETUP A"
 
+    // The shell and the bezel, which never move, drawn once into an image at the display's own
+    // scale and copied after that (step 5b, D-123): every small repaint used to draw them again.
+    juce::Image backdrop;
+    float backdropScale = 0.0f;
+    int backdropRows = 0;
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);

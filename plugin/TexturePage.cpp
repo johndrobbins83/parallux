@@ -16,6 +16,7 @@ TextureView::TextureView (ParalluxProcessor& p, Kind k) : proc (p), kind (k)
     setTitle (info.name);
     setDescription (info.description);
     setHelpText (info.description);
+    setOpaque (true);                          // its own corners: the page behind is not drawn again (D-123)
     startTimerHz (30);
 }
 
@@ -70,6 +71,7 @@ void TextureView::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
     const float lvl = level();
+    g.fillAll (juce::Colours::black);
     if (kind == adds)
     {
         const float mh = r.getHeight() - 34.0f, add = juce::jlimit (0.0f, 1.0f, lvl * open());
