@@ -22,18 +22,19 @@ const Rectangle<int> kBezel { 242, 20, 756, 657 }, kPreset { 260, 44, 720, 34 },
 const Rectangle<int> kBoxFolded { 260, 638, 720, 26 }, kBoxArea = kBox.getUnion (kBoxFolded).expanded (4);
 const Rectangle<int> kTipsOpen { 906, 574, 62, 20 }, kTipsFolded { 906, 641, 62, 20 }, kGuardLight { 33, 30, 186, 36 };
 // The D-pad's readout only shows while the D-pad is pointed at or pressed (John, 2026-12-07).
-const Rectangle<int> kCorr { 39, 70, 180, 52 }, kAxis { 49, 176, 160, 380 }, kDpad { 85, 642, 110, 110 }, kDlcd { 60, 594, 160, 22 };
+const Rectangle<int> kCorr { 39, 70, 180, 52 }, kAxis { 49, 176, 160, 380 }, kDpad { 72, 628, 124, 124 }, kDlcd { 54, 590, 160, 22 };
 // The right column, loosened (John, 2026-12-06: "very close and tight ... the notches of the meter
 // are touching the base of the knob titles"): smaller tick rings with a clear gap under each title,
 // and the switch, the lamp, LAND, RAND and the grille spaced out under them.
-const Rectangle<int> kShimtex { 1035, 26, 168, 108 }, kGrains { 1035, 158, 168, 108 }, kAir { 1035, 290, 168, 108 };
-const Rectangle<int> kBelow { 1047, 428, 144, 28 }, kKeep { 1047, 476, 144, 22 }, kLand { 1045, 522, 56, 56 }, kRand { 1127, 510, 56, 56 };
-const Rectangle<int> kGrille { 1047, 662, 150, 120 };
+const Rectangle<int> kShimtex { 1035, 46, 168, 108 }, kGrains { 1035, 172, 168, 108 }, kAir { 1035, 298, 168, 108 };   // clear of the shell's curve
+// Spaced evenly down to the grille (John, 2026-12-07): about 36 px between each.
+const Rectangle<int> kBelow { 1047, 458, 144, 28 }, kKeep { 1047, 532, 144, 22 }, kLand { 1045, 598, 56, 56 }, kRand { 1127, 586, 56, 56 };
+const Rectangle<int> kGrille { 1047, 700, 150, 88 };
 // Under the bezel: Advanced, bigger, with A and B under it (small Land and Rand buttons); the
 // wordmark in the middle of the window; Dry/Wet and Out clear of the box.
 const Rectangle<int> kAdv { 266, 694, 196, 46 }, kSlotA { 317, 752, 34, 34 }, kSlotB { 377, 752, 34, 34 };
-const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kMix { 790, 698, 84, 96 }, kOut { 884, 698, 84, 96 };
-constexpr float kArm = 18.0f, kLen = 52.0f;
+const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kMix { 790, 705, 84, 96 }, kOut { 884, 705, 84, 96 };
+constexpr float kArm = 20.0f, kLen = 58.0f;     // a hair bigger (John, 2026-12-07)
 
 juce::Typeface::Ptr typeface (const char* file)
 {
@@ -1160,7 +1161,7 @@ void Console::paintDpad (Graphics& g)
 {
     const float cx = float (kDpad.getCentreX()), cy = float (kDpad.getCentreY()), arm = kArm, len = kLen;
     g.setColour (juce::Colours::black.withAlpha (0.16f));
-    g.fillEllipse (cx - 58, cy - 58, 116, 116);
+    g.fillEllipse (cx - len - 6, cy - len - 6, 2 * len + 12, 2 * len + 12);
     juce::Path cross;
     cross.startNewSubPath (cx - arm, cy - len);
     for (auto [x, y] : std::initializer_list<std::pair<float, float>> { { cx + arm, cy - len }, { cx + arm, cy - arm }, { cx + len, cy - arm }, { cx + len, cy + arm },
@@ -1188,7 +1189,7 @@ void Console::paintDpad (Graphics& g)
     }
     text (g, "FAR", cx, cy - len - 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NEAR", cx, cy + len + 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
-    text (g, "NARROW", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);
+    text (g, "NAR", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);
     text (g, "WIDE", cx + len + 6, cy, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
 }
 

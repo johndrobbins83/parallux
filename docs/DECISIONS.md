@@ -2258,3 +2258,8 @@ other art pixel one wider, a regular pattern, rather than 4.4's irregular one), 
 keeps its own 672 x 584 and is drawn at 1.125 by a transform, so every Advanced page is an eighth
 bigger with no page laid out again. The columns move out with it and the Axis is 380 px. Step 5d
 (window scaling) will need 75% more often at this size; 1240 x 820 at 75% is 930 x 615.
+
+**D-126, spacing (John, 2026-12-07).** The right column's three knobs come down 20 px, so
+Shimmer/Texture clears the shell's curve, and the switch, the Keep Level lamp, Land and Rand are
+spaced evenly down to the grille. The D-pad is a hair bigger (arms 20, reach 58), a little higher
+and to the left, and its left word is NAR. Dry/Wet and Out sit 7 px lower.
