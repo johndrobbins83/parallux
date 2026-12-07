@@ -10,6 +10,7 @@
 #include "TexturePage.h"
 #include "EnvelopePage.h"
 #include "LcrPage.h"
+#include "GrainsPage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3285,6 +3286,46 @@ void frontPanel (const char* picture)
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The Grains page (step 4h, wireframe 8).
+    if (tabs[4]->onClick) tabs[4]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (4)) if (c->getTitle() == t) return c; return nullptr; };
+        auto alphaOf = [&] (const char* id) { for (auto* c : d.controls (4)) if (c->getComponentID() == id) return c->getAlpha(); return -1.0f; };
+        auto* cloud = dynamic_cast<px::ui::GrainCloud*> (title ("Grain Cloud"));
+        auto* strip = dynamic_cast<px::ui::GrainCloud*> (title ("Grain Reach"));
+        check (cloud != nullptr && strip != nullptr && cloud->isVisible() && strip->isVisible(), "Grains: the cloud and the strip it reaches back into");
+        for (auto* id : { "grain.shape", "grain.freeze", "grain.scale" })
+        {
+            bool seg = false;
+            for (auto* c : d.controls (4)) if (c->getComponentID() == id) seg = dynamic_cast<px::ui::Segments*> (c) != nullptr;
+            check (seg, std::string ("Grains: ") + id + " as segments");
+        }
+        set (p, "grain.mix", 0.0f); d.refresh();
+        check (alphaOf ("grain.size") < 0.5f && alphaOf ("grain.room") < 0.5f && alphaOf ("grain.mix") == 1.0f, "Grains off: the grain dials dimmed, not the Mix");
+        set (p, { { "grain.mix", 50.0f }, { "grain.density", 20.0f }, { "grain.pitch", 0.0f }, { "grain.spread", 100.0f }, { "grain.scale", 2.0f },
+                  { "grain.panSpread", 0.0f }, { "grain.size", 120.0f } });
+        d.refresh();
+        check (alphaOf ("grain.size") == 1.0f, "and lit when it is on");
+        if (cloud != nullptr)
+        {
+            const auto st = cloud->steps();
+            check (std::find (st.begin(), st.end(), 7) != st.end() && std::find (st.begin(), st.end(), 2) == st.end() && std::find (st.begin(), st.end(), -24) != st.end(),
+                   "Fifths: the lines at the fifths and octaves, not between");
+            for (int i = 0; i <= 60; ++i) cloud->advance (1000.0 + i * 0.05);
+            bool onScale = ! cloud->grains().empty(), centred = true;
+            for (const auto& gr : cloud->grains())
+            {
+                onScale = onScale && std::find (st.begin(), st.end(), juce::roundToInt (gr.semis)) != st.end();
+                centred = centred && gr.pan == 0.0f;
+            }
+            check (onScale && centred, "the grains drawn land on the scale's lines, and with Pan at 0 in the middle (" + std::to_string (cloud->grains().size()) + " drawn)");
+            set (p, "grain.mix", 0.0f);
+            for (int i = 1; i <= 40; ++i) cloud->advance (1003.0 + i * 0.05);
+            check (cloud->grains().empty(), "with the Mix at 0, no new grains and the last die away");
+        }
+        set (p, { { "grain.spread", 20.0f }, { "grain.panSpread", 60.0f }, { "grain.density", 8.0f } });
+    }
 
     // The L C R page (step 4g, wireframe 7).
     if (tabs[2]->onClick) tabs[2]->onClick();

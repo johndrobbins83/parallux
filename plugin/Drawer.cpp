@@ -6,6 +6,7 @@
 #include "TexturePage.h"
 #include "EnvelopePage.h"
 #include "LcrPage.h"
+#include "GrainsPage.h"
 
 namespace px::ui {
 
@@ -105,6 +106,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     buildField();
     buildRoom();
     buildLcr();
+    buildGrains();
     buildTexture();
     buildEnvelopes();
     buildBelow();
@@ -117,9 +119,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     const std::vector<std::vector<R>> grid {
         {},                                       // L C R: its own page (step 4g)
         {},                                       // Texture: its own page (step 4e)
-        { R { { "MIX", &P::grainMix }, { "SIZE", &P::grainSize }, { "DENSITY", &P::grainDensity }, { "TIMING", &P::grainTiming }, { "SHAPE", &P::grainShape } },
-          R { { "PITCH", &P::grainPitch }, { "SCATTER", &P::grainSpread }, { "SCALE", &P::grainScale } },
-          R { { "REACH BACK", &P::grainPosition }, { "PAN", &P::grainPan }, { "BACKWARDS", &P::grainReverse }, { "ROOM", &P::grainRoom }, { "FREEZE", &P::grainFreeze } } },
+        {},                                       // Grains: its own page (step 4h)
         {}                                        // Envelopes: its own page (step 4f)
     };
     for (int pg = Lcr; pg < Below; ++pg)
@@ -333,6 +333,30 @@ void Drawer::buildTexture()
         addDial (Texture, *gaps[i].second, names[i], r.first, r.second, true);
         placed[Texture].back().idle = off;
     }
+}
+
+// Wireframe 8, Grains: the cloud and where its grains come from; then the grains themselves,
+// their pitch, and where they come from.
+void Drawer::buildGrains()
+{
+    grainViews.push_back (std::make_unique<GrainCloud> (proc, GrainCloud::cloud));
+    grainViews.push_back (std::make_unique<GrainCloud> (proc, GrainCloud::reach, grainViews[0].get()));
+    put (Grains, *grainViews[0], {}, { 32, 80, 608, 176 }, {});
+    put (Grains, *grainViews[1], {}, { 32, 262, 608, 26 }, {});
+    auto off = [this] { return value (P::grainMix.id) <= 0.0f; };
+    auto dial = [this, off] (int cx, int cy, const P::Info& info, const char* label, bool dims = true)
+    {
+        const Rectangle<int> r (cx - 30, cy - 28, 60, 58);
+        addDial (Grains, info, label, r, { float (cx), float (r.getY()) + 4 }, true);
+        if (dims) placed[Grains].back().idle = off;
+    };
+    constexpr int r1 = 356, r2 = 456;
+    dial (76, r1, P::grainMix, "MIX", false); dial (146, r1, P::grainSize, "SIZE"); dial (216, r1, P::grainDensity, "DENSITY"); dial (286, r1, P::grainTiming, "TIMING");
+    addSegments (Grains, P::grainShape, "SHAPE", { "SMOOTH", "CLEAR" }, { 346, r1 - 12, 120, 24 }, { 406.0f, float (r1) - 24 });
+    addSegments (Grains, P::grainFreeze, "FREEZE", { "OFF", "FREEZE" }, { 496, r1 - 12, 120, 24 }, { 556.0f, float (r1) - 24 });
+    dial (76, r2, P::grainPitch, "PITCH"); dial (146, r2, P::grainSpread, "SCATTER");
+    addSegments (Grains, P::grainScale, "SCALE", { "OFF", "8VA", "5TH", "MAJ", "MIN" }, { 190, r2 - 12, 160, 24 }, { 270.0f, float (r2) - 24 });
+    dial (396, r2, P::grainPosition, "REACH"); dial (464, r2, P::grainPan, "PAN"); dial (532, r2, P::grainReverse, "BACKWARDS"); dial (604, r2, P::grainRoom, "ROOM");
 }
 
 // Wireframe 7, L C R: what each side sends to the reverb, the delay and the shimmer, beside
@@ -552,6 +576,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Grains)
+        return { kTabInfo[shown]->name, juce::String (juce::CharPointer_UTF8 ("Each bar is a grain: up and down is pitch, on the scale\xe2\x80\x99s lines; left and right is pan; "
+                                        "purple ones play backwards. The strip marks where in the last second each was taken from.")) };
     if (shown == Lcr)
         return { kTabInfo[shown]->name, "Left, centre and right each send their own share to the reverb, the delay and the shimmer. "
                                         "The pictures show where the echoes land and how the shimmer climbs." };
@@ -671,6 +698,15 @@ void Drawer::paint (Graphics& g)
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
 
+    if (shown == Grains)
+    {
+        auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (kPad + 2, 298, getWidth() - 2 * kPad - 4, 1);
+        g.setColour (juce::Colours::white.withAlpha (0.1f));
+        g.fillRect (360, 406, 1, 104);
+        head ("THE GRAINS", 42, 310); head ("PITCH", 42, 410); head ("WHERE FROM", 372, 410);
+    }
     if (shown == Lcr)
     {
         auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };

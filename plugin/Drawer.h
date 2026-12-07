@@ -10,7 +10,7 @@
 #include "HitLight.h"
 
 class BandEditor;
-namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class LcrView; }
+namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class LcrView; class GrainCloud; }
 
 namespace px::ui {
 
@@ -65,6 +65,7 @@ private:
     void buildTexture();
     void buildEnvelopes();
     void buildLcr();
+    void buildGrains();
     static juce::Rectangle<int> envCardAt (int);
     float placeOwn (const juce::String& id) const;
     Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
@@ -85,6 +86,7 @@ private:
     std::vector<std::unique_ptr<TextureView>> texViews;
     std::vector<std::unique_ptr<EnvCard>> envCards;
     std::vector<std::unique_ptr<LcrView>> lcrViews;
+    std::vector<std::unique_ptr<GrainCloud>> grainViews;
     juce::Component* soloButton = nullptr;
     HitLight hitLight;
     juce::Component* pointedAt = nullptr;

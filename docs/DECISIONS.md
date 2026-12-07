@@ -2128,3 +2128,14 @@ milliseconds while free, in the same place, as the Field page does Rate and Spee
 (Interval as segments), the duck and the shaper. My call: the Shimmer/Texture scale
 (macro.shimtex), which the wireframe did not place, sits at the end of the delay row under FRONT
 DIAL, since it sets how far the front panel's Shimmer · Texture dial reaches.
+
+**D-120 · Step 4h: the Grains page as wireframe 8 draws it.** The cloud: each grain a bar, up and
+down its pitch, left and right its place, purple when it plays backwards, haloed by the Room, blue
+when frozen; the scale's lines around the set pitch. It is drawn from the settings, not from the
+engine's grains (my call: the grains are too short and too many to be seen as they are, so the
+drawing is slowed and thinned), but its pitches are held to the scale by the engine's own
+Granular::snapToScale, so a drawn grain lands where a heard one can. Under it the strip of the last
+second, with a mark where each drawn grain came from. Then The Grains (Mix, Size, Density, Timing,
+Shape, Freeze), Pitch (Pitch, Scatter, Scale) and Where From (Reach, Pan, Backwards, Room); all but
+the Mix dimmed while the Mix is 0. With this every page of the drawer is its wireframe; the grid
+of plain cells that stood in for them (D-113) is now empty and goes with the old listening pages.

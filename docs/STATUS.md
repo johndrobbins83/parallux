@@ -34,7 +34,10 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   the Texture page as wireframe 5 (D-117): the noise, the real last six seconds of sound and bed,
   the ADDS meter. 4f done 2026-12-06: the Envelopes page as wireframe 6 (D-118): a card per field,
   its points dragged, the dot running the real envelope. 4g done 2026-12-06: the L C R page as
-  wireframe 7 (D-119): the sends, the echoes and the shimmer's climb. Next: 4h Grains.
+  wireframe 7 (D-119): the sends, the echoes and the shimmer's climb. 4h done 2026-12-06: the
+  Grains page as wireframe 8 (D-120): the cloud on the scale's lines, the reach strip. Every page
+  is now its wireframe. Next: 4i, remove the old listening pages and the empty grid, moving
+  their tests onto the drawer; then step 5.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

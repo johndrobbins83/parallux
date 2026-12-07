@@ -456,6 +456,11 @@ inline constexpr Info dotRing      { "", "Ring",
     "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
 inline constexpr Info handleTone   { "", "Tone",
     "Drag the handle: moves the place's last low-pass, after the drive." };
+// The Grains page (step 4h, wireframe 8).
+inline constexpr Info grainCloud   { "", "Grain Cloud",
+    "Each bar is a grain: up and down is its pitch, on the scale's lines; left and right its place; purple ones play backwards. Drawn from the settings, slowed down to be seen." };
+inline constexpr Info grainReach   { "", "Grain Reach",
+    "The last second of the sound, newest on the right, with a mark where each grain was taken from." };
 // The L C R page (step 4g, wireframe 7).
 inline constexpr Info lcrEchoes    { "", "Echoes",
     "Where the echoes land, left or right, as the line runs across three seconds; smaller as they fade with the feedback, darker as the tone takes their treble." };
