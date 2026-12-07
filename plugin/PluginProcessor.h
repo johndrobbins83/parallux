@@ -72,6 +72,9 @@ public:
     // For the Texture page: the sound coming in (linear peak) and how open the bed is (0 to 1).
     float textureSound() const noexcept { return shownTexSound.load (std::memory_order_relaxed); }
     float textureOpen() const noexcept { return shownTexOpen.load (std::memory_order_relaxed); }
+    // For the Envelopes page: each field's envelope now, 0 to 1, and its stage (px::Adsr::Stage).
+    float envelopeLevel (int field) const noexcept { return shownEnv[size_t (field)].load (std::memory_order_relaxed); }
+    int envelopeStage (int field) const noexcept { return shownStage[size_t (field)].load (std::memory_order_relaxed); }
 
     // The output's measurements, taken only while something is watching. All of
     // these are for the window's thread.
@@ -154,6 +157,8 @@ private:
     std::atomic<float> shownSweep { 0.0f };
     std::atomic<int> shownHits { 0 };
     std::atomic<float> shownTexSound { 0.0f }, shownTexOpen { 0.0f };
+    std::array<std::atomic<float>, 4> shownEnv {};
+    std::array<std::atomic<int>, 4> shownStage {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

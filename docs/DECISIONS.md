@@ -2104,3 +2104,16 @@ null pass as before. The strip does not show the texture envelope's lift (my cal
 about the bed's own gate and duck; the Envelopes page will show its own). Then Source and Band as
 segments, Level; In the Picture (Width, Position) and In the Gaps (Duck, Stop After, Fade Out),
 dimmed while the bed is off; and the ADDS meter, the bed now in dB, OFF or SHUT.
+
+**D-118 · Step 4f: the Envelopes page as wireframe 6 draws it.** Trigger as segments, Sensitivity
+(dimmed unless the trigger is Transient), the HIT light, and the line that each hit plays all four
+shapes. Then a card for each field (Width, Position, Distance, Texture) with its Amount beside it.
+Each card draws its shape as the envelope makes it: a straight attack, and the decay and release as
+the curves they are (each goes 99% of the way in its time), where the wireframe drew straight lines;
+it is faint while its Amount is 0 or the trigger is off. Its three points are dragged: the attack
+sideways, the decay sideways with the sustain up and down, the release sideways; each is a slider
+for a screen reader, takes the arrow keys, and resets on a double-click. The white dot runs the
+shape from the envelope itself: the chain's envelopes gained a read-only stage(field), and the
+processor publishes each field's level and stage after each block, so the dot is where the
+envelope really is (in the hold, which has no time of its own, it slides across in half a second).
+Nothing in the audio path changed.

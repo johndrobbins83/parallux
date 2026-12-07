@@ -4,6 +4,7 @@
 #include "BelowPage.h"
 #include "RoomPage.h"
 #include "TexturePage.h"
+#include "EnvelopePage.h"
 
 namespace px::ui {
 
@@ -103,6 +104,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     buildField();
     buildRoom();
     buildTexture();
+    buildEnvelopes();
     buildBelow();
 
     // The other pages, row by row, as the wireframes group them, until each gets its own picture
@@ -120,11 +122,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
         { R { { "MIX", &P::grainMix }, { "SIZE", &P::grainSize }, { "DENSITY", &P::grainDensity }, { "TIMING", &P::grainTiming }, { "SHAPE", &P::grainShape } },
           R { { "PITCH", &P::grainPitch }, { "SCATTER", &P::grainSpread }, { "SCALE", &P::grainScale } },
           R { { "REACH BACK", &P::grainPosition }, { "PAN", &P::grainPan }, { "BACKWARDS", &P::grainReverse }, { "ROOM", &P::grainRoom }, { "FREEZE", &P::grainFreeze } } },
-        { R { { "TRIGGER", &P::envTrigger }, { "SENSITIVITY", &P::envSens }, { "HIT", nullptr } },
-          R { { "WIDTH", &P::envWidthAmt }, { "ATTACK", &P::envWidthA }, { "DECAY", &P::envWidthD }, { "SUSTAIN", &P::envWidthS }, { "RELEASE", &P::envWidthR } },
-          R { { "POSITION", &P::envPanAmt }, { "ATTACK", &P::envPanA }, { "DECAY", &P::envPanD }, { "SUSTAIN", &P::envPanS }, { "RELEASE", &P::envPanR } },
-          R { { "DISTANCE", &P::envDistAmt }, { "ATTACK", &P::envDistA }, { "DECAY", &P::envDistD }, { "SUSTAIN", &P::envDistS }, { "RELEASE", &P::envDistR } },
-          R { { "TEXTURE", &P::envTexAmt }, { "ATTACK", &P::envTexA }, { "DECAY", &P::envTexD }, { "SUSTAIN", &P::envTexS }, { "RELEASE", &P::envTexR } } }
+        {}                                        // Envelopes: its own page (step 4f)
     };
     for (int pg = Lcr; pg < Below; ++pg)
     {
@@ -339,6 +337,35 @@ void Drawer::buildTexture()
     }
 }
 
+// Wireframe 6, Envelopes: what starts them, how readily, a light for each hit; then a card for
+// each field's shape, its points dragged, with its Amount beside it.
+void Drawer::buildEnvelopes()
+{
+    auto row = [] (int y, int x, int w) { return std::make_pair (Rectangle<int> (x, y, w, 58), juce::Point<float> (float (x) + float (w) / 2, float (y) + 4)); };
+    { auto r = row (82, 32, 210); addSegments (Envelopes, P::envTrigger, "TRIGGER", { "OFF", "TRANSIENT", "MIDI" }, { 32, 100, 210, 24 }, r.second); }
+    { auto r = row (82, 262, 72); addDial (Envelopes, P::envSens, "SENSITIVITY", r.first, r.second, true);
+      placed[Envelopes].back().idle = [this] { return juce::roundToInt (value (P::envTrigger.id)) != 1; }; }
+    put (Envelopes, hitLight, "HIT", { 344, 98, 40, 40 }, { 364.0f, 86.0f });
+    const P::Info* const ids[4][5] { { &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR },
+                                     { &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR },
+                                     { &P::envDistAmt,  &P::envDistA,  &P::envDistD,  &P::envDistS,  &P::envDistR },
+                                     { &P::envTexAmt,   &P::envTexA,   &P::envTexD,   &P::envTexS,   &P::envTexR } };
+    const char* const names[] { "WIDTH", "POSITION", "DISTANCE", "TEXTURE" };
+    for (int i = 0; i < 4; ++i)
+    {
+        const auto card = envCardAt (i);
+        envCards.push_back (std::make_unique<EnvCard> (proc, i, names[i], ids[i]));
+        put (Envelopes, *envCards.back(), {}, card.withWidth (card.getWidth() - 80), {});
+        const Rectangle<int> amt (card.getRight() - 76, card.getY() + 54, 72, 58);
+        addDial (Envelopes, *ids[i][0], "AMOUNT", amt, { float (amt.getCentreX()), float (amt.getY()) + 4 }, true);
+    }
+}
+
+Rectangle<int> Drawer::envCardAt (int i)
+{
+    return { 32 + (i % 2) * 308, 150 + (i / 2) * 184, 300, 176 };
+}
+
 // Wireframe 3: the place, picked from two cards; Amount; the curve drawn inside the place; the
 // slope; then the place's character in four groups, each dial showing what the place does in all
 // with a white dot at its own. What this place barely uses is dimmed, never hidden.
@@ -495,6 +522,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Envelopes)
+        return { kTabInfo[shown]->name, "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
+                                        "The white dot runs the shape after each hit." };
     if (shown == Texture)
         return { kTabInfo[shown]->name, "Top: the noise across the frequencies. Under it, the last six seconds: grey is the sound, orange the bed, "
                                         "which ducks under the sound and stops when the gaps get long." };
@@ -586,6 +616,12 @@ void Drawer::paint (Graphics& g)
     g.setColour (C::paper);
     g.drawRoundedRectangle (inner, 10, 3);
 
+    if (shown == Envelopes)                       // the cards, under their Amount's name
+        for (int k = 0; k < 4; ++k)
+        {
+            g.setColour (Colour (0xff0b0b0e));
+            g.fillRoundedRectangle (envCardAt (k).toFloat(), 6.0f);
+        }
     // Every control's name, over it; dimmed with it.
     for (auto& c : placed[shown])
         if (c.control->isVisible() && c.label.isNotEmpty())
@@ -602,6 +638,13 @@ void Drawer::paint (Graphics& g)
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
 
+    if (shown == Envelopes)
+    {
+        g.setFont (plex (9.5f, 600));
+        g.setColour (Colour (0xff6a6c80));
+        g.drawFittedText ("Each hit plays all four shapes. Turn an AMOUNT up to let its shape move that part of the field.",
+                          { 412, 96, 228, 40 }, juce::Justification::topLeft, 3, 1.0f);
+    }
     if (shown == Texture)
     {
         g.setColour (juce::Colours::white.withAlpha (0.12f));

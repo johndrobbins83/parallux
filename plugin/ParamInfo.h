@@ -456,6 +456,9 @@ inline constexpr Info dotRing      { "", "Ring",
     "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
 inline constexpr Info handleTone   { "", "Tone",
     "Drag the handle: moves the place's last low-pass, after the drive." };
+// The Envelopes page (step 4f, wireframe 6).
+inline constexpr Info envShape     { "", "Envelope",
+    "The shape each hit plays: up in the attack, down to the sustain in the decay, away in the release. Drag its points; the white dot runs the shape after each hit." };
 // The Texture page (step 4e, wireframe 5).
 inline constexpr Info texSpectrum  { "", "Texture Noise",
     "The bed across the frequencies: its colour from the source, its height from the level and how open it is now, its place from the band. A drawing, not a measurement." };

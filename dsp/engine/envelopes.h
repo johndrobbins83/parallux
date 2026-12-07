@@ -195,6 +195,8 @@ public:
     // For the tests.
     int hits() const noexcept { return hits_; }
     float envelope (int field) const noexcept { return env_[field].value(); }
+    // For the page's picture too: where a field's envelope is in its shape (Adsr::Stage).
+    int stage (int field) const noexcept { return int (env_[field].stage()); }
     bool open() const noexcept { return gate_; }
 
 private:

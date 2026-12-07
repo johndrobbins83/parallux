@@ -8,6 +8,7 @@
 #include "BelowPage.h"
 #include "RoomPage.h"
 #include "TexturePage.h"
+#include "EnvelopePage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3282,6 +3283,69 @@ void frontPanel (const char* picture)
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The Envelopes page (step 4f, wireframe 6).
+    if (tabs[5]->onClick) tabs[5]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (5)) if (c->getTitle() == t) return c; return nullptr; };
+        auto alphaOf = [&] (const char* id) { for (auto* c : d.controls (5)) if (c->getComponentID() == id) return c->getAlpha(); return -1.0f; };
+        const char* cards[] { "Width Envelope", "Position Envelope", "Distance Envelope", "Texture Envelope" };
+        bool all = true;
+        for (auto* t : cards) all = all && dynamic_cast<px::ui::EnvCard*> (title (t)) != nullptr && title (t)->isVisible();
+        check (all, "Envelopes: a card for each of the four fields");
+        check (dynamic_cast<px::ui::Segments*> (title ("Envelope Trigger")) != nullptr || dynamic_cast<px::ui::Segments*> (title (px::param::envTrigger.name)) != nullptr,
+               "Envelopes: the trigger as segments");
+        auto* light = title (px::param::envLight.name);
+        check (light != nullptr && light->isVisible(), "Envelopes: the hit light");
+        set (p, "env.trigger", 2.0f); d.refresh();
+        check (alphaOf ("env.sens") < 0.5f, "Sensitivity is dimmed unless the trigger is Transient");
+        set (p, "env.trigger", 1.0f); d.refresh();
+        check (alphaOf ("env.sens") == 1.0f, "and lit when it is");
+        if (auto* card = dynamic_cast<px::ui::EnvCard*> (title ("Width Envelope")))
+        {
+            check (card->off(), "a card with its Amount at 0 is off");
+            const auto c = card->corners();
+            check (c.gx < c.xa && c.xa < c.xd && c.xd < c.xs && c.xs < c.xr && c.xr <= float (card->getWidth()), "the shape's corners in order, inside the card");
+            // The attack point dragged to where 200 ms is drawn: the attack becomes 200 ms.
+            const float gw = float (card->getWidth()) - 12.0f;
+            const float x200 = c.gx + 0.25f * gw * std::log (201.0f) / std::log (2001.0f);
+            card->point (0).moveTo ({ x200, c.top });
+            check (std::fabs (get (p, "env.width.a") - 200.0f) < 2.0f, "dragging the attack point sets the attack (" + std::to_string (get (p, "env.width.a")) + " ms)");
+            const auto c2 = card->corners();
+            card->point (1).moveTo ({ c2.xd, c2.base - (c2.base - c2.top) * 0.4f });
+            check (std::fabs (get (p, "env.width.s") - 40.0f) < 1.0f && std::fabs (get (p, "env.width.d") - 200.0f) < 2.0f,
+                   "the decay point up and down sets the sustain and leaves the decay");
+            check (card->point (1).getProperties()["also"].toString() == "env.width.s", "and a screen reader is told it moves the sustain too");
+            check (card->readout().startsWith ("A 200 ms") && card->readout().contains ("S 40%"), "the readout under the shape: " + card->readout().toStdString());
+            set (p, { { "env.width.a", 20.0f }, { "env.width.s", 100.0f } });
+        }
+        else check (false, "Envelopes: the width card");
+    }
+    {
+        // The white dot runs the shape as the envelope really does.
+        ParalluxProcessor q;
+        q.setRateAndBufferSizeDetails (48000.0, 480);
+        q.prepareToPlay (48000.0, 480);
+        set (q, { { "env.trigger", 1.0f }, { "env.width.amount", 100.0f }, { "env.width.a", 1.0f }, { "env.width.d", 2000.0f }, { "env.width.s", 50.0f } });
+        const px::param::Info* ids[5] { &px::param::envWidthAmt, &px::param::envWidthA, &px::param::envWidthD, &px::param::envWidthS, &px::param::envWidthR };
+        px::ui::EnvCard card (q, 0, "WIDTH", ids);
+        card.setBounds (0, 0, 220, 180);
+        check (! card.runner().has_value(), "Envelopes: no dot before a hit");
+        Audio hit (2, 4800); hit.clear();
+        for (int i = 0; i < 480; ++i) { hit.setSample (0, i, 0.8f * std::sin (0.2f * float (i))); hit.setSample (1, i, hit.getSample (0, i)); }
+        play (q, hit, 2, 480);
+        card.setBounds (0, 0, 220, 176);
+        const auto at = card.runner();
+        const auto c = card.corners();
+        const int st = q.envelopeStage (0);
+        // In Transient the gate lets go when the hit ends, so by now it may be in its release.
+        const bool onIt = at.has_value() && at->y < c.base
+                          && ((st == 2 && at->x > c.xa && at->x < c.xd) || (st == 4 && at->x >= c.xs && at->x < c.xr));
+        check ((st == 2 || st == 4) && onIt, "after a hit, the dot is on the part of the shape the envelope is in (stage " + std::to_string (st) + ")");
+        Audio quiet (2, 96000); quiet.clear();
+        play (q, quiet, 2, 480);
+        check (q.envelopeStage (0) == 0 && ! card.runner().has_value(), "and once it has died away, no dot");
+    }
 
     // The Texture page (step 4e, wireframe 5).
     if (tabs[3]->onClick) tabs[3]->onClick();
