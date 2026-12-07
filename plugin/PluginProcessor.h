@@ -53,11 +53,13 @@ public:
     bool loadPreset (const juce::File&);
     juce::String shownPresetName() const;
 
-    // A/B (Stage F-1b, from wireframe 1): two whole setups. Switching keeps what is set now as
-    // the setup being left and brings back the other; B starts as a copy of A. Both are saved
-    // with the project. On the message thread.
-    void switchSetup();
-    int setup() const noexcept { return currentSetup; }   // 0 is A, 1 is B
+    // A and B (D-125, John 2026-12-07): two quick-save slots. Storing puts what is set now into a
+    // slot; recalling brings a slot back whole. Both are kept with the project. On the message
+    // thread. slot() is the one last stored or recalled, -1 for neither.
+    void storeSlot (int k);
+    bool recallSlot (int k);
+    bool slotFilled (int k) const noexcept { return k >= 0 && k < 2 && slots[k].isValid(); }
+    int slot() const noexcept { return lastSlot; }
 
     // The mono hold (Stage F-1 step 3, wireframe 1): while the correlation meter is held, what
     // leaves is the mono fold of the output, taken after the meters so they still read the stereo.
@@ -115,10 +117,10 @@ private:
     void publishSignal() noexcept;
 
     juce::AudioProcessorValueTreeState params;
-    juce::ValueTree otherSetup;     // the setup not in use, or invalid while B has never been opened
+    juce::ValueTree slots[2];       // A and B, each a whole state, or invalid while empty
     juce::String userPreset;        // the user preset last loaded or saved, empty for a factory one
     void apply (const juce::ValueTree&);   // every parameter in the tree, each as one gesture
-    int currentSetup = 0;
+    int lastSlot = -1;
     int program = 0;
     px::Chain chain;
     px::Meter meter;                    // the audio thread's, as is metering

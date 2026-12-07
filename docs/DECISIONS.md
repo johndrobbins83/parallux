@@ -2224,3 +2224,20 @@ back to Init. Show my presets folder opens the folder. The field shows the prese
 YOURS where the number was, until a factory preset is chosen, and the project remembers it. They
 are not host programs: the host's list stays the factory set, whose order is fixed. A/B is
 unchanged: two whole setups, the one you leave kept as it was.
+
+**D-125 · A and B are two quick-save slots (John, 2026-12-07: "press a, it saves to a ... 2 quick
+save presets").** Asked how one press can both save and bring back, John chose a save arrow beside
+each letter: the arrow saves everything as it is now into the slot, the letter brings the slot
+back whole, as often as wanted. A slot starts empty (its letter an outline; pressing it does
+nothing, and pointing at it says to press the arrow); a filled one is solid, the one last saved or
+recalled lit orange, and a save flashes the arrow and the letter. Both slots and which was last
+travel with the project. A project from before, when A/B switched between two live setups, opens
+as it was, with the setup in use in its own letter and the other, if it was ever opened, in the
+other letter (marked by the old "setup" property; the state version stays 19). The box no longer
+names the setup: the lit letter shows it. The pill is 110 px and Advanced 120 px, so the tray
+clears the wordmark. switchSetup and setup() are gone; their tests are rewritten for the slots.
+
+**D-123, a correction.** While measuring part 2 I emptied, to time it, the line that repaints the
+box and the Axis scale when the Axis moves, and committed it so: in 1573736 and c1bebbf the box's
+zone and AXIS number and the scale's lit mark did not follow the Axis. Put back with D-125. With
+it, the front while sweeping is 7.6%, not the 5.0% given in part 2; Below while sweeping 9.4%.

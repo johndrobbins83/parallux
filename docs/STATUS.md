@@ -40,11 +40,12 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   their tests moved to the drawer and the front panel (D-121). Step 4 is done.
   Step 5a done 2026-12-07: FieldDisplay and MeterDisplay removed, the mono-input hint moved to the
   dialogue box (D-122). 5b under way 2026-12-07 (D-123): ui_cpu measures the window; first
-  cuts took the front from 5.4% to 1.5% still and 17% to 5.0% sweeping; Field, Room and
+  cuts took the front from 5.4% to 1.5% still and 17% to 7.6% sweeping (D-123 correction); Field, Room and
   Envelopes 1.5%; L C R, Texture, Grains and Below 2.9-4.9% (the floor with no drawing is 1.0%).
   Part 3: the sweep and those four pages.
   John's notes 2026-12-07 done (D-124): Underworld for Hell, room over the drawer's dials, Land
   resets everything but the levels, Save current settings as... in the preset menu.
+  A and B are two quick-save slots, an arrow to save and the letter to recall (D-125).
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

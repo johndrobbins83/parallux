@@ -24,7 +24,7 @@ const Rectangle<int> kCorr { 30, 70, 180, 52 }, kAxis { 40, 170, 160, 340 }, kDp
 // and the switch, the lamp, LAND, RAND and the grille spaced out under them.
 const Rectangle<int> kShimtex { 924, 22, 168, 108 }, kGrains { 924, 150, 168, 108 }, kAir { 924, 278, 168, 108 };
 const Rectangle<int> kBelow { 936, 412, 144, 28 }, kKeep { 936, 458, 144, 22 }, kLand { 934, 500, 56, 56 }, kRand { 1016, 488, 56, 56 };
-const Rectangle<int> kAdv { 248, 630, 132, 34 }, kAb { 392, 630, 96, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 590, 150, 94 };
+const Rectangle<int> kAdv { 248, 630, 120, 34 }, kAb { 376, 630, 110, 34 }, kMix { 716, 610, 84, 86 }, kOut { 806, 610, 84, 86 }, kGrille { 936, 590, 150, 94 };
 constexpr float kArm = 18.0f, kLen = 52.0f;
 
 juce::Typeface::Ptr typeface (const char* file)
@@ -510,22 +510,10 @@ Console::Console (ParalluxProcessor& p)
           }
           text (g, "ADVANCED", r.getX() + 50, y + h / 2, 12, open ? C::accent : Colour (0xffe8e6e0), juce::Justification::centredLeft, 700, 1);
       }),
-      ab (P::setupAB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool)
-      {
-          pill (g, r, over, down);
-          const float y = r.getY() + (down ? 2.0f : 0.0f), h = r.getHeight();
-          for (int k = 0; k < 2; ++k)
-          {
-              const bool on = proc.setup() == k;
-              const float cx = r.getX() + r.getWidth() * (k == 0 ? 0.3f : 0.7f);
-              if (on) { g.setColour (C::accent.withAlpha (0.18f)); g.fillEllipse (cx - 17, y + h / 2 - 17, 34, 34); }
-              g.setColour (on ? C::accent : juce::Colours::black.withAlpha (0.35f));
-              g.fillEllipse (cx - 12, y + h / 2 - 12, 24, 24);
-              text (g, k == 0 ? "A" : "B", cx, y + h / 2 + 1, 14, on ? Colour (0xff1a1a1e) : Colour (0xffc8c6c0), juce::Justification::centred, 700);
-          }
-          g.setColour (juce::Colours::white.withAlpha (0.25f));
-          g.fillRect (r.getCentreX() - 1, y + 9, 2.0f, h - 18);
-      }),
+      saveA (P::saveA, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSave (g, r, 0, over, down); }),
+      slotA (P::slotA, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSlot (g, r, 0, over, down); }),
+      saveB (P::saveB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSave (g, r, 1, over, down); }),
+      slotB (P::slotB, [this] (Graphics& g, Rectangle<float> r, bool over, bool down, bool) { paintSlot (g, r, 1, over, down); }),
       below (P::belowMode, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool water)
       {
           g.setColour (Colour (0xff141416));
@@ -590,7 +578,7 @@ Console::Console (ParalluxProcessor& p)
     // In the order the keyboard and a screen reader go through them: down the left, the screen's
     // bar, the right column, the bottom row.
     for (juce::Component* c : std::initializer_list<juce::Component*> { &guardLight, &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world, &tipsButton,
-                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &ab, &mix, &out, &grille })
+                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &saveA, &slotA, &saveB, &slotB, &mix, &out, &grille })
         addAndMakeVisible (c);
 
     for (auto* b : { &wider, &narrower, &farther, &nearer })
@@ -614,7 +602,20 @@ Console::Console (ParalluxProcessor& p)
     };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
     advanced.onClick = [this] { openDrawer (! drawerOpen()); };
-    ab.onClick       = [this] { proc.switchSetup(); repaint(); };
+    // A and B (D-125): the arrow saves into the slot, the letter brings it back.
+    for (int k = 0; k < 2; ++k)
+    {
+        (k == 0 ? saveA : saveB).onClick = [this, k]
+        {
+            proc.storeSlot (k);
+            savedAt[k] = juce::Time::getMillisecondCounterHiRes();
+            repaint (kAb.expanded (6));
+        };
+        (k == 0 ? slotA : slotB).onClick = [this, k]
+        {
+            if (proc.recallSlot (k)) repaint();
+        };
+    }
     prev.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); };
     next.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); };
     presets.onClick  = [this] { showPresets(); };
@@ -654,7 +655,14 @@ void Console::resized()
     narrower.setBounds (cx - len, cy - arm, len - arm, 2 * arm);
     wider.setBounds (cx + arm, cy - arm, len - arm, 2 * arm);
     land.setBounds (kLand); rand.setBounds (kRand);
-    advanced.setBounds (kAdv); ab.setBounds (kAb);
+    advanced.setBounds (kAdv);
+    // Each half of the pill: the save arrow, then the letter.
+    for (int k = 0; k < 2; ++k)
+    {
+        const int x = kAb.getX() + k * kAb.getWidth() / 2;
+        (k == 0 ? saveA : saveB).setBounds (x + 3, kAb.getY(), 23, kAb.getHeight());
+        (k == 0 ? slotA : slotB).setBounds (x + 26, kAb.getY(), 28, kAb.getHeight());
+    }
     below.setBounds (kBelow); keep.setBounds (kKeep);
     prev.setBounds (kPreset.getX() + 4, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
     next.setBounds (kPreset.getRight() - 32, kPreset.getY() + 4, 28, kPreset.getHeight() - 8);
@@ -705,7 +713,7 @@ bool Console::dpadRecent() const { return juce::Time::getMillisecondCounterHiRes
 juce::String Console::where() const
 {
     const int a = juce::roundToInt (value (P::axis));
-    return "AXIS " + String (a > 0 ? "+" : "") + String (a) + (proc.tipsShown() ? "     " : "    ") + "SETUP " + String (proc.setup() == 0 ? "A" : "B");
+    return "AXIS " + String (a > 0 ? "+" : "") + String (a);
 }
 
 float Console::value (const P::Info& i) const
@@ -891,15 +899,18 @@ void Console::tick()
     guardLight.refresh();
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
-                     value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
+                     value (P::corrGuard), (proc.slot() + 1) + 3 * int (proc.slotFilled (0)) + 6 * int (proc.slotFilled (1)), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
                      corr.playing() && corr.shown() < 0.0f, monoHint() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { }
+    if (now.axis != seen.axis || now.mode != seen.mode) { if (boxSeen) repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
     if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels || now.monoIn != seen.monoIn
         || (now.mono && ticks % 5 == 0) || ticks % 30 == 0)
         if (boxSeen) repaint (kBoxArea);
-    if (now.setup != seen.setup) { ab.repaint(); if (boxSeen) repaint (kBoxArea); }
+    // A slot just saved into flashes for 0.6 s.
+    const double t = juce::Time::getMillisecondCounterHiRes();
+    const bool flashing = t - savedAt[0] < 700.0 || t - savedAt[1] < 700.0;
+    if (now.slots != seen.slots || flashing) { repaint (kAb.expanded (6)); if (boxSeen && now.slots != seen.slots) repaint (kBoxArea); }
     if (now.program != seen.program) presets.repaint();
     seen = now;
 }
@@ -954,6 +965,10 @@ void Console::paintShell (Graphics& g)
     g.fillRoundedRectangle (tray, tray.getHeight() / 2);
     g.setColour (juce::Colours::white.withAlpha (0.10f));
     g.drawRoundedRectangle (tray.translated (0.5f, 1.5f).withSizeKeepingCentre (tray.getWidth() - 1, tray.getHeight() - 1), tray.getHeight() / 2, 1);
+    // The pill A and B sit on, with a line between the two halves.
+    pill (g, kAb.toFloat(), false, false);
+    g.setColour (juce::Colours::white.withAlpha (0.25f));
+    g.fillRect (float (kAb.getCentreX()) - 1, float (kAb.getY()) + 9, 2.0f, float (kAb.getHeight()) - 18);
 
     if (wordmark != nullptr)
         wordmark->drawWithin (g, Rectangle<float> (510, 636, 196, 60), juce::RectanglePlacement::centred, 1.0f);
@@ -1090,6 +1105,41 @@ void Console::paintDpad (Graphics& g)
     text (g, "NEAR", cx, cy + len + 10, 10, C::inkSoft, juce::Justification::centred, 700, 1.5f);
     text (g, "NARROW", cx - len - 6, cy, 10, C::inkSoft, juce::Justification::centredRight, 700, 1);
     text (g, "WIDE", cx + len + 6, cy, 10, C::inkSoft, juce::Justification::centredLeft, 700, 1);
+}
+
+void Console::paintSave (Graphics& g, Rectangle<float> r, int k, bool over, bool down)
+{
+    // A small down arrow into a tray: save into this slot. It and its letter flash when it has.
+    const bool flash = juce::Time::getMillisecondCounterHiRes() - savedAt[k] < 600.0;
+    const float cx = r.getCentreX(), cy = r.getCentreY() + (down ? 1.0f : 0.0f);
+    g.setColour (flash ? C::accent : over ? Colour (0xff3a3a42) : juce::Colours::black.withAlpha (0.3f));
+    g.fillEllipse (cx - 9, cy - 9, 18, 18);
+    const Colour ink = flash ? Colour (0xff1a1a1e) : over ? juce::Colours::white : Colour (0xffc8c6c0);
+    g.setColour (ink);
+    g.fillRect (cx - 1.0f, cy - 6.0f, 2.0f, 7.0f);
+    triangle (g, cx - 4, cy, cx + 4, cy, cx, cy + 4);
+    g.fillRect (cx - 5.0f, cy + 5.0f, 10.0f, 1.5f);
+}
+
+void Console::paintSlot (Graphics& g, Rectangle<float> r, int k, bool over, bool down)
+{
+    // The letter: lit when it is the slot last saved or brought back, solid when it holds
+    // something, an outline while empty.
+    const bool filled = proc.slotFilled (k), on = filled && proc.slot() == k;
+    const bool flash = juce::Time::getMillisecondCounterHiRes() - savedAt[k] < 600.0;
+    const float cx = r.getCentreX(), cy = r.getCentreY() + (down ? 1.0f : 0.0f);
+    if (on || flash) { g.setColour (C::accent.withAlpha (0.18f)); g.fillEllipse (cx - 15, cy - 15, 30, 30); }
+    if (filled)
+    {
+        g.setColour (on ? C::accent : over ? Colour (0xff3a3a42) : juce::Colours::black.withAlpha (0.35f));
+        g.fillEllipse (cx - 12, cy - 12, 24, 24);
+    }
+    else
+    {
+        g.setColour (juce::Colours::white.withAlpha (over ? 0.4f : 0.22f));
+        g.drawEllipse (cx - 11.5f, cy - 11.5f, 23, 23, 1.0f);
+    }
+    text (g, k == 0 ? "A" : "B", cx, cy + 1, 14, on ? Colour (0xff1a1a1e) : filled ? Colour (0xffc8c6c0) : Colour (0xff6a6c80), juce::Justification::centred, 700);
 }
 
 void Console::paintLabels (Graphics& g)

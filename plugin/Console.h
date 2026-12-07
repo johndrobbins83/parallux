@@ -200,6 +200,8 @@ private:
     float backdropScale = 0.0f;
     int backdropRows = 0;
     void paintShell (juce::Graphics&);
+    void paintSave (juce::Graphics&, juce::Rectangle<float>, int slot, bool over, bool down);
+    void paintSlot (juce::Graphics&, juce::Rectangle<float>, int slot, bool over, bool down);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);
     void paintAxisMarks (juce::Graphics&);
@@ -209,7 +211,8 @@ private:
     ParalluxProcessor& proc;
     Dial shimtex, grains, air, mix, out;
     AxisSlider axis;
-    PanelButton wider, narrower, farther, nearer, land, rand, advanced, ab, below, keep, prev, next, presets, tipsButton;
+    PanelButton wider, narrower, farther, nearer, land, rand, advanced, saveA, slotA, saveB, slotB, below, keep, prev, next, presets, tipsButton;
+    double savedAt[2] { -1.0e9, -1.0e9 };    // when each slot was last saved into, for its flash
     std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
     World world;
     CorrelationLcd corr;
@@ -222,7 +225,7 @@ private:
     double dpadAt = -1.0e9;                           // when the D-pad was last pressed, ms
     char dpadDir = 0;                                 // and which way: l r u d
     int ticks = 0;
-    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false; } seen;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int slots = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false; } seen;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
 };

@@ -1101,29 +1101,39 @@ juce::AudioProcessorEditor* ParalluxProcessor::createEditor()
     return new ParalluxEditor (*this);
 }
 
-void ParalluxProcessor::switchSetup()
+void ParalluxProcessor::storeSlot (int k)
 {
-    auto now = params.copyState();
-    auto other = otherSetup.isValid() ? otherSetup : now.createCopy();
-    otherSetup = now;
-    migrate (other);
-    apply (other);
-    currentSetup = 1 - currentSetup;
+    if (k < 0 || k > 1) return;
+    slots[k] = params.copyState();
+    slots[k].setProperty ("stateVersion", kStateVersion, nullptr);
+    lastSlot = k;
+}
+
+bool ParalluxProcessor::recallSlot (int k)
+{
+    if (! slotFilled (k)) return false;
+    auto t = slots[k].createCopy();
+    migrate (t);
+    apply (t);
+    lastSlot = k;
+    return true;
 }
 
 void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto tree = params.copyState();
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
-    tree.setProperty ("setup", currentSetup, nullptr);
+    tree.setProperty ("slot", lastSlot, nullptr);
     tree.setProperty ("tips", tipsShown(), nullptr);
     tree.setProperty ("userPreset", userPreset, nullptr);
-    if (otherSetup.isValid())
-    {
-        juce::ValueTree other { "OTHER_SETUP" };
-        for (const auto& v : otherSetup) other.appendChild (v.createCopy(), nullptr);
-        tree.appendChild (other, nullptr);
-    }
+    // A and B travel inside, each as the same kind of tree under its own name.
+    for (int k = 0; k < 2; ++k)
+        if (slots[k].isValid())
+        {
+            juce::ValueTree s { k == 0 ? "SLOT_A" : "SLOT_B" };
+            for (const auto& v : slots[k]) s.appendChild (v.createCopy(), nullptr);
+            tree.appendChild (s, nullptr);
+        }
 
     if (auto xml = tree.createXml())
         copyXmlToBinary (*xml, dest);
@@ -1137,19 +1147,40 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
         // Only our own state. Anything else would load as all defaults.
         if (tree.hasType (params.state.getType()))
         {
-            // The setup not in use travels inside, as a copy of the same kind of tree.
-            const auto other = tree.getChildWithName ("OTHER_SETUP");
-            if (other.isValid())
+            // A slot's tree, from a child of the saved one.
+            auto unpack = [&] (const juce::ValueTree& child)
             {
                 juce::ValueTree t { params.state.getType() };
-                for (const auto& v : other) t.appendChild (v.createCopy(), nullptr);
+                for (const auto& v : child) t.appendChild (v.createCopy(), nullptr);
                 t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
                 migrate (t);
-                otherSetup = t;
-                tree.removeChild (other, nullptr);
+                return t;
+            };
+            slots[0] = slots[1] = {};
+            lastSlot = -1;
+            if (tree.hasProperty ("setup"))
+            {
+                // Before D-125 A/B switched between two live setups: the one in use goes to its own
+                // letter, as it is now, and the other, if it was ever opened, to the other letter.
+                const int on = juce::jlimit (0, 1, int (tree.getProperty ("setup")));
+                const auto other = tree.getChildWithName ("OTHER_SETUP");
+                if (other.isValid()) { slots[1 - on] = unpack (other); tree.removeChild (other, nullptr); }
+                tree.removeProperty ("setup", nullptr);
+                auto now = tree.createCopy();
+                migrate (now);
+                for (int i = now.getNumChildren(); --i >= 0;)
+                    if (! now.getChild (i).hasProperty ("id")) now.removeChild (i, nullptr);
+                slots[on] = now;
+                lastSlot = on;
             }
-            else otherSetup = {};
-            currentSetup = juce::jlimit (0, 1, int (tree.getProperty ("setup", 0)));
+            for (int k = 0; k < 2; ++k)
+                if (const auto s = tree.getChildWithName (k == 0 ? "SLOT_A" : "SLOT_B"); s.isValid())
+                {
+                    slots[k] = unpack (s);
+                    tree.removeChild (s, nullptr);
+                }
+            if (tree.hasProperty ("slot")) lastSlot = juce::jlimit (-1, 1, int (tree.getProperty ("slot")));
+            tree.removeProperty ("slot", nullptr);
             showTips (bool (tree.getProperty ("tips", true)));
             userPreset = tree.getProperty ("userPreset", juce::String()).toString();
             tree.removeProperty ("userPreset", nullptr);

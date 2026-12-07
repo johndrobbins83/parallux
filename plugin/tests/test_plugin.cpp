@@ -2523,7 +2523,7 @@ void frontPanel (const char* picture)
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
-    check (controls.size() == 24, "the front panel has its twenty-one controls, the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
+    check (controls.size() == 27, "the front panel has its twenty-four controls (A and B are four: two arrows, two letters), the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
     {
@@ -2581,19 +2581,52 @@ void frontPanel (const char* picture)
     check (get (p, "below.mode") == 1.0f, "the Subterranean switch goes to Water");
     press ("Keep Level");
     check (get (p, "axis.level") == 0.0f, "Keep Level turns off");
+    // A and B (D-125): the arrow saves into the slot, the letter brings it back.
+    check (! p.slotFilled (0) && ! p.slotFilled (1) && p.slot() == -1, "A and B start empty");
     set (p, "width.mid", 150.0f);
-    press ("A/B");
-    check (p.setup() == 1 && get (p, "width.mid") == 150.0f, "B starts as a copy of A");
+    press ("Recall A");
+    check (get (p, "width.mid") == 150.0f && p.slot() == -1, "an empty letter changes nothing");
+    press ("Save to A");
+    check (p.slotFilled (0) && ! p.slotFilled (1) && p.slot() == 0, "the arrow saves into A");
     set (p, "width.mid", 40.0f);
-    press ("A/B");
-    check (p.setup() == 0 && get (p, "width.mid") == 150.0f, "and A comes back as it was");
-    press ("A/B");
-    check (p.setup() == 1 && get (p, "width.mid") == 40.0f, "and B as it was left");
+    press ("Save to B");
+    check (p.slotFilled (1) && p.slot() == 1 && get (p, "width.mid") == 40.0f, "and into B, changing nothing heard");
+    set (p, "width.mid", 90.0f);
+    press ("Recall A");
+    check (p.slot() == 0 && get (p, "width.mid") == 150.0f, "A comes back as it was saved");
+    press ("Recall B");
+    check (p.slot() == 1 && get (p, "width.mid") == 40.0f, "and B");
+    press ("Recall B");
+    check (get (p, "width.mid") == 40.0f, "and again, as often as you like: recalling does not change the slot");
     {
         ParalluxProcessor q; load (q, save (p));
-        check (q.setup() == 1 && get (q, "width.mid") == 40.0f, "a project keeps which setup is on");
-        q.switchSetup();
-        check (q.setup() == 0 && get (q, "width.mid") == 150.0f, "and the other one with it");
+        check (q.slotFilled (0) && q.slotFilled (1) && q.slot() == 1 && get (q, "width.mid") == 40.0f, "a project keeps A and B and which was last");
+        q.recallSlot (0);
+        check (get (q, "width.mid") == 150.0f, "and A comes back from it");
+    }
+    {
+        // A project from before D-125, when A/B switched between two live setups, B in use.
+        ParalluxProcessor old;
+        set (old, "width.mid", 70.0f);
+        auto tree = old.state().copyState();
+        tree.setProperty ("stateVersion", 19, nullptr);    // D-125 kept the version: the "setup" property marks it
+        tree.setProperty ("setup", 1, nullptr);
+        juce::ValueTree other { "OTHER_SETUP" };
+        for (const auto& v : old.state().copyState())
+        {
+            auto c = v.createCopy();
+            if (c["id"].toString() == "width.mid") c.setProperty ("value", 120.0f, nullptr);
+            other.appendChild (c, nullptr);
+        }
+        tree.appendChild (other, nullptr);
+        juce::MemoryBlock block;
+        if (auto xml = tree.createXml()) juce::AudioProcessor::copyXmlToBinary (*xml, block);
+        ParalluxProcessor q; q.setStateInformation (block.getData(), int (block.getSize()));
+        check (get (q, "width.mid") == 70.0f && q.slot() == 1 && q.slotFilled (0) && q.slotFilled (1), "an old project opens as it was, in B");
+        q.recallSlot (0);
+        check (get (q, "width.mid") == 120.0f, "its other setup is in A");
+        q.recallSlot (1);
+        check (get (q, "width.mid") == 70.0f, "and the one in use is in B");
     }
     press ("Next Preset");
     check (p.getCurrentProgram() == 1 && get (p, "macro.axis") == -100.0f, "the next preset is chosen and set");
