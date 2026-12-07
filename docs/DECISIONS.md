@@ -2263,3 +2263,14 @@ bigger with no page laid out again. The columns move out with it and the Axis is
 Shimmer/Texture clears the shell's curve, and the switch, the Keep Level lamp, Land and Rand are
 spaced evenly down to the grille. The D-pad is a hair bigger (arms 20, reach 58), a little higher
 and to the left, and its left word is NAR. Dry/Wet and Out sit 7 px lower.
+
+**D-127 · A band that stops lets go of its width (John, 2026-12-07: "yes").** The per-band width
+is the side's share of the band's power over 300 ms (D-2). When a band stops, its mid and side
+fall together, so the share held its last value for seconds, until the power went under -100 dB;
+leakage from a loud band next door kept even that from happening. The meter now also follows each
+band's mid and side over 50 ms. While the last 50 ms are within 10 dB of the 300 ms average the
+reading is the 300 ms one, as before; as they fall 10 to 20 dB under it the reading moves over to
+the width of what is in the band now (leakage, mono, reads none); under -90 dB it fades to none.
+A band that keeps playing, however quiet (-60 dBFS in the test), reads as before. It listens only;
+nothing heard changes. John also settled two open points: Land and Rand stay at 56 px, and the
+true-peak readout does not come back.

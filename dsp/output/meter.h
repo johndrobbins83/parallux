@@ -10,7 +10,10 @@
 //                 until asked for
 //
 // Running values average over 300 ms. Silence reads as harmless: alike, no loss,
-// no width.
+// no width. A band that stops lets go of its last width within about a second
+// (D-127): mid and side are also followed over 50 ms, and once a band's last 50 ms
+// are 10 to 20 dB under its 300 ms average, what it reads moves over to the width
+// of what is in it now; under -90 dB it fades to none.
 #pragma once
 #include "engine/crossover.h"
 #include "engine/finite.h"
@@ -106,6 +109,7 @@ public:
     void prepare (double sampleRate)
     {
         keep_ = std::exp (-1.0 / (0.300 * sampleRate));
+        keepFast_ = std::exp (-1.0 / (0.050 * sampleRate));
         splitM_.prepare (sampleRate);
         splitS_.prepare (sampleRate);
         reset();
@@ -116,7 +120,7 @@ public:
         splitM_.reset(); splitS_.reset();
         peakL_.reset();  peakR_.reset();
         ll_ = rr_ = lr_ = 0.0;
-        mid_.fill (0.0); side_.fill (0.0);
+        mid_.fill (0.0); side_.fill (0.0); fastMid_.fill (0.0); fastSide_.fill (0.0);
         peak_ = truePeak_ = 0.0f;
     }
 
@@ -147,6 +151,12 @@ public:
             follow (side_[0], double (s.low)  * s.low);
             follow (side_[1], double (s.mid)  * s.mid);
             follow (side_[2], double (s.high) * s.high);
+            follow (fastMid_[0],  double (m.low)  * m.low,  keepFast_);
+            follow (fastMid_[1],  double (m.mid)  * m.mid,  keepFast_);
+            follow (fastMid_[2],  double (m.high) * m.high, keepFast_);
+            follow (fastSide_[0], double (s.low)  * s.low,  keepFast_);
+            follow (fastSide_[1], double (s.mid)  * s.mid,  keepFast_);
+            follow (fastSide_[2], double (s.high) * s.high, keepFast_);
 
             peak_     = std::max ({ peak_, std::fabs (l), std::fabs (r) });
             truePeak_ = std::max ({ truePeak_, peakL_.process (l), peakR_.process (r) });
@@ -169,7 +179,15 @@ public:
         for (std::size_t b = 0; b < 3; ++b)
         {
             const double all = mid_[b] + side_[b];
-            out.width[b] = all > kSilence ? float (side_[b] / all) : 0.0f;
+            if (all <= kSilence) { out.width[b] = 0.0f; continue; }
+            const double now = fastMid_[b] + fastSide_[b];
+            const double slow = side_[b] / all, fast = now > 1.0e-30 ? fastSide_[b] / now : 0.0;
+            // Playing: the 300 ms reading. Stopped (the last 50 ms 10-20 dB and more under the
+            // average): the width of what is left in it. Under -90 dB, fading to none.
+            const double drop = now > 1.0e-30 ? 10.0 * std::log10 (now / all) : -300.0;
+            const double keepSlow = std::clamp ((drop + 20.0) / 10.0, 0.0, 1.0);
+            const double here = now > 1.0e-30 ? std::clamp ((10.0 * std::log10 (now) + 100.0) / 10.0, 0.0, 1.0) : 0.0;
+            out.width[b] = float ((keepSlow * slow + (1.0 - keepSlow) * fast) * here);
         }
         out.peak = peak_;
         out.truePeak = truePeak_;
@@ -182,14 +200,15 @@ public:
 private:
     static constexpr double kSilence = 1.0e-10;
 
-    void follow (double& kept, double now) noexcept
+    void follow (double& kept, double now) noexcept { follow (kept, now, keep_); }
+    static void follow (double& kept, double now, double keep) noexcept
     {
-        kept = now + (kept - now) * keep_;
+        kept = now + (kept - now) * keep;
         if (kept < 1.0e-30 && kept > -1.0e-30) kept = 0.0;    // no denormals in a long silence
     }
 
-    double keep_ = 0.0, ll_ = 0.0, rr_ = 0.0, lr_ = 0.0;
-    std::array<double, 3> mid_ {}, side_ {};
+    double keep_ = 0.0, keepFast_ = 0.0, ll_ = 0.0, rr_ = 0.0, lr_ = 0.0;
+    std::array<double, 3> mid_ {}, side_ {}, fastMid_ {}, fastSide_ {};
     BandSplitter splitM_, splitS_;
     TruePeak peakL_, peakR_;
     float peak_ = 0.0f, truePeak_ = 0.0f;

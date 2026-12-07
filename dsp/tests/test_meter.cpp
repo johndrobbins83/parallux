@@ -224,6 +224,36 @@ int main()
         check (measure (faint).correlation < -0.99f && measure (faint).width[1] > 0.99f, "at -80 dBFS it still reads");
     }
 
+    // A band that falls silent lets go of its width within a second (D-127), while the band
+    // still playing keeps its own; a quiet band that is playing keeps reading.
+    {
+        px::Meter m;
+        m.prepare (48000.0);
+        m.setFrequencies (200.0f, 3000.0f);
+        const std::size_t n = 480;
+        std::vector<float> l (n), r (n);
+        double t = 0.0;
+        auto play = [&] (double seconds, double hz, double gain, bool side)
+        {
+            for (int k = 0; k < int (seconds * 100.0); ++k)
+            {
+                for (std::size_t i = 0; i < n; ++i, t += 1.0 / 48000.0)
+                {
+                    const float v = float (gain * std::sin (kTwoPi * hz * t));
+                    l[i] = v; r[i] = side ? -v : v;
+                }
+                m.process (l.data(), r.data(), n);
+            }
+        };
+        play (2.0, 1000.0, 0.5, true);
+        check (m.read().width[1] > 0.99f, "the mid band played wide reads wide, " + num (m.read().width[1]));
+        play (1.0, 60.0, 0.5, false);
+        check (m.read().width[1] < 0.01f, "a second after it stops, it reads nothing, " + num (m.read().width[1]));
+        check (m.read().width[0] < 0.01f, "and the low band, playing mono, reads mono");
+        play (2.0, 1000.0, 1.0e-3, true);
+        check (m.read().width[1] > 0.99f, "a quiet band at -60 dBFS, playing, reads in full, " + num (m.read().width[1]));
+    }
+
     // Bad numbers, and loud ones. It recovers.
     {
         const float bad[] { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), 3.0e38f, -3.0e38f };
