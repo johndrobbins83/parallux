@@ -34,6 +34,11 @@ public:
 
     static juce::Colour bandColour (int band);
 
+    // The drawer's Field page (step 4b) draws it as wireframe 2 does: on black, the bands filled,
+    // a white line for what they add up to, the crossovers as handles with their frequency. The
+    // listening editor keeps the plain look until it goes.
+    void useDrawerLook();
+
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -77,6 +82,7 @@ public:
 private:
     void timerCallback() override;
     void place();
+    void paintDrawer (juce::Graphics&);
     juce::Rectangle<float> plot() const;
     float xOf (double hz) const;
     double hzAt (float x) const;
@@ -88,6 +94,7 @@ private:
     bool split = false;
     int solo = 0;            // 0 off, or the band it is on, counted from 1
     double shownRate = 0.0;
+    bool drawer = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandEditor)
 };

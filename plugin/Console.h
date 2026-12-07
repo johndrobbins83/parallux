@@ -42,10 +42,13 @@ class Dial final : public juce::Slider
 public:
     Dial (ParalluxProcessor&, const px::param::Info&, juce::String label, bool big);
     void paint (juce::Graphics&) override;
+    // Smaller still, for the drawer's crowded pages (wireframe 2's mini dials): 58 px high, the
+    // ring centred 30 px down, the value at the foot; its name is printed by the page.
+    void setCompact (bool);
 
 private:
     juce::String label;
-    bool big;
+    bool big, compact = false;
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;
 };
 

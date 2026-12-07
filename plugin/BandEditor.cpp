@@ -1,4 +1,5 @@
 #include "BandEditor.h"
+#include "Console.h"
 
 #include <cmath>
 #include <utility>
@@ -34,11 +35,12 @@ std::array<double, 3> BandCurve::at (double hz) const
     return { low, (1.0 - low) * under, (1.0 - low) * (1.0 - under) };
 }
 
-// Provisional: Stage C picks the colours. Each node also carries its letter, so
-// nothing depends on telling them apart.
+// Settled in Stage C (wireframe 2, John 2026-12-05): Okabe-Ito, safe for colour-blind eyes and
+// clear of the orange accent. Each node also carries its name, so nothing depends on telling them
+// apart.
 juce::Colour BandEditor::bandColour (int band)
 {
-    const juce::Colour c[] { juce::Colour (0xffd0582a), juce::Colour (0xfff8aa48), juce::Colour (0xff9fc3c9) };
+    const juce::Colour c[] { juce::Colour (0xffcc79a7), juce::Colour (0xfff0e442), juce::Colour (0xff56b4e9) };
     return c[juce::jlimit (0, 2, band)];
 }
 
@@ -47,6 +49,7 @@ BandEditor::Grip::Grip (BandEditor& o, const px::param::Info& p, const px::param
       attachment (param, [this] (float v) { current = v; owner.place(); })
 {
     setTitle (spoken.name);
+    setComponentID (p.id);
     setDescription (spoken.description);
     setHelpText (spoken.description);
     setWantsKeyboardFocus (true);
@@ -71,6 +74,29 @@ void BandEditor::Grip::nudge (int steps)
 
 void BandEditor::Grip::paint (juce::Graphics& g)
 {
+    if (owner.drawer)
+    {
+        const auto c = getLocalBounds().toFloat().getCentre();
+        const bool hot = isMouseOverOrDragging() || hasKeyboardFocus (false);
+        if (sideways)
+        {
+            // A grip on the line: three grooves on a light cap.
+            const auto cap = juce::Rectangle<float> (18.0f, 26.0f).withCentre (c);
+            g.setColour (hot ? juce::Colours::white : juce::Colour (0xffc8cad8));
+            g.fillRoundedRectangle (cap, 5.0f);
+            g.setColour (juce::Colour (0xff444444));
+            for (int i = -1; i <= 1; ++i) g.fillRect (c.x - 4.0f, c.y + float (i) * 5.0f - 0.75f, 8.0f, 1.5f);
+        }
+        else
+        {
+            const float r = hot ? 11.0f : 9.0f;
+            g.setColour (bandColour (band));
+            g.fillEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
+            g.setColour (owner.focused == band ? juce::Colours::white : juce::Colours::black);
+            g.drawEllipse (c.x - r, c.y - r, 2 * r, 2 * r, 3.0f);
+        }
+        return;
+    }
     const auto r = getLocalBounds().toFloat().reduced (4.0f);
     if (sideways)
     {
@@ -210,8 +236,19 @@ void BandEditor::focusBand (int band)
     if (onFocus) onFocus (band);
 }
 
-// Room above and below for the handles, so a node can never cover one.
-juce::Rectangle<float> BandEditor::plot() const { return getLocalBounds().toFloat().reduced (16.0f, 36.0f); }
+// Room above and below for the handles, so a node can never cover one. In the drawer the curve
+// fills the panel, as wireframe 2 has it, less room for a node's name at the top.
+juce::Rectangle<float> BandEditor::plot() const
+{
+    return drawer ? getLocalBounds().toFloat().withTrimmedTop (26.0f).withTrimmedBottom (2.0f)
+                  : getLocalBounds().toFloat().reduced (16.0f, 36.0f);
+}
+
+void BandEditor::useDrawerLook()
+{
+    drawer = true;
+    place();
+}
 
 float BandEditor::xOf (double hz) const
 {
@@ -234,12 +271,22 @@ void BandEditor::place()
     {
         g.setBounds (juce::Rectangle<int> (size, size).withCentre ({ juce::roundToInt (x), juce::roundToInt (y) }));
     };
-    at (low,  xOf (std::sqrt (kLowest * a)),  yOf (low.value()),  30);
-    at (mid,  xOf (std::sqrt (a * b)),        yOf (mid.value()),  30);
-    at (high, xOf (std::sqrt (b * kHighest)), yOf (high.value()), 30);
+    // Each node in the middle of its band, as the ear hears it (the edges held off the ends).
+    const double lo = drawer ? 25.0 : kLowest, hi = drawer ? 16000.0 : kHighest;
+    at (low,  xOf (std::sqrt (lo * a)),  yOf (low.value()),  drawer ? 28 : 30);
+    at (mid,  xOf (std::sqrt (a * b)),   yOf (mid.value()),  drawer ? 28 : 30);
+    at (high, xOf (std::sqrt (b * hi)),  yOf (high.value()), drawer ? 28 : 30);
     // One at each end of its line: both crossovers can stand at 800 Hz.
-    at (lowMid,  xOf (a), 10.0f, 20);
-    at (midHigh, xOf (b), float (getHeight()) - 10.0f, 20);
+    if (drawer)
+    {
+        lowMid.setBounds (juce::roundToInt (xOf (a)) - 12, 2, 24, 30);
+        midHigh.setBounds (juce::roundToInt (xOf (b)) - 12, getHeight() - 32, 24, 30);
+    }
+    else
+    {
+        at (lowMid,  xOf (a), 10.0f, 20);
+        at (midHigh, xOf (b), float (getHeight()) - 10.0f, 20);
+    }
     repaint();
 }
 
@@ -255,6 +302,7 @@ void BandEditor::paint (juce::Graphics& g)
     // processor itself has the new value.
     split = proc.splits();
     solo = int (proc.settings().solo);
+    if (drawer) { paintDrawer (g); return; }
     const auto area = plot();
     g.setColour (kDeep);
     g.fillRoundedRectangle (getLocalBounds().toFloat(), 6.0f);
@@ -307,4 +355,92 @@ void BandEditor::paint (juce::Graphics& g)
                               : solo == 1 ? "Solo: Low" : solo == 2 ? "Solo: Mid" : "Solo: High", getLocalBounds().removeFromTop (22).withTrimmedRight (12),
                     juce::Justification::centredRight);
     }
+}
+
+// Wireframe 2: height is width, from mono at the bottom to 200% at the top; each band filled in
+// its colour, the one chosen brighter; the white line is what they add up to; under a solo the
+// others go faint.
+void BandEditor::paintDrawer (juce::Graphics& g)
+{
+    using px::ui::text;
+    const auto full = getLocalBounds().toFloat(), area = plot();
+    g.setColour (juce::Colour (0xff0b0b0e));
+    g.fillRoundedRectangle (full, 6.0f);
+    g.saveState();
+    juce::Path clip; clip.addRoundedRectangle (full, 6.0f); g.reduceClipRegion (clip);
+
+    for (double hz : { 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0 })
+    {
+        const float x = std::round (xOf (hz));
+        g.setColour (juce::Colours::white.withAlpha (0.07f));
+        g.fillRect (x, 0.0f, 1.0f, full.getHeight());
+        text (g, hz < 1000.0 ? juce::String (int (hz)) : juce::String (int (hz / 1000.0)) + "k", x + 3, full.getBottom() - 9, 9,
+              juce::Colours::white.withAlpha (0.35f), juce::Justification::centredLeft, 700);
+    }
+    const float dashes[] { 4.0f, 4.0f };
+    g.setColour (juce::Colours::white.withAlpha (0.3f));
+    g.drawDashedLine ({ area.getX(), yOf (100.0), area.getRight(), yOf (100.0) }, dashes, 2, 1.0f);
+    text (g, "200%", area.getX() + 6, area.getY() + 6, 9, juce::Colours::white.withAlpha (0.35f), juce::Justification::centredLeft, 700);
+    text (g, "100%", area.getX() + 6, yOf (100.0) - 8, 9, juce::Colours::white.withAlpha (0.5f), juce::Justification::centredLeft, 700);
+    text (g, "MONO", area.getX() + 6, area.getBottom() - 20, 9, juce::Colours::white.withAlpha (0.35f), juce::Justification::centredLeft, 700);
+
+    const double width[3] { low.value(), mid.value(), high.value() };
+    const BandCurve curve (lowMid.value(), midHigh.value(), shownRate > 0.0 ? shownRate : 48000.0);
+    auto lit = [this] (int band) { return solo == 0 || solo == band + 1; };
+    for (int band = 0; band < 3; ++band)
+    {
+        juce::Path line, fill;
+        fill.startNewSubPath (area.getX(), area.getBottom());
+        for (float x = area.getX(); x <= area.getRight(); x += 2.0f)
+        {
+            const float y = yOf (width[band] * curve.at (hzAt (x))[std::size_t (band)]);
+            if (x == area.getX()) line.startNewSubPath (x, y); else line.lineTo (x, y);
+            fill.lineTo (x, y);
+        }
+        fill.lineTo (area.getRight(), area.getBottom());
+        fill.closeSubPath();
+        const auto c = bandColour (band);
+        g.setColour (c.withAlpha (lit (band) ? (focused == band ? 0.3f : 0.16f) : 0.05f));
+        g.fillPath (fill);
+        g.setColour (c.withAlpha (lit (band) ? 1.0f : 0.25f));
+        g.strokePath (line, juce::PathStrokeType (focused == band ? 2.5f : 1.5f));
+    }
+    juce::Path sum;
+    for (float x = area.getX(); x <= area.getRight(); x += 2.0f)
+    {
+        const auto share = curve.at (hzAt (x));
+        double w = 0.0;
+        for (int band = 0; band < 3; ++band) if (lit (band)) w += share[std::size_t (band)] * width[band];
+        if (x == area.getX()) sum.startNewSubPath (x, yOf (w)); else sum.lineTo (x, yOf (w));
+    }
+    g.setColour (juce::Colours::white);
+    g.strokePath (sum, juce::PathStrokeType (2.0f));
+
+    // The crossovers: a line the height of the panel, and the frequency beside the grip.
+    auto hz = [] (double f) { return f < 1000.0 ? juce::String (juce::roundToInt (f)) + " Hz" : juce::String (f / 1000.0, f < 10000.0 ? 1 : 0) + " kHz"; };
+    for (auto* grip : { &lowMid, &midHigh })
+    {
+        const float x = float (grip->getBounds().getCentreX());
+        const bool hot = grip->isMouseOverOrDragging() || grip->hasKeyboardFocus (false);
+        g.setColour (hot ? juce::Colours::white : juce::Colours::white.withAlpha (0.55f));
+        g.fillRect (x - 1.0f, 0.0f, 2.0f, full.getHeight());
+        const bool left = x > full.getRight() - 90.0f;
+        const auto tag = juce::Rectangle<float> (left ? x - 13.0f - 62.0f : x + 13.0f, float (grip->getY()) + 6.0f, 62.0f, 18.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.75f));
+        g.fillRoundedRectangle (tag, 4.0f);
+        text (g, hz (grip->value()), tag.getCentreX(), tag.getCentreY(), 10, juce::Colours::white, juce::Justification::centred, 700);
+    }
+    // Each node's name over it.
+    const char* const names[] { "LOW", "MID", "HIGH" };
+    int band = 0;
+    for (auto* node : { &low, &mid, &high })
+    {
+        const auto b = node->getBounds().toFloat();
+        text (g, names[band], b.getCentreX(), b.getY() - 5.0f, 10, bandColour (band).withAlpha (lit (band) ? 1.0f : 0.4f), juce::Justification::centred, 700, 1.5f);
+        ++band;
+    }
+    if (! split || solo != 0)
+        text (g, solo == 0 ? "BANDS SET ALIKE: NOTHING IS SPLIT" : juce::String ("SOLO: ") + names[solo - 1], full.getRight() - 10, 12, 10,
+              solo == 0 ? juce::Colour (0xff9a9cb0) : juce::Colour (0xffffd23c), juce::Justification::centredRight, 700, 1);
+    g.restoreState();
 }

@@ -4,6 +4,7 @@
 //   test_plugin [picture.png]     also saves a picture of the editor
 #include "PluginEditor.h"
 #include "Drawer.h"
+#include "DrawerParts.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -17,6 +18,8 @@
 #include <functional>
 #include <initializer_list>
 #include <map>
+#include <set>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -3211,18 +3214,36 @@ void frontPanel (const char* picture)
         check (h->isVisible() && d.getLocalBounds().reduced (14).contains (h->getBounds()), "drawer: seen, inside: " + name);
         for (auto* o : heads) check (o == h || ! o->getBounds().intersects (h->getBounds()), "drawer: not overlapping: " + name + " and " + o->getTitle().toStdString());
     }
-    std::map<juce::String, int> inDrawer;
+    std::set<juce::String> reached;
     const juce::Rectangle<int> page (30, 74, 612, 444);
     for (int pg = 0; pg < int (tabs.size()); ++pg)
     {
         if (tabs[size_t (pg)]->onClick) tabs[size_t (pg)]->onClick();
         const std::string tab = tabs[size_t (pg)]->getTitle().toStdString();
         check (d.page() == pg && tabs[size_t (pg)]->getToggleState(), "its tab shows " + tab);
-        const auto cs = d.controls (pg);
+        std::vector<juce::Component*> cs;
+        for (auto* c : d.controls (pg)) if (c->isVisible()) cs.push_back (c);
         check (! cs.empty(), tab + " has controls");
         int seen = 0;
         for (auto* c : d.getChildren()) if (c->isVisible()) ++seen;
         check (seen == int (cs.size()) + 8, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
+        // Every page's controls are counted, whichever band is chosen: the Field page shows one band's six at a time.
+        for (int band = 0; band < (pg == 0 ? 3 : 1); ++band)
+        {
+            if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == std::array<const char*, 3> { "Low Band", "Mid Band", "High Band" }[size_t (band)])
+                if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
+            // Shown for that band, or swapped in by its switch (Rate and Speed, as Sync has it).
+            for (auto* c : d.controls (pg))
+                if (c->isVisible() || c->getComponentID() == "pan.lfoHz" || c->getComponentID() == "pan.lfoRate")
+                {
+                    std::vector<juce::Component*> ids { c };
+                    for (auto* k : c->getChildren()) ids.push_back (k);
+                    for (auto* k : ids)
+                        if (k->getComponentID().isNotEmpty() && p.state().getParameter (k->getComponentID()) != nullptr)
+                            reached.insert (k->getComponentID());
+                }
+        }
+        if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == "Mid Band") if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
         for (auto* c : cs)
         {
             const std::string name = c->getTitle().toStdString();
@@ -3231,7 +3252,6 @@ void frontPanel (const char* picture)
             for (auto* o : cs) check (o == c || ! o->getBounds().intersects (c->getBounds()), tab + ": not overlapping: " + name + " and " + o->getTitle().toStdString());
             if (c->getComponentID().isNotEmpty())
             {
-                ++inDrawer[c->getComponentID()];
                 auto* q = p.state().getParameter (c->getComponentID());
                 check (q != nullptr && q->getName (64) == c->getTitle(), tab + ": announced by its parameter's name: " + name);
             }
@@ -3244,14 +3264,67 @@ void frontPanel (const char* picture)
             juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
         }
     }
-    // Every parameter is on the front panel or on one page of the drawer.
+    // Every parameter is on the front panel or on a page of the drawer.
     const std::vector<juce::String> onFront { "macro.axis", "macro.width", "macro.depth", "macro.shine", "tone.bright", "out.mix", "out.trim", "axis.level", "below.mode", "grain.mix" };
     for (auto* q : p.getParameters())
         if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (q))
         {
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
-            check (inDrawer[w->paramID] == 1 || (front && inDrawer[w->paramID] <= 1), "reachable: " + w->paramID.toStdString() + " (" + std::to_string (inDrawer[w->paramID]) + " times in the drawer)");
+            check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The Field page (step 4b, wireframe 2).
+    if (tabs[0]->onClick) tabs[0]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (0)) if (c->getTitle() == t) return c; return nullptr; };
+        auto* bandEditor = dynamic_cast<BandEditor*> (title ("Band Editor"));
+        auto* lanes = dynamic_cast<px::ui::PanLanes*> (title ("Pan Lanes"));
+        check (bandEditor != nullptr && lanes != nullptr && bandEditor->isVisible() && lanes->isVisible(), "Field: the band curve and the pan lanes");
+        auto shownId = [&] (const char* id) { for (auto* c : d.controls (0)) if (c->getComponentID() == id) return c->isVisible(); return false; };
+        check (bandEditor != nullptr && bandEditor->focusedBand() == 1 && shownId ("width.mid") && ! shownId ("width.high") && ! shownId ("dist.low"), "Field: the mid band's controls to start with");
+        if (auto* b = dynamic_cast<juce::Button*> (title ("High Band")); b != nullptr && b->onClick) b->onClick();
+        check (bandEditor != nullptr && bandEditor->focusedBand() == 2 && shownId ("width.high") && shownId ("space.send.high") && ! shownId ("width.mid"), "Field: High shows the high band's six");
+        // Solo: the chosen band, and again to let go.
+        auto* solo = dynamic_cast<juce::Button*> (title ("Solo"));
+        if (solo != nullptr && solo->onClick) solo->onClick();
+        check (get (p, "split.solo") == 3.0f, "Field: Solo solos the chosen band");
+        if (solo != nullptr && solo->onClick) solo->onClick();
+        check (get (p, "split.solo") == 0.0f, "and lets go");
+        // A lane is its band's pan; touching it chooses the band.
+        if (lanes != nullptr)
+        {
+            lanes->lane (0).setValue (-50.0, juce::sendNotificationSync);
+            check (std::fabs (get (p, "pan.low") + 50.0f) < 0.6f, "Field: the low lane pans the low band");
+            check (lanes->lane (0).getTitle() == "Low Pan" && lanes->lane (0).createAccessibilityHandler() != nullptr, "and a screen reader hears it as Low Pan");
+            set (p, { { "pan.low", -40.0f }, { "pan.lfoDepth.low", 30.0f } });
+            check (std::fabs (lanes->at (0) + 0.4f) < 0.31f, "its dot is its pan, give or take the swing");
+            set (p, { { "pan.low", 0.0f }, { "pan.lfoDepth.low", 0.0f } });
+        }
+        // The crossovers' handles move their splits; the auto-pan's note or speed as Sync has it.
+        if (bandEditor != nullptr)
+        {
+            BandEditor::Grip* handle = nullptr;
+            for (auto* c : bandEditor->getChildren()) if (c->getComponentID() == "split.lowMid") handle = dynamic_cast<BandEditor::Grip*> (c);
+            check (handle != nullptr && handle->getTitle() == "Low-Mid Handle", "Field: the low-mid handle");
+            if (handle != nullptr) { handle->set (300.0f); check (std::fabs (get (p, "split.lowMid") - 300.0f) < 1.0f, "moves the low-mid split"); set (p, "split.lowMid", 160.0f); }
+        }
+        set (p, "pan.lfoSync", 1.0f); d.refresh();
+        const bool synced = shownId ("pan.lfoRate") && ! shownId ("pan.lfoHz");
+        set (p, "pan.lfoSync", 0.0f); d.refresh();
+        check (synced && shownId ("pan.lfoHz") && ! shownId ("pan.lfoRate"), "Field: Rate while synced, Speed while free");
+        set (p, "pan.lfoSync", 1.0f);
+        // A choice as segments: each a button that says what it sets.
+        if (auto* seg = dynamic_cast<px::ui::Segments*> (title ("Correlation Guard")))
+        {
+            check (seg->size() == 3 && seg->segment (1).getTitle() == "Correlation Guard: Soft", "Field: Guard as three segments, each announced");
+            seg->segment (2).onClick();
+            check (get (p, "out.corrGuard") == 2.0f && seg->chosen() == 2 && seg->segment (2).getToggleState(), "a segment sets it, and shows it");
+            set (p, "out.corrGuard", 0.0f);
+            check (seg->chosen() == 0, "and follows it");
+        }
+        else check (false, "Field: Guard is segments");
+        if (auto* b = dynamic_cast<juce::Button*> (title ("Mid Band")); b != nullptr && b->onClick) b->onClick();
+    }
     // Its dials and switches are the parameters themselves.
     if (tabs[0]->onClick) tabs[0]->onClick();
     auto pick = [&] (const char* id) -> juce::Component* { for (int pg = 0; pg < 7; ++pg) for (auto* c : d.controls (pg)) if (c->getComponentID() == id) return c; return nullptr; };
@@ -3262,14 +3335,14 @@ void frontPanel (const char* picture)
         set (p, "width.low", 100.0f);
     }
     else check (false, "drawer: Width Low is a dial");
-    if (auto* b = dynamic_cast<juce::ComboBox*> (pick ("out.corrGuard")))
+    if (auto* b = dynamic_cast<juce::ComboBox*> (pick ("texture.type") != nullptr ? pick ("texture.type") : pick ("tex.type")))
     {
         b->setSelectedItemIndex (2, juce::sendNotificationSync);
-        check (get (p, "out.corrGuard") == 2.0f && b->getText() == p.state().getParameter ("out.corrGuard")->getCurrentValueAsText(), "drawer: Guard is a switch that sets out.corrGuard (" + b->getText().toStdString() + ")");
-        set (p, "out.corrGuard", 0.0f);
+        check (get (p, "tex.type") == 2.0f && b->getText() == p.state().getParameter ("tex.type")->getCurrentValueAsText(), "drawer: Texture Source is a switch that sets tex.type (" + b->getText().toStdString() + ")");
+        set (p, "tex.type", 0.0f);
         check (b->getSelectedItemIndex() == 0, "and follows it");
     }
-    else check (false, "drawer: Guard is a switch");
+    else check (false, "drawer: Texture Source is a switch");
     // What does nothing as things are set is dimmed, not hidden.
     set (p, { { "width.mode", float (int (px::WidthMode::Ultra)) }, { "space.link", 100.0f }, { "delay.sync", 0.0f } });
     d.refresh();

@@ -3,12 +3,14 @@
 // The advanced drawer (Stage F-1, step 4): ADVANCED opens it over the screen, as wireframe 1 has
 // it, with the seven pages of the signed-off wireframes 2 to 4 as tabs: Field, Room, L C R,
 // Texture, Grains, Envelopes and Below. Step 4a puts every control on its page in the panel's own
-// dials and switches, so nothing needs the listening editor any more; the pictures each page is
-// drawn around (the band curve and pan lanes, the place and its curve, the room from above, and
-// so on) come page by page in the sub-steps after it.
+// dials and switches; each page then gets the picture it is drawn around, a sub-step at a time:
+// 4b the Field page (wireframe 2: the band curve, the pan lanes, the chosen band's controls).
 
 #include "Console.h"
 #include "HitLight.h"
+
+class BandEditor;
+namespace px::ui { class PanLanes; }
 
 namespace px::ui {
 
@@ -48,12 +50,19 @@ private:
     {
         juce::Component* control;
         juce::String label;
-        juce::Rectangle<int> cell;
-        bool choice;
+        juce::Rectangle<int> bounds;
+        juce::Point<float> labelAt;
+        int band = -1;                                // shown only while this band is chosen
+        int only = 0;                                 // 1: only while the auto-pan is synced, 2: free
     };
 
     void timerCallback() override;
     float value (const char* id) const;
+    void buildField();
+    Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
+    Dial& addDial (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, bool small, int band = -1, int only = 0);
+    void addChoice (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt);
+    void addSegments (int page, const px::param::Info&, juce::String label, juce::StringArray, juce::Rectangle<int>, juce::Point<float> labelAt);
 
     ParalluxProcessor& proc;
     std::vector<std::unique_ptr<juce::Component>> owned;
@@ -61,10 +70,13 @@ private:
     std::vector<std::unique_ptr<juce::Button>> tabButtons;
     std::unique_ptr<juce::Button> close;
     std::vector<Placed> placed[pages];
-    std::vector<std::vector<std::vector<Cell>>> layout;     // page, row, cell
+    std::unique_ptr<BandEditor> bands;
+    std::unique_ptr<PanLanes> lanes;
+    juce::Component* soloButton = nullptr;
     HitLight hitLight;
     juce::Component* pointedAt = nullptr;
-    int shown = Field;
+    int shown = Field, focus = 1, soloShown = -1;
+    float splitShown[2] {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Drawer)
 };

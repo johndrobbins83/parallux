@@ -2046,3 +2046,19 @@ exactly one page (tested); Grain Mix and the Subterranean switch are on both, as
 them; Shimmer/Texture Scale (macro.shimtex) is on L C R. My calls: the short names on the pages, the
 grouping into rows, and that the listening editor's pages stay behind the front panel, out of
 reach, until the last sub-step, because most plugin tests still drive them; they go when step 4 ends.
+
+**D-114 · Step 4b: the Field page as wireframe 2 draws it.** On top the band curve: height is
+width, mono to 200%, each band filled in its colour (the chosen one brighter), the white line what
+they add up to, a dot per band dragged up or down, the two crossovers as handles with their
+frequency (low-mid at the top, mid-high at the bottom), faint bands under a solo. Under it the pan
+lanes: per band a ring where it is panned, a dot where the auto-pan has it now (from the
+processor's own sweep), a bar for the swing; a lane is that band's pan, dragged, and touching it
+chooses the band. Then the band pills and Solo (it solos the chosen band, and again lets go), the
+band's name and range, and its six: Width, Decorr, Pan, Auto-Pan, Distance, Send. Then what the
+bands share: Width Mode, Haas, Sync, Rate (or Speed while free, swapped as the wireframe does),
+Shape, Bass Mono; and a last row the wireframe did not draw, for what its tab listed: Guard,
+Ceiling, Input and Field Select (my call, to keep every Field control on the page). Choices with
+few options are segments, each a button a screen reader hears as "Correlation Guard: Soft".
+Distance and Send are on the Room page too, as both wireframes have them. The band editor keeps its
+plain look on the listening pages while they last, so their tests stand; the band colours are now
+the settled ones (low #CC79A7, mid #F0E442, high #56B4E9) everywhere, as decided in Stage C.

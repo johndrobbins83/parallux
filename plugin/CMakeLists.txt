@@ -42,6 +42,7 @@ target_sources(Parallux PRIVATE
     MeterDisplay.cpp
     Console.cpp
     Drawer.cpp
+    DrawerParts.cpp
     World.cpp)
 
 # The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it), the wordmark, and the

@@ -110,11 +110,13 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
         setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue()));
 }
 
+void Dial::setCompact (bool c) { compact = c; repaint(); }
+
 void Dial::paint (Graphics& g)
 {
     const float w = float (getWidth()), h = float (getHeight()), cx = w / 2;
     // The ring's top stays a clear 8 px or more under the title.
-    const float r = big ? 25.0f : 16.0f, cy = big ? 60.0f : 47.0f;
+    const float r = compact ? 11.0f : big ? 25.0f : 16.0f, cy = compact ? 28.0f : big ? 60.0f : 47.0f;
     const bool hot = isMouseOverOrDragging();
     moulded (g, label, cx, big ? 7.0f : 3.0f, big ? 14.0f : 11.0f);
 
@@ -129,8 +131,8 @@ void Dial::paint (Graphics& g)
         const float lo = bipolar ? std::min (0.5f, f) : 0.0f, hi = bipolar ? std::max (0.5f, f) : f;
         const bool lit = q >= lo - 1e-6f && q <= hi + 1e-6f;
         g.setColour (lit ? C::accent : C::inkSoft.withAlpha (0.55f));
-        const float r0 = r + 5.0f, r1 = r + (major ? 11.0f : 9.0f);
-        g.drawLine (cx + std::cos (an) * r0, cy + std::sin (an) * r0, cx + std::cos (an) * r1, cy + std::sin (an) * r1, major ? 3.0f : 2.0f);
+        const float r0 = r + (compact ? 3.0f : 5.0f), r1 = r + (compact ? (major ? 7.0f : 6.0f) : (major ? 11.0f : 9.0f));
+        g.drawLine (cx + std::cos (an) * r0, cy + std::sin (an) * r0, cx + std::cos (an) * r1, cy + std::sin (an) * r1, compact ? (major ? 2.0f : 1.5f) : (major ? 3.0f : 2.0f));
     }
     g.setColour (juce::Colours::black.withAlpha (0.4f));
     g.fillEllipse (cx - r, cy - r + 4, 2 * r, 2 * r);
@@ -157,7 +159,7 @@ void Dial::paint (Graphics& g)
 
     auto shown = getTextFromValue (getValue());
     if (shown.endsWith (" %")) shown = percent (getValue());
-    text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
+    text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : compact ? 10.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
 }
 
 //==============================================================================

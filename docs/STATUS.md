@@ -26,9 +26,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   John first (D-112).
   Step 4, the drawer's pages, in sub-steps (D-113). 4a done 2026-12-06: ADVANCED opens the drawer
   over the screen, seven tabs, every control on its page as a dial or a switch, idle ones dimmed;
-  the listening editor's pages are no longer reachable from the window. Next: 4b, the Field page's
-  band curve and pan lanes (wireframe 2), then 4c Below, 4d Room, 4e Texture, 4f Envelopes,
-  4g L C R, 4h Grains.
+  the listening editor's pages are no longer reachable from the window. 4b done 2026-12-06: the
+  Field page as wireframe 2 (D-114): band curve, pan lanes, the chosen band's six, shared controls.
+  Next: 4c Below, then 4d Room, 4e Texture, 4f Envelopes, 4g L C R, 4h Grains.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
