@@ -746,6 +746,8 @@ std::pair<juce::String, juce::String> Console::dialogue() const
         return { pointedAt->getTitle(), pointedAt->getDescription() };
     if (guardLight.holding() > 0)
         return { zone(), "The guard is holding the width back " + String (guardLight.holding()) + "% so the mono fold does not cancel." };
+    if (monoHint())
+        return { zone(), "Mono input: Classic and 180 only widen what is already stereo. For width from a mono sound, set Width Mode to Ultra (ADVANCED, Field)." };
     if (corr.playing() && corr.shown() < 0.0f)
         return { zone(), "Wide enough to cancel in mono: " + String (proc.metered().monoDb, 1) + " dB. Hold the meter to hear it, or turn the guard on." };
     return { zone(), "Point at anything to see what it does. Drag dials and the Axis up or down; double-click resets." };
@@ -768,20 +770,30 @@ void Console::mouseExit (const juce::MouseEvent& e)
     }
 }
 
+bool Console::monoHint() const
+{
+    // Not left standing once the host stops sending: the meter's own rule, 15 frames without a block.
+    return proc.signal().monoInput && corr.playing() && juce::roundToInt (value (P::widthMode)) != int (px::WidthMode::Ultra);
+}
+
 void Console::timerCallback()
 {
-    if (! isShowing()) return;
+    if (isShowing()) tick();
+}
+
+void Console::tick()
+{
     ++ticks;
     corr.refresh();
     guardLight.refresh();
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
-                     corr.playing() && corr.shown() < 0.0f };
+                     corr.playing() && corr.shown() < 0.0f, monoHint() };
     if (now.axis != seen.axis || now.mode != seen.mode) { repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
-    if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels
+    if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels || now.monoIn != seen.monoIn
         || (now.mono && ticks % 5 == 0) || ticks % 30 == 0)
         repaint (kBoxArea);
     if (now.setup != seen.setup) { ab.repaint(); repaint (kBoxArea); }

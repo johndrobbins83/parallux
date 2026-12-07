@@ -356,16 +356,10 @@ inline constexpr Info gripLowMid  { "", "Low-Mid Handle",
 inline constexpr Info gripMidHigh { "", "Mid-High Handle",
     "Drag left or right to move the crossover between the middle and high bands." };
 
-inline constexpr Info field       { "", "Field Display",
-    "Where each band sits from left to right and how wide it is set. It shows the settings and the auto-pan, not the audio." };
-
 inline constexpr Info land        { "", "Land",
     "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
 inline constexpr Info rand        { "", "Rand",
     "A random setting within musical ranges, from Init: the space, the field, the room and now and then the texture, the cloud or the envelopes. Levels and the guard stay as they are." };
-
-inline constexpr Info meters      { "", "Meters",
-    "What the output measures: correlation, the level lost in mono, the highest peak, and how much of each band is side. Click to clear the peak." };
 
 // The front panel (Stage F-1b): what its controls that are not parameters say.
 inline constexpr Info wider       { "", "Wider",

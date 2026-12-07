@@ -37,9 +37,10 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   wireframe 7 (D-119): the sends, the echoes and the shimmer's climb. 4h done 2026-12-06: the
   Grains page as wireframe 8 (D-120): the cloud on the scale's lines, the reach strip. Every page
   is now its wireframe. 4i done 2026-12-07: the old listening pages and the drawer's grid removed,
-  their tests moved to the drawer and the front panel (D-121). Step 4 is done. Next: step 5 (the
-  CPU check, reduced motion, window scaling), first removing FieldDisplay and MeterDisplay, no
-  longer shown, unless John wants either back.
+  their tests moved to the drawer and the front panel (D-121). Step 4 is done.
+  Step 5a done 2026-12-07: FieldDisplay and MeterDisplay removed, the mono-input hint moved to the
+  dialogue box (D-122). Next: 5b the CPU check (the UI's 2% budget), then 5c reduced motion,
+  5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

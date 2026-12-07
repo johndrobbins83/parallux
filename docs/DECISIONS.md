@@ -2156,3 +2156,17 @@ Land's 70 px minimum width (the front panel's Land is the wireframe's 56 px roun
 John to say if it should be bigger). FieldDisplay and MeterDisplay are no longer shown anywhere;
 they keep their own tests and go in step 5 unless John wants either back. The Farther and Nearer
 descriptions now send the reader to the Field page, where each band's Distance is (D-116).
+
+**D-122 · Step 5a: the old field display and meter strip are gone; the mono-input hint is on the
+front panel.** FieldDisplay and MeterDisplay had not been on screen since the front panel opened
+first (F-1b). Before removing them, what only they did was checked: the mono-input hint of D-45
+("Mono input: use Ultra") now comes from the dialogue box, by the same rule (a mono input while
+the host is sending, in Classic or 180; gone 15 frames after the blocks stop; never for silence or
+in Ultra), with its tests moved to the front panel. The level and signal readout is the grille
+and the correlation LCD (D-105). The true-peak and over-the-ceiling readout of D-44 has no place on
+the front panel; the processor still measures it and its tests keep checking that (mono loss,
+correlation, each band's side, the true peak over the ceiling, clearing), only the drawing's checks
+went. A per-band check written in this step first asked the other bands to read near zero; the
+meter holds an empty band's last reading, so with John's say-so (2026-12-07, "1") it checks what the
+old bar test did: each band, fed half side, reads 50%. Whether an empty band should fall back is
+left open, not changed.

@@ -38,8 +38,6 @@ target_sources(Parallux PRIVATE
     PluginProcessor.cpp
     PluginEditor.cpp
     BandEditor.cpp
-    FieldDisplay.cpp
-    MeterDisplay.cpp
     Console.cpp
     Drawer.cpp
     DrawerParts.cpp

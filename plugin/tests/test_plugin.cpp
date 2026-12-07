@@ -12,8 +12,6 @@
 #include "LcrPage.h"
 #include "GrainsPage.h"
 #include "BandEditor.h"
-#include "FieldDisplay.h"
-#include "MeterDisplay.h"
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "Rand.h"
@@ -1039,207 +1037,7 @@ void bandEditor()
 }
 
 // The field display: what it shows is what is heard.
-void fieldDisplay()
-{
-    const Values all { { "pan.low", 30.0f }, { "pan.mid", 30.0f }, { "pan.high", 30.0f }, { "pan.lfoDepth.low", 90.0f },
-                       { "pan.lfoDepth.mid", 90.0f }, { "pan.lfoDepth.high", 90.0f } };
-    // Position, against where the sound really is at the end of every block.
-    for (float sync : { 0.0f, 1.0f })
-        for (float shape : { 0.0f, 1.0f, 2.0f })
-        {
-            ParalluxProcessor p;
-            Head head;
-            head.ppq = 3.3;
-            set (p, all);
-            set (p, { { "pan.lfoSync", sync }, { "pan.lfoShape", shape }, { "pan.lfoHz", 2.0f }, { "pan.lfoRate", 3.0f } });
-            p.setPlayHead (&head);
-            prepare (p, 2, 2, 64);
-            juce::MidiBuffer midi;
-            double worst = 0, lo = 9, hi = -9;
-            for (int pos = 0; pos < 48000; pos += 64)
-            {
-                head.ppq = 3.3 + pos * 120.0 / (60.0 * 48000.0);
-                Audio b (2, 64);
-                for (int c = 0; c < 2; ++c) for (int i = 0; i < 64; ++i) b.setSample (c, i, 0.25f);
-                p.processBlock (b, midi);
-                const double heard = std::atan2 (double (b.getSample (1, 63)), double (b.getSample (0, 63))) / 0.785398163397 - 1.0;
-                for (auto& blob : FieldDisplay::blobs (p.settings(), p.sweep()))
-                    worst = std::max (worst, std::fabs (heard - blob.position));
-                lo = std::min (lo, heard); hi = std::max (hi, heard);
-            }
-            p.setPlayHead (nullptr);
-            check (worst < 0.001 && hi - lo > 0.5, "it shows where the sound is, sync " + std::to_string (int (sync)) + " shape "
-                   + std::to_string (int (shape)) + ", off by " + std::to_string (worst));
-        }
-
-    // Spread, against what becomes of a side signal: two runs, with and without it.
-    for (float pan : { 0.0f, 25.0f, -60.0f, 100.0f })
-        for (float width : { 0.0f, 80.0f, 170.0f })
-        {
-            auto run = [&] (float side)
-            {
-                ParalluxProcessor p;
-                set (p, { { "pan.low", pan }, { "pan.mid", pan }, { "pan.high", pan },
-                          { "width.low", width }, { "width.mid", width }, { "width.high", width } });
-                prepare (p, 2, 2, 256);
-                Audio in (2, 2560);
-                for (int i = 0; i < 2560; ++i) { in.setSample (0, i, 0.1f + side); in.setSample (1, i, 0.1f - side); }
-                const Audio out = play (p, in, 2, 256);
-                return 0.5 * (double (out.getSample (0, 2559)) - out.getSample (1, 2559));
-            };
-            ParalluxProcessor q;
-            set (q, { { "pan.low", pan }, { "pan.mid", pan }, { "pan.high", pan },
-                      { "width.low", width }, { "width.mid", width }, { "width.high", width } });
-            const double heard = (run (0.05f) - run (0.0f)) / 0.05;
-            for (auto& blob : FieldDisplay::blobs (q.settings(), 0.0f))
-                check (std::fabs (heard - blob.spread) < 0.001, "it shows how wide it is, pan " + std::to_string (int (pan)) + " width "
-                       + std::to_string (int (width)) + ", " + std::to_string (heard) + " for " + std::to_string (blob.spread));
-        }
-
-    // Each band its own; and what Ultra makes, in Ultra alone.
-    {
-        ParalluxProcessor p;
-        set (p, { { "pan.low", -50.0f }, { "pan.mid", 10.0f }, { "pan.high", 70.0f }, { "width.low", 20.0f }, { "width.mid", 120.0f },
-                  { "width.high", 180.0f }, { "decorr.low", 10.0f }, { "decorr.mid", 50.0f }, { "decorr.high", 90.0f } });
-        const auto same = [&] (bool ultra)
-        {
-            const auto b = FieldDisplay::blobs (p.settings(), 0.0f);
-            const float pan[3] { -0.5f, 0.1f, 0.7f }, width[3] { 0.2f, 1.2f, 1.8f }, decorr[3] { 0.1f, 0.5f, 0.9f };
-            bool ok = true;
-            for (std::size_t i = 0; i < 3; ++i)
-            {
-                const float narrow = 1.41421356f * std::sin ((1.0f - std::fabs (pan[i])) * 0.78539816f);
-                ok = ok && std::fabs (b[i].position - pan[i]) < 1e-5f && std::fabs (b[i].spread - width[i] * narrow) < 1e-5f
-                        && std::fabs (b[i].added - (ultra ? decorr[i] * width[i] * narrow : 0.0f)) < 1e-5f;
-            }
-            return ok;
-        };
-        check (same (false), "each band shows its own settings; Classic adds nothing");
-        set (p, "width.mode", 1.0f);
-        check (same (false), "180 adds nothing");
-        set (p, "width.mode", 2.0f);
-        check (same (true), "Ultra shows what it adds");
-    }
-
-    ParalluxProcessor p;
-    FieldDisplay d (p);
-    d.setSize (290, 190);
-    auto shot = [&] { return d.createComponentSnapshot (d.getLocalBounds()); };
-    auto differ = [] (const juce::Image& a, const juce::Image& b)
-    {
-        int n = 0;
-        for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
-        return n;
-    };
-    const char* pans[3] { "pan.low", "pan.mid", "pan.high" };
-    const char* widths[3] { "width.low", "width.mid", "width.high" };
-    const char* names[3] { "Low", "Mid", "High" };
-    d.refresh();
-    const auto still = shot();
-    for (int b = 0; b < 3; ++b)
-    {
-        const auto was = d.shape (b, false);
-        check (std::fabs (was.getCentreX() - 145.0f) < 0.01f, std::string ("centred in the middle: ") + names[b]);
-        check (b == 0 || was.getBottom() <= d.shape (b - 1, false).getY(), std::string ("above the band below it: ") + names[b]);
-        set (p, pans[b], -40.0f);
-        d.refresh();
-        check (std::fabs (d.shape (b, false).getCentreX() - (145.0f - 0.4f * 123.0f)) < 0.01f, std::string ("pan moves it: ") + names[b]);
-        check (d.summary().contains (juce::String (names[b]) + ": 40 left"), std::string ("and it is said: ") + names[b]);
-        check (differ (still, shot()) > 100, std::string ("and drawn: ") + names[b]);
-        set (p, pans[b], 100.0f);
-        d.refresh();
-        check (std::fabs (d.shape (b, false).getCentreX() - 268.0f) < 0.01f && d.getLocalBounds().toFloat().contains (d.shape (b, false)),
-               std::string ("hard right is at the right edge, and narrow: ") + names[b]);
-        set (p, pans[b], 0.0f);
-        set (p, widths[b], 200.0f);
-        d.refresh();
-        check (std::fabs (d.shape (b, false).getWidth() - 246.0f * 2.0f / 3.0f) < 0.1f && d.getLocalBounds().toFloat().contains (d.shape (b, false)),
-               std::string ("width widens it: ") + names[b]);
-        check (d.summary().contains (juce::String (names[b]) + ": centre, width 200%"), std::string ("and that is said: ") + names[b]);
-        set (p, widths[b], 100.0f);
-        d.refresh();
-        check (differ (still, shot()) == 0, std::string ("put back, the picture is the same: ") + names[b]);
-    }
-    set (p, "width.mode", 1.0f);
-    d.refresh();
-    check (differ (still, shot()) > 50, "180 is labelled");
-    set (p, { { "width.mode", 2.0f }, { "decorr.mid", 100.0f } });
-    d.refresh();
-    check (d.shape (1, true).getWidth() > d.shape (1, false).getWidth() + 20.0f && d.shape (0, true) == d.shape (0, false)
-           && d.summary().contains ("plus 100% made by Ultra"), "Ultra's added width is an outline, on its own band");
-
-    // Drawn where shape() says: the body inside it, the outline round it.
-    {
-        const auto image = shot();
-        auto near = [&] (float x, float y, juce::Colour want)
-        {
-            int best = 1000;
-            for (int dx = -2; dx <= 2; ++dx)
-            {
-                const auto got = image.getPixelAt (int (x) + dx, int (y));
-                best = std::min (best, std::abs (got.getRed() - want.getRed()) + std::abs (got.getGreen() - want.getGreen()) + std::abs (got.getBlue() - want.getBlue()));
-            }
-            return best;
-        };
-        for (int b = 0; b < 3; ++b)
-        {
-            const auto body = d.shape (b, false), outer = d.shape (b, true);
-            const auto colour = BandEditor::bandColour (b);
-            const auto filled = juce::Colour (0xff22150f).overlaidWith (colour.withAlpha (0.55f));
-            check (near (body.getX() + body.getWidth() * 0.25f, body.getCentreY(), filled) < 40, std::string ("the body is drawn: ") + names[b]);
-            check (near (outer.getX(), outer.getCentreY(), colour) < 120, std::string ("the outline is drawn: ") + names[b]);
-            check (near (outer.getRight(), outer.getCentreY(), colour) < 120, std::string ("on both sides: ") + names[b]);
-        }
-    }
-
-    // Each band its own depth.
-    {
-        ParalluxProcessor q;
-        set (q, { { "pan.lfoDepth.low", 20.0f }, { "pan.lfoDepth.mid", 50.0f }, { "pan.lfoDepth.high", 90.0f } });
-        const auto b = FieldDisplay::blobs (q.settings(), 0.5f);
-        check (std::fabs (b[0].position - 0.10f) < 1e-5f && std::fabs (b[1].position - 0.25f) < 1e-5f && std::fabs (b[2].position - 0.45f) < 1e-5f,
-               "each band swings by its own depth");
-    }
-
-    // A mono output, where nothing is heard to move but the display still does.
-    {
-        ParalluxProcessor q, s;
-        set (q, all);
-        set (s, all);
-        prepare (q, 1, 1, 256);
-        prepare (s, 1, 2, 256);
-        (void) play (q, noise (1, 12032), 1, 256);
-        (void) play (s, noise (1, 12032), 2, 256);
-        check (std::fabs (q.sweep()) > 0.1f && q.sweep() == s.sweep(), "a mono output publishes the same sweep");
-    }
-
-    // Moved by playing alone.
-    {
-        ParalluxProcessor q;
-        FieldDisplay e (q);
-        e.setSize (290, 190);
-        set (q, all);
-        set (q, { { "pan.low", 0.0f }, { "pan.mid", 0.0f }, { "pan.high", 0.0f } });
-        prepare (q, 2, 2, 256);
-        e.refresh();
-        const float before = e.shape (1, false).getCentreX();
-        (void) play (q, noise (2, 24064), 2, 256);
-        e.refresh();
-        check (std::fabs (e.shape (1, false).getCentreX() - before) > 20.0f, "the auto-pan moves it");
-        q.prepareToPlay (48000.0, 256);
-        e.refresh();
-        check (std::fabs (e.shape (1, false).getCentreX() - 145.0f) < 0.01f, "starting again puts it back");
-    }
-
-    const auto handler = d.createAccessibilityHandler();
-    auto* value = handler->getValueInterface();
-    check (d.getTitle().isNotEmpty() && d.getDescription().isNotEmpty() && d.getHelpText().isNotEmpty() && value != nullptr
-           && value->isReadOnly() && value->getCurrentValueAsString() == d.summary(), "a screen reader can read it out");
-
-    // No longer in the window (D-121): the front panel's field and meter take its place.
-}
-
-// Solo, from the host to the sound and to both pictures.
+// Solo, from the host to the sound and to the band editor.
 void solo()
 {
     const double hz[3] { 40.0, 720.0, 14000.0 };
@@ -1265,12 +1063,10 @@ void solo()
     auto* c = dynamic_cast<juce::AudioParameterChoice*> (p.state().getParameter ("split.solo"));
     check (c != nullptr && c->choices == juce::StringArray { "Off", "Low", "Mid", "High" }, "solo's choices and their order are the permanent ones");
 
-    // Both pictures say so, at once, and differently for each band.
+    // The band editor says so, at once, and differently for each band.
     set (p, { { "width.low", 60.0f }, { "width.high", 150.0f } });
     BandEditor e (p);
     e.setSize (610, 190);
-    FieldDisplay d (p);
-    d.setSize (290, 190);
     const char* said[4] { "", "Solo: Low", "Solo: Mid", "Solo: High" };
     auto far = [] (juce::Colour a, juce::Colour b)
     { return std::abs (a.getRed() - b.getRed()) + std::abs (a.getGreen() - b.getGreen()) + std::abs (a.getBlue() - b.getBlue()); };
@@ -1278,10 +1074,7 @@ void solo()
     for (int s = 0; s < 4; ++s)
     {
         set (p, "split.solo", float (s));
-        d.refresh();
         curves.push_back (e.createComponentSnapshot (e.getLocalBounds()));
-        const auto field = d.createComponentSnapshot (d.getLocalBounds());
-        check (s == 0 ? ! d.summary().contains ("Solo") : d.summary().startsWith (said[s]), std::string ("a screen reader is told: ") + said[s]);
         int lettering = 0;
         for (int y = 2; y < 20; ++y) for (int x = 500; x < 600; ++x) if (far (curves.back().getPixelAt (x, y), juce::Colour (0xff22150f)) > 100) ++lettering;
         check (s == 0 ? lettering == 0 : lettering > 40, std::string ("the band editor says: ") + said[s]);
@@ -1291,10 +1084,6 @@ void solo()
         {
             const bool full = s == 0 || s == b + 1;
             const auto want = BandEditor::bandColour (b);
-            const auto body = d.shape (b, false);
-            const auto fill = field.getPixelAt (int (body.getX() + body.getWidth() * 0.25f), int (body.getCentreY()));
-            const int off = far (fill, juce::Colour (0xff22150f).overlaidWith (want.withAlpha (0.55f)));
-            check (full ? off < 40 : off > 60, "blob " + std::to_string (b) + (full ? " full under solo " : " faint under solo ") + std::to_string (s));
             const double x = 16.0 + 578.0 * std::log (at[b] / 20.0) / std::log (1000.0);
             const double y = 154.0 - 118.0 * widths[b] * curve.at (at[b])[std::size_t (b)] / 200.0;
             int nearest = 1000;
@@ -1423,20 +1212,12 @@ void meters()
         check (p.metered().peak == 0.5f, "every piece of a long block is measured");
     }
 
-    // The readout.
+    // What is measured (the readout that showed it went with the listening window, D-122).
     ParalluxProcessor p;
     set (p, "out.limit", 0.0f);
     prepare (p, 2, 2, 256);
+    p.startMetering();
     {
-        MeterDisplay d (p);
-        d.setSize (560, 52);
-        auto shot = [&] { return d.createComponentSnapshot (d.getLocalBounds()); };
-        auto differ = [] (const juce::Image& a, const juce::Image& b)
-        {
-            int n = 0;
-            for (int y = 0; y < a.getHeight(); ++y) for (int x = 0; x < a.getWidth(); ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
-            return n;
-        };
         auto feed = [&] (double mid, double side, double hz)
         {
             Audio a (2, 96000);
@@ -1447,111 +1228,31 @@ void meters()
                 a.setSample (1, i, float (mid * std::sin (w) - side * std::cos (w)));
             }
             (void) play (p, a, 2, 256);
-            d.refresh();
+            return p.metered();
         };
-        const auto blank = shot();
-        check (d.summary() == "No signal. True peak -inf dB." && d.noSignal() && ! d.over(), "with nothing played there is no peak");
-        feed (0.3, 0.3, 720.0);
-        check (d.summary().contains ("Correlation ") && d.summary().contains ("Mono loss -3.0 dB") && d.summary().contains ("mid 50%"), "it reads the output: " + d.summary().toStdString());
-        check (differ (blank, shot()) > 200, "and draws it");
-        const auto half = shot();
-        feed (0.0, 0.3, 720.0);
-        check (d.summary().contains ("Correlation -1.00") && d.summary().contains ("mid 100%"), "nothing but side: " + d.summary().toStdString());
-        check (differ (half, shot()) > 200, "and draws that");
-        feed (0.3, 0.0, 720.0);
-        check (d.summary().contains ("Correlation +1.00") && d.summary().contains ("Mono loss 0.0 dB"), "mono: " + d.summary().toStdString());
-
-        // The correlation bar: from the middle, left when opposite, right when alike.
-        {
-            auto dark = [] (juce::Colour c) { return c.getRed() < 90; };
-            feed (0.3, 0.0, 720.0);
-            const auto alike = shot();
-            feed (0.0, 0.3, 720.0);
-            const auto opposite = shot();
-            check (dark (alike.getPixelAt (40, 42)) && ! dark (alike.getPixelAt (100, 42)), "alike, the bar is to the right");
-            check (! dark (opposite.getPixelAt (40, 42)) && dark (opposite.getPixelAt (100, 42)), "opposite, to the left");
-        }
-
-        // Each band's bar is its own length.
+        check (p.metered().truePeak == 0.0f && p.metered().peak == 0.0f, "with nothing played there is no peak");
+        auto m = feed (0.3, 0.3, 720.0);
+        check (std::fabs (m.monoDb + 3.0f) < 0.1f && std::fabs (m.width[1] - 0.5f) < 0.02f, "half side: mono loss 3 dB, the mid band 50% side");
+        m = feed (0.0, 0.3, 720.0);
+        check (m.correlation < -0.99f && std::fabs (m.width[1] - 1.0f) < 0.02f, "nothing but side: correlation -1, all side");
+        m = feed (0.3, 0.0, 720.0);
+        check (m.correlation > 0.99f && std::fabs (m.monoDb) < 0.05f, "mono: correlation +1, nothing lost");
         const double hz[3] { 40.0, 720.0, 14000.0 };
         for (int b = 0; b < 3; ++b)
         {
-            feed (0.3, 0.3, hz[b]);
-            const auto image = shot();
-            for (int t = 0; t < 3; ++t)
-            {
-                int lit = 0;
-                for (int x = 0; x < 560; ++x)
-                {
-                    const auto c = image.getPixelAt (x, 5 + 14 + 9 * t + 4);
-                    const auto w = BandEditor::bandColour (t);
-                    if (x > 410 && std::abs (c.getRed() - w.getRed()) + std::abs (c.getGreen() - w.getGreen()) + std::abs (c.getBlue() - w.getBlue()) < 30) ++lit;
-                }
-                const double want = 135.0 * double (d.shown().width[std::size_t (t)]);
-                check (std::fabs (lit - want) <= 2.0, "band " + std::to_string (t) + "'s bar is as long as its width, " + std::to_string (lit) + " for " + std::to_string (want));
-            }
+            m = feed (0.3, 0.3, hz[b]);
+            check (std::fabs (m.width[std::size_t (b)] - 0.5f) < 0.02f, "fed half side, band " + std::to_string (b) + " reads 50% side: " + std::to_string (m.width[std::size_t (b)]));
         }
-
-        // Over the ceiling, said in words and cleared three ways.
-        auto loud = [&]
-        {
-            // A quarter of the rate: samples under the ceiling, the wave over it.
-            Audio a (2, 48000);
-            for (int i = 0; i < 48000; ++i)
-                for (int c = 0; c < 2; ++c) a.setSample (c, i, float (1.3 * std::min (1.0, i / 4000.0) * std::sin (6.283185307179586 * (0.25 * i + 0.125))));
-            (void) play (p, a, 2, 256);
-            d.refresh();
-        };
-        loud();
-        check (d.over() && d.shown().peak <= 1.0f && d.shown().truePeak > 1.2f && d.summary().contains ("over the ceiling"),
-               "a wave over the ceiling between samples under it is called over");
-        const auto red = shot();
-        auto quietly = [&] { return d.shown().truePeak == 0.0f && p.metered().truePeak == 0.0f && ! d.over(); };
-        const auto now = juce::Time::getCurrentTime();
-        const juce::Point<float> at { 5.0f, 5.0f };
-        d.mouseDown (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
-                                       0.5f, 0.0f, 0.0f, 0.0f, 0.0f, &d, &d, now, at, now, 1, false));
-        check (quietly(), "a click clears the peak");
-        check (differ (red, shot()) > 50, "and the picture");
-        for (int key : { juce::KeyPress::returnKey, juce::KeyPress::spaceKey })
-        {
-            loud();
-            check (d.keyPressed (juce::KeyPress (key)) && quietly(), "a key clears the peak");
-        }
-        loud();
-        check (! d.keyPressed (juce::KeyPress ('q')) && d.over(), "other keys are left to the host");
-        const auto handler = d.createAccessibilityHandler();
-        auto* value = handler->getValueInterface();
-        check (value != nullptr && value->isReadOnly() && value->getCurrentValueAsString() == d.summary() && d.getTitle().isNotEmpty()
-               && d.getDescription().isNotEmpty() && d.getHelpText().isNotEmpty() && d.getWantsKeyboardFocus(), "a screen reader can read it out");
-        check (handler->getActions().invoke (juce::AccessibilityActionType::press) && quietly(), "and clear it");
-        // The ceiling it goes by is the control's.
-        Audio nothing (2, 4800);
-        nothing.clear();
-        (void) play (p, nothing, 2, 256);       // past the true peak filter's memory
-        set (p, "out.limit", -3.0f);
-        (void) play (p, nothing, 2, 256);
-        p.clearPeaks();
-        Audio a (2, 4800);
-        for (int i = 0; i < 4800; ++i) for (int c = 0; c < 2; ++c) a.setSample (c, i, float (0.72 * std::min (1.0, i / 2000.0)));
+        // A wave over the ceiling between samples under it: the true peak sees it, and clearing clears it.
+        Audio a (2, 48000);
+        for (int i = 0; i < 48000; ++i)
+            for (int c = 0; c < 2; ++c) a.setSample (c, i, float (1.3 * std::min (1.0, i / 4000.0) * std::sin (6.283185307179586 * (0.25 * i + 0.125))));
         (void) play (p, a, 2, 256);
-        d.refresh();
-        // With everything at its default the chain passes straight through, the
-        // ceiling included (the null comes first), and the meter has to say so.
-        check (d.over(), "passed straight through, over the ceiling is over");
-        (void) play (p, nothing, 2, 256);
-        set (p, "width.mid", 101.0f);
-        (void) play (p, nothing, 2, 256);
+        check (p.metered().peak <= 1.0f && p.metered().truePeak > 1.2f, "the true peak is over the ceiling where the samples are not");
         p.clearPeaks();
-        (void) play (p, a, 2, 256);
-        d.refresh();
-        check (! d.over() && d.shown().truePeak > 0.7f, "held at the ceiling is not over it");
-        set (p, "width.mid", 100.0f);
-        set (p, "out.limit", 0.0f);
-        loud();
-        d.refresh();
-        check (d.over(), "and over it is");
+        check (p.metered().truePeak == 0.0f && p.metered().peak == 0.0f, "and clearing the peaks clears it");
     }
+    p.stopMetering();
     const auto after = p.metered();
     (void) play (p, noise (2, 4800), 2, 256);
     check (same (after, p.metered()), "closing the window stops the measuring");
@@ -1582,147 +1283,53 @@ void hints()
         }
         return a;
     };
-    auto differ = [] (const juce::Image& a, const juce::Image& b, int x0, int x1)
-    {
-        int n = 0;
-        for (int y = 0; y < a.getHeight(); ++y) for (int x = x0; x < x1; ++x) if (a.getPixelAt (x, y) != b.getPixelAt (x, y)) ++n;
-        return n;
-    };
-
-    // Mono input: said in Classic and 180, with any layout, and about the input
-    // rather than the output.
+    // Mono input: said in Classic and 180, with any layout, and about the input rather than the
+    // output; on the front panel's box now (D-122).
     for (auto [in, out] : { std::pair { 2, 2 }, { 1, 2 }, { 1, 1 } })
         for (float mode : { 0.0f, 1.0f, 2.0f })
         {
             ParalluxProcessor p;
             set (p, { { "width.mode", mode }, { "decorr.mid", 100.0f }, { "decorr.low", 100.0f }, { "decorr.high", 100.0f } });
             prepare (p, in, out, 256);
-            MeterDisplay watching (p);
-            FieldDisplay d (p);
-            d.setSize (290, 190);
-            d.refresh();
-            check (! d.monoHint(), "no hint before anything plays");
+            std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+            auto* f = dynamic_cast<ParalluxEditor*> (e.get())->frontPanel();
+            f->tick();
+            check (! f->monoHint(), "no hint before anything plays");
             (void) play (p, wave (in, 0.3, 0.0, 24000), out, 256);
-            d.refresh();
-            check (d.monoHint() == (mode < 2.0f) && d.summary().startsWith ("Mono input: use Ultra.") == (mode < 2.0f),
+            f->tick();
+            check (f->monoHint() == (mode < 2.0f) && f->dialogue().second.startsWith ("Mono input:") == (mode < 2.0f),
                    "mono input, mode " + std::to_string (int (mode)) + ", " + std::to_string (in) + " in " + std::to_string (out) + " out");
         }
     {
         ParalluxProcessor p;
         set (p, { { "width.low", 0.0f }, { "width.mid", 0.0f }, { "width.high", 0.0f } });
         prepare (p, 2, 2, 256);
-        MeterDisplay watching (p);
-        FieldDisplay d (p);
-        d.setSize (290, 190);
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* f = dynamic_cast<ParalluxEditor*> (e.get())->frontPanel();
         (void) play (p, wave (2, 0.3, 0.2, 24000), 2, 256);
-        d.refresh();
-        watching.refresh();
-        check (watching.shown().correlation > 0.999f && ! d.monoHint(), "a stereo input made mono by the settings is not called mono");
-        const auto without = d.createComponentSnapshot (d.getLocalBounds());
+        f->tick();
+        check (p.metered().correlation > 0.999f && ! f->monoHint(), "a stereo input made mono by the settings is not called mono");
         (void) play (p, wave (2, 0.3, 0.0, 144000), 2, 256);
-        d.refresh();
-        check (d.monoHint(), "then a mono one is");
-        {
-            // The same words whatever the mode says underneath.
-            const auto one = d.createComponentSnapshot (d.getLocalBounds());
-            set (p, "width.mode", 1.0f);
-            d.refresh();
-            const auto two = d.createComponentSnapshot (d.getLocalBounds());
-            set (p, "width.mode", 0.0f);
-            d.refresh();
-            int strip = 0;
-            for (int y = 170; y < 188; ++y) for (int x = 10; x < 280; ++x) if (one.getPixelAt (x, y) != two.getPixelAt (x, y)) ++strip;
-            check (d.monoHint() && strip == 0, "the hint replaces what the mode would say");
-        }
-        check (differ (without, d.createComponentSnapshot (d.getLocalBounds()), 0, 290) > 100, "and it is drawn");
-        for (int i = 0; i < 10; ++i) d.refresh();
-        check (d.monoHint(), "it stays between blocks");
-        for (int i = 0; i < 10; ++i) d.refresh();
-        check (! d.monoHint(), "and goes when the host stops sending");
+        f->tick();
+        check (f->monoHint(), "then a mono one is");
+        for (int i = 0; i < 10; ++i) f->tick();
+        check (f->monoHint(), "it stays between blocks");
+        for (int i = 0; i < 10; ++i) f->tick();
+        check (! f->monoHint(), "and goes when the host stops sending");
         (void) play (p, wave (2, 0.3, 0.0, 4800), 2, 256);
-        d.refresh();
-        check (d.monoHint(), "and returns");
+        f->tick();
+        check (f->monoHint(), "and returns");
         set (p, "width.mode", 2.0f);
-        d.refresh();
-        check (! d.monoHint(), "Ultra is the answer to it");
+        f->tick();
+        check (! f->monoHint(), "Ultra is the answer to it");
         set (p, "width.mode", 1.0f);
         Audio none (2, 48000);
         none.clear();
         (void) play (p, none, 2, 256);
-        d.refresh();
-        check (! d.monoHint(), "silence is not a mono input");
+        f->tick();
+        check (! f->monoHint(), "silence is not a mono input");
     }
 
-    // Signal and none.
-    for (auto [in, out] : { std::pair { 2, 2 }, { 1, 1 } })
-    {
-        ParalluxProcessor p;
-        prepare (p, in, out, 256);
-        MeterDisplay d (p);
-        d.setSize (560, 52);
-        auto shot = [&] { return d.createComponentSnapshot (d.getLocalBounds()); };
-        // The text, which is to a tenth, on a level that falls 0.06 dB between peaks.
-        auto says = [&] (double db)
-        {
-            const auto s = d.summary();
-            return s.startsWith ("Level ") && std::fabs (s.substring (6).getDoubleValue() - db) <= 0.11;
-        };
-        d.refresh();
-        check (d.noSignal(), "nothing has played");
-        (void) play (p, wave (in, 0.5, 0.0, 12000), out, 256);
-        d.refresh();
-        check (! d.noSignal() && says (-6.02) && d.summary().contains (" dB. Correlation +1.00"), "a mono signal is a signal: " + d.summary().toStdString());
-        const auto loud = shot();
-        (void) play (p, wave (in, 0.05, 0.0, 24000), out, 256);
-        d.refresh();
-        check (says (-26.02), "the level follows down");
-        check (differ (loud, shot(), 0, 9) > 20, "and the tube with it");
-        // As high as it should be: 70 dB over 42 pixels.
-        int lit = 0;
-        const auto low = shot();
-        for (int y = 5; y < 47; ++y) if (low.getPixelAt (4, y).getRed() > 180) ++lit;
-        check (std::abs (lit - int (42.0 * 44.0 / 70.0)) <= 1, "at the right height, " + std::to_string (lit));
-        Audio none (in, 48000);
-        none.clear();
-        (void) play (p, none, out, 256);
-        d.refresh();
-        check (d.noSignal() && d.summary().startsWith ("No signal. True peak -6.0"), "silence says so, and the peak is still held: " + d.summary().toStdString());
-        const auto quiet = shot();
-        check (differ (low, quiet, 10, 145) > 60, "in place of the correlation");
-        int bar = 0;
-        for (int x = 10; x < 131; ++x) if (quiet.getPixelAt (x, 42).getRed() > 180) ++bar;
-        check (bar == 0, "with no bar drawn");
-        // The same words after something else entirely.
-        if (out == 2)
-        {
-            (void) play (p, wave (in, 0.1, 0.3, 48000), out, 256);
-            (void) play (p, none, out, 256);
-            d.refresh();
-            const auto other = shot();
-            int words = 0;
-            for (int y = 0; y < 38; ++y) for (int x = 10; x < 280; ++x) if (other.getPixelAt (x, y) != quiet.getPixelAt (x, y)) ++words;
-            check (d.noSignal() && words == 0, "no signal reads the same whatever came before");
-        }
-        // It is the output's level.
-        set (p, "out.trim", -20.0f);
-        (void) play (p, wave (in, 0.5, 0.0, 48000), out, 256);
-        d.refresh();
-        check (says (-26.02), "the level is the output's: " + d.summary().toStdString());
-        set (p, "out.trim", 0.0f);
-        (void) play (p, none, out, 256);
-        d.refresh();
-        // The host stops sending: what is shown is stale, so it goes.
-        (void) play (p, wave (in, 0.5, 0.0, 12000), out, 256);
-        d.refresh();
-        check (! d.noSignal(), "playing again");
-        for (int i = 0; i < 10; ++i) d.refresh();
-        check (! d.noSignal(), "a third of a second without a block is nothing");
-        for (int i = 0; i < 10; ++i) d.refresh();
-        check (d.noSignal(), "half a second is");
-        (void) play (p, wave (in, 0.5, 0.0, 1024), out, 256);
-        d.refresh();
-        check (! d.noSignal(), "and one block brings it back");
-    }
     // Opened again, nothing old.
     {
         ParalluxProcessor p;
@@ -3773,7 +3380,6 @@ int main (int argc, char** argv)
     layouts();
     playback();
     bandEditor();
-    fieldDisplay();
     solo();
     meters();
     hints();

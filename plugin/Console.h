@@ -163,6 +163,11 @@ public:
 
     // What the dialogue box says now: the heading and the line under it.
     std::pair<juce::String, juce::String> dialogue() const;
+    // A mono input while the host is sending, in a mode that cannot widen it (D-45, D-122): the box
+    // says to use Ultra.
+    bool monoHint() const;
+    // What the timer does each frame while the window shows (a test can call it).
+    void tick();
     // Where the Axis has taken the sound, as the screen and the box name it.
     juce::String zone() const;
     World& screen() noexcept { return world; }
@@ -204,7 +209,7 @@ private:
     double dpadAt = -1.0e9;                           // when the D-pad was last pressed, ms
     char dpadDir = 0;                                 // and which way: l r u d
     int ticks = 0;
-    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false; } seen;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int setup = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false; } seen;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
 };
