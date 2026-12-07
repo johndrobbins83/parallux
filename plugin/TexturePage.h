@@ -40,6 +40,8 @@ private:
     const Kind kind;
     std::array<Reading, 180> past {};          // 30 a second, six seconds
     int at = 0, ticks = 0;
+    juce::String shownKey;                     // what was drawn last, to draw again only on a change
+    bool shownSpeckle = false, shownAny = true;
 };
 
 } // namespace px::ui

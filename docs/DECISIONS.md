@@ -2327,3 +2327,16 @@ drifts by 2 points between runs minutes apart, so every figure here is from the 
 new run in turn (out/base): the sweep 7.4% before, 7.0% after, three pairs alike. The pictures are
 unchanged: the world's 400-frame fingerprint is c43f6b1544fc4054 before and after (it changed from
 f1938bdcdab04bf4 with the world's new size in D-126).
+
+**D-123, part 6: the drawer pages draw only what changes (2026-12-07).** Four pictures repainted
+thirty times a second whether or not anything in them had changed. Now: the Below curve only while
+its curves glide, the place changes, or in the deep sea (its bubbles); in Earth, settled, it is still.
+The Texture noise only while the bed sounds (its speckle, ten a second) or a setting changes, the
+six-second strip while anything in it is not nothing, the ADDS meter when its bar or reading moves.
+The grain cloud only while grains are alive, and once as the last goes; the reach strip's bars are
+one list drawn in one go. The L C R views run their line and twinkles while something is sent, and
+hold still, dimmed, when nothing is (a small change to what is seen: before, a dim line kept
+sweeping over "nothing sent"). Old build and new in turn, same machine: Below 7.1 -> 2.4%, Texture
+5.4 -> 2.3%, Grains 5.0 -> 3.6%, L C R 3.8 -> 2.2%, Below while sweeping 9.5 -> 5.8%. Every page is now
+inside the D-128 budget (about 4.1% here). Still over: the Axis sweep, 6.8% on the front, 5.8% on
+Below; what is left of it lies outside our drawing (part 5).

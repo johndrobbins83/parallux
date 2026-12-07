@@ -26,6 +26,7 @@ public:
 private:
     void timerCallback() override;
     float value (const char* id) const;
+    juce::String shownKey;                     // what a still view was last drawn from
     ParalluxProcessor& proc;
     const Kind kind;
 };

@@ -66,7 +66,17 @@ void GrainCloud::advance (double now)
 void GrainCloud::timerCallback()
 {
     advance (juce::Time::getMillisecondCounterHiRes() / 1000.0);
-    if (isShowing()) repaint();
+    if (! isShowing()) return;
+    if (kind != cloud) { repaint(); return; }
+    // The cloud is drawn again only while there are grains in it (and once as the last goes), or
+    // when what it is drawn from changes: empty and still, it is still (D-123 part 6).
+    juce::String key;
+    for (const auto* id : { P::grainMix.id, P::grainSize.id, P::grainRoom.id, P::grainShape.id, P::grainFreeze.id, P::grainScale.id })
+        key << value (id) << "/";
+    key << int (on());
+    const bool any = ! live.empty();
+    if (any || shownAny || key != shownKey) { shownKey = key; repaint(); }
+    shownAny = any;
 }
 
 void GrainCloud::paint (juce::Graphics& g)
@@ -82,12 +92,15 @@ void GrainCloud::paint (juce::Graphics& g)
     {
         // The last second of the sound, newest on the right (a drawing; still while frozen), and a
         // mark where each grain now playing was taken from.
+        // One list of bars, drawn in one go: on Direct2D each shape drawn costs more than its size (D-123).
+        juce::RectangleList<float> bars;
         for (float x = 0; x < w; x += 3)
         {
             const float a = 0.3f + 0.7f * std::abs (std::sin (x * 0.05f + (frozen ? 0.0f : float (std::fmod (now * 9.0, 6.283185307)))) * std::sin (x * 0.013f));
-            g.setColour (Colour (0x40c8cad8));
-            g.fillRect (x, h / 2 - a * 9, 2.0f, a * 18);
+            bars.addWithoutMerging ({ x, h / 2 - a * 9, 2.0f, a * 18 });
         }
+        g.setColour (Colour (0x40c8cad8));
+        g.fillRectList (bars);
         if (source != nullptr)
             for (const auto& gr : source->grains())
             {

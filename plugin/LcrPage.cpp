@@ -27,7 +27,17 @@ float LcrView::value (const char* id) const
     return r != nullptr ? r->convertFrom0to1 (r->getValue()) : 0.0f;
 }
 
-void LcrView::timerCallback() { if (isShowing()) repaint(); }
+void LcrView::timerCallback()
+{
+    if (! isShowing()) return;
+    // With something sent, the line runs and the passes twinkle. With nothing sent the view holds
+    // still, dimmed, and is drawn again only when what it is drawn from changes (D-123 part 6).
+    if (sent()) { shownKey.clear(); repaint(); return; }
+    juce::String key;
+    if (kind == echoes) for (const auto& e : echoList()) key << e.at << "," << e.side << "," << e.level << "," << e.dark << ";";
+    else { key << proc.settings().shimmer.interval << ":"; for (const auto& p : passes()) key << p.semitones << "," << p.level << ";"; }
+    if (key != shownKey) { shownKey = key; repaint(); }
+}
 
 bool LcrView::sent() const
 {
@@ -75,7 +85,7 @@ void LcrView::paint (juce::Graphics& g)
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
     const bool any = sent();
-    const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    const double now = any ? juce::Time::getMillisecondCounterHiRes() / 1000.0 : 0.0;     // still when nothing is sent
     if (kind == echoes)
     {
         text (g, "ECHOES", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);

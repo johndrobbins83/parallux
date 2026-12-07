@@ -50,8 +50,31 @@ void TextureView::timerCallback()
 {
     take();
     if (! isShowing()) return;
-    // The noise's speckle changes ten times a second; the strip and the meter move with the sound.
-    if (kind != spectrum || ++ticks % 3 == 0) repaint();
+    // Drawn again only when what it shows changes (D-123 part 6). The noise's speckle changes ten
+    // times a second while there is any; the strip moves while anything in its six seconds is not
+    // nothing; the meter when its bar or its reading does.
+    const float add = juce::jlimit (0.0f, 1.0f, level() * open());
+    if (kind == spectrum)
+    {
+        const juce::String key = juce::String (int (on())) + "/" + juce::String (int (open() < 1.0e-3f)) + "/" + juce::String (value (P::texType.id))
+                               + "/" + juce::String (value (P::texBand.id)) + "/" + juce::String (value (P::lowMid.id)) + "/" + juce::String (value (P::midHigh.id))
+                               + "/" + juce::String (level());
+        const bool speckle = add > 0.0f;
+        if (key != shownKey || (speckle && ++ticks % 3 == 0) || speckle != shownSpeckle) { shownKey = key; shownSpeckle = speckle; repaint(); }
+    }
+    else if (kind == adds)
+    {
+        const juce::String key = addsText() + "/" + juce::String (juce::roundToInt (add * 1000.0f));
+        if (key != shownKey) { shownKey = key; repaint(); }
+    }
+    else
+    {
+        bool any = false;
+        for (const auto& v : past) if (v.sound > 0.0f || v.bed > 0.0f) { any = true; break; }
+        const juce::String key = juce::String (level());
+        if (any || shownAny || key != shownKey) { shownKey = key; repaint(); }
+        shownAny = any;
+    }
 }
 
 float TextureView::shapeDb (int type, int band, float f, float xo1, float xo2)

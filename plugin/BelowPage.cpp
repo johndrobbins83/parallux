@@ -112,12 +112,24 @@ void BelowCurve::timerCallback()
         mix (shown.reso, to.reso); mix (shown.weight, to.weight); mix (shown.ring, to.ring); mix (shown.leak, to.leak);
         shown.slope = to.slope;
     };
+    auto same = [] (const px::SubterraneanParams& a, const px::SubterraneanParams& b)
+    {
+        return a.cutoff == b.cutoff && a.weightHz == b.weightHz && a.ringHz == b.ringHz && a.lastHz == b.lastHz && a.reso == b.reso
+            && a.weight == b.weight && a.ring == b.ring && a.leak == b.leak && a.slope == b.slope;
+    };
+    const auto wasNow = shownNow, wasDeep = shownDeep;
+    const bool wasFirst = first, wasWater = water;
     glide (shownNow, n);
     glide (shownDeep, d);
     first = false;
     water = w;
-    place();
-    repaint();
+    // Drawn again only while something on it moves: the curves gliding, a change of place, or the
+    // bubbles of the deep sea. Earth, settled, is still (D-123 part 6).
+    if (wasFirst || w || w != wasWater || ! same (wasNow, shownNow) || ! same (wasDeep, shownDeep))
+    {
+        place();
+        repaint();
+    }
 }
 
 void BelowCurve::paint (Graphics& g)

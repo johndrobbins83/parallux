@@ -57,6 +57,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Below (7.7%), Texture (6.6%), Grains (5.8%), L C R (5.3%), against about 3.9%. Next: those, in order.
   Part 5 (D-123): the sweep 7.4% -> 7.0% side by side; the figures drift 2 points between runs, so
   compare against out/base. What is left is outside our drawing; a kernel profile needs admin rights.
+  Part 6 (D-123): the drawer pages draw only what changes; every page inside the budget (Below
+  2.4%, Texture 2.3%, Grains 3.6%, L C R 2.2%). Left over: the Axis sweep (6.8% front, 5.8% Below).
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

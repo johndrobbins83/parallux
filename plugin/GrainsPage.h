@@ -32,6 +32,8 @@ private:
     const Kind kind;
     GrainCloud* source;
     std::vector<Grain> live;
+    juce::String shownKey;                     // what the cloud was last drawn from
+    bool shownAny = true;
     double next = 0.0;
     juce::Random rnd { 0x5eed };
 };
