@@ -121,8 +121,10 @@ void Dial::paint (Graphics& g)
     moulded (g, label, cx, big ? 7.0f : 3.0f, big ? 14.0f : 11.0f);
 
     const auto range = getNormalisableRange();
-    const float f = float (range.convertTo0to1 (getValue()));
-    const bool bipolar = range.start < 0.0 && range.end > 0.0;
+    const float placeOwn = own ? juce::jlimit (0.0f, 2.0f, own()) : 0.0f;
+    const float total = juce::jlimit (0.0f, 200.0f, placeOwn * 100.0f + float (getValue()));
+    const float f = own ? total / 200.0f : float (range.convertTo0to1 (getValue()));
+    const bool bipolar = ! own && range.start < 0.0 && range.end > 0.0;
     const float a0 = 0.75f * pi, span = 1.5f * pi, turn = a0 + span * f;
     for (int i = 0; i <= 20; ++i)
     {
@@ -157,7 +159,14 @@ void Dial::paint (Graphics& g)
     g.setColour (C::accent);
     g.drawLine (line, 3.5f);
 
-    auto shown = getTextFromValue (getValue());
+    if (own)
+    {
+        // The place's own, on the ring.
+        const float an = a0 + span * placeOwn / 2.0f, rd = r + (compact ? 9.5f : 14.0f);
+        g.setColour (juce::Colours::white);
+        g.fillEllipse (cx + std::cos (an) * rd - 2.2f, cy + std::sin (an) * rd - 2.2f, 4.4f, 4.4f);
+    }
+    auto shown = own ? percent (total) : getTextFromValue (getValue());
     if (shown.endsWith (" %")) shown = percent (getValue());
     text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : compact ? 10.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
 }

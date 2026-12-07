@@ -45,6 +45,10 @@ public:
     // Smaller still, for the drawer's crowded pages (wireframe 2's mini dials): 58 px high, the
     // ring centred 30 px down, the value at the foot; its name is printed by the page.
     void setCompact (bool);
+    // For a control that adds to what a place does (the Below page, wireframe 3): the place's own
+    // share, 0 to 1. Set, the dial shows the total, 0-200%, with a white dot at the place's own,
+    // while it still turns what is added.
+    std::function<float()> own;
 
 private:
     juce::String label;

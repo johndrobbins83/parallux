@@ -5,6 +5,7 @@
 #include "PluginEditor.h"
 #include "Drawer.h"
 #include "DrawerParts.h"
+#include "BelowPage.h"
 #include "BandEditor.h"
 #include "FieldDisplay.h"
 #include "MeterDisplay.h"
@@ -3239,8 +3240,13 @@ void frontPanel (const char* picture)
                     std::vector<juce::Component*> ids { c };
                     for (auto* k : c->getChildren()) ids.push_back (k);
                     for (auto* k : ids)
+                    {
                         if (k->getComponentID().isNotEmpty() && p.state().getParameter (k->getComponentID()) != nullptr)
                             reached.insert (k->getComponentID());
+                        // A dot on the Below curve moves a second setting up and down.
+                        if (const auto also = k->getProperties()["also"].toString(); also.isNotEmpty() && p.state().getParameter (also) != nullptr)
+                            reached.insert (also);
+                    }
                 }
         }
         if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == "Mid Band") if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
@@ -3272,6 +3278,54 @@ void frontPanel (const char* picture)
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
+
+    // The Below page (step 4c, wireframe 3).
+    if (tabs[6]->onClick) tabs[6]->onClick();
+    {
+        auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (6)) if (c->getTitle() == t) return c; return nullptr; };
+        auto id = [&] (const char* i) -> juce::Component* { for (auto* c : d.controls (6)) if (c->getComponentID() == i) return c; return nullptr; };
+        auto* curve = dynamic_cast<px::ui::BelowCurve*> (title ("Below Curve"));
+        auto* earth = dynamic_cast<juce::Button*> (title ("Earth"));
+        auto* water = dynamic_cast<juce::Button*> (title ("Water"));
+        check (curve != nullptr && earth != nullptr && water != nullptr, "Below: the curve and the two places");
+        if (curve != nullptr && earth != nullptr && water != nullptr)
+        {
+            water->onClick();
+            check (get (p, "below.mode") == 1.0f, "Below: Water picks Underwater");
+            d.refresh();
+            auto* press = dynamic_cast<px::ui::Dial*> (id ("below.press"));
+            auto* chorus = dynamic_cast<px::ui::Dial*> (id ("below.chorus"));
+            check (press != nullptr && chorus != nullptr && press->own && chorus->own, "Below: its dials show what the place does");
+            if (press != nullptr && chorus != nullptr)
+            {
+                check (press->own() == 0.0f && press->getAlpha() < 1.0f && std::fabs (chorus->own() - 0.5f) < 1e-6f && chorus->getAlpha() == 1.0f,
+                       "Underwater: no press of its own, dimmed; its chorus at 50%, lit");
+                earth->onClick();
+                d.refresh();
+                check (get (p, "below.mode") == 0.0f && std::fabs (press->own() - 0.6f) < 1e-6f && press->getAlpha() == 1.0f && chorus->getAlpha() < 1.0f,
+                       "Earth: Underground's press at 60%, lit; no chorus, dimmed");
+                set (p, "below.chorus", 30.0f); d.refresh();
+                check (chorus->getAlpha() == 1.0f, "a chorus added to Underground is lit");
+                set (p, "below.chorus", 0.0f);
+            }
+            // The curve: the bottom of the Axis is not where it is now; the place's own low-pass.
+            const auto now = curve->now(), deep = curve->deep();
+            check (px::ui::BelowCurve::db (30.0, deep) > px::ui::BelowCurve::db (30.0, now) + 6.0f, "Below: Hell's curve has more weight than Underground's");
+            check (px::ui::BelowCurve::db (2000.0, now) < -40.0f && std::fabs (px::ui::BelowCurve::db (40.0, now) - 4.0f) < 2.5f, "and Underground's low-pass closes above it: weight at 40 Hz, nothing at 2 kHz");
+            // A dot is two settings: the cutoff's, sideways an octave up, and up for resonance.
+            auto& cut = curve->dot (0);
+            check (cut.getTitle() == "Cutoff and Resonance" && cut.getComponentID() == "below.cutoff" && cut.getProperties()["also"].toString() == "below.reso"
+                   && cut.createAccessibilityHandler() != nullptr, "Below: the cutoff dot, announced, with what it moves");
+            cut.moveTo ({ curve->xOf (360.0), curve->yOf (6.0 - 3.0 * 0.0) });
+            check (std::fabs (get (p, "below.cutoff") - 1.0f) < 0.05f && std::fabs (get (p, "below.reso") - (100.0f - 5.0f)) < 1.0f,
+                   "dragged to 360 Hz and +6 dB: the cutoff an octave up, the resonance most of the way (" + std::to_string (get (p, "below.cutoff")) + ", " + std::to_string (get (p, "below.reso")) + ")");
+            set (p, { { "below.cutoff", 0.0f }, { "below.reso", 0.0f } });
+            auto& tone = curve->dot (3);
+            tone.moveTo ({ curve->xOf (3000.0), 0.0f });
+            check (std::fabs (get (p, "below.tone") - 1.0f) < 0.05f, "the tone handle: Underground's last low-pass an octave up");
+            set (p, "below.tone", 0.0f);
+        }
+    }
 
     // The Field page (step 4b, wireframe 2).
     if (tabs[0]->onClick) tabs[0]->onClick();

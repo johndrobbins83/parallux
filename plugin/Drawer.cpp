@@ -1,6 +1,7 @@
 #include "Drawer.h"
 #include "BandEditor.h"
 #include "DrawerParts.h"
+#include "BelowPage.h"
 
 namespace px::ui {
 
@@ -11,7 +12,7 @@ namespace C = colour;
 
 // Inside the drawer, from its own top left (it covers the bezel, 672 x 584).
 constexpr int kPad = 30, kTabsY = 36, kTabH = 28, kTop = 74, kCellW = 87, kRowH = 88, kHelpY = 526;
-const juce::Rectangle<int> kCurve { 30, 74, 612, 146 }, kLanes { 30, 226, 612, 40 };
+const juce::Rectangle<int> kCurve { 30, 74, 612, 146 }, kLanes { 30, 226, 612, 40 }, kBelowCurve { 222, 80, 418, 196 };
 
 // The switches' look: the house font on the black panel.
 struct Look final : juce::LookAndFeel_V4
@@ -98,6 +99,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     addAndMakeVisible (*close);
 
     buildField();
+    buildBelow();
 
     // The other pages, row by row, as the wireframes group them, until each gets its own picture
     // (D-113). What is on the front panel itself (the Axis, the D-pad's Width and Depth,
@@ -123,14 +125,9 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
           R { { "WIDTH", &P::envWidthAmt }, { "ATTACK", &P::envWidthA }, { "DECAY", &P::envWidthD }, { "SUSTAIN", &P::envWidthS }, { "RELEASE", &P::envWidthR } },
           R { { "POSITION", &P::envPanAmt }, { "ATTACK", &P::envPanA }, { "DECAY", &P::envPanD }, { "SUSTAIN", &P::envPanS }, { "RELEASE", &P::envPanR } },
           R { { "DISTANCE", &P::envDistAmt }, { "ATTACK", &P::envDistA }, { "DECAY", &P::envDistD }, { "SUSTAIN", &P::envDistS }, { "RELEASE", &P::envDistR } },
-          R { { "TEXTURE", &P::envTexAmt }, { "ATTACK", &P::envTexA }, { "DECAY", &P::envTexD }, { "SUSTAIN", &P::envTexS }, { "RELEASE", &P::envTexR } } },
-        { R { { "AMOUNT", &P::belowAmount }, { "PLACE", &P::belowMode }, { "CUTOFF", &P::belowCutoff }, { "SLOPE", &P::belowSlope }, { "RESONANCE", &P::belowReso }, { "SOFTEN", &P::belowSoft }, { "LEAK", &P::belowLeak } },
-          R { { "WEIGHT", &P::belowWeight }, { "WEIGHT AT", &P::belowWeightAt }, { "RING", &P::belowRing }, { "RING AT", &P::belowRingAt }, { "NARROW", &P::belowNarrow }, { "SMEAR", &P::belowSmear }, { "ROOM", &P::belowRoom } },
-          R { { "DRIVE", &P::belowDrive }, { "EDGE", &P::belowEdge }, { "TONE", &P::belowTone }, { "PRESS", &P::belowPress }, { "WIDE", &P::belowWide } },
-          R { { "WARBLE", &P::belowWarble }, { "WARBLE SPEED", &P::belowWarbleRate }, { "DRIFT", &P::belowDrift }, { "DRIFT SPEED", &P::belowDriftRate }, { "BREATHE", &P::belowBreathe }, { "BREATHE SPEED", &P::belowBreatheRate } },
-          R { { "CHORUS", &P::belowChorus }, { "CHORUS SPEED", &P::belowChorusRate }, { "VASTNESS", &P::belowVast }, { "VAST LENGTH", &P::belowVastTime } } },
+          R { { "TEXTURE", &P::envTexAmt }, { "ATTACK", &P::envTexA }, { "DECAY", &P::envTexD }, { "SUSTAIN", &P::envTexS }, { "RELEASE", &P::envTexR } } }
     };
-    for (int pg = Room; pg < pages; ++pg)
+    for (int pg = Room; pg < Below; ++pg)
     {
         int y = kTop;
         for (const auto& row : grid[size_t (pg - Room)])
@@ -295,6 +292,121 @@ void Drawer::buildField()
     { auto r = row (y2, 350, 120); addChoice (Field, P::parallel, "FIELD SELECT", seg (r), r.second); }
 }
 
+// Wireframe 3: the place, picked from two cards; Amount; the curve drawn inside the place; the
+// slope; then the place's character in four groups, each dial showing what the place does in all
+// with a white dot at its own. What this place barely uses is dimmed, never hidden.
+float Drawer::placeOwn (const String& id) const
+{
+    px::Below b;
+    b.place = value (P::belowMode.id) > 0.5f ? px::Place::Underwater : px::Place::Underground;
+    const auto s = b.settings();
+    if (id == P::belowPress.id) return s.press;
+    if (id == P::belowSoft.id) return s.soft;
+    if (id == P::belowSmear.id) return s.smear;
+    if (id == P::belowNarrow.id) return s.narrow;
+    if (id == P::belowRoom.id) return s.room;
+    if (id == P::belowDrive.id) return s.drive;
+    if (id == P::belowLeak.id) return s.leak;
+    if (id == P::belowWarble.id) return s.warble;
+    if (id == P::belowBreathe.id) return s.breathe;
+    if (id == P::belowDrift.id) return s.water.drift;
+    if (id == P::belowWide.id) return s.water.wide;
+    if (id == P::belowChorus.id) return s.water.chorus;
+    if (id == P::belowVast.id) return s.water.vast;
+    return 0.0f;
+}
+
+void Drawer::buildBelow()
+{
+    // The two places, as cards with a slice of each: where it starts and its bottom.
+    auto picture = [] (const char* file)
+    {
+        int size = 0;
+        const void* data = resource (file, size);       // before size is read
+        return std::make_shared<juce::Image> (data != nullptr ? juce::ImageCache::getFromMemory (data, size) : juce::Image());
+    };
+    const auto earth = picture ("column_earth_x1.png"), water = picture ("column_water_x1.png");
+    for (int k = 0; k < 2; ++k)
+    {
+        const auto im = k == 0 ? earth : water;
+        auto card = std::make_unique<PanelButton> (k == 0 ? P::placeEarth : P::placeWater, [this, k, im] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+        {
+            const bool on = (value (P::belowMode.id) > 0.5f) == (k == 1);
+            g.setColour (on ? Colour (0xff16161a) : Colour (0xff0b0b0e));
+            g.fillRoundedRectangle (r.reduced (1.0f), 8);
+            g.setColour (on ? C::accent : over ? juce::Colours::white.withAlpha (0.6f) : juce::Colours::white.withAlpha (0.18f));
+            g.drawRoundedRectangle (r.reduced (1.0f), 8, on ? 2.5f : 1.0f);
+            const float hw = (r.getWidth() - 18) / 2;
+            g.setImageResamplingQuality (Graphics::lowResamplingQuality);
+            g.setOpacity (on ? 1.0f : 0.5f);
+            if (im->isValid())
+            {
+                g.drawImage (*im, juce::roundToInt (r.getX() + 8), juce::roundToInt (r.getY() + 8), juce::roundToInt (hw), 44, 40, 440, 40, 22);
+                g.drawImage (*im, juce::roundToInt (r.getX() + 10 + hw), juce::roundToInt (r.getY() + 8), juce::roundToInt (hw), 44, 60, 586, 40, 22);
+            }
+            g.setOpacity (1.0f);
+            text (g, k == 0 ? "EARTH" : "WATER", r.getX() + 10, r.getY() + 64, 13, on ? juce::Colours::white : Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 2);
+            text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND · HELL")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER · DEEP SEA")),
+                  r.getX() + 10, r.getY() + 78, 8.5f, on ? C::accent : Colour (0xff6a6c80), juce::Justification::centredLeft, 700, 0.8f);
+        });
+        card->onClick = [this, k]
+        {
+            if (auto* q = proc.state().getParameter (P::belowMode.id))
+            {
+                q->beginChangeGesture();
+                q->setValueNotifyingHost (float (k));
+                q->endChangeGesture();
+            }
+            refresh();
+            repaint();
+        };
+        put (Below, *card, {}, { 32, 80 + 96 * k, 176, 88 }, {});
+        owned.push_back (std::move (card));
+    }
+    addDial (Below, P::belowAmount, "AMOUNT", { 30, 267, 72, 88 }, { 66, 276 }, false);
+
+    belowCurve = std::make_unique<BelowCurve> (proc);
+    put (Below, *belowCurve, {}, kBelowCurve, {});
+    addSegments (Below, P::belowSlope, juce::String (juce::CharPointer_UTF8 ("SLOPE  dB / OCT")), { "OWN", "12", "24", "36", "48" }, { 222, 300, 190, 24 }, { 317, 290 });
+
+    // Four groups across eleven columns, two rows.
+    const float cw = 612.0f / 11.0f;
+    auto at = [cw] (int col, int row) { const int x = juce::roundToInt (30 + cw * float (col)); return Rectangle<int> (x, row == 0 ? 376 : 444, juce::roundToInt (cw) - 1, 58); };
+    auto more = [this, at] (int col, int row, const P::Info& info, const char* label)
+    {
+        const auto r = at (col, row);
+        auto& d = addDial (Below, info, label, r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
+        const String id (info.id);
+        d.own = [this, id] { return placeOwn (id); };
+        // Dimmed while the place does none of it and nothing is added.
+        placed[Below].back().idle = [this, id, &d] { return placeOwn (id) == 0.0f && d.getValue() <= 0.0; };
+    };
+    auto speed = [this, at] (int col, int row, const P::Info& info, const char* label, std::vector<const P::Info*> of)
+    {
+        const auto r = at (col, row);
+        addDial (Below, info, label, r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
+        // Its speed is dimmed while what it is the speed of is.
+        placed[Below].back().idle = [this, of]
+        {
+            for (auto* i : of) if (placeOwn (i->id) > 0.0f || value (i->id) > 0.0f) return false;
+            return true;
+        };
+    };
+    more (0, 0, P::belowPress, "PRESS"); more (1, 0, P::belowSoft, "SOFTEN"); more (2, 0, P::belowSmear, "SMEAR");
+    more (0, 1, P::belowNarrow, "NARROW"); more (1, 1, P::belowRoom, "ROOM");
+    more (3, 0, P::belowDrive, "DRIVE");
+    { const auto r = at (4, 0); addDial (Below, P::belowEdge, "EDGE", r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
+      placed[Below].back().idle = [this] { return placeOwn (P::belowDrive.id) == 0.0f && value (P::belowDrive.id) <= 0.0f; }; }
+    more (3, 1, P::belowLeak, "LEAK");
+    more (5, 0, P::belowWarble, "WARBLE"); more (6, 0, P::belowBreathe, "BREATHE"); more (7, 0, P::belowDrift, "DRIFT");
+    speed (5, 1, P::belowWarbleRate, "SPEED", { &P::belowWarble });
+    speed (6, 1, P::belowBreatheRate, "SPEED", { &P::belowBreathe });
+    speed (7, 1, P::belowDriftRate, "SPEED", { &P::belowDrift, &P::belowWide });
+    more (8, 0, P::belowWide, "WIDE"); more (9, 0, P::belowChorus, "CHORUS"); more (10, 0, P::belowVast, "VAST");
+    speed (9, 1, P::belowChorusRate, "SPEED", { &P::belowChorus });
+    speed (10, 1, P::belowVastTime, "LENGTH", { &P::belowVast });
+}
+
 void Drawer::resized()
 {
     // The tabs as wide as their names; the X at the right.
@@ -336,6 +448,9 @@ std::vector<juce::Button*> Drawer::tabs() const
 std::pair<juce::String, juce::String> Drawer::help() const
 {
     if (pointedAt != nullptr) return { pointedAt->getTitle(), pointedAt->getDescription() };
+    if (shown == Below)
+        return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. "
+                                        "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
     if (shown == Field)
         return { kTabInfo[shown]->name, juce::CharPointer_UTF8 ("Drag a dot up or down for that band\xe2\x80\x99s width, a handle for a crossover, a lane for pan. "
                                                                 "Click a band for its other controls. Double-click resets.") };
@@ -363,7 +478,8 @@ void Drawer::refresh()
             if (c.control->isVisible() != wanted) { c.control->setVisible (wanted); repaint (c.bounds.expanded (2, 14)); }
             const String id = c.control->getComponentID();
             bool idle = false;
-            if (id.startsWith ("decorr.")) idle = ! ultra;
+            if (c.idle) idle = c.idle();
+            else if (id.startsWith ("decorr.")) idle = ! ultra;
             else if (id.endsWith (".b") && id.startsWith ("space.")) idle = linked;
             else if (id == P::delayMs.id) idle = delaySynced;
             else if (id == P::delayTime.id) idle = ! delaySynced;
@@ -430,6 +546,27 @@ void Drawer::paint (Graphics& g)
               Colour (0xff9a9cb0), juce::Justification::centredRight, 700, 0.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
+    }
+
+    if (shown == Below)
+    {
+        g.setFont (plex (9.5f, 600));
+        g.setColour (Colour (0xff6a6c80));
+        g.drawFittedText ("Or the Axis below 0. The rest of this page is what the place sounds like when you get there.", Rectangle<int> (106, 284, 104, 64), juce::Justification::topLeft, 5, 1.0f);
+        // What the cutoff dot says.
+        const auto s = belowCurve->now();
+        text (g, "CUTOFF " + hz (s.cutoff) + "   RES " + String (juce::roundToInt (s.reso * 100.0f)) + "%   WEIGHT " + (s.weight > 0.0f ? "+" : "") + String (s.weight, 1) + " dB",
+              float (getWidth() - kPad), 312, 9, Colour (0xff9a9cb0), juce::Justification::centredRight, 700, 0.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (kPad, 352, getWidth() - 2 * kPad, 1);
+        const float cw = 612.0f / 11.0f;
+        const std::tuple<const char*, int> groups[] { { "SHAPE", 0 }, { "GRIT", 3 }, { "MOTION", 5 }, { "WATER", 8 } };
+        for (auto [name, col] : groups)
+        {
+            const float x = 30 + cw * float (col);
+            text (g, name, x + 4, 362, 9, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2);
+            if (col > 0) { g.setColour (juce::Colours::white.withAlpha (0.1f)); g.fillRect (std::round (x) - 1, 356.0f, 1.0f, 150.0f); }
+        }
     }
 
     // The foot of the page: what the mouse is over, or what the page is for.

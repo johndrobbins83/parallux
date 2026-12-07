@@ -441,6 +441,21 @@ inline constexpr Info pickHigh     { "", "High Band",
     "Shows the high band's own controls under the curve: width, decorrelation, pan, auto-pan, distance and send." };
 inline constexpr Info panLanes     { "", "Pan Lanes",
     "Where each band is panned, a ring, and where the auto-pan has it now, a dot; the bar is how far it swings. Drag a lane to pan its band." };
+// The Below page (step 4c, wireframe 3).
+inline constexpr Info placeEarth   { "", "Earth",
+    "Underground: mono, dark, pressed together, a little broken. At the bottom of the Axis, Hell." };
+inline constexpr Info placeWater   { "", "Water",
+    "Underwater: wide, wet and drifting, with the sub in the middle. At the bottom of the Axis, the deep sea." };
+inline constexpr Info belowCurve   { "", "Below Curve",
+    "What the place does to the sound, drawn from its settings, not measured: the solid line where it is, the dashed line at the bottom of the Axis." };
+inline constexpr Info dotCutoff    { "", "Cutoff and Resonance",
+    "Drag the dot: left and right open or close the place's low-pass, up and down add resonance at the cutoff. Arrow keys: left and right, up and down." };
+inline constexpr Info dotWeight    { "", "Weight",
+    "Drag the dot: up and down add low weight, in dB; left and right move where it sits. Arrow keys: up and down, left and right." };
+inline constexpr Info dotRing      { "", "Ring",
+    "Drag the dot: up and down add the ring, the body that answers on one pitch; left and right move its pitch. Arrow keys the same." };
+inline constexpr Info handleTone   { "", "Tone",
+    "Drag the handle: moves the place's last low-pass, after the drive." };
 inline constexpr Info drawerHelp   { "", "Advanced",
     "Every control the front panel does not show, a page at a time." };
 

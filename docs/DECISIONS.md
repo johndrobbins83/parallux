@@ -2062,3 +2062,19 @@ few options are segments, each a button a screen reader hears as "Correlation Gu
 Distance and Send are on the Room page too, as both wireframes have them. The band editor keeps its
 plain look on the listening pages while they last, so their tests stand; the band colours are now
 the settled ones (low #CC79A7, mid #F0E442, high #56B4E9) everywhere, as decided in Stage C.
+
+**D-115 · Step 4c: the Below page as wireframe 3 draws it.** The place is picked from two cards
+with a slice of the world (where it starts and its bottom: Underground and Hell, Underwater and the
+deep sea); Amount under them. The curve is drawn inside the place (earth, or water with bubbles
+rising) from the place's own settings plus what is added (px::Below::settings, the DSP's own sums),
+and says it is a drawing, not a measurement: solid where it is, dashed at the bottom of the Axis
+(Depths::add at the full weight), glides to the new place when the place changes, and shows the
+leak as its own dotted hump at 2-4 kHz. Its dots: cutoff with resonance, weight (and where it sits),
+ring (and its pitch), and the tone handle at the foot; each moves two settings, is heard by a
+screen reader as its sideways one with both read out, and takes the arrow keys for both. The slope
+as five segments with the cutoff, resonance and weight read out beside it. Then Shape, Grit, Motion
+and Water: each dial that adds to the place shows the total, 0-200%, with a white dot at the
+place's own (John: "keep the total"), and still turns what is added; what the place does none of,
+with nothing added, is dimmed, as are speeds of what is off, and Edge without drive. My calls: the
+curve's model is the wireframe's (a Butterworth-shaped low-pass with a resonance bump, a low shelf
+for weight, a narrow bump for the ring, the last low-pass), now fed by the DSP's own numbers.
