@@ -52,7 +52,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   An empty band's width meter now falls to none within a second (D-127). Land and Rand stay at
   56 px; no true-peak readout (John, 2026-12-07).
   5b part 3 (D-123), monitors awake: idle front 1.3%, still 1.8% (ok); sweeping 7.3%; pages
-  2.1-7.4% (Below worst). Next in 5b: the sweep, then Below, Texture, Grains, L C R.
+  2.1-7.4% (Below worst). A bare JUCE window animating at 30 Hz is itself 2.2-2.4% here (D-123
+  part 4), so the budget for moving states waits on John. Then: the sweep, Below, Texture, Grains, L C R.
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

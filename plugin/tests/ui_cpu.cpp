@@ -197,6 +197,51 @@ int main (int argc, char** argv)
     ParalluxProcessor proc;
     proc.setRateAndBufferSizeDetails (48000.0, 480);
     proc.prepareToPlay (48000.0, 480);
+    if (argc > 2 && juce::String (argv[2]).startsWith ("floor"))
+    {
+        // The floor: a bare JUCE window the same size, nothing of ours in it, repainting one small
+        // square (or, "floor big", a 720 x 468 area) 30 times a second; "floor still", nothing at all.
+        // What a frame costs here at all. Settles for a second, then measures.
+        struct Bare final : juce::Component, juce::Timer
+        {
+            explicit Bare (bool b, bool moving) : big (b) { setOpaque (true); setSize (1240, 820); if (moving) startTimerHz (std::getenv ("PX_HZ") ? std::atoi (std::getenv ("PX_HZ")) : 30); }
+            void paint (juce::Graphics& g) override
+            {
+                if (mode == 1) g.drawImageTransformed (back, {});
+                else if (mode == 2) g.drawImageAt (back, 0, 0);
+                else if (mode == 3) { for (auto r : g.getClipBounds().isEmpty() ? juce::RectangleList<int>() : juce::RectangleList<int> (g.getClipBounds())) g.drawImage (back, r.toFloat(), juce::RectanglePlacement::doNotResize); }
+                else g.fillAll (juce::Colour (0xff202024));
+                g.setColour (juce::Colour (0xff000000 | juce::uint32 (n * 2654435761u))); g.fillRect (area()); }
+            juce::Rectangle<int> area() const { return big ? juce::Rectangle<int> (260, 88, 720, 468) : juce::Rectangle<int> (145, 176, 52, 52); }
+            void timerCallback() override { ++n; repaint (area()); }
+            bool big; juce::uint32 n = 0; int mode = 0; juce::Image back;
+        } bare (juce::String (argv[2]).contains ("big"), juce::String (argv[2]) != "floor still");
+        // "floor image", "floor image at", "floor image part": the same, over a window-sized picture.
+        bare.mode = juce::String (argv[2]).contains ("image part") ? 3 : juce::String (argv[2]).contains ("image at") ? 2 : juce::String (argv[2]).contains ("image") ? 1 : 0;
+        if (bare.mode != 0)
+        {
+            bare.back = juce::Image (juce::Image::ARGB, 1240, 820, true);
+            juce::Graphics b (bare.back);
+            b.setGradientFill (juce::ColourGradient (juce::Colours::darkgrey, 0, 0, juce::Colours::black, 0, 820, false));
+            b.fillAll();
+        }
+        bare.addToDesktop (juce::ComponentPeer::windowHasTitleBar | juce::ComponentPeer::windowAppearsOnTaskbar);
+        bare.setVisible (true);
+        bare.setTopLeftPosition (0, 0);
+        HANDLE main = OpenThread (THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
+        double t0 = 0.0, ui0 = 0.0, all0 = 0.0;
+        juce::Timer::callAfterDelay (1000, [&] { t0 = juce::Time::getMillisecondCounterHiRes(); ui0 = cpuSeconds (main); all0 = processSeconds(); });
+        juce::Timer::callAfterDelay (int (1000.0 + each * 1000.0), [&]
+        {
+            const double wall = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0;
+            std::printf ("bare window, %-12s message thread %5.2f%%   process %5.2f%%\n", argv[2],
+                         100.0 * (cpuSeconds (main) - ui0) / wall, 100.0 * (processSeconds() - all0) / wall);
+            juce::MessageManager::getInstance()->stopDispatchLoop();
+        });
+        juce::MessageManager::getInstance()->runDispatchLoop();
+        CloseHandle (main);
+        return 0;
+    }
     std::unique_ptr<juce::AudioProcessorEditor> made (proc.createEditor());
     auto* editor = dynamic_cast<ParalluxEditor*> (made.get());
     if (editor == nullptr) { std::printf ("no editor\n"); return 1; }

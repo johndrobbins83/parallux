@@ -2296,3 +2296,14 @@ pages with sound Field 2.4%, Room 2.3%, Envelopes 2.1%, L C R 3.9%, Texture 5.2%
 Below 7.4% (9.3% sweeping). The idle window is inside the budget. Still over: the Axis sweep and the
 L C R, Texture, Grains and Below pages, with Field, Room and Envelopes just over. Measure with the
 monitors awake.
+
+**D-123, part 4: the floor (2026-12-07).** A bare JUCE window the same size, with nothing of ours in
+it, repainting one 52 px square on Direct2D (ui_cpu "floor"), costs on this machine: 0.6% still,
+1.3% at 10 Hz, 1.5% at 15, 1.8% at 20, 2.2-2.4% at 30, 2.5% at 60 (a 720 x 468 area at 30 Hz,
+2.3%). The time is in the kernel and the graphics driver, presenting the frame, not in drawing:
+our own paints during a sweep add up to about 0.6 ms of a 2.5 ms frame. JUCE's software renderer
+is far worse (16% sweeping). So the plan's 2% of a core cannot be met by anything that moves at 30
+frames a second; the idle window meets it (1.3%). Ours over the floor at 30 Hz: sweeping +5.0,
+Below +5.0, Texture +2.8, Grains +2.7, L C R +1.5, Field, Room, Envelopes under +0.1. Measured
+pieces of the sweep: the box redrawn each frame 1.4%, the world 0.5%, the backdrop drawn through a
+transform rather than placed 0.3%. The budget for moving states is put to John.
