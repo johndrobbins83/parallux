@@ -2274,3 +2274,17 @@ the width of what is in the band now (leakage, mono, reads none); under -90 dB i
 A band that keeps playing, however quiet (-60 dBFS in the test), reads as before. It listens only;
 nothing heard changes. John also settled two open points: Land and Rand stay at 56 px, and the
 true-peak readout does not come back.
+
+**D-123, part 3: the numbers depend on the machine's state more than on the code.** Measured again
+after the 1240 x 820 layout (D-126), everything was 2 to 3 times the part-2 figures: the front 3.0%
+with no sound, 3.5% still, 6.2% sweeping, the pages 3.8-6.4%. The part-2 commit (1573736), built
+beside it and measured on the machine in the same state, read the same within half a point (the
+front 3.0% / 3.6% / 5.6%, the pages 3.8-6.0%). So the new layout costs little (about +0.5%
+sweeping), and what changed is the machine: the display was running at 1024 x 768 (scale 1.0, the
+window larger than it) with Chrome and Creative Cloud busy, and a window merely shown and idle cost
+2.1% over minimised, where earlier it cost 0.1%. Timed inside, the idle front painted 8 times in 6 s
+(1.5 ms each) and its tick took 0.012 ms: the rest is the window system, not our drawing. Measuring
+at 75% (930 x 615, inside the display) changed nothing. ui_cpu now prints the display and the
+window's place, puts the window at the top left, and takes PX_SCALE for the host's scaling and
+PX_ENGINE for the renderer. The budget is to be judged on John's normal setup, his display on and
+at its own resolution.

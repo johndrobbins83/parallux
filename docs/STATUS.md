@@ -51,6 +51,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   D-pad readout on hover only. The CPU numbers in D-123 predate it and are to be measured again.
   An empty band's width meter now falls to none within a second (D-127). Land and Rand stay at
   56 px; no true-peak readout (John, 2026-12-07).
+  5b part 3 (D-123): the figures swing with the machine's state (display at 1024 x 768, other
+  programs busy); the part-2 build reads the same as today's. To measure on John's normal setup.
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

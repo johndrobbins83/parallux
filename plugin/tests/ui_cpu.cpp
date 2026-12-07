@@ -203,6 +203,15 @@ int main (int argc, char** argv)
     editor->setTopLeftPosition (80, 80);
     editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar | juce::ComponentPeer::windowAppearsOnTaskbar);
     editor->setVisible (true);
+    // PX_SCALE=0.75 and so on: the window at that size, as the host's own scaling would show it.
+    if (const char* sc = std::getenv ("PX_SCALE")) editor->setScaleFactor (float (std::atof (sc)));
+    editor->setTopLeftPosition (0, 0);
+    {
+        // Where the window is, against the screen it is on: a window bigger than its screen costs more.
+        const auto* d = juce::Desktop::getInstance().getDisplays().getDisplayForRect (editor->getScreenBounds());
+        if (d != nullptr)
+            std::printf ("display %s at scale %.2f; window %s\n", d->userArea.toString().toRawUTF8(), d->scale, editor->getScreenBounds().toString().toRawUTF8());
+    }
     if (auto* peer = editor->getPeer(); peer != nullptr && std::getenv ("PX_ENGINE") != nullptr)
     {
         peer->setCurrentRenderingEngine (std::atoi (std::getenv ("PX_ENGINE")));
