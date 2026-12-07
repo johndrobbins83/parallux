@@ -201,7 +201,7 @@ void BelowCurve::paint (Graphics& g)
         g.fillPath (dotted);
         text (g, "LEAK", xOf (2830.0), yOf (lk (2830.0)) - 9, 9, col, juce::Justification::centred, 700, 1);
     }
-    text (g, water ? "DEEP SEA" : "HELL", 12, yOf (db (30.0, shownDeep)) - 10, 9, deepCol, juce::Justification::centredLeft, 700, 1.5f);
+    text (g, water ? "DEEP SEA" : "UNDERWORLD", 12, yOf (db (30.0, shownDeep)) - 10, 9, deepCol, juce::Justification::centredLeft, 700, 1.5f);
     text (g, water ? "UNDERWATER" : "UNDERGROUND", 12, yOf (db (30.0, shownNow)) + 12, 9, col, juce::Justification::centredLeft, 700, 1.5f);
     // The dots' names.
     const auto o = own(), s = now();

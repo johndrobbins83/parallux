@@ -40,6 +40,19 @@ public:
     // Rand (D-98): from Init, a random setting within the ranges in Rand.h. On the message thread.
     void randomise (juce::Random&);
 
+    // Land (D-124): every control back where Init (Land) has it, the Axis at 0, except what Rand
+    // never touches either (the levels, the guard, the routing), so it never jumps in level.
+    void land();
+
+    // The user's own presets (D-124): whole settings saved as files, one per preset, in
+    // DocumentsParalluxPresets (or the folder given, for the tests). The name shown in the
+    // preset field is the last one loaded or saved, until a factory preset is chosen.
+    static juce::File presetFolder();
+    juce::Array<juce::File> userPresets (const juce::File& folder = presetFolder()) const;
+    juce::File savePreset (const juce::String& name, const juce::File& folder = presetFolder());
+    bool loadPreset (const juce::File&);
+    juce::String shownPresetName() const;
+
     // A/B (Stage F-1b, from wireframe 1): two whole setups. Switching keeps what is set now as
     // the setup being left and brings back the other; B starts as a copy of A. Both are saved
     // with the project. On the message thread.
@@ -103,6 +116,8 @@ private:
 
     juce::AudioProcessorValueTreeState params;
     juce::ValueTree otherSetup;     // the setup not in use, or invalid while B has never been opened
+    juce::String userPreset;        // the user preset last loaded or saved, empty for a factory one
+    void apply (const juce::ValueTree&);   // every parameter in the tree, each as one gesture
     int currentSetup = 0;
     int program = 0;
     px::Chain chain;

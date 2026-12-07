@@ -189,6 +189,7 @@ private:
     float distance() const;                           // what the LCD shows as D: the mid band's
     void choosePreset (int);
     void showPresets();
+    void askPresetName();          // the Save dialog (D-124)
     float value (const px::param::Info&) const;
     bool dpadRecent() const;                          // the D-pad pressed in the last second and a half
     juce::String where() const;                       // "AXIS +40     SETUP A"

@@ -2149,14 +2149,16 @@ void presets()
 void landButton()
 {
     ParalluxProcessor p;
-    set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f } });
+    set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f }, { "grain.mix", 80.0f }, { "out.trim", 3.0f }, { "out.mix", 70.0f } });
+    p.setCurrentProgram (5);
+    set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f }, { "grain.mix", 80.0f }, { "out.trim", 3.0f }, { "out.mix", 70.0f } });
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
     auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
     auto* land = ed != nullptr ? dynamic_cast<juce::Button*> (titled (ed->frontPanel(), "Land")) : nullptr;
     check (land != nullptr, "there is a Land button");
     if (land == nullptr) return;
     check (land->isVisible(), "it can be seen");
-    check (land->getDescription().contains ("Axis back at 0") && land->getHelpText().isNotEmpty(), "it says what it does");
+    check (land->getDescription().contains ("Init (Land)") && land->getDescription().contains ("save it as a preset") && land->getHelpText().isNotEmpty(), "it says what it does, and how to keep what you had");
     check (land->isAccessible() && static_cast<juce::Component*> (land)->createAccessibilityHandler() != nullptr, "a screen reader can reach it");
     // Its size is the front panel's (kLand, 56 by 56), checked with the panel's other buttons.
     const auto at = land->getBounds();
@@ -2164,9 +2166,53 @@ void landButton()
     for (auto* o : ed->frontPanel()->getChildren())
         if (o != land && o->isVisible() && o != &ed->frontPanel()->advancedDrawer()) check (! o->getBounds().intersects (at), "nothing covers it: " + o->getTitle().toStdString());
     if (land->onClick) land->onClick();
-    check (get (p, "macro.axis") == 0.0f && get (p, "width.mid") == 130.0f && get (p, "below.amount") == 20.0f, "it puts the Axis at 0, and nothing else");
+    // Everything back where Init has it (John, 2026-12-07: "Land should always go back to 0"),
+    // but the levels stay, as Rand leaves them.
+    bool allBack = true;
+    for (auto* q : p.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            bool kept = false;
+            for (const char* id : px::rand::kNever) kept = kept || r->getParameterID() == id;
+            if (! kept && r->getValue() != r->getDefaultValue()) { allBack = false; std::printf ("  not back: %s\n", r->getParameterID().toRawUTF8()); }
+        }
+    check (allBack && get (p, "macro.axis") == 0.0f, "it puts the Axis at 0 and every other control back to Init");
+    check (get (p, "out.trim") == 3.0f && get (p, "out.mix") == 70.0f, "the levels stay as they were");
+    check (p.shownPresetName() == "Init (Land)" && p.getCurrentProgram() == 0, "and the preset field says Init (Land)");
     drawerOf (e.get());
     check (land->isVisible() && ! ed->frontPanel()->advancedDrawer().getBounds().intersects (at), "and it is there, uncovered, with the drawer open");
+}
+
+// Your own presets (D-124): saved as a file, listed, loaded back whole, and named in the field.
+void userPresets()
+{
+    const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("parallux-test-presets");
+    folder.deleteRecursively();
+    ParalluxProcessor p;
+    check (p.userPresets (folder).isEmpty(), "none to begin with");
+    set (p, { { "macro.axis", -40.0f }, { "grain.mix", 55.0f }, { "below.mode", 1.0f }, { "out.trim", 2.0f } });
+    const auto file = p.savePreset ("Tape / Room?", folder);
+    check (file.existsAsFile() && file.getParentDirectory() == folder, "it is written to the folder, under a name the file system takes");
+    check (p.shownPresetName() == "Tape / Room?", "the field shows the name as typed");
+    check (p.savePreset ("   ", folder) == juce::File(), "an empty name saves nothing");
+    p.savePreset ("Another", folder);
+    const auto list = p.userPresets (folder);
+    check (list.size() == 2 && list[0].getFileNameWithoutExtension() == "Another", "both are listed, in order");
+    p.land();
+    set (p, { { "env.width.amount", 40.0f } });
+    check (p.loadPreset (file), "it loads");
+    check (get (p, "macro.axis") == -40.0f && get (p, "grain.mix") == 55.0f && get (p, "below.mode") == 1.0f && get (p, "out.trim") == 2.0f,
+           "everything saved comes back, the levels too");
+    check (p.shownPresetName() == "Tape / Room?", "and the field shows its name");
+    p.setCurrentProgram (1);
+    check (p.shownPresetName() == p.getProgramName (1), "a factory preset takes the field back");
+    // The name travels with the project.
+    p.loadPreset (file);
+    juce::MemoryBlock saved; p.getStateInformation (saved);
+    ParalluxProcessor q; q.setStateInformation (saved.getData(), int (saved.getSize()));
+    check (q.shownPresetName() == "Tape / Room?", "the project remembers which preset it was");
+    check (! p.loadPreset (folder.getChildFile ("missing.pxpreset")), "a missing file loads nothing");
+    folder.deleteRecursively();
 }
 
 // The duck and the shaper (D-81): each reaches the chain, and is held to its range.
@@ -2558,7 +2604,7 @@ void frontPanel (const char* picture)
         set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
         check (c->zone() == "Land", "at 0 the box says Land");
         set (p, "macro.axis", -90.0f);
-        check (c->zone() == "Hell", "at -90 in Earth, Hell");
+        check (c->zone() == "Underworld", "at -90 in Earth, the Underworld");
         set (p, "below.mode", 1.0f);
         check (c->zone() == "Deep Sea", "and in Water, the deep sea");
         set (p, "macro.axis", 70.0f);
@@ -2597,7 +2643,7 @@ void frontPanel (const char* picture)
         check (down, "and moves one way only as the Axis goes down");
         set (p, "below.mode", 0.0f);
         for (auto [a, name] : std::initializer_list<std::pair<float, const char*>> { { 100, "Heaven" }, { 66, "Space" }, { 33, "Sky" }, { 0, "Land" },
-                                                                                       { 10, "Land" }, { -40, "Underground" }, { -85, "Hell" } })
+                                                                                       { 10, "Land" }, { -40, "Underground" }, { -85, "Underworld" } })
         {
             set (p, "macro.axis", a);
             check (dynamic_cast<px::ui::Console*> (f)->zone() == name, std::string ("the box names ") + name + " where the world shows it");
@@ -3388,6 +3434,7 @@ int main (int argc, char** argv)
     below();
     presets();
     landButton();
+    userPresets();
     shaper();
     texture();
     keep();

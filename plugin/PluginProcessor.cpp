@@ -974,6 +974,7 @@ void ParalluxProcessor::setCurrentProgram (int index)
 {
     if (index < 0 || index >= px::presets::kCount) return;
     program = index;
+    userPreset = {};
     for (auto* q : getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
             r->setValueNotifyingHost (r->getDefaultValue());
@@ -1010,6 +1011,91 @@ void ParalluxProcessor::randomise (juce::Random& random)
     }
 }
 
+void ParalluxProcessor::land()
+{
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            bool keep = false;
+            for (const char* id : px::rand::kNever) keep = keep || r->getParameterID() == id;
+            if (keep || r->getValue() == r->getDefaultValue()) continue;
+            r->beginChangeGesture();
+            r->setValueNotifyingHost (r->getDefaultValue());
+            r->endChangeGesture();
+        }
+    program = 0;
+    userPreset = {};
+}
+
+juce::File ParalluxProcessor::presetFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Parallux").getChildFile ("Presets");
+}
+
+juce::Array<juce::File> ParalluxProcessor::userPresets (const juce::File& folder) const
+{
+    auto files = folder.findChildFiles (juce::File::findFiles, false, "*.pxpreset");
+    std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b)
+               { return a.getFileNameWithoutExtension().compareNatural (b.getFileNameWithoutExtension()) < 0; });
+    return files;
+}
+
+juce::File ParalluxProcessor::savePreset (const juce::String& name, const juce::File& folder)
+{
+    const auto clean = juce::File::createLegalFileName (name.trim());
+    if (clean.isEmpty() || ! folder.createDirectory()) return {};
+    auto tree = params.copyState();
+    tree.setProperty ("stateVersion", kStateVersion, nullptr);
+    tree.setProperty ("presetName", name.trim(), nullptr);
+    const auto file = folder.getChildFile (clean + ".pxpreset");
+    auto xml = tree.createXml();
+    if (xml == nullptr || ! xml->writeTo (file)) return {};
+    userPreset = name.trim();
+    return file;
+}
+
+bool ParalluxProcessor::loadPreset (const juce::File& file)
+{
+    auto xml = juce::XmlDocument::parse (file);
+    if (xml == nullptr) return false;
+    auto tree = juce::ValueTree::fromXml (*xml);
+    if (! tree.hasType (params.state.getType())) return false;
+    migrate (tree);
+    // Anything the file does not name goes back to where Init has it.
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+            if (! tree.getChildWithProperty ("id", r->getParameterID()).hasProperty ("value") && r->getValue() != r->getDefaultValue())
+            {
+                r->beginChangeGesture();
+                r->setValueNotifyingHost (r->getDefaultValue());
+                r->endChangeGesture();
+            }
+    apply (tree);
+    userPreset = tree.getProperty ("presetName", file.getFileNameWithoutExtension()).toString();
+    return true;
+}
+
+juce::String ParalluxProcessor::shownPresetName() const
+{
+    return userPreset.isNotEmpty() ? userPreset : juce::String (px::presets::kAll[juce::jlimit (0, px::presets::kCount - 1, program)].name);
+}
+
+void ParalluxProcessor::apply (const juce::ValueTree& tree)
+{
+    // Each parameter as one gesture, so the host records it like any other move.
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            const auto v = tree.getChildWithProperty ("id", r->getParameterID());
+            if (! v.hasProperty ("value")) continue;
+            const float to = r->convertTo0to1 (float (v["value"]));
+            if (to == r->getValue()) continue;
+            r->beginChangeGesture();
+            r->setValueNotifyingHost (to);
+            r->endChangeGesture();
+        }
+}
+
 juce::AudioProcessorEditor* ParalluxProcessor::createEditor()
 {
     return new ParalluxEditor (*this);
@@ -1021,18 +1107,7 @@ void ParalluxProcessor::switchSetup()
     auto other = otherSetup.isValid() ? otherSetup : now.createCopy();
     otherSetup = now;
     migrate (other);
-    // Each parameter as one gesture, so the host records the switch like any other move.
-    for (auto* q : getParameters())
-        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
-        {
-            const auto v = other.getChildWithProperty ("id", r->getParameterID());
-            if (! v.hasProperty ("value")) continue;
-            const float to = r->convertTo0to1 (float (v["value"]));
-            if (to == r->getValue()) continue;
-            r->beginChangeGesture();
-            r->setValueNotifyingHost (to);
-            r->endChangeGesture();
-        }
+    apply (other);
     currentSetup = 1 - currentSetup;
 }
 
@@ -1042,6 +1117,7 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
     tree.setProperty ("setup", currentSetup, nullptr);
     tree.setProperty ("tips", tipsShown(), nullptr);
+    tree.setProperty ("userPreset", userPreset, nullptr);
     if (otherSetup.isValid())
     {
         juce::ValueTree other { "OTHER_SETUP" };
@@ -1075,6 +1151,8 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             else otherSetup = {};
             currentSetup = juce::jlimit (0, 1, int (tree.getProperty ("setup", 0)));
             showTips (bool (tree.getProperty ("tips", true)));
+            userPreset = tree.getProperty ("userPreset", juce::String()).toString();
+            tree.removeProperty ("userPreset", nullptr);
             migrate (tree);
             params.replaceState (tree);
         }

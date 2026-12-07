@@ -57,7 +57,7 @@ int World::zoneAt (float a, int VIEW)
 
 juce::String World::zoneName (float a, bool wet, int rows)
 {
-    static const char* const names[] { "Heaven", "Space", "Sky", "Land", "Underground", "Hell" };
+    static const char* const names[] { "Heaven", "Space", "Sky", "Land", "Underground", "Underworld" };   // not Hell (John, 2026-12-07)
     const int z = zoneAt (a, rows);
     if (wet && z == 4) return "Underwater";
     if (wet && z == 5) return "Deep Sea";

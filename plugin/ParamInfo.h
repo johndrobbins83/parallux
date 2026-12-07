@@ -357,7 +357,7 @@ inline constexpr Info gripMidHigh { "", "Mid-High Handle",
     "Drag left or right to move the crossover between the middle and high bands." };
 
 inline constexpr Info land        { "", "Land",
-    "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
+    "Puts everything back to Init (Land), the Axis at 0 and every Advanced control at its start. The levels, Dry/Wet and the guard stay as they are. To keep what you had, save it as a preset first, or try it on the other of A and B." };
 inline constexpr Info rand        { "", "Rand",
     "A random setting within musical ranges, from Init: the space, the field, the room and now and then the texture, the cloud or the envelopes. Levels and the guard stay as they are." };
 
@@ -377,7 +377,9 @@ inline constexpr Info advanced    { "", "Advanced",
 inline constexpr Info setupAB     { "", "A/B",
     "Two whole setups to compare. Click to switch; each keeps its own settings, so an idea can be tried on B and A is still there." };
 inline constexpr Info presetMenu  { "", "Presets",
-    "The factory presets, in groups. Choosing one starts from Init and sets what the preset sets." };
+    "Save what you have as your own preset, open one you saved, or pick a factory preset. Yours are kept in Documents, Parallux, Presets." };
+inline constexpr Info presetName  { "", "Preset Name",
+    "The name to save the settings under. A preset of the same name is replaced, after you say so." };
 inline constexpr Info presetPrev  { "", "Previous Preset",
     "Steps to the preset before this one." };
 inline constexpr Info presetNext  { "", "Next Preset",
@@ -421,7 +423,7 @@ inline constexpr Info panLanes     { "", "Pan Lanes",
     "Where each band is panned, a ring, and where the auto-pan has it now, a dot; the bar is how far it swings. Drag a lane to pan its band." };
 // The Below page (step 4c, wireframe 3).
 inline constexpr Info placeEarth   { "", "Earth",
-    "Underground: mono, dark, pressed together, a little broken. At the bottom of the Axis, Hell." };
+    "Underground: mono, dark, pressed together, a little broken. At the bottom of the Axis, the Underworld." };
 inline constexpr Info placeWater   { "", "Water",
     "Underwater: wide, wet and drifting, with the sub in the middle. At the bottom of the Axis, the deep sea." };
 inline constexpr Info belowCurve   { "", "Below Curve",

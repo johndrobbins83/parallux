@@ -43,6 +43,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   cuts took the front from 5.4% to 1.5% still and 17% to 5.0% sweeping; Field, Room and
   Envelopes 1.5%; L C R, Texture, Grains and Below 2.9-4.9% (the floor with no drawing is 1.0%).
   Part 3: the sweep and those four pages.
+  John's notes 2026-12-07 done (D-124): Underworld for Hell, room over the drawer's dials, Land
+  resets everything but the levels, Save current settings as... in the preset menu.
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

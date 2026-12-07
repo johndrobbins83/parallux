@@ -128,6 +128,9 @@ Drawer::Placed& Drawer::put (int page, juce::Component& c, String label, Rectang
 {
     addChildComponent (c);
     c.setBounds (bounds);
+    // Every name stands 5 px higher than the row gives it, so a dial's ticks never touch it (John,
+    // 2026-12-07: "every single knob ... needs space above them"). Whole rows move together.
+    if (label.isNotEmpty()) labelAt.y -= 5.0f;
     placed[page].push_back ({ &c, std::move (label), bounds, labelAt, band, only });
     return placed[page].back();
 }
@@ -439,7 +442,7 @@ void Drawer::buildBelow()
             }
             g.setOpacity (1.0f);
             text (g, k == 0 ? "EARTH" : "WATER", r.getX() + 10, r.getY() + 64, 13, on ? juce::Colours::white : Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 2);
-            text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND \xc2\xb7 HELL")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER \xc2\xb7 DEEP SEA")),
+            text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND \xc2\xb7 UNDERWORLD")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER \xc2\xb7 DEEP SEA")),
                   r.getX() + 10, r.getY() + 78, 8.5f, on ? C::accent : Colour (0xff6a6c80), juce::Justification::centredLeft, 700, 0.8f);
         });
         card->onClick = [this, k]
@@ -456,7 +459,7 @@ void Drawer::buildBelow()
         put (Below, *card, {}, { 32, 80 + 96 * k, 176, 88 }, {});
         owned.push_back (std::move (card));
     }
-    addDial (Below, P::belowAmount, "AMOUNT", { 30, 267, 72, 88 }, { 66, 276 }, false);
+    addDial (Below, P::belowAmount, "AMOUNT", { 30, 267, 72, 88 }, { 66, 281 }, false);   // a big ring: no lift needed
 
     belowCurve = std::make_unique<BelowCurve> (proc);
     put (Below, *belowCurve, {}, kBelowCurve, {});
@@ -700,8 +703,8 @@ void Drawer::paint (Graphics& g)
     {
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad + 2, 284, getWidth() - 2 * kPad - 4, 1);
-        text (g, "IN THE PICTURE", 116, 386, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
-        text (g, "IN THE GAPS", 346, 386, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
+        text (g, "IN THE PICTURE", 116, 380, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
+        text (g, "IN THE GAPS", 346, 380, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
     }
     if (shown == Room)
     {

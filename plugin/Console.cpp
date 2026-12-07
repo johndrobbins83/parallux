@@ -560,11 +560,13 @@ Console::Console (ParalluxProcessor& p)
       {
           const int n = proc.getCurrentProgram();
           const float cy = r.getCentreY();
+          const auto name = proc.shownPresetName();
+          const bool mine = name != proc.getProgramName (n);
           text (g, "PRESET", r.getX() + 8, cy, 10, Colour (0xff7e84b0), juce::Justification::centredLeft, 700, 2);
-          text (g, proc.getProgramName (n), r.getCentreX(), cy, 15, juce::Colours::white, juce::Justification::centred, 700, 0.6f);
+          text (g, name, r.getCentreX(), cy, 15, juce::Colours::white, juce::Justification::centred, 700, 0.6f);
           g.setColour (over ? C::gold : C::mist);
           triangle (g, r.getRight() - 16, cy - 3, r.getRight() - 4, cy - 3, r.getRight() - 10, cy + 4);
-          text (g, String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
+          text (g, mine ? String ("YOURS") : String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
       }),
       tipsButton (P::tips, [this] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
       {
@@ -604,7 +606,12 @@ Console::Console (ParalluxProcessor& p)
     farther.onClick  = pad ('u', [this] { stepDistance (10.0f); });
     nearer.onClick   = pad ('d', [this] { stepDistance (-10.0f); });
     tipsButton.onClick = [this] { fold (proc.tipsShown()); };
-    land.onClick     = [this] { step (P::axis, -value (P::axis)); };
+    land.onClick     = [this]
+    {
+        proc.land();
+        proc.updateHostDisplay (juce::AudioProcessor::ChangeDetails().withProgramChanged (true));
+        repaint();
+    };
     rand.onClick     = [this] { proc.randomise (random); repaint(); };
     advanced.onClick = [this] { openDrawer (! drawerOpen()); };
     ab.onClick       = [this] { proc.switchSetup(); repaint(); };
@@ -728,8 +735,19 @@ void Console::choosePreset (int index)
 
 void Console::showPresets()
 {
-    // Grouped by what comes before the colon in the name: "Underground: Buried" is in Underground.
+    // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
+    // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
+    static constexpr int kSave = 100000, kFolder = 100001, kMine = 200000;
+    const auto mine = proc.userPresets();
+    menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
+    juce::PopupMenu yours;
+    for (int i = 0; i < mine.size(); ++i)
+        yours.addItem (kMine + i, mine[i].getFileNameWithoutExtension(), true, mine[i].getFileNameWithoutExtension() == proc.shownPresetName());
+    if (mine.isEmpty()) menu.addItem (kMine - 1, "My presets (none saved yet)", false);
+    else menu.addSubMenu ("My presets", yours);
+    menu.addItem (kFolder, "Show my presets folder");
+    menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
     const int now = proc.getCurrentProgram();
     for (int i = 0; i < proc.getNumPrograms(); ++i)
@@ -743,10 +761,66 @@ void Console::showPresets()
     }
     for (auto& [name, sub] : groups) menu.addSubMenu (name, sub);
     juce::Component::SafePointer<Console> self (this);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&presets), [self] (int chosen)
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&presets), [self, mine] (int chosen)
     {
-        if (self != nullptr && chosen > 0) self->choosePreset (chosen - 1);
+        if (self == nullptr || chosen <= 0) return;
+        if (chosen == kSave) { self->askPresetName(); return; }
+        if (chosen == kFolder)
+        {
+            auto folder = ParalluxProcessor::presetFolder();
+            folder.createDirectory();
+            folder.startAsProcess();
+            return;
+        }
+        if (chosen >= kMine)
+        {
+            if (chosen - kMine < mine.size() && self->proc.loadPreset (mine[chosen - kMine]))
+            {
+                self->proc.updateHostDisplay (juce::AudioProcessor::ChangeDetails().withParameterInfoChanged (true));
+                self->repaint();
+            }
+            return;
+        }
+        self->choosePreset (chosen - 1);
     });
+}
+
+void Console::askPresetName()
+{
+    // A small window with the name in it: Save or Cancel. A name already used asks first.
+    auto* w = new juce::AlertWindow ("Save Preset", "Save the settings as they are now as your own preset.", juce::MessageBoxIconType::NoIcon, this);
+    const auto now = proc.shownPresetName();
+    w->addTextEditor ("name", now == "Init (Land)" ? String ("My preset") : now, "Name");
+    if (auto* field = w->getTextEditor ("name"))
+    {
+        field->setTitle (P::presetName.name);
+        field->setDescription (P::presetName.description);
+        field->setHelpText (P::presetName.description);
+        field->selectAll();
+    }
+    w->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<Console> self (this);
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([self, w] (int result)
+    {
+        if (self == nullptr || result != 1) return;
+        const auto name = w->getTextEditorContents ("name").trim();
+        if (name.isEmpty()) return;
+        auto save = [self, name]
+        {
+            if (self == nullptr) return;
+            if (self->proc.savePreset (name) == juce::File())
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Not saved",
+                                                        "The preset could not be written to " + ParalluxProcessor::presetFolder().getFullPathName() + ".", "OK", self.getComponent());
+            self->repaint();
+        };
+        const auto file = ParalluxProcessor::presetFolder().getChildFile (juce::File::createLegalFileName (name) + ".pxpreset");
+        if (! file.existsAsFile()) { save(); return; }
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Replace it?",
+                                            "You already have a preset called " + name + ". Replace it with what you have now?",
+                                            "Replace", "Cancel", self.getComponent(),
+                                            juce::ModalCallbackFunction::create ([save] (int ok) { if (ok != 0) save(); }));
+    }), true);
 }
 
 juce::String Console::zone() const
@@ -975,7 +1049,7 @@ void Console::paintAxisMarks (Graphics& g)
     const bool water = value (P::belowMode) > 0.5f;
     const float now = value (P::axis);
     const std::pair<float, const char*> marks[] { { 100.0f, "HEAVEN" }, { 67.0f, "SPACE" }, { 33.0f, "SKY" }, { 0.0f, "LAND" },
-                                                  { -35.0f, water ? "UNDERWATER" : "UNDERGROUND" }, { -85.0f, water ? "DEEP SEA" : "HELL" } };
+                                                  { -35.0f, water ? "UNDERWATER" : "UNDERGROUND" }, { -85.0f, water ? "DEEP SEA" : "UNDERWORLD" } };
     for (const auto& [v, n] : marks)
     {
         const float y = at (v);

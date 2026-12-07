@@ -2205,3 +2205,22 @@ Direct2D stays. With the window minimised the test still costs about 1.0% (its p
 processor), so the window's own share is each figure less that. Now: front 1.5% still, 5.0%
 sweeping; Field, Room and Envelopes 1.5-1.6%; L C R 2.9%, Grains 3.5%, Texture 3.8%, Below 4.9%,
 6.9% sweeping. Left for part 3: the sweep, and the four pages' moving pictures.
+
+**D-124 · John's notes, 2026-12-07: Underworld, room over the dials, Land, your own presets.**
+(1) The bottom of the Earth column is called the Underworld wherever it is shown or spoken: the
+Axis scale, the box, the world's zone, the Below page's card and curve. The art files and the DSP
+keep their names (hell, kKeepHellDb), which nobody sees. (2) Every name in the drawer stands 5 px
+higher than its row gives it, so a dial's ticks never touch it; whole rows move together, so a
+row's names stay level. Texture's two headings move up with them; Below's Amount, a big ring,
+keeps its place. (3) Land puts everything back to Init (Land), not only the Axis ("Land should
+always go back to 0"). My call: it leaves what Rand leaves (rand::kNever: the trims, Dry/Wet, the
+limiter and the guards, Parallel, Axis Level, Solo and the envelope trigger), so pressing it never
+jumps in level, and the preset field then says Init (Land). (4) Your own presets: Save current
+settings as... at the top of the preset menu asks for a name and writes the whole setting, levels
+included, as a .pxpreset file (the state's XML with its version, so it migrates like a project)
+in DocumentsParalluxPresets, my call, as the place a user finds and backs up; a name already
+used asks before it is replaced. My presets lists them; loading one sets anything it does not name
+back to Init. Show my presets folder opens the folder. The field shows the preset's name and
+YOURS where the number was, until a factory preset is chosen, and the project remembers it. They
+are not host programs: the host's list stays the factory set, whose order is fixed. A/B is
+unchanged: two whole setups, the one you leave kept as it was.
