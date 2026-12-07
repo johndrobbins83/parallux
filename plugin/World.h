@@ -43,7 +43,9 @@ private:
     void render();
 
     ParalluxProcessor& proc;
-    juce::Image frame { juce::Image::ARGB, artWidth, artHeight, true };
+    // In memory, not on the graphics card (JUCE 9's own kind on Windows): it is built pixel by pixel
+    // every frame and compared with the last, which on the card means a copy each way (D-123).
+    juce::Image frame { juce::Image::ARGB, artWidth, artHeight, true, juce::SoftwareImageType() };
     // The frame before, to repaint only the blocks that changed (step 5b, D-123).
     juce::Image before;
     void repaintChanged();
@@ -53,6 +55,7 @@ public:
 private:
     float repaintShare = 1.0f;
     juce::Image earth, water0;
+    bool earthOpaque = false, waterOpaque = false;     // copied row by row when so (D-123)
     std::map<juce::String, juce::Image> sprites;
     std::vector<Mover> angels, ufos, sats, birds, fish, fish2;
     float axis = 0.0f;                 // the Axis as shown: it glides to the parameter

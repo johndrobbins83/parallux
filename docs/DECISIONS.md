@@ -2188,3 +2188,20 @@ the box is not repainted while the drawer covers it; an envelope card whose Amou
 redraw on each hit. After them: front 2.4% still, 8.6% sweeping, drawer pages 3.0-7.6%,
 minimised 0.8%. Still over; next, the world's own frame (0.4-0.5 ms, built from general drawing
 calls) and what repaints at 30 Hz with nothing changing.
+
+**D-123, part 2.** Three finds, none changing what is seen (the world's 400-frame fingerprint,
+`ui_cpu.exe 2 frames`, is the same before and after). The world's frame is a software image: as
+JUCE 9's own kind on Windows it lived on the graphics card, and building it pixel by pixel and
+comparing it with the last frame copied it each way (0.39 ms a frame, now 0.013 ms). The drawer
+compared a dimmed control's alpha with 0.35, which JUCE keeps as a byte and reads back as 89/255,
+so every dimmed control was set again and its place repainted ten times a second; they are now
+compared as stored. The Axis cap took every change of the parameter at once; automation sets it
+each audio block, and JUCE 9 draws at every screen refresh with something pending, so the window
+drew sixty frames a second while the Axis moved. The cap now takes the value on the panel's 30 Hz
+tick (at once when the window is not on screen, so the tests see no difference); a drag or a key
+still sets the parameter at once. The panel also skips the parts of its paint that lie outside
+what is being drawn again. The software renderer was tried and is worse (8.9% sweeping);
+Direct2D stays. With the window minimised the test still costs about 1.0% (its player and the
+processor), so the window's own share is each figure less that. Now: front 1.5% still, 5.0%
+sweeping; Field, Room and Envelopes 1.5-1.6%; L C R 2.9%, Grains 3.5%, Texture 3.8%, Below 4.9%,
+6.9% sweeping. Left for part 3: the sweep, and the four pages' moving pictures.

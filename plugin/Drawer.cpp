@@ -593,7 +593,9 @@ void Drawer::refresh()
             else if (id == P::delayMs.id) idle = delaySynced;
             else if (id == P::delayTime.id) idle = ! delaySynced;
             const float a = idle ? 0.35f : 1.0f;
-            if (c.control->getAlpha() != a) { c.control->setAlpha (a); repaint (c.bounds.expanded (2, 14)); }
+            // Alpha is kept as a byte, so 0.35 reads back as 89/255: compared as stored, or every dimmed
+            // control was set and its place repainted ten times a second for nothing (D-123).
+            if (juce::roundToInt (c.control->getAlpha() * 255.0f) != juce::roundToInt (a * 255.0f)) { c.control->setAlpha (a); repaint (c.bounds.expanded (2, 14)); }
         }
     const int soloNow = juce::roundToInt (value (P::solo.id));
     if (soloNow != soloShown && soloButton != nullptr) { soloShown = soloNow; soloButton->repaint(); }

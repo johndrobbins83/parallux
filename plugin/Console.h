@@ -64,11 +64,18 @@ public:
     ~AxisSlider() override;
     void paint (juce::Graphics&) override;
     static constexpr int inset = 14;      // the track runs from here to the height less this
+    // Takes the Axis's value, if it moved, on the panel's own tick (D-123). Automation sets the
+    // parameter at every audio block; followed at once, the cap moved a hundred times a second and
+    // the window drew sixty frames a second instead of thirty. On screen it follows at the panel's
+    // rate; off screen (and so in the tests) it follows at once.
+    void sync();
 
 private:
     struct Look;
     std::unique_ptr<Look> look;
-    juce::AudioProcessorValueTreeState::SliderAttachment attachment;
+    juce::ParameterAttachment attachment;
+    double pending = 0.0;
+    bool setting = false;
 };
 
 // A button the panel draws itself; what it looks like is given when it is made.

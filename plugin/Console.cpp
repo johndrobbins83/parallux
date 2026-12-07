@@ -184,8 +184,27 @@ struct AxisSlider::Look final : juce::LookAndFeel_V4
 
 AxisSlider::AxisSlider (ParalluxProcessor& p)
     : juce::Slider (juce::Slider::LinearVertical, juce::Slider::NoTextBox), look (std::make_unique<Look>()),
-      attachment (p.state(), P::axis.id, *this)
+      attachment (*p.state().getParameter (P::axis.id), [this] (float v)
+      {
+          pending = double (v);
+          if (! isShowing()) sync();
+      })
 {
+    auto* q = p.state().getParameter (P::axis.id);
+    const auto& r = q->getNormalisableRange();
+    setNormalisableRange ({ double (r.start), double (r.end), double (r.interval) });
+    // What the hand or the keys do goes to the parameter at once, as one gesture a drag.
+    onDragStart = [this] { attachment.beginGesture(); };
+    onDragEnd = [this] { attachment.endGesture(); };
+    onValueChange = [this]
+    {
+        if (setting) return;
+        pending = getValue();
+        if (isMouseButtonDown()) attachment.setValueAsPartOfGesture (float (getValue()));
+        else attachment.setValueAsCompleteGesture (float (getValue()));
+    };
+    attachment.sendInitialUpdate();
+    sync();
     setLookAndFeel (look.get());
     setTitle (P::axis.name);
     setDescription (P::axis.description);
@@ -196,6 +215,13 @@ AxisSlider::AxisSlider (ParalluxProcessor& p)
 }
 
 AxisSlider::~AxisSlider() { setLookAndFeel (nullptr); }
+
+void AxisSlider::sync()
+{
+    if (pending == getValue() || isMouseButtonDown()) return;
+    const juce::ScopedValueSetter<bool> s (setting, true);
+    setValue (pending, juce::sendNotificationSync);
+}
 
 void AxisSlider::paint (Graphics& g)
 {
@@ -784,6 +810,7 @@ void Console::timerCallback()
 void Console::tick()
 {
     ++ticks;
+    axis.sync();
     // Covered by the drawer, the box is not drawn again: that would draw the page over it again.
     const bool boxSeen = ! drawerOpen();
     corr.refresh();
@@ -792,7 +819,7 @@ void Console::tick()
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), proc.setup(), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
                      corr.playing() && corr.shown() < 0.0f, monoHint() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { if (boxSeen) repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
+    if (now.axis != seen.axis || now.mode != seen.mode) { }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
     if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels || now.monoIn != seen.monoIn
@@ -822,10 +849,12 @@ void Console::paint (Graphics& g)
     const auto pr = kPreset.toFloat();
     g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
     g.drawRoundedRectangle (pr, 7, 2);
-    paintBox (g);
-    paintAxisMarks (g);
-    paintDpad (g);
-    paintLabels (g);
+    // Each part only where it is being drawn again: text is laid out even where the clip hides
+    // it, and the Axis alone repaints its own strip thirty times a second while it moves (D-123).
+    if (g.clipRegionIntersects (kBoxArea)) paintBox (g);
+    if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY() - 26, kAxis.getRight(), kAxis.getHeight() + 30))) paintAxisMarks (g);
+    if (g.clipRegionIntersects (kDpad.getUnion (kDlcd).expanded (70, 20))) paintDpad (g);
+    if (g.clipRegionIntersects (kBelow.getUnion (kLand).getUnion (kRand).expanded (12, 28))) paintLabels (g);
 }
 
 void Console::paintShell (Graphics& g)

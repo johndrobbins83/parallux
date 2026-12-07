@@ -73,6 +73,20 @@ World::World (ParalluxProcessor& p) : proc (p)
 
     earth = picture ("column_earth_x1.png");
     water0 = picture ("column_water_x1.png");
+    // A column with no see-through pixel, as wide as the frame, is copied, not blended: the same
+    // pixels for less work (D-123).
+    auto opaque = [] (juce::Image& im)
+    {
+        if (! im.isValid() || im.getWidth() != artWidth) return false;
+        im = im.convertedToFormat (juce::Image::ARGB);
+        const juce::Image::BitmapData px (im, juce::Image::BitmapData::readOnly);
+        for (int y = 0; y < im.getHeight(); ++y)
+            for (int x = 0; x < im.getWidth(); ++x)
+                if (px.getPixelColour (x, y).getAlpha() != 255) return false;
+        return true;
+    };
+    earthOpaque = opaque (earth);
+    waterOpaque = opaque (water0);
     for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea" })
         sprites[n] = picture ((juce::String ("char_") + n + "_x1.png").toRawUTF8());
     for (const char* n : { "angel", "bird", "fish", "sat", "ufo" })
@@ -193,7 +207,7 @@ void World::setRows (int r)
 {
     r = juce::jlimit (artHeight, 120, r);
     if (r == rows()) return;
-    frame = juce::Image (juce::Image::ARGB, artWidth, r, true);
+    frame = juce::Image (juce::Image::ARGB, artWidth, r, true, juce::SoftwareImageType());
     before = {};
     render();
     repaint();
@@ -204,24 +218,41 @@ void World::render()
     const int VIEW = rows();
     const float a = axis, scrollY = scrollAt (a, VIEW);
     const int sy = round (scrollY);
+    // The column: copied row by row when it has no see-through pixel, as drawImageAt would leave it.
+    const juce::Image& column = water ? water0 : earth;
+    if (water ? waterOpaque : earthOpaque)
+    {
+        const juce::Image::BitmapData from (column, juce::Image::BitmapData::readOnly), to (frame, juce::Image::BitmapData::writeOnly);
+        for (int y = 0; y < VIEW; ++y)
+            if (const int src = y + sy; src >= 0 && src < column.getHeight())
+                std::memcpy (to.getLinePointer (y), from.getLinePointer (src), size_t (artWidth) * size_t (to.pixelStride));
+    }
     juce::Graphics g (frame);
-
-    // The column.
-    g.drawImageAt (water ? water0 : earth, 0, -sy);
+    if (! (water ? waterOpaque : earthOpaque)) g.drawImageAt (column, 0, -sy);
 
     auto sprite = [&] (const juce::String& k, float x, float y)
     {
         auto it = sprites.find (k);
         if (it != sprites.end()) g.drawImageAt (it->second, round (x), round (y));
     };
-    auto dot = [&] (int x, int y, Colour c) { g.setColour (c); g.fillRect (x, y, 1, 1); };
+    // A single opaque pixel, written where it goes (what a 1 x 1 fillRect does, for less work).
+    juce::Image::BitmapData pixels (frame, juce::Image::BitmapData::readWrite);
+    auto dot = [&] (int x, int y, Colour c) { if (x >= 0 && y >= 0 && x < frame.getWidth() && y < frame.getHeight()) pixels.setPixelColour (x, y, c); };
     auto draw = [&] (const std::vector<Mover>& l, const char* base, float top)
     {
+        // The two frames of the flock looked up once, not a name built for every one in it.
+        const juce::Image* look[2] {};
+        for (int f = 0; f < 2; ++f)
+            if (auto it = sprites.find (juce::String (base) + "_" + juce::String (f)); it != sprites.end()) look[f] = &it->second;
         for (const auto& o : l)
         {
             const float y = top + o.y - float (sy);
             if (y > -20 && y < VIEW + 20)
-                sprite (juce::String (base) + "_" + juce::String (int (std::floor (float (t) / 6 + o.p)) % 2), o.x, y);
+            {
+                // A negative frame number names no sprite, so nothing was drawn; nor is it here.
+                const int f = int (std::floor (float (t) / 6 + o.p)) % 2;
+                if (f >= 0 && look[f] != nullptr) g.drawImageAt (*look[f], round (o.x), round (y));
+            }
         }
     };
     draw (angels, "angel", 0); draw (ufos, "ufo", TH); draw (sats, "sat", TH); draw (birds, "bird", TH * 2);

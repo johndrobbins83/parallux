@@ -14,6 +14,7 @@
 #include <windows.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -76,7 +77,7 @@ struct Scenario
 class Run final : private juce::Timer
 {
 public:
-    Run (ParalluxProcessor& p, ParalluxEditor& e, double secondsEach) : proc (p), editor (e), each (secondsEach)
+    Run (ParalluxProcessor& p, ParalluxEditor& e, double secondsEach, juce::String only) : proc (p), editor (e), each (secondsEach)
     {
         mainThread = OpenThread (THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
         auto& front = *editor.frontPanel();
@@ -88,7 +89,12 @@ public:
         list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); }, true });
         for (int pg = 0; pg < 7; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
         list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
+        list.push_back ({ "drawer: Room, no sound", drawerPage (1), false, true });
         list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); } });
+        list.push_back ({ "window minimised, Axis sweeping", [] {}, true });
+        // Only the scenarios whose names contain this, if it is given.
+        if (only.isNotEmpty())
+            list.erase (std::remove_if (list.begin(), list.end(), [&] (const Scenario& x) { return ! juce::String (x.name).containsIgnoreCase (only); }), list.end());
         audio = std::thread ([this] { play(); });
         begin (0);
         startTimer (50);
@@ -197,6 +203,33 @@ int main (int argc, char** argv)
     editor->setTopLeftPosition (80, 80);
     editor->addToDesktop (juce::ComponentPeer::windowHasTitleBar | juce::ComponentPeer::windowAppearsOnTaskbar);
     editor->setVisible (true);
+    if (auto* peer = editor->getPeer(); peer != nullptr && std::getenv ("PX_ENGINE") != nullptr)
+    {
+        peer->setCurrentRenderingEngine (std::atoi (std::getenv ("PX_ENGINE")));
+        std::printf ("engine %s\n", peer->getAvailableRenderingEngines()[peer->getCurrentRenderingEngine()].toRawUTF8());
+    }
+    if (argc > 2 && juce::String (argv[2]) == "frames")
+    {
+        // A fingerprint of the world's pictures: 400 frames, Earth and Water, the Axis from Heaven to
+        // the bottom, each painted and hashed. Work on how a frame is made must leave it unchanged.
+        auto& w = editor->frontPanel()->screen();
+        auto* axis = proc.state().getParameter ("macro.axis");
+        auto* place = proc.state().getParameter ("below.mode");
+        juce::uint64 hash = 1469598103934665603ull;
+        for (int i = 0; i < 400; ++i)
+        {
+            place->setValueNotifyingHost (i < 200 ? 0.0f : 1.0f);
+            axis->setValueNotifyingHost (float (std::abs ((i % 200) - 100)) / 100.0f);
+            w.advance();
+            const auto shot = w.createComponentSnapshot (w.getLocalBounds(), true, 1.0f);
+            const juce::Image::BitmapData px (shot, juce::Image::BitmapData::readOnly);
+            for (int y = 0; y < shot.getHeight(); ++y)
+                for (int x = 0; x < shot.getWidth(); ++x)
+                    hash = (hash ^ px.getPixelColour (x, y).getARGB()) * 1099511628211ull;
+        }
+        std::printf ("world frames fingerprint %016llx\n", (unsigned long long) hash);
+        return 0;
+    }
     if (argc > 2 && juce::String (argv[2]) == "paint")
     {
         // Where the time goes: each part painted alone into an image, 60 times, on the software
@@ -236,12 +269,21 @@ int main (int argc, char** argv)
         front.openDrawer (true);
         const char* pages[] { "drawer Field", "drawer Room", "drawer L C R", "drawer Texture", "drawer Grains", "drawer Envelopes", "drawer Below" };
         for (int pg = 0; pg < 7; ++pg) { d.show (pg); time (pages[pg], d, d.getLocalBounds()); }
+        {
+            // What the drawer's own timer does ten times a second, and the panel's thirty.
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            for (int i = 0; i < 100; ++i) d.refresh();
+            const double t1 = juce::Time::getMillisecondCounterHiRes();
+            for (int i = 0; i < 100; ++i) front.tick();
+            const double t2 = juce::Time::getMillisecondCounterHiRes();
+            std::printf ("%-28s %7.3f ms\n%-28s %7.3f ms\n", "drawer refresh", (t1 - t0) / 100.0, "panel tick", (t2 - t1) / 100.0);
+        }
         return 0;
     }
     std::printf ("Parallux window CPU, %.0f s each, budget 2%% of a core\n", each);
     bool failed = false;
     {
-        Run run (proc, *editor, each);
+        Run run (proc, *editor, each, argc > 2 ? juce::String (argv[2]) : juce::String());
         juce::MessageManager::getInstance()->runDispatchLoop();
         failed = run.failed;
     }
