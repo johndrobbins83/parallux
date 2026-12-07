@@ -2307,3 +2307,9 @@ frames a second; the idle window meets it (1.3%). Ours over the floor at 30 Hz: 
 Below +5.0, Texture +2.8, Grains +2.7, L C R +1.5, Field, Room, Envelopes under +0.1. Measured
 pieces of the sweep: the box redrawn each frame 1.4%, the world 0.5%, the backdrop drawn through a
 transform rather than placed 0.3%. The budget for moving states is put to John.
+
+**D-128 · The UI budget, restated (John, 2026-12-07).** Under 2% of a core when nothing moves; while
+anything moves, no more than 2% above the floor, a bare JUCE window of the same size animating at
+30 frames a second on the same machine (D-123 part 4). The motion stays at 30 frames a second as
+approved. ui_cpu measures the floor in the same run and judges each scenario against the budget
+that applies to it. The playbook's Final art paragraph says the same.

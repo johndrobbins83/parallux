@@ -72,7 +72,21 @@ struct Scenario
     std::function<void()> enter;
     bool sweep = false;
     bool silent = false;
+    bool still = false;          // nothing on screen moves: 2% flat, not the floor and 2%
 };
+
+// The floor (D-128): this same program run as a bare window animating at 30 Hz, its process
+// figure read from what it prints. -1 if it could not be measured.
+double measureFloor (double seconds)
+{
+    juce::ChildProcess child;
+    const auto self = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
+    if (! child.start (juce::StringArray { self, juce::String (seconds), "floor" })) return -1.0;
+    const auto out = child.readAllProcessOutput();
+    const int at = out.indexOf ("process");
+    return at < 0 ? -1.0 : out.substring (at + 7).trim().getDoubleValue();
+}
+double floorPercent = -1.0;
 
 class Run final : private juce::Timer
 {
@@ -90,8 +104,8 @@ public:
         for (int pg = 0; pg < 7; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
         list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
         list.push_back ({ "drawer: Room, no sound", drawerPage (1), false, true });
-        list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); } });
-        list.push_back ({ "window minimised, Axis sweeping", [] {}, true });
+        list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); }, false, false, true });
+        list.push_back ({ "window minimised, Axis sweeping", [] {}, true, false, true });
         // Only the scenarios whose names contain this, if it is given.
         if (only.isNotEmpty())
             list.erase (std::remove_if (list.begin(), list.end(), [&] (const Scenario& x) { return ! juce::String (x.name).containsIgnoreCase (only); }), list.end());
@@ -137,9 +151,11 @@ private:
         const double wall = (now - started) / 1000.0;
         const double ui = 100.0 * (cpuSeconds (mainThread) - ui0) / wall;
         const double all = 100.0 * (processSeconds() - audioSeconds.load() - all0) / wall;
-        const bool over = all > 2.0;
+        // Still: 2% flat. Moving: 2% above the floor (D-128).
+        const double budget = list[size_t (at)].still || floorPercent < 0.0 ? 2.0 : floorPercent + 2.0;
+        const bool over = all > budget;
         failed = failed || over;
-        std::printf ("%-30s  message thread %5.2f%%   process less audio %5.2f%%   %s\n", list[size_t (at)].name, ui, all, over ? "OVER 2%" : "ok");
+        std::printf ("%-32s message thread %5.2f%%   process less audio %5.2f%%   budget %4.2f%%  %s\n", list[size_t (at)].name, ui, all, budget, over ? "OVER" : "ok");
         std::fflush (stdout);
         if (at + 1 < int (list.size())) begin (at + 1);
         else { stopTimer(); juce::MessageManager::getInstance()->stopDispatchLoop(); }
@@ -334,7 +350,9 @@ int main (int argc, char** argv)
         }
         return 0;
     }
-    std::printf ("Parallux window CPU, %.0f s each, budget 2%% of a core\n", each);
+    floorPercent = measureFloor (each);
+    std::printf ("Parallux window CPU, %.0f s each. Budget (D-128): 2%% of a core still; moving, 2%% above\n"
+                 "the floor, a bare window animating at 30 Hz, measured just now at %.2f%%\n", each, floorPercent);
     bool failed = false;
     {
         Run run (proc, *editor, each, argc > 2 ? juce::String (argv[2]) : juce::String());
