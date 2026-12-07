@@ -41,11 +41,6 @@ public:
     void refresh();
 
 private:
-    struct Cell
-    {
-        juce::String label;
-        const px::param::Info* info;                  // null: the envelopes' hit light
-    };
     struct Placed
     {
         juce::Component* control;

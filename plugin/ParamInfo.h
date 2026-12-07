@@ -359,24 +359,10 @@ inline constexpr Info gripMidHigh { "", "Mid-High Handle",
 inline constexpr Info field       { "", "Field Display",
     "Where each band sits from left to right and how wide it is set. It shows the settings and the auto-pan, not the audio." };
 
-inline constexpr Info pageField   { "", "Field",
-    "Shows the width, pan, auto-pan and output controls." };
-inline constexpr Info pageMix     { "", "Left Centre Right",
-    "Shows what the left, the centre and the right send to the reverb, the delay and the shimmer, and the delay's and the shimmer's own controls." };
 inline constexpr Info land        { "", "Land",
     "Puts the Axis back at 0, Land, at once. The other controls stay as they are; the preset Init (Land) puts everything back." };
 inline constexpr Info rand        { "", "Rand",
     "A random setting within musical ranges, from Init: the space, the field, the room and now and then the texture, the cloud or the envelopes. Levels and the guard stay as they are." };
-inline constexpr Info pageTexture { "", "Texture",
-    "Shows the texture field: a bed of noise beside the sound." };
-inline constexpr Info pageGranular { "", "Granular",
-    "Shows the granular cloud: grains of the sound, scattered in pitch and across the field." };
-inline constexpr Info pageEnvelopes { "", "Envelopes",
-    "Shows the field envelopes: width, position, distance and texture moved by each hit or note." };
-inline constexpr Info pageBelow   { "", "Below",
-    "Shows the Underground and Underwater controls." };
-inline constexpr Info pageRoom    { "", "Distance and Room",
-    "Shows the Distance, send and room controls." };
 
 inline constexpr Info meters      { "", "Meters",
     "What the output measures: correlation, the level lost in mono, the highest peak, and how much of each band is side. Click to clear the peak." };
@@ -387,15 +373,13 @@ inline constexpr Info wider       { "", "Wider",
 inline constexpr Info narrower    { "", "Narrower",
     "Narrows all three bands a step. Hold to keep going; at 0% it is mono." };
 inline constexpr Info farther     { "", "Farther",
-    "Moves all three bands 10% farther away: every Distance knob on the Room page goes up together. Hold to keep going." };
+    "Moves all three bands 10% farther away: every band's Distance on the Field page goes up together. Hold to keep going." };
 inline constexpr Info nearer      { "", "Nearer",
-    "Brings all three bands 10% nearer: every Distance knob on the Room page comes down together. Hold to keep going." };
+    "Brings all three bands 10% nearer: every band's Distance on the Field page comes down together. Hold to keep going." };
 inline constexpr Info widthDepth  { "", "Width and Distance",
     "What the D-pad has set: Width, 100% as set, 0% mono, 200% twice as wide; Distance, the mid band's, 0% right here." };
 inline constexpr Info advanced    { "", "Advanced",
     "Every other control: the bands, the room, the delay and shimmer, texture, grains, envelopes and the Below controls." };
-inline constexpr Info frontPanel  { "", "Front Panel",
-    "Back to the front panel: the Axis, the D-pad and the big dials." };
 inline constexpr Info setupAB     { "", "A/B",
     "Two whole setups to compare. Click to switch; each keeps its own settings, so an idea can be tried on B and A is still there." };
 inline constexpr Info presetMenu  { "", "Presets",

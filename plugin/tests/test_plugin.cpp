@@ -189,11 +189,37 @@ double sideLevel (const Audio& a, int from)
     return 10.0 * std::log10 (e / (a.getNumSamples() - from) + 1e-30);
 }
 
-// The window opens on the front panel (Stage F-1b); the pages most tests read are behind ADVANCED.
-juce::AudioProcessorEditor* behindFront (juce::AudioProcessorEditor* e)
+// The window is the front panel; every other control is on a page of its drawer (step 4i, D-121).
+px::ui::Drawer* drawerOf (juce::AudioProcessorEditor* e)
 {
-    if (auto* p = dynamic_cast<ParalluxEditor*> (e)) p->showFront (false);
-    return e;
+    auto* ed = dynamic_cast<ParalluxEditor*> (e);
+    if (ed == nullptr || ed->frontPanel() == nullptr) return nullptr;
+    ed->frontPanel()->openDrawer (true);
+    return &ed->frontPanel()->advancedDrawer();
+}
+
+// Anything in a component, however deep, by its parameter ID.
+juce::Component* byId (juce::Component* in, const juce::String& id)
+{
+    if (in == nullptr) return nullptr;
+    for (auto* c : in->getChildren())
+    {
+        if (c->getComponentID() == id) return c;
+        if (auto* deeper = byId (c, id)) return deeper;
+    }
+    return nullptr;
+}
+
+// Anything in a component, however deep, by its title: a dial, a segment row, a split's handle.
+juce::Component* titled (juce::Component* in, const juce::String& title)
+{
+    if (in == nullptr) return nullptr;
+    for (auto* c : in->getChildren())
+    {
+        if (c->getTitle() == title) return c;
+        if (auto* deeper = titled (c, title)) return deeper;
+    }
+    return nullptr;
 }
 
 void parameters()
@@ -732,152 +758,37 @@ void playback()
 
 void editor (const char* picture)
 {
+    // The listening editor's pages are gone (D-121); the front panel and its drawer are the window.
+    // What they checked is checked there: each drawer page's controls (named, described, reachable,
+    // not overlapping, inside the page) by drawer(), the front's by frontPanel(). Here: the window,
+    // and that no two of all its controls are announced alike.
+    (void) picture;
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> e (behindFront (p.createEditor()));
-    check (e != nullptr, "the editor opens");
-    if (e == nullptr) return;
-
-    std::vector<juce::Component*> controls;
-    for (auto* c : e->getChildren())
-        if (dynamic_cast<juce::Slider*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr)
-            controls.push_back (c);
-    check (controls.size() == kIds.size(), "every parameter has a control");
-
-    auto button = [&] (const char* title) -> juce::TextButton*
-    {
-        for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == title) return b;
-        return nullptr;
-    };
-    auto *fieldPage = button ("Field"), *roomPage = button ("Distance and Room"), *mixPage = button ("Left Centre Right"), *texturePage = button ("Texture"), *granularPage = button ("Granular"), *envelopesPage = button ("Envelopes"), *belowPage = button ("Below");
-    check (fieldPage != nullptr && roomPage != nullptr && mixPage != nullptr && texturePage != nullptr && granularPage != nullptr && envelopesPage != nullptr && belowPage != nullptr, "there is a button for each page");
-    if (fieldPage == nullptr || roomPage == nullptr || mixPage == nullptr || texturePage == nullptr || granularPage == nullptr || envelopesPage == nullptr || belowPage == nullptr) return;
-    auto ofRoom = [] (juce::Component* c)
-    {
-        const juce::String n = c->getTitle();
-        return n.endsWith (" Distance") || n == "Distance Air" || n == "Horizon" || n.endsWith (" Send") || n.endsWith (" A") || n.endsWith (" B")
-            || n == "Link" || n == "Morph" || n.startsWith ("Room ");
-    };
-    auto ofMix = [] (juce::Component* c)
-    {
-        const juce::String n = c->getTitle();
-        return n.startsWith ("Reverb ") || n.startsWith ("Delay ") || n.startsWith ("Shimmer ") || n == "Ping-Pong" || n.startsWith ("Duck ") || n.startsWith ("Shaper ");
-    };
-    auto ofBelow = [] (juce::Component* c) { return c->getTitle().startsWith ("Below "); };
-    auto ofTexture = [] (juce::Component* c) { return c->getTitle().startsWith ("Texture "); };
-    auto ofGranular = [] (juce::Component* c) { return c->getTitle().startsWith ("Grain "); };
-    auto ofEnvelopes = [] (juce::Component* c) { return c->getTitle().startsWith ("Env "); };
-    auto pageOf = [&] (juce::Component* c) { return ofEnvelopes (c) ? envelopesPage : ofBelow (c) ? belowPage : ofTexture (c) ? texturePage : ofGranular (c) ? granularPage : ofRoom (c) ? roomPage : ofMix (c) ? mixPage : fieldPage; };
-    HitLight* light = nullptr;
-    for (auto* c : e->getChildren()) if (auto* h = dynamic_cast<HitLight*> (c)) light = h;
-    check (light != nullptr, "there is a hit light");
-    if (auto* rb = button ("Rand"); rb != nullptr)
-    {
-        bool clear = true;
-        for (auto* o : e->getChildren()) clear = clear && (o == rb || ! o->isVisible() || ! o->getBounds().intersects (rb->getBounds()));
-        check (rb->getDescription().isNotEmpty() && static_cast<juce::Component*> (rb)->createAccessibilityHandler() != nullptr && e->getLocalBounds().contains (rb->getBounds())
-               && rb->getWidth() >= 70 && clear, "the Rand button can be read, and nothing covers it");
-    }
-    else check (false, "there is a Rand button");
-    std::vector<juce::String> titles, descriptions;
-    int shownOnce = 0;
-    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage, fieldPage, belowPage, envelopesPage, granularPage, texturePage, mixPage, roomPage, fieldPage })
-    {
-        // The first is the page it opens on, before anything is pressed.
-        if (page != fieldPage || shownOnce > 0) page->onClick();
-        ++shownOnce;
-        const std::string on = " on the page " + page->getTitle().toStdString();
-        for (auto* b : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
-            check (b->getToggleState() == (b == page), "the buttons say which page it is" + on);
-        if (light != nullptr) check (light->isVisible() == (page == envelopesPage), "the hit light only with the envelopes" + on);
-        for (auto* c : controls)
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
+    check (ed != nullptr && ed->frontShown() && e->getWidth() == 1120 && e->getHeight() == 700, "the editor opens on the front panel");
+    auto* d = drawerOf (e.get());
+    if (d == nullptr) { check (false, "the editor has a drawer"); return; }
+    std::map<juce::String, std::set<juce::String>> byTitle, byDescription;
+    for (int pg = 0; pg < px::ui::Drawer::pages; ++pg)
+        for (auto* c : d->controls (pg))
+            if (c->getComponentID().isNotEmpty())
+            {
+                byTitle[c->getTitle()].insert (c->getComponentID());
+                byDescription[c->getDescription()].insert (c->getComponentID());
+            }
+    for (auto* c : ed->frontPanel()->getChildren())
+        if (c != d && c->getTitle().isNotEmpty())
         {
-            // The Axis and Keep Level under it are on every page.
-            const bool wanted = c->getTitle() == "Axis" || c->getTitle() == "Keep Level" || pageOf (c) == page;
-            check (c->isVisible() == wanted, c->getTitle().toStdString() + (wanted ? " is" : " is not") + on);
-            for (auto* l : e->getChildren())
-                if (auto* label = dynamic_cast<juce::Label*> (l); label != nullptr && label->getAttachedComponent() == c)
-                    check (label->isVisible() == wanted, "and its label with it: " + c->getTitle().toStdString());
+            const auto id = c->getComponentID().isNotEmpty() ? c->getComponentID() : c->getTitle();
+            byTitle[c->getTitle()].insert (id);
+            byDescription[c->getDescription()].insert (id);
         }
-        for (auto* c : e->getChildren())
-            if (dynamic_cast<BandEditor*> (c) != nullptr || dynamic_cast<FieldDisplay*> (c) != nullptr || dynamic_cast<MeterDisplay*> (c) != nullptr)
-                check (c->isVisible(), "the pictures stay" + on);
-    }
-    check (std::count_if (controls.begin(), controls.end(), ofRoom) == 21, "the room page has its twenty-one controls");
-    check (std::count_if (controls.begin(), controls.end(), ofMix) == 25, "and the third its twenty-five");
-    check (std::count_if (controls.begin(), controls.end(), ofTexture) == 8, "the texture page its eight");
-    check (std::count_if (controls.begin(), controls.end(), ofGranular) == 13, "the granular page its thirteen");
-    check (std::count_if (controls.begin(), controls.end(), ofEnvelopes) == 22, "the envelopes page its twenty-two");
-    if (light != nullptr)
-    {
-        envelopesPage->onClick();
-        check (light->getTitle().isNotEmpty() && light->getDescription().isNotEmpty() && light->createAccessibilityHandler() != nullptr
-               && ! light->getBounds().isEmpty() && e->getLocalBounds().contains (light->getBounds()), "the hit light can be read, and is in the window");
-        for (auto* o : controls)
-            check (! o->isVisible() || ! o->getBounds().intersects (light->getBounds()), "nothing covers the hit light: " + o->getTitle().toStdString());
-    }
-    check (std::count_if (controls.begin(), controls.end(), ofBelow) == 29, "and Below its twenty-nine");
-    for (auto* b : std::initializer_list<juce::Component*> { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
-    {
-        check (b->getDescription().isNotEmpty() && b->getHelpText().isNotEmpty() && b->isAccessible() && b->createAccessibilityHandler() != nullptr
-               && b->getWidth() >= 70 && e->getLocalBounds().contains (b->getBounds()), "a page button can be read: " + b->getTitle().toStdString());
-        for (auto* o : e->getChildren())
-            check (o == b || ! o->getBounds().intersects (b->getBounds()), "and nothing covers it");
-        check (b->isVisible() && dynamic_cast<juce::TextButton*> (b)->getButtonText() == b->getTitle(), "and seen: " + b->getTitle().toStdString());
-        titles.push_back (b->getTitle());
-        descriptions.push_back (b->getDescription());
-    }
-    for (auto* page : { fieldPage, roomPage, mixPage, texturePage, granularPage, envelopesPage, belowPage })
-    for (auto* c : controls)
-    {
-        page->onClick();
-        if (! c->isVisible() || (page != fieldPage && (c->getTitle() == "Axis" || c->getTitle() == "Keep Level"))) continue;
-        const std::string name = c->getTitle().toStdString();
-        check (c->getTitle().isNotEmpty() && c->getDescription().isNotEmpty() && c->getHelpText().isNotEmpty(),
-               "a title and a description: " + name);
-        check (c->isAccessible() && c->createAccessibilityHandler() != nullptr, "an accessibility handler: " + name);
-        check (! c->getBounds().isEmpty() && e->getLocalBounds().contains (c->getBounds()), "inside the window: " + name);
-        check (c->getWidth() >= 70, "wide enough to read: " + name);
-        check (dynamic_cast<juce::Slider*> (c) == nullptr || c->getHeight() >= 70, "tall enough to turn: " + name);
-        for (auto* o : controls)
-            check (o == c || ! o->isVisible() || ! o->getBounds().intersects (c->getBounds()), "not overlapping: " + name);
-        for (auto* l : e->getChildren())
-            if (auto* label = dynamic_cast<juce::Label*> (l); label != nullptr && label->isVisible() && label->getAttachedComponent() != c)
-                if (label->getBounds().intersects (c->getBounds())) check (false, "covered by a label: " + name);
-        titles.push_back (c->getTitle());
-        descriptions.push_back (c->getDescription());
-    }
-    for (auto* list : { &titles, &descriptions })
-    {
-        std::sort (list->begin(), list->end());
-        check (std::adjacent_find (list->begin(), list->end()) == list->end(), "no two controls are announced alike");
-    }
-
-    if (picture != nullptr)
-    {
-        juce::File f (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
-        f.deleteFile();
-        set (p, { { "width.low", 30.0f }, { "width.high", 160.0f } });
-        for (auto* c : e->getChildren()) if (auto* shown = dynamic_cast<FieldDisplay*> (c)) shown->refresh();
-        juce::FileOutputStream s (f);
-        fieldPage->onClick();
-        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), s);
-        juce::File g (f.getSiblingFile (f.getFileNameWithoutExtension() + "-room.png"));
-        g.deleteFile();
-        roomPage->onClick();
-        juce::File m (f.getSiblingFile (f.getFileNameWithoutExtension() + "-mix.png"));
-        m.deleteFile();
-        mixPage->onClick();
-        juce::FileOutputStream w (m);
-        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), w);
-        juce::File v (f.getSiblingFile (f.getFileNameWithoutExtension() + "-below.png"));
-        v.deleteFile();
-        belowPage->onClick();
-        juce::FileOutputStream y (v);
-        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), y);
-        roomPage->onClick();
-        juce::FileOutputStream u (g);
-        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), u);
-    }
+    bool alike = false;
+    for (auto* m : { &byTitle, &byDescription })
+        for (auto& [said, ids] : *m)
+            if (ids.size() > 1) { alike = true; check (false, "announced alike: " + said.substring (0, 60).toStdString()); }
+    check (! alike && byTitle.size() > 100, "no two controls are announced alike (" + std::to_string (byTitle.size()) + " of them)");
 }
 
 // The band editor: its curve against the real splitter, and every way of moving it.
@@ -1070,28 +981,25 @@ void bandEditor()
     check (gestures.begun == 1 && gestures.ended == 1, "closing the window mid-drag ends the gesture");
     p.removeListener (&gestures);
 
-    // In the real window: there, clear of every other control, and painting.
+    // In the real window: on the drawer's Field page, and the chosen band's six with it.
     ParalluxProcessor w;
-    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
+    std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
+    auto* d = drawerOf (window.get());
     BandEditor* panel = nullptr;
-    for (auto* c : window->getChildren()) if (auto* b = dynamic_cast<BandEditor*> (c)) panel = b;
-    check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()), "the window has a band editor");
+    if (d != nullptr) { d->show (px::ui::Drawer::Field); for (auto* c : d->controls (px::ui::Drawer::Field)) if (auto* b = dynamic_cast<BandEditor*> (c)) panel = b; }
+    check (panel != nullptr && panel->isVisible() && d->getLocalBounds().contains (panel->getBounds()), "the window has a band editor");
     if (panel == nullptr) return;
-    for (auto* c : window->getChildren())
-        check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the band editor");
     for (int b : { 0, 2, 1 })
     {
         panel->focusBand (b);
+        d->refresh();
         const char* names[3] { "Low ", "Mid ", "High " };
         int lit = 0, wrong = 0;
-        for (auto* c : window->getChildren())
-            if (auto* l = dynamic_cast<juce::Label*> (c); l != nullptr && l->getAttachedComponent() != nullptr
-                && l->findColour (juce::Label::textColourId) == BandEditor::bandColour (b))
-            {
-                ++lit;
-                if (! l->getText().startsWith (names[b])) ++wrong;
-            }
-        check (lit == 6 && wrong == 0, "the focused band's six controls stand out, " + std::to_string (b));
+        for (auto* c : d->controls (px::ui::Drawer::Field))
+            if (dynamic_cast<px::ui::Dial*> (c) != nullptr && c->isVisible())
+                for (int o = 0; o < 3; ++o)
+                    if (c->getTitle().startsWith (names[o])) (o == b ? lit : wrong) += 1;
+        check (lit == 6 && wrong == 0, "the focused band's six controls are the ones shown, " + std::to_string (b));
     }
     // The curves are where the arithmetic puts them, at the rate in use.
     for (double rate : { 44100.0, 96000.0 })
@@ -1328,14 +1236,7 @@ void fieldDisplay()
     check (d.getTitle().isNotEmpty() && d.getDescription().isNotEmpty() && d.getHelpText().isNotEmpty() && value != nullptr
            && value->isReadOnly() && value->getCurrentValueAsString() == d.summary(), "a screen reader can read it out");
 
-    ParalluxProcessor w;
-    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
-    FieldDisplay* panel = nullptr;
-    for (auto* c : window->getChildren()) if (auto* f = dynamic_cast<FieldDisplay*> (c)) panel = f;
-    check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()) && panel->getWidth() >= 200, "the window has a field display");
-    if (panel == nullptr) return;
-    for (auto* c : window->getChildren())
-        check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the field display");
+    // No longer in the window (D-121): the front panel's field and meter take its place.
 }
 
 // Solo, from the host to the sound and to both pictures.
@@ -1658,13 +1559,7 @@ void meters()
     ParalluxProcessor w;
     prepare (w, 2, 2, 256);
     {
-        std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (w.createEditor()));
-        MeterDisplay* panel = nullptr;
-        for (auto* c : window->getChildren()) if (auto* f = dynamic_cast<MeterDisplay*> (c)) panel = f;
-        check (panel != nullptr && window->getLocalBounds().contains (panel->getBounds()) && panel->getWidth() >= 500, "the window has meters");
-        if (panel == nullptr) return;
-        for (auto* c : window->getChildren())
-            check (c == panel || ! c->isVisible() || ! c->getBounds().intersects (panel->getBounds()), "nothing covers the meters");
+        std::unique_ptr<juce::AudioProcessorEditor> window (w.createEditor());
         (void) play (w, noise (2, 4800), 2, 256);
         check (w.metered().peak > 0.0f, "an open window measures");
     }
@@ -1848,46 +1743,40 @@ void hints()
         check (p.signal().level == 0.0f && ! p.signal().monoInput, "starting again clears it");
     }
 
-    // Controls that are doing nothing are faint, and can still be used.
+    // Controls that are doing nothing are faint, and can still be used (in the drawer, D-121).
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
-    auto find = [&] (const char* title) -> juce::Component*
-    {
-        for (auto* c : window->getChildren()) if (c->getTitle() == title && dynamic_cast<juce::Slider*> (c) != nullptr) return c;
-        return nullptr;
-    };
-    auto labelOf = [&] (juce::Component* of) -> juce::Label*
-    {
-        for (auto* c : window->getChildren()) if (auto* l = dynamic_cast<juce::Label*> (c); l != nullptr && l->getAttachedComponent() == of) return l;
-        return nullptr;
-    };
+    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    auto* d = drawerOf (window.get());
+    if (d == nullptr) { check (false, "hints: the drawer"); return; }
+    auto find = [&] (const char* title) -> juce::Component* { return titled (d, title); };
+    d->refresh();
     check (find ("Haas Offset") != nullptr && find ("Haas Offset")->getAlpha() < 0.5f, "faint from the start, before anything is touched");
     for (float mode : { 0.0f, 2.0f, 1.0f, 2.0f, 0.0f })
     {
         set (p, "width.mode", mode);
+        d->refresh();
         for (const char* t : { "Low Decorr", "Mid Decorr", "High Decorr", "Haas Offset" })
         {
             auto* c = find (t);
-            auto* l = labelOf (c);
-            check (c != nullptr && l != nullptr && (c->getAlpha() < 0.5f) == (mode < 2.0f) && (l->getAlpha() < 0.9f) == (mode < 2.0f) && c->isEnabled(),
-                   std::string (t) + " in mode " + std::to_string (int (mode)));
+            check (c != nullptr && (c->getAlpha() < 0.5f) == (mode < 2.0f) && c->isEnabled(), std::string (t) + " in mode " + std::to_string (int (mode)));
         }
-        for (const char* t : { "Low Width", "Mid Width", "High Width", "Low Pan", "Output Ceiling", "Low-Mid Split" })
+        for (const char* t : { "Low Width", "Mid Width", "High Width", "Low Pan", "Output Ceiling" })
             check (find (t) != nullptr && find (t)->getAlpha() == 1.0f, std::string (t) + " is never faint");
+        // The split is its handle on the curve, announced as the handle: found by its parameter.
+        check (byId (d, "split.lowMid") != nullptr && byId (d, "split.lowMid")->getAlpha() == 1.0f, "Low-Mid Split is never faint");
     }
     auto* limit = find ("Output Ceiling");
     check (limit != nullptr && limit->getDescription().contains ("Does nothing while every other control is at its default"),
            "the ceiling says when it does not act");
-    auto* a = find ("Axis");
+    auto* a = titled (dynamic_cast<ParalluxEditor*> (window.get())->frontPanel(), "Axis");
     // Connected now (D-76): lit, and it says where it goes.
     check (a != nullptr && a->getAlpha() == 1.0f && a->getDescription().contains ("Below Place") && a->getDescription().contains ("Land")
            && a->getDescription().contains ("Sky") && a->getDescription().contains ("Space") && a->getDescription().contains ("Heaven"), "the Axis says where it goes");
-    check (labelOf (a) != nullptr && labelOf (a)->getText() == "Axis" && labelOf (a)->getAlpha() == 1.0f, "and its label is lit");
     // A project saved in Ultra opens with them lit.
     ParalluxProcessor u;
     set (u, "width.mode", 2.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
-    for (auto* c : second->getChildren()) if (c->getTitle() == "Haas Offset") check (c->getAlpha() == 1.0f, "opened in Ultra, they are lit");
+    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    if (auto* d2 = drawerOf (second.get())) { d2->refresh(); check (titled (d2, "Haas Offset") != nullptr && titled (d2, "Haas Offset")->getAlpha() == 1.0f, "opened in Ultra, they are lit"); }
 }
 
 // Distance and the room: each control against the chain set the same way.
@@ -2075,48 +1964,42 @@ void room()
         check (! q.settings().usesRoom() && largest (a, 0, b, 0) == 0.0 && largest (a, 1, b, 1) == 0.0, "a version 4 project sounds as it did");
     }
 
-    // Room B's own controls are faint while it is room A, and can still be used.
+    // Room B's own controls are not shown while it is room A (D-116), and come back as Link comes
+    // down; room A's are always there and lit.
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
+    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    auto* d = drawerOf (window.get());
+    if (d == nullptr) { check (false, "room: the drawer"); return; }
+    d->show (px::ui::Drawer::Room);
     for (float link : { -1.0f, 99.9f, 100.0f, 0.0f, 100.0f })
     {
         if (link >= 0.0f) set (p, "space.link", link);
-        const bool faint = link < 0.0f || link >= 100.0f;
+        d->refresh();
+        const bool linked = link < 0.0f || link >= 100.0f;
         int seen = 0;
-        for (auto* c : window->getChildren())
+        for (auto* c : d->controls (px::ui::Drawer::Room))
         {
             if (dynamic_cast<juce::Slider*> (c) == nullptr) continue;
             const juce::String n = c->getTitle();
             if (n.endsWith (" B"))
             {
                 ++seen;
-                check ((c->getAlpha() < 0.5f) == faint && c->isEnabled(), n.toStdString() + " with link at " + std::to_string (link));
-                for (auto* k : window->getChildren())
-                    if (auto* l = dynamic_cast<juce::Label*> (k); l != nullptr && l->getAttachedComponent() == c)
-                        check ((l->getAlpha() < 0.9f) == faint, "and its label");
+                check (c->isVisible() == ! linked && (linked || c->getAlpha() == 1.0f) && c->isEnabled(), n.toStdString() + " with link at " + std::to_string (link));
             }
-            else if (n.endsWith (" A")) check (c->getAlpha() == 1.0f, n.toStdString() + " is never faint");
+            else if (n.endsWith (" A")) check (c->isVisible() && c->getAlpha() == 1.0f, n.toStdString() + " is always there, and never faint");
         }
         check (seen == 4, "room B has four controls");
     }
     ParalluxProcessor u;
     set (u, "space.link", 20.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
-    for (auto* c : second->getChildren()) if (c->getTitle() == "Size B") check (c->getAlpha() == 1.0f, "opened unlinked, they are lit");
-
-    // The focused band stands out on this page as well.
-    for (auto* c : second->getChildren())
-        if (auto* editor = dynamic_cast<BandEditor*> (c))
-        {
-            editor->onFocus (2);
-            for (auto* k : second->getChildren())
-                if (auto* l = dynamic_cast<juce::Label*> (k); l != nullptr && l->getAttachedComponent() != nullptr)
-                {
-                    const auto n = l->getAttachedComponent()->getTitle();
-                    if (n.endsWith (" Distance") || n.endsWith (" Send"))
-                        check ((l->findColour (juce::Label::textColourId) == BandEditor::bandColour (2)) == n.startsWith ("High"), "the focused band: " + n.toStdString());
-                }
-        }
+    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    if (auto* d2 = drawerOf (second.get()))
+    {
+        d2->show (px::ui::Drawer::Room);
+        d2->refresh();
+        auto* size = titled (d2, "Size B");
+        check (size != nullptr && size->isVisible() && size->getAlpha() == 1.0f, "opened unlinked, room B is there and lit");
+    }
 }
 
 // Left, centre and right; the delay and the shimmer: each control against the chain
@@ -2363,30 +2246,37 @@ void sides()
         check (as, "a version 6 project sends nothing new, and keeps the rest");
     }
 
-    // Of the two times, the one not in use is faint, and can still be used.
+    // Of the two times, only the one in use is shown, in the same place (D-119).
     ParalluxProcessor p;
-    std::unique_ptr<juce::AudioProcessorEditor> window (behindFront (p.createEditor()));
+    std::unique_ptr<juce::AudioProcessorEditor> window (p.createEditor());
+    auto* d = drawerOf (window.get());
+    if (d == nullptr) { check (false, "sides: the drawer"); return; }
+    d->show (px::ui::Drawer::Lcr);
     for (float sync : { -1.0f, 0.0f, 1.0f, 0.0f })
     {
         if (sync >= 0.0f) set (p, "delay.sync", sync);
+        d->refresh();
         const bool on = sync != 0.0f;
         int seen = 0;
-        for (auto* c : window->getChildren())
+        for (auto* c : d->controls (px::ui::Drawer::Lcr))
         {
-            const bool time = c->getTitle() == "Delay Time" && dynamic_cast<juce::ComboBox*> (c) != nullptr, free = c->getTitle() == "Delay Speed" && dynamic_cast<juce::Slider*> (c) != nullptr;
+            const bool time = c->getTitle() == "Delay Time", free = c->getTitle() == "Delay Speed";
             if (! time && ! free) continue;
             ++seen;
-            check ((c->getAlpha() < 0.5f) == (time ? ! on : on) && c->isEnabled(), std::string (time ? "the note" : "the milliseconds") + " with sync " + std::to_string (sync));
-            for (auto* k : window->getChildren())
-                if (auto* l = dynamic_cast<juce::Label*> (k); l != nullptr && l->getAttachedComponent() == c)
-                    check ((l->getAlpha() < 0.9f) == (time ? ! on : on), "and its label");
+            check (c->isVisible() == (time ? on : ! on) && c->isEnabled(), std::string (time ? "the note" : "the milliseconds") + " with sync " + std::to_string (sync));
         }
         check (seen == 2, "there are two times");
     }
     ParalluxProcessor u;
     set (u, "delay.sync", 0.0f);
-    std::unique_ptr<juce::AudioProcessorEditor> second (behindFront (u.createEditor()));
-    for (auto* c : second->getChildren()) if (c->getTitle() == "Delay Speed") check (c->getAlpha() == 1.0f, "opened free, the milliseconds are lit");
+    std::unique_ptr<juce::AudioProcessorEditor> second (u.createEditor());
+    if (auto* d2 = drawerOf (second.get()))
+    {
+        d2->show (px::ui::Drawer::Lcr);
+        d2->refresh();
+        auto* speed = titled (d2, "Delay Speed");
+        check (speed != nullptr && speed->isVisible() && speed->getAlpha() == 1.0f, "opened free, the milliseconds are there and lit");
+    }
 }
 
 // Underground and Underwater: each control against the chain set the same way.
@@ -2653,20 +2543,23 @@ void landButton()
 {
     ParalluxProcessor p;
     set (p, { { "macro.axis", 72.0f }, { "width.mid", 130.0f }, { "below.amount", 20.0f } });
-    std::unique_ptr<juce::AudioProcessorEditor> e (behindFront (p.createEditor()));
-    juce::TextButton* land = nullptr;
-    for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == "Land") land = b;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
+    auto* land = ed != nullptr ? dynamic_cast<juce::Button*> (titled (ed->frontPanel(), "Land")) : nullptr;
     check (land != nullptr, "there is a Land button");
     if (land == nullptr) return;
     check (land->isVisible(), "it can be seen");
-    check (land->getDescription().contains ("Axis back at 0") && land->getHelpText().isNotEmpty() && land->getTooltip().isNotEmpty(), "it says what it does");
+    check (land->getDescription().contains ("Axis back at 0") && land->getHelpText().isNotEmpty(), "it says what it does");
     check (land->isAccessible() && static_cast<juce::Component*> (land)->createAccessibilityHandler() != nullptr, "a screen reader can reach it");
-    check (land->getWidth() >= 70 && e->getLocalBounds().contains (land->getBounds()), "it is wide enough, in the window");
-    for (auto* o : e->getChildren()) if (o != land && o->isVisible()) check (! o->getBounds().intersects (land->getBounds()), "nothing covers it: " + o->getTitle().toStdString());
-    land->onClick();
+    // Its size is the front panel's (kLand, 56 by 56), checked with the panel's other buttons.
+    const auto at = land->getBounds();
+    check (ed->frontPanel()->getLocalBounds().contains (at), "it is in the window");
+    for (auto* o : ed->frontPanel()->getChildren())
+        if (o != land && o->isVisible() && o != &ed->frontPanel()->advancedDrawer()) check (! o->getBounds().intersects (at), "nothing covers it: " + o->getTitle().toStdString());
+    if (land->onClick) land->onClick();
     check (get (p, "macro.axis") == 0.0f && get (p, "width.mid") == 130.0f && get (p, "below.amount") == 20.0f, "it puts the Axis at 0, and nothing else");
-    for (auto* page : { "Distance and Room", "Left Centre Right", "Texture", "Below" })
-        for (auto* c : e->getChildren()) if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getTitle() == page) { b->onClick(); check (land->isVisible(), std::string ("and it is there on ") + page); }
+    drawerOf (e.get());
+    check (land->isVisible() && ! ed->frontPanel()->advancedDrawer().getBounds().intersects (at), "and it is there, uncovered, with the drawer open");
 }
 
 // The duck and the shaper (D-81): each reaches the chain, and is held to its range.

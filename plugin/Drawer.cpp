@@ -16,7 +16,7 @@ namespace P = px::param;
 namespace C = colour;
 
 // Inside the drawer, from its own top left (it covers the bezel, 672 x 584).
-constexpr int kPad = 30, kTabsY = 36, kTabH = 28, kTop = 74, kCellW = 87, kRowH = 88, kHelpY = 526;
+constexpr int kPad = 30, kTabsY = 36, kTabH = 28, kHelpY = 526;
 const juce::Rectangle<int> kCurve { 30, 74, 612, 146 }, kLanes { 30, 226, 612, 40 }, kBelowCurve { 222, 80, 418, 196 };
 
 // The switches' look: the house font on the black panel.
@@ -110,41 +110,6 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     buildTexture();
     buildEnvelopes();
     buildBelow();
-
-    // The other pages, row by row, as the wireframes group them, until each gets its own picture
-    // (D-113). What is on the front panel itself (the Axis, the D-pad's Width and Depth,
-    // Shimmer/Texture, Brightness, Dry/Wet, Out, Keep Level) is not repeated, but for the Grains dial
-    // and the Subterranean switch, which the wireframes put on their pages too.
-    using R = std::vector<Cell>;
-    const std::vector<std::vector<R>> grid {
-        {},                                       // L C R: its own page (step 4g)
-        {},                                       // Texture: its own page (step 4e)
-        {},                                       // Grains: its own page (step 4h)
-        {}                                        // Envelopes: its own page (step 4f)
-    };
-    for (int pg = Lcr; pg < Below; ++pg)
-    {
-        int y = kTop;
-        for (const auto& row : grid[size_t (pg - Lcr)])
-        {
-            int x = kPad + (672 - 2 * kPad - int (row.size()) * kCellW) / 2;
-            for (const auto& cell : row)
-            {
-                const Rectangle<int> r (x, y, kCellW, kRowH);
-                x += kCellW;
-                const juce::Point<float> labelAt (float (r.getCentreX()), float (r.getY()) + 9);
-                if (cell.info == nullptr) { put (pg, hitLight, cell.label, { r.getX(), r.getY() + 22, kCellW, 56 }, labelAt); continue; }
-                auto* q = proc.state().getParameter (cell.info->id);
-                jassert (q != nullptr);
-                if (q == nullptr) continue;
-                if (dynamic_cast<juce::AudioParameterChoice*> (q) != nullptr || dynamic_cast<juce::AudioParameterBool*> (q) != nullptr)
-                    addChoice (pg, *cell.info, cell.label, { r.getX() + 6, r.getY() + 34, kCellW - 12, 24 }, labelAt);
-                else
-                    addDial (pg, *cell.info, cell.label, r, labelAt, false);
-            }
-            y += kRowH;
-        }
-    }
 
     addMouseListener (this, true);
     setSize (672, 584);
@@ -623,7 +588,7 @@ void Drawer::refresh()
             const String id = c.control->getComponentID();
             bool idle = false;
             if (c.idle) idle = c.idle();
-            else if (id.startsWith ("decorr.")) idle = ! ultra;
+            else if (id.startsWith ("decorr.") || id == P::haas.id) idle = ! ultra;     // Ultra's own
             else if (id.endsWith (".b") && id.startsWith ("space.")) idle = linked;
             else if (id == P::delayMs.id) idle = delaySynced;
             else if (id == P::delayTime.id) idle = ! delaySynced;

@@ -2139,3 +2139,20 @@ second, with a mark where each drawn grain came from. Then The Grains (Mix, Size
 Shape, Freeze), Pitch (Pitch, Scatter, Scale) and Where From (Reach, Pan, Backwards, Room); all but
 the Mix dimmed while the Mix is 0. With this every page of the drawer is its wireframe; the grid
 of plain cells that stood in for them (D-113) is now empty and goes with the old listening pages.
+
+**D-121 · Step 4i: the listening editor's pages are gone.** The window is the front panel, and
+its drawer holds every other control; the editor that stood behind it since Stage B (one plain
+control per parameter on seven pages, reachable only by the tests since F-1b) and the drawer's grid
+of plain cells (D-113) are removed. Its tests moved to the drawer and the front panel, checking the
+same things there: the focused band's six controls are the ones shown; Decorr and Haas are faint
+outside Ultra and lit in it (the drawer did not dim Haas; it does now, as the old page did); the
+ceiling and the Axis say what they do; Land puts the Axis at 0 and nothing else; and no two of the
+window's controls are announced alike, now across the front panel and all seven pages. Two rules
+changed by design earlier and are tested as they are now: room B's controls are hidden while
+linked (D-116) where they were faint, and the delay's unused time is hidden (D-119) where it was
+faint. Checks that only made sense for the old layout went with it: labels attached to controls
+(the drawer prints its own), a page button per page (the tabs are tested in the drawer test), and
+Land's 70 px minimum width (the front panel's Land is the wireframe's 56 px round button; for
+John to say if it should be bigger). FieldDisplay and MeterDisplay are no longer shown anywhere;
+they keep their own tests and go in step 5 unless John wants either back. The Farther and Nearer
+descriptions now send the reader to the Field page, where each band's Distance is (D-116).
