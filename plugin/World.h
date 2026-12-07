@@ -55,6 +55,7 @@ public:
     float lastRepaintShare() const noexcept { return repaintShare; }
 private:
     float repaintShare = 1.0f;
+    static constexpr int kMostAreas = 3;       // separate areas a frame, before one round them all
     juce::Image earth, water0;
     bool earthOpaque = false, waterOpaque = false;     // copied row by row when so (D-123)
     std::map<juce::String, juce::Image> sprites;

@@ -2313,3 +2313,17 @@ anything moves, no more than 2% above the floor, a bare JUCE window of the same 
 30 frames a second on the same machine (D-123 part 4). The motion stays at 30 frames a second as
 approved. ui_cpu measures the floor in the same run and judges each scenario against the budget
 that applies to it. The playbook's Final art paragraph says the same.
+
+**D-123, part 5: separate areas, and what the sweep draws (2026-12-07).** On Direct2D a frame costs
+more for each separate area in it than for its size: the bare window repainting one small square at
+30 Hz costs 2.0%, with 10 more 2.7%, 40 more 3.9%, 120 more 8.3%; one area of 720 x 468 costs 2.3%.
+So the world, which repainted the 8 x 8 blocks that changed one by one, now repaints one area round
+them past three; the box redraws only the Axis position at its right while the Axis moves within a
+zone (its words change only from zone to zone); the marks beside the Axis are redrawn only when a
+name lights or goes out; text() lays nothing out where nothing of it is drawn; the backdrop is
+placed, not transformed, at scale 1. Tried and dropped: the world drawn from an image of the card's
+own kind (worse, 6.8%), the slider's slot and cap drawn once as images (worse, 6.3%). The machine
+drifts by 2 points between runs minutes apart, so every figure here is from the old build and the
+new run in turn (out/base): the sweep 7.4% before, 7.0% after, three pairs alike. The pictures are
+unchanged: the world's 400-frame fingerprint is c43f6b1544fc4054 before and after (it changed from
+f1938bdcdab04bf4 with the world's new size in D-126).

@@ -191,6 +191,8 @@ public:
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
     juce::Rectangle<int> box() const;
+    juce::Rectangle<int> whereArea() const;
+    int litMarks() const;
     void fold (bool folded);
 
     // What the dialogue box says now: the heading and the line under it.
@@ -250,7 +252,8 @@ private:
     double dpadAt = -1.0e9;                           // when the D-pad was last pressed, ms
     char dpadDir = 0;                                 // and which way: l r u d
     int ticks = 0;
-    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int slots = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false, readout = false; } seen;
+    struct Seen { float axis = 0, width = 0, depth = 0, mode = 0, keep = 0, guard = 0; int slots = 0, program = 0, holding = 0; bool mono = false, dpad = false, cancels = false, monoIn = false, readout = false; int lit = 0; } seen;
+    std::pair<juce::String, juce::String> seenWords;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Console)
 };

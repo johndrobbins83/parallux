@@ -55,6 +55,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   2.1-7.4% (Below worst). Budget restated (D-128): 2% still; moving, 2% above a bare window
   animating at 30 Hz (1.9-2.4% here). ui_cpu judges each against its own. Over: the sweep (5.7%),
   Below (7.7%), Texture (6.6%), Grains (5.8%), L C R (5.3%), against about 3.9%. Next: those, in order.
+  Part 5 (D-123): the sweep 7.4% -> 7.0% side by side; the figures drift 2 points between runs, so
+  compare against out/base. What is left is outside our drawing; a kernel profile needs admin rights.
   Next: the rest of 5b, then 5c reduced motion, 5d window scaling 75-200%.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.

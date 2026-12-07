@@ -70,12 +70,15 @@ String percent (double v) { return String (juce::roundToInt (v)) + "%"; }
 // Text centred on y, as the wireframe's printed() draws it.
 void text (Graphics& g, const String& s, float x, float y, float size, Colour c, juce::Justification j, int weight, float spacing)
 {
-    g.setFont (plex (size, weight, spacing));
-    g.setColour (c);
     const float w = 900.0f, h = size * 2.0f;
     const Rectangle<float> r = j == juce::Justification::centredLeft  ? Rectangle<float> (x, y - h / 2, w, h)
                              : j == juce::Justification::centredRight ? Rectangle<float> (x - w, y - h / 2, w, h)
                                                                       : Rectangle<float> (x - w / 2, y - h / 2, w, h);
+    // Not laid out at all where nothing of it is being drawn: laying out text is the costly part of
+    // a frame, and a part that moves often repaints a corner of a panel full of it (D-123 part 5).
+    if (! g.clipRegionIntersects (r.getSmallestIntegerContainer())) return;
+    g.setFont (plex (size, weight, spacing));
+    g.setColour (c);
     g.drawText (s, r, j, false);
 }
 
@@ -769,6 +772,15 @@ bool Console::drawerOpen() const noexcept { return drawer != nullptr && drawer->
 
 juce::Rectangle<int> Console::box() const { return proc.tipsShown() ? kBox : kBoxFolded; }
 
+// Where the box writes the Axis position ("AXIS +100" at most), right-aligned: all of the box that
+// changes while the Axis sweeps inside one zone.
+juce::Rectangle<int> Console::whereArea() const
+{
+    const auto b = box();
+    return proc.tipsShown() ? Rectangle<int> (b.getRight() - 96 - 150, b.getY() + 8, 154, 36)
+                            : Rectangle<int> (b.getRight() - 86 - 150, b.getY() + 3, 154, b.getHeight() - 6);
+}
+
 void Console::fold (bool folded)
 {
     proc.showTips (! folded);
@@ -983,8 +995,21 @@ void Console::tick()
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),
                      value (P::corrGuard), (proc.slot() + 1) + 3 * int (proc.slotFilled (0)) + 6 * int (proc.slotFilled (1)), proc.getCurrentProgram(), guardLight.holding(), proc.monoHolding(), dpadRecent(),
-                     corr.playing() && corr.shown() < 0.0f, monoHint(), readoutShown() };
-    if (now.axis != seen.axis || now.mode != seen.mode) { if (boxSeen) repaint (kBoxArea); repaint (kAxis.withX (0).withWidth (140)); }
+                     corr.playing() && corr.shown() < 0.0f, monoHint(), readoutShown(), litMarks() };
+    // While the Axis moves the box's words change only from zone to zone; the position at its right
+    // changes every frame, and is all that is drawn again then (D-123 part 5).
+    if (now.axis != seen.axis || now.mode != seen.mode)
+    {
+        if (boxSeen)
+        {
+            auto words = dialogue();
+            if (words != seenWords) { seenWords = std::move (words); repaint (kBoxArea); }
+            else repaint (whereArea());
+        }
+        // The marks only when a name lights or goes out (the slider draws itself): on Direct2D each
+        // separate area a frame costs more than its size, and text is the dear part (D-123 part 5).
+        if (now.lit != seen.lit || now.mode != seen.mode) repaint (kAxis.withX (0).withWidth (140));
+    }
     if (now.width != seen.width || now.depth != seen.depth) repaint (kDlcd.expanded (2));
     // The box: when what it says changes, while the mono reading moves, and for its blinking arrow.
     if (now.holding != seen.holding || now.mono != seen.mono || now.dpad != seen.dpad || now.cancels != seen.cancels || now.monoIn != seen.monoIn
@@ -1013,7 +1038,9 @@ void Console::paint (Graphics& g)
         backdropScale = k;
         backdropRows = world.getHeight();
     }
-    g.drawImageTransformed (backdrop, juce::AffineTransform::scale (1.0f / k));
+    // Placed, not transformed, where it can be: on Direct2D a transformed image costs more each frame.
+    if (k == 1.0f) g.drawImageAt (backdrop, 0, 0);
+    else g.drawImageTransformed (backdrop, juce::AffineTransform::scale (1.0f / k));
     // The preset field's outline lights under the mouse, so it is not in the image.
     const auto pr = kPreset.toFloat();
     g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
@@ -1137,22 +1164,37 @@ void Console::paintBox (Graphics& g)
     }
 }
 
+// The marks' values, top to bottom, and which of them are lit: the one the Axis is near, and Land.
+static constexpr float kMarks[] { 100.0f, 67.0f, 33.0f, 0.0f, -35.0f, -85.0f };
+
+int Console::litMarks() const
+{
+    const float now = value (P::axis);
+    int lit = 0;
+    for (int i = 0; i < 6; ++i)
+        if (std::abs (now - kMarks[i]) < 9 || kMarks[i] == 0) lit |= 1 << i;
+    return lit;
+}
+
 void Console::paintAxisMarks (Graphics& g)
 {
     const auto a = kAxis.toFloat();
-    moulded (g, "AXIS", a.getCentreX(), a.getY() - 14, 15);
+    // Each piece of text only where it is drawn again: the slider beside them repaints every frame
+    // it moves, and laying out text is the costly part (D-123 part 5).
+    if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY() - 26, kAxis.getRight(), 24)))
+        moulded (g, "AXIS", a.getCentreX(), a.getY() - 14, 15);
     const float tx = a.getRight() - 46, top = a.getY() + 14, bot = a.getBottom() - 14;
     auto at = [&] (float v) { return top + (bot - top) * (1 - (v + 100) / 200); };
     const bool water = value (P::belowMode) > 0.5f;
-    const float now = value (P::axis);
-    const std::pair<float, const char*> marks[] { { 100.0f, "HEAVEN" }, { 67.0f, "SPACE" }, { 33.0f, "SKY" }, { 0.0f, "LAND" },
-                                                  { -35.0f, water ? "UNDERWATER" : "UNDERGROUND" }, { -85.0f, water ? "DEEP SEA" : "UNDERWORLD" } };
-    for (const auto& [v, n] : marks)
+    const int lit = litMarks();
+    const char* names[] { "HEAVEN", "SPACE", "SKY", "LAND", water ? "UNDERWATER" : "UNDERGROUND", water ? "DEEP SEA" : "UNDERWORLD" };
+    for (int i = 0; i < 6; ++i)
     {
-        const float y = at (v);
+        const float v = kMarks[i], y = at (v);
         g.setColour (v == 0 ? C::ink : C::inkSoft);
         g.fillRect (tx - 22, y - (v == 0 ? 1.5f : 1.0f), 14.0f, v == 0 ? 3.0f : 2.0f);
-        text (g, n, tx - 28, y, v == 0 ? 13.0f : 10.0f, std::abs (now - v) < 9 || v == 0 ? C::ink : C::inkSoft, juce::Justification::centredRight, 700, 1);
+        if (g.clipRegionIntersects (Rectangle<float> (0.0f, y - 10.0f, tx - 26.0f, 20.0f).getSmallestIntegerContainer()))
+            text (g, names[i], tx - 28, y, v == 0 ? 13.0f : 10.0f, (lit >> i) & 1 ? C::ink : C::inkSoft, juce::Justification::centredRight, 700, 1);
     }
     for (int v = -100; v <= 100; v += 10) { g.setColour (C::inkSoft); g.fillRect (tx - 14, at (float (v)) - 0.5f, 6.0f, 1.0f); }
 }

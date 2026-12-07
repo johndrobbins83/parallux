@@ -197,10 +197,18 @@ void World::repaintChanged()
     before = frame.createCopy();
     if (repaintShare > 0.5f) { repaint(); return; }
     changed.consolidate();
+    // On Direct2D each separate area costs about as much again as a frame of a small one, whatever
+    // its size, and a full-screen area costs little more than a small one (D-123 part 5: 120 small
+    // areas a frame, 8.3% of a core; one, 2.0%). So past a few, one area round all of them.
     const float sx = float (getWidth()) / float (w), sy = float (getHeight()) / float (h);
+    auto scaled = [&] (juce::Rectangle<int> r)
+    {
+        return juce::Rectangle<float> (float (r.getX()) * sx, float (r.getY()) * sy, float (r.getWidth()) * sx, float (r.getHeight()) * sy)
+                   .getSmallestIntegerContainer().expanded (1);
+    };
+    if (changed.getNumRectangles() > kMostAreas) { repaint (scaled (changed.getBounds())); return; }
     for (const auto& r : changed)
-        repaint (juce::Rectangle<float> (float (r.getX()) * sx, float (r.getY()) * sy, float (r.getWidth()) * sx, float (r.getHeight()) * sy)
-                     .getSmallestIntegerContainer().expanded (1));
+        repaint (scaled (r));
 }
 
 void World::setRows (int r)

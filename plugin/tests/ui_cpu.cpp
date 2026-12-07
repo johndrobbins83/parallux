@@ -229,10 +229,14 @@ int main (int argc, char** argv)
                 else g.fillAll (juce::Colour (0xff202024));
                 g.setColour (juce::Colour (0xff000000 | juce::uint32 (n * 2654435761u))); g.fillRect (area()); }
             juce::Rectangle<int> area() const { return big ? juce::Rectangle<int> (260, 88, 720, 468) : juce::Rectangle<int> (145, 176, 52, 52); }
-            void timerCallback() override { ++n; repaint (area()); }
-            bool big; juce::uint32 n = 0; int mode = 0; juce::Image back;
+            void timerCallback() override { ++n; repaint (area()); if (multi) { repaint (39, 77, 180, 52); repaint (0, 150, 140, 410); repaint (734, 574, 154, 36); repaint (1035, 46, 168, 108); }
+                for (int i = 0; i < blocks; ++i) repaint (260 + (i * 37) % 700, 88 + ((i * 53) / 7) % 450, 9, 9); }
+            int blocks = std::getenv ("PX_BLOCKS") ? std::atoi (std::getenv ("PX_BLOCKS")) : 0;
+            bool big; juce::uint32 n = 0; int mode = 0; bool multi = false; juce::Image back;
         } bare (juce::String (argv[2]).contains ("big"), juce::String (argv[2]) != "floor still");
         // "floor image", "floor image at", "floor image part": the same, over a window-sized picture.
+        // "floor multi": four more small areas each frame, apart from each other, as a sweep has.
+        bare.multi = juce::String (argv[2]).contains ("multi");
         bare.mode = juce::String (argv[2]).contains ("image part") ? 3 : juce::String (argv[2]).contains ("image at") ? 2 : juce::String (argv[2]).contains ("image") ? 1 : 0;
         if (bare.mode != 0)
         {
