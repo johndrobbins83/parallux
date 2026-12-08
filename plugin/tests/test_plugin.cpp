@@ -2093,6 +2093,112 @@ void below()
     check (juce::String (px::param::belowDrive.description).contains ("Underwater has none") && juce::String (px::param::belowSlope.description).contains ("48 dB in both"), "the drive and the slope say what the places have");
 }
 
+// Pictures for the website (D-144): test_plugin --shots folder. The window at twice its size, in
+// an off-screen window so its pictures move, playing a made-up chord with a soft beat (never the
+// test-audio files, which are private), in every zone and on every page of the drawer.
+int shots (const char* folder)
+{
+    const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile (folder);
+    dir.createDirectory();
+    px::ui::setWelcomeSeen (true, false);
+    ParalluxProcessor p;
+    prepare (p, 2, 2, 512);
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* ed = dynamic_cast<ParalluxEditor*> (e.get());
+    auto* c = ed->frontPanel();
+    e->setTopLeftPosition (-6000, -6000);
+    e->addToDesktop (0);
+    e->setVisible (true);
+    px::ui::World* world = nullptr;
+    for (auto* k : c->getChildren()) if (auto* w = dynamic_cast<px::ui::World*> (k)) world = w;
+    // A minor-seventh chord, nearly mono (what Parallux is for), and a soft knock twice a second.
+    double t = 0.0;
+    juce::Random knock (7);
+    auto sound = [&] (int n)
+    {
+        Audio a (2, n);
+        for (int i = 0; i < n; ++i, t += 1.0 / 48000.0)
+        {
+            const double beat = std::fmod (t, 0.5), hit = beat < 0.08 ? std::exp (-beat * 60.0) * (knock.nextFloat() * 2.0f - 1.0f) : 0.0;
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                double v = 0.0;
+                for (double f : { 220.0, 261.63, 329.63, 392.0 })
+                    v += std::sin (juce::MathConstants<double>::twoPi * f * t + ch * 0.05) * 0.06;
+                a.setSample (ch, i, float (v * (0.8 + 0.2 * std::sin (t * 1.3)) + hit * 0.3));
+            }
+        }
+        return a;
+    };
+    // Play and let the window draw for a while: its timers run, the world walks, the meters fill.
+    auto live = [&] (double seconds)
+    {
+        for (double s = 0.0; s < seconds; s += 0.04)
+        {
+            (void) play (p, sound (1920), 2, 512);
+            if (world != nullptr) world->advance();
+            juce::Thread::sleep (8);
+            juce::Timer::callPendingTimersSynchronously();
+        }
+    };
+    auto shot = [&] (const juce::String& name)
+    {
+        const auto out = dir.getChildFile (name + ".png");
+        out.deleteFile();
+        juce::FileOutputStream st (out);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f), st);
+        std::printf ("%s\n", out.getFullPathName().toRawUTF8());
+    };
+    auto preset = [&] (const char* name)
+    {
+        for (int i = 0; i < p.getNumPrograms(); ++i) if (p.getProgramName (i) == name) { p.setCurrentProgram (i); return; }
+        std::printf ("no preset %s\n", name);
+    };
+    auto* console = dynamic_cast<px::ui::Console*> (c);
+    // Each zone by the preset that stands in it, so the preset bar says where it is.
+    struct Zone { const char* name; const char* preset; };
+    int n = 1;
+    for (auto z : { Zone { "land", "Init (Land)" }, Zone { "sky", "Above: Sky" }, Zone { "space", "Above: Space" }, Zone { "heaven", "Above: Heaven" },
+                    Zone { "underground", "Below: Buried" }, Zone { "underworld", "Below: Deep and Dark" }, Zone { "underwater", "Below: Submerged" },
+                    Zone { "deep-sea", "Below: Deep Sea" } })
+    {
+        preset (z.preset);
+        live (2.5);
+        shot (juce::String (n++).paddedLeft ('0', 2) + "-front-" + z.name);
+    }
+    // The drawer's pages, each with a preset that sets it working.
+    const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "meters" };
+    const char* with[] { "Studio: Mono to Stereo", "Studio: Small Room", "Above: Ping-Pong Echoes", "Above: Distant Soundscape",
+                         "Above: Grain Halo", "Above: Circling Pan", "Below: Deep Sea", "Above: Space" };
+    for (int pg = 0; pg < px::ui::Drawer::pages; ++pg)
+    {
+        preset (with[pg]);
+        console->openDrawer (true);
+        console->advancedDrawer().show (pg);
+        live (3.0);
+        shot (juce::String (n++).paddedLeft ('0', 2) + "-drawer-" + tabs[pg]);
+    }
+    console->openDrawer (false);
+    preset ("Above: Heaven");
+    live (1.0);
+    console->showWelcome (true);
+    live (0.3);
+    shot (juce::String (n++).paddedLeft ('0', 2) + "-welcome");
+    console->showWelcome (false);
+    px::ui::setHighContrast (true, false);
+    px::ui::colour::useHighContrast (true);
+    console->openDrawer (true);
+    console->advancedDrawer().show (px::ui::Drawer::Grains);
+    preset ("Above: Grain Halo");
+    live (2.0);
+    shot (juce::String (n++).paddedLeft ('0', 2) + "-high-contrast");
+    px::ui::setHighContrast (false, false);
+    px::ui::colour::useHighContrast (false);
+    console->openDrawer (false);
+    e->removeFromDesktop();
+    return 0;
+}
+
 // The factory presets (D-78).
 // F-4 (D-137): every factory preset on real material, for tuning them, run by hand:
 // test_plugin --presets a.wav b.wav ... Per preset and file, the level against the input (the
@@ -3981,6 +4087,7 @@ int main (int argc, char** argv)
     px::ui::setWindowScale (1.0f, false);
     px::ui::setHighContrast (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
+    if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build
     // given --presets once wrote its picture over a test WAV (D-137).

@@ -2599,3 +2599,11 @@ lightest grey; idle controls dim to 60% instead of 35%. Off, every colour is exa
 2.3:1, which is what the option is for. The world's pixel art, the accent, the signal colours
 (gold, amber, red) and the backgrounds are as they were. The cached shell is drawn again when it
 changes. Tests: contrast() in test_plugin; ... keys.png contrast.png draws the Grains page with it on.
+
+**D-144 · The website packet (2026-12-08).** John asked for a folder to feed his website: website/
+holds the copy (taglines, descriptions, features, captions), the specs, the 38 presets (from
+Presets.h, as Markdown and CSV), the logo (SVG and PNG, copied from design/logo) and 18
+screenshots at 2480 x 1640. test_plugin --shots <folder> draws them: the window at twice its size,
+in an off-screen window whose timers run, playing a made-up nearly-mono chord with a soft beat
+(never test-audio, which is private), every zone by its preset and every drawer page with a preset
+that sets it working. Price, release date, Mac and audio examples are left for John (copy.md).
