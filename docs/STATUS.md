@@ -78,7 +78,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   panel (D-141). F-4 done but for John's listening. F-5a (D-142): the keyboard; Tab
   reaches all 162 controls, arrows on every dial, Escape, a focus ring. 5b (D-143): High Contrast,
   in the presets menu, every text colour 7:1 or more. Website packet in website/
-  (D-144). Mac before launch (John, D-145). Next: 5c readable font.
+  (D-144). Mac before launch (John, D-145). 5c (D-146): Readable Text.
+  F-5 done. Next: F-6, performance and robustness.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

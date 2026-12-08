@@ -2614,3 +2614,15 @@ to my web builder." The packet now says price and release date TBA, Windows and 
 formats TBA), audio examples supplied separately, and nothing of the binaural mode. Mac before
 launch changes Stage A's item 12 (Mac deferred): an Apple Developer account, signing and
 notarizing, and the AU become release work before 1.0 (Stage H step 7 is no longer optional).
+
+**D-146 · Readable Text (Stage F-5c, 2026-12-08).** The playbook's F-5 asks for a readable-font
+option. Window Size already makes everything bigger, so this fixes what scaling cannot: the
+panel's many 8 to 10 px capitals, tracked wide. With Readable Text on, plex() draws nothing under
+10.5 px, a fifth of the letter spacing, and nothing lighter than semibold; text at 10.5 px and
+over keeps its size. A small label ends at most a fifth wider (the Grains strip's caption 149 to
+167 px) and most end narrower, so the fixed layout holds; every page was looked at with it on.
+In the presets menu, ticked when on, kept for the person, starting on if Windows' Text size is
+above 100%. Off, every font is exactly as asked (tested). The cached shell is drawn again when it
+changes. Tests: readable() in test_plugin; ... contrast.png readable.png draws the front panel and
+the eight pages with it on. F-5 is done: window size (D-130), reduce motion (D-129), hover help
+(D-102), the keyboard (D-142), High Contrast (D-143), Readable Text.

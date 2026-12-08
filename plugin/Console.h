@@ -280,7 +280,7 @@ private:
     juce::Image backdrop;
     float backdropScale = 0.0f;
     int backdropRows = 0;
-    bool backdropContrast = false;
+    bool backdropContrast = false, backdropReadable = false;
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);

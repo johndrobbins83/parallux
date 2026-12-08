@@ -2330,6 +2330,53 @@ void presets()
     check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
 }
 
+// Readable Text (Stage F-5c, D-146): small text bigger, tracking cut, nothing lighter than
+// semibold; off, every font exactly as asked; the window takes it at once.
+void readable (const char* picture)
+{
+    using px::ui::plex;
+    const auto offSmall = plex (8.0f, 500, 1.0f), offBig = plex (16.0f, 700, 0.0f);
+    px::ui::setReadableText (true, false);
+    const auto onSmall = plex (8.0f, 500, 1.0f), onBig = plex (16.0f, 700, 0.0f);
+    check (onSmall.getHeight() >= plex (10.5f, 600, 0.0f).getHeight() - 1e-3f && onSmall.getHeight() > offSmall.getHeight() * 1.25f,
+           "Readable Text: 8 px text is drawn at 10.5 px");
+    check (onSmall.getExtraKerningFactor() < offSmall.getExtraKerningFactor() * 0.25f, "with its wide letter spacing cut");
+    check (onSmall.getTypefacePtr() != nullptr && onSmall.getTypefacePtr() == plex (10.5f, 600).getTypefacePtr(), "and no lighter than semibold");
+    check (onBig.getHeight() == offBig.getHeight() && onBig.getTypefacePtr() == offBig.getTypefacePtr(), "big text stays the size it is");
+    // A label as wide as before or nearly: the layout does not move for it.
+    const juce::String label ("REACH BACK: THE LAST SECOND");
+    const float before = juce::GlyphArrangement::getStringWidth (offSmall, label), after = juce::GlyphArrangement::getStringWidth (onSmall, label);
+    check (after <= before * 1.2f, "and a small label no more than a fifth wider (" + std::to_string (before) + " to " + std::to_string (after) + " px)");
+    px::ui::setReadableText (false, false);
+    check (plex (8.0f, 500, 1.0f) == offSmall, "off, every font as asked");
+    {
+        ParalluxProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        const auto off = e->createComponentSnapshot (e->getLocalBounds());
+        px::ui::setReadableText (true, false);
+        e->repaint();
+        const auto on = e->createComponentSnapshot (e->getLocalBounds());
+        int differ = 0;
+        for (int y = 0; y < off.getHeight(); y += 2) for (int x = 0; x < off.getWidth(); x += 2) differ += on.getPixelAt (x, y) != off.getPixelAt (x, y) ? 1 : 0;
+        check (differ > 500, "the window takes it at once, the cached shell included (" + std::to_string (differ) + " points differ)");
+        if (picture != nullptr)
+            if (auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel()))
+            {
+                const juce::File base = juce::File::getCurrentWorkingDirectory().getChildFile (picture);
+                auto write = [&] (const juce::File& f) { f.deleteFile(); juce::FileOutputStream st (f); juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st); };
+                write (base);
+                c->openDrawer (true);
+                for (int pg = 0; pg < px::ui::Drawer::pages; ++pg)
+                {
+                    c->advancedDrawer().show (pg);
+                    write (base.getSiblingFile (base.getFileNameWithoutExtension() + "-" + juce::String (pg + 1) + ".png"));
+                }
+                c->openDrawer (false);
+            }
+        px::ui::setReadableText (false, false);
+    }
+}
+
 // High Contrast (Stage F-5b, D-143): every text colour at least 7:1 against the dark it is read on
 // (WCAG's AAA for text), 4.5:1 on the shell's lightest plastic; off, every colour as it was.
 void contrast (const char* picture)
@@ -4086,6 +4133,7 @@ int main (int argc, char** argv)
     px::ui::setReducedMotion (false, false);
     px::ui::setWindowScale (1.0f, false);
     px::ui::setHighContrast (false, false);
+    px::ui::setReadableText (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
@@ -4123,6 +4171,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    readable (argc > 6 ? argv[6] : nullptr);      // ... contrast.png readable.png
     contrast (argc > 5 ? argv[5] : nullptr);      // ... keys.png contrast.png
     keyboard (argc > 4 ? argv[4] : nullptr);      // test_plugin a.png b.png welcome.png keys.png
     welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png

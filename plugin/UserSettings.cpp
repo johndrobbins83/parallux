@@ -31,6 +31,16 @@ bool systemWantsContrast()
     return false;
 }
 
+// Windows' own: Settings, Accessibility, Text size (100% unless it was made bigger).
+bool systemWantsBiggerText()
+{
+   #if JUCE_WINDOWS
+    return juce::WindowsRegistry::getValue ("HKEY_CURRENT_USER\Software\Microsoft\Accessibility\TextScaleFactor", "100").getIntValue() > 100;
+   #else
+    return false;
+   #endif
+}
+
 juce::PropertiesFile& settings()
 {
     static juce::PropertiesFile file ([]
@@ -50,7 +60,7 @@ struct State
 {
     bool loaded = false, on = false, inMemory = false;
     float scale = 1.0f;
-    bool welcomeSeen = false, contrast = false;
+    bool welcomeSeen = false, contrast = false, readable = false;
 };
 
 State& state()
@@ -61,6 +71,7 @@ State& state()
         s.loaded = true;
         s.on = settings().containsKey ("reducedMotion") ? settings().getBoolValue ("reducedMotion") : systemWantsStill();
         s.contrast = settings().containsKey ("highContrast") ? settings().getBoolValue ("highContrast") : systemWantsContrast();
+        s.readable = settings().containsKey ("readableText") ? settings().getBoolValue ("readableText") : systemWantsBiggerText();
         s.welcomeSeen = settings().getBoolValue ("welcomeSeen", false);
         s.scale = juce::jlimit (kSmallestScale, kLargestScale, float (settings().getDoubleValue ("windowScale", 1.0)));
     }
@@ -89,6 +100,18 @@ void setHighContrast (bool on, bool save)
     if (save && ! state().inMemory)
     {
         settings().setValue ("highContrast", on);
+        settings().saveIfNeeded();
+    }
+}
+
+bool readableText() { return state().readable; }
+
+void setReadableText (bool on, bool save)
+{
+    state().readable = on;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("readableText", on);
         settings().saveIfNeeded();
     }
 }

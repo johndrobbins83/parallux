@@ -23,6 +23,11 @@ void setWindowScale (float scale, bool save = true);
 bool highContrast();
 void setHighContrast (bool on, bool save = true);
 
+// Readable Text (Stage F-5c, D-146): small text a size larger, without the wide letter spacing, and
+// none lighter than semibold. Starts on if Windows' "Text size" is above 100%.
+bool readableText();
+void setReadableText (bool on, bool save = true);
+
 // The welcome (Stage F-4, D-141): shown once, the first time the window opens for this person.
 bool welcomeSeen();
 void setWelcomeSeen (bool seen, bool save = true);

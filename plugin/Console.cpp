@@ -120,6 +120,14 @@ const void* resource (const char* file, int& size)
 juce::Font plex (float size, int weight, float spacing)
 {
     static const auto medium = typeface ("IBMPlexSans-Medium.ttf"), semi = typeface ("IBMPlexSans-SemiBold.ttf"), bold = typeface ("IBMPlexSans-Bold.ttf");
+    // Readable Text (D-146): nothing under 10.5 px, a fifth of the letter spacing, nothing lighter
+    // than semibold. Off, exactly as asked.
+    if (readableText())
+    {
+        size = std::max (size, 10.5f);
+        spacing *= 0.2f;
+        weight = std::max (weight, 600);
+    }
     const auto& t = weight >= 700 ? bold : weight >= 600 ? semi : medium;
     // Point height is the em in pixels, as the wireframe sizes are; tracking is a share of the
     // whole line height, which is about 1.3 em in Plex.
@@ -1041,7 +1049,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -1061,6 +1069,7 @@ void Console::showPresets()
     }
     menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
     menu.addItem (juce::PopupMenu::Item (P::highContrast.name).setID (kContrast).setTicked (highContrast()));
+    menu.addItem (juce::PopupMenu::Item (P::readableText.name).setID (kReadable).setTicked (readableText()));
     menu.addItem (kWelcome, P::showWelcome.name);
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
@@ -1086,6 +1095,12 @@ void Console::showPresets()
             return;
         }
         if (chosen == kWelcome) { self->showWelcome (true); return; }
+        if (chosen == kReadable)
+        {
+            setReadableText (! readableText());
+            if (auto* top = self->getTopLevelComponent()) top->repaint();
+            return;
+        }
         if (chosen == kContrast)
         {
             setHighContrast (! highContrast());
@@ -1262,7 +1277,7 @@ void Console::tick()
 void Console::paint (Graphics& g)
 {
     const float k = juce::jmax (1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
-    if (! backdrop.isValid() || backdropScale != k || backdropRows != world.getHeight() || backdropContrast != highContrast())
+    if (! backdrop.isValid() || backdropScale != k || backdropRows != world.getHeight() || backdropContrast != highContrast() || backdropReadable != readableText())
     {
         backdrop = juce::Image (juce::Image::ARGB, juce::roundToInt (float (getWidth()) * k), juce::roundToInt (float (getHeight()) * k), true);
         Graphics b (backdrop);
@@ -1272,6 +1287,7 @@ void Console::paint (Graphics& g)
         backdropScale = k;
         backdropRows = world.getHeight();
         backdropContrast = highContrast();
+        backdropReadable = readableText();
     }
     // Placed, not transformed, where it can be: on Direct2D a transformed image costs more each frame.
     if (k == 1.0f) g.drawImageAt (backdrop, 0, 0);
