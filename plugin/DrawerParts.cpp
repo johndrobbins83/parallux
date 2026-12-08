@@ -99,10 +99,12 @@ struct PanLanes::Lane final : juce::Slider
         setHelpText (info.description);
         setComponentID (info.id);
         setSliderSnapsToMousePosition (true);
+        setWantsKeyboardFocus (true);
         if (auto* q = p.state().getParameter (info.id))
             setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue()));
     }
     ~Lane() override { setLookAndFeel (nullptr); }
+    bool keyPressed (const juce::KeyPress& k) override { return stepByKeys (*this, k); }
 
     void mouseDown (const juce::MouseEvent& e) override
     {

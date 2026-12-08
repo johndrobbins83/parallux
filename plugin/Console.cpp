@@ -111,6 +111,38 @@ juce::Font plex (float size, int weight, float spacing)
 }
 
 //==============================================================================
+bool stepByKeys (juce::Slider& s, const juce::KeyPress& k)
+{
+    using K = juce::KeyPress;
+    const int code = k.getKeyCode();
+    const auto mods = k.getModifiers();
+    if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown()) return false;
+    const double low = s.getMinimum(), high = s.getMaximum(), now = s.getValue();
+    double to = now;
+    if (code == K::deleteKey || code == K::backspaceKey)
+    {
+        if (! s.isDoubleClickReturnEnabled()) return false;
+        to = s.getDoubleClickReturnValue();
+    }
+    else if (code == K::homeKey) to = low;
+    else if (code == K::endKey) to = high;
+    else
+    {
+        const int dir = code == K::upKey || code == K::rightKey ? 1 : code == K::downKey || code == K::leftKey ? -1
+                      : code == K::pageUpKey ? 10 : code == K::pageDownKey ? -10 : 0;
+        if (dir == 0) return false;
+        // Along the slider's own travel, so a frequency or a time moves as evenly as the mouse moves it.
+        to = s.proportionOfLengthToValue (juce::jlimit (0.0, 1.0, s.valueToProportionOfLength (now) + dir * (mods.isShiftDown() ? 0.001 : 0.01)));
+        if (const double step = s.getInterval(); step > 0)
+        {
+            to = low + step * std::round ((to - low) / step);
+            if (to == now) to = now + (dir > 0 ? step : -step);     // a stepped control always moves a step
+        }
+    }
+    s.setValue (juce::jlimit (low, high, to), juce::sendNotificationSync);
+    return true;
+}
+
 Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
     : juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox), label (std::move (l)), big (b),
       attachment (p.state(), info.id, *this)
@@ -120,6 +152,7 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
     setHelpText (info.description);
     setComponentID (info.id);
     setMouseDragSensitivity (big ? 220 : 180);
+    setWantsKeyboardFocus (true);
     if (auto* q = p.state().getParameter (info.id))
         setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue()));
 }
@@ -227,6 +260,7 @@ AxisSlider::AxisSlider (ParalluxProcessor& p)
     setComponentID (P::axis.id);
     setSliderSnapsToMousePosition (false);
     setDoubleClickReturnValue (true, 0.0);
+    setWantsKeyboardFocus (true);
 }
 
 AxisSlider::~AxisSlider() { setLookAndFeel (nullptr); }
@@ -287,7 +321,15 @@ CorrelationLcd::CorrelationLcd (ParalluxProcessor& p) : proc (p)
     setTitle (P::correlation.name);
     setDescription (P::correlation.description);
     setHelpText (P::correlation.description);
+    setWantsKeyboardFocus (true);
     proc.startMetering();
+}
+
+bool CorrelationLcd::keyPressed (const juce::KeyPress& k)
+{
+    if (k.getKeyCode() != juce::KeyPress::spaceKey && k.getKeyCode() != juce::KeyPress::returnKey) return false;
+    hold (! held);
+    return true;
 }
 
 // Never left holding: a closed window must not leave the track in mono.
@@ -721,11 +763,66 @@ Console::Console (ParalluxProcessor& p)
     addMouseListener (this, true);
     setSize (width, height);
     fold (! proc.tipsShown());
+    juce::Desktop::getInstance().addFocusChangeListener (this);
     if (! welcomeSeen()) showWelcome (true);
     startTimerHz (30);
 }
 
-Console::~Console() { removeMouseListener (this); }
+Console::~Console()
+{
+    juce::Desktop::getInstance().removeFocusChangeListener (this);
+    removeMouseListener (this);
+}
+
+void Console::keyboardUsed()
+{
+    keyboardShown = true;
+    showFocus (juce::Component::getCurrentlyFocusedComponent());
+}
+
+bool Console::escape()
+{
+    if (welcome != nullptr) { setWelcomeSeen (true); showWelcome (false); return true; }
+    if (drawerOpen()) { openDrawer (false); advanced.grabKeyboardFocus(); return true; }
+    return false;
+}
+
+void Console::showFocus (juce::Component* c)
+{
+    // Drawn over everything, the drawer and the welcome too (paintOverChildren).
+    bool seen = c != nullptr && c != this && isParentOf (c);
+    for (auto* k = c; seen && k != this; k = k->getParentComponent()) seen = k->isVisible();
+    const auto r = seen ? getLocalArea (c, c->getLocalBounds()).expanded (4) : juce::Rectangle<int>();
+    if (r == ringArea) return;
+    repaint (ringArea.expanded (2));
+    ringArea = r;
+    repaint (r.expanded (2));
+}
+
+juce::Rectangle<int> Console::focusRing() const { return ringArea; }
+
+void Console::paintOverChildren (Graphics& g)
+{
+    if (ringArea.isEmpty()) return;
+    g.setColour (C::accent);
+    g.drawRoundedRectangle (ringArea.toFloat().reduced (1.5f), 6.0f, 3.0f);
+}
+
+void Console::globalFocusChanged (juce::Component* c)
+{
+    showFocus (keyboardShown ? c : nullptr);
+    // From the keyboard, the box says what has it, as it does for what the mouse is over.
+    if (! keyboardShown || c == nullptr || ! isParentOf (c)) return;
+    auto* k = c;
+    while (k->getParentComponent() != this) k = k->getParentComponent();
+    if (k->getDescription().isNotEmpty() && k != pointedAt) { pointedAt = k; repaint (kBoxArea); }
+}
+
+void Console::mouseDown (const juce::MouseEvent&)
+{
+    keyboardShown = false;
+    showFocus (nullptr);
+}
 
 Welcome::Welcome()
 {
@@ -801,7 +898,7 @@ void Console::showWelcome (bool on)
         welcome->setBounds (kScreen);
         addAndMakeVisible (*welcome);
         welcome->toFront (false);
-    }
+        }
     else welcome.reset();
     world.setVisible (! on && ! drawerOpen());
     pointedAt = nullptr;

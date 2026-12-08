@@ -75,7 +75,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   preset on real files; the below presets' Output Trim taken out, they now sit near the input
   (-7 to +5 dB). Part 2 (D-138): 38 presets in John's three groups, Studio, Above, Below, built from the front panel; names say the sound (D-139),
   each with its one-line description in the dialogue box (D-140). The welcome, the first-run
-  panel (D-141). F-4 done but for John's listening. Next: F-5, comfort and accessibility.
+  panel (D-141). F-4 done but for John's listening. F-5a (D-142): the keyboard; Tab
+  reaches all 162 controls, arrows on every dial, Escape, a focus ring. Next: 5b high contrast, 5c
+  readable font.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

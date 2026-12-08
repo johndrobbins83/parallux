@@ -18,6 +18,8 @@ public:
     ~ParalluxEditor() override;
 
     void resized() override;
+    // Tab shows where the keyboard is; Escape closes the welcome or the drawer (D-142).
+    bool keyPressed (const juce::KeyPress&) override;
 
     bool frontShown() const noexcept { return front != nullptr && front->isVisible(); }
     px::ui::Console* frontPanel() noexcept { return front.get(); }

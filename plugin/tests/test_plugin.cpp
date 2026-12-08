@@ -13,6 +13,7 @@
 #include "GrainsPage.h"
 #include "MetersPage.h"
 #include "BandEditor.h"
+#include "HitLight.h"
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "Rand.h"
@@ -2223,6 +2224,120 @@ void presets()
     check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
 }
 
+// The keyboard (Stage F-5a, D-142): every control the mouse can change, Tab reaches, on the front
+// panel and on every page of the drawer.
+void keyboard (const char* picture)
+{
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+    if (c == nullptr) { check (false, "keyboard: a front panel"); return; }
+    std::vector<std::pair<std::string, juce::Component*>> all;
+    for (auto* k : c->getChildren())
+        if (k->getDescription().isNotEmpty() && k->isVisible()) all.push_back ({ "front", k });
+    auto& d = c->advancedDrawer();
+    for (int page = 0; page < px::ui::Drawer::pages; ++page)
+        for (auto* k : d.controls (page)) all.push_back ({ "page " + std::to_string (page), k });
+    for (auto* t : d.tabs()) all.push_back ({ "tabs", t });
+    all.push_back ({ "drawer", &d.closeButton() });
+    // Displays that only show something are not controls; a picture with handles in it is reached
+    // through its handles.
+    auto display = [] (juce::Component* k)
+    {
+        return dynamic_cast<px::ui::World*> (k) != nullptr || dynamic_cast<px::ui::Grille*> (k) != nullptr || dynamic_cast<px::ui::GuardLight*> (k) != nullptr
+            || dynamic_cast<px::ui::RoomView*> (k) != nullptr || dynamic_cast<px::ui::TextureView*> (k) != nullptr || dynamic_cast<px::ui::GrainCloud*> (k) != nullptr
+            || dynamic_cast<px::ui::LcrView*> (k) != nullptr || dynamic_cast<px::ui::Goniometer*> (k) != nullptr || dynamic_cast<px::ui::WidthBars*> (k) != nullptr
+            || dynamic_cast<HitLight*> (k) != nullptr;
+    };
+    std::function<bool (juce::Component*)> reached = [&] (juce::Component* k)
+    {
+        if (k->getWantsKeyboardFocus()) return true;
+        for (auto* in : k->getChildren()) if (reached (in)) return true;
+        return false;
+    };
+    int controls = 0;
+    std::string missed;
+    for (auto& [where, k] : all)
+        if (! display (k))
+        {
+            ++controls;
+            if (! reached (k)) missed += " " + where + ": " + k->getTitle().toStdString() + ";";
+        }
+    check (missed.empty(), "Tab reaches every control, " + std::to_string (controls) + " of them" + (missed.empty() ? std::string() : ", but not:" + missed));
+
+    // The keys a dial answers to.
+    auto dial = [&] (const char* id) -> juce::Slider*
+    {
+        for (auto* k : c->getChildren()) if (k->getComponentID() == id) return dynamic_cast<juce::Slider*> (k);
+        return nullptr;
+    };
+    auto key = [] (juce::Component* k, int code, juce::ModifierKeys m = {}) { return k->keyPressed (juce::KeyPress (code, m, 0)); };
+    if (auto* g = dial ("grain.mix"))
+    {
+        const float from = get (p, "grain.mix");
+        check (key (g, juce::KeyPress::upKey) && get (p, "grain.mix") > from, "up turns a dial up");
+        const float one = get (p, "grain.mix");
+        key (g, juce::KeyPress::pageUpKey);
+        check (get (p, "grain.mix") - one >= 5.0f * (one - from) - 1e-3f, "Page Up turns it further");
+        key (g, juce::KeyPress::endKey);
+        check (get (p, "grain.mix") == 100.0f, "End takes it to its top");
+        key (g, juce::KeyPress::downKey);
+        check (get (p, "grain.mix") < 100.0f, "down turns it down");
+        key (g, juce::KeyPress::deleteKey);
+        check (get (p, "grain.mix") == 0.0f, "Delete puts it back to its default, as a double-click does");
+        check (! key (g, 'q'), "and other keys are left to the host");
+    }
+    else check (false, "keyboard: the Grains dial");
+    if (auto* a = dial ("macro.axis"))
+    {
+        key (a, juce::KeyPress::upKey);
+        check (get (p, "macro.axis") > 0.0f, "up moves the Axis up");
+        key (a, juce::KeyPress::homeKey);
+        check (get (p, "macro.axis") == -100.0f, "Home takes it to the bottom");
+        key (a, juce::KeyPress::deleteKey);
+        check (get (p, "macro.axis") == 0.0f, "Delete takes it back to Land");
+    }
+    else check (false, "keyboard: the Axis");
+    for (auto* k : c->getChildren())
+        if (auto* lcd = dynamic_cast<px::ui::CorrelationLcd*> (k))
+        {
+            key (lcd, juce::KeyPress::spaceKey);
+            check (lcd->isHeld() && p.monoHolding(), "Space on the correlation meter holds the mono check");
+            key (lcd, juce::KeyPress::spaceKey);
+            check (! lcd->isHeld() && ! p.monoHolding(), "and again lets it go");
+        }
+
+    // Escape, and the ring.
+    auto* ed = e.get();
+    c->openDrawer (true);
+    check (ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)) && ! c->drawerOpen(), "Escape closes the drawer");
+    check (! ed->keyPressed (juce::KeyPress (juce::KeyPress::escapeKey)), "and with nothing open, Escape is the host's");
+    auto* g = dial ("grain.mix");
+    c->showFocus (g);
+    check (g != nullptr && c->focusRing().contains (g->getBounds()) && c->focusRing().getWidth() <= g->getWidth() + 10, "the ring goes round what has the keyboard");
+    if (picture != nullptr)
+    {
+        const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture);
+        out.deleteFile();
+        juce::FileOutputStream st (out);
+        juce::PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds()), st);
+    }
+    c->openDrawer (true);
+    auto& dr = c->advancedDrawer();
+    dr.show (px::ui::Drawer::Field);
+    juce::Component* inside = nullptr;
+    for (auto* k : dr.controls (px::ui::Drawer::Field)) if (dynamic_cast<px::ui::Dial*> (k) != nullptr && k->isShowing()) { inside = k; break; }
+    if (inside != nullptr)
+    {
+        c->showFocus (inside);
+        const auto there = c->getLocalArea (inside, inside->getLocalBounds());
+        check (c->focusRing().contains (there) && c->focusRing().getWidth() <= there.getWidth() + 10, "and round a dial in the drawer, drawn bigger as the drawer is");
+    }
+    c->openDrawer (false);
+    c->showFocus (nullptr);
+    check (c->focusRing().isEmpty(), "and is gone when nothing has it");
+}
+
 // The welcome (D-141): open the first time, the Axis in three sentences and how to check width;
 // Got It closes it for good, the presets menu brings it back, and ADVANCED closes it.
 void welcome (const char* picture)
@@ -3830,6 +3945,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    keyboard (argc > 4 ? argv[4] : nullptr);      // test_plugin a.png b.png welcome.png keys.png
     welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png
     landButton();
     userPresets();

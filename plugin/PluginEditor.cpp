@@ -26,6 +26,14 @@ ParalluxEditor::ParalluxEditor (ParalluxProcessor& p) : AudioProcessorEditor (&p
     setScale (kept);
 }
 
+bool ParalluxEditor::keyPressed (const juce::KeyPress& k)
+{
+    if (front == nullptr) return false;
+    if (k.getKeyCode() == juce::KeyPress::tabKey) { front->keyboardUsed(); return false; }   // and Tab moves on as usual
+    if (k.getKeyCode() == juce::KeyPress::escapeKey) return front->escape();
+    return false;
+}
+
 // What the person last had is kept for the next window they open.
 ParalluxEditor::~ParalluxEditor() { px::ui::setWindowScale (shownScale); }
 

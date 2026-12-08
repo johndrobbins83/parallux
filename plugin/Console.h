@@ -36,6 +36,11 @@ inline const juce::Colour lcd { 0xff8fa070 }, lcdInk { 0xff1e2a14 }, glass { 0xf
 inline const juce::Colour gold { 0xffffd27a }, paper { 0xffe8e8f0 }, mist { 0xff9ea2c4 };
 }
 
+// The keys a slider answers to (Stage F-5a, D-142): the arrows move it 1% of its travel (with Shift
+// 0.1%), Page Up and Page Down 10%, Home and End to its ends, Delete back to its default. True if
+// the key was one of these.
+bool stepByKeys (juce::Slider&, const juce::KeyPress&);
+
 // A dial on the panel: its name above, its value below, the ring of ticks lit to where it is.
 class Dial final : public juce::Slider
 {
@@ -45,6 +50,7 @@ public:
     // Smaller still, for the drawer's crowded pages (wireframe 2's mini dials): 58 px high, the
     // ring centred 30 px down, the value at the foot; its name is printed by the page.
     void setCompact (bool);
+    bool keyPressed (const juce::KeyPress& k) override { return stepByKeys (*this, k); }
     // For a control that adds to what a place does (the Below page, wireframe 3): the place's own
     // share, 0 to 1. Set, the dial shows the total, 0-200%, with a white dot at the place's own,
     // while it still turns what is added.
@@ -94,6 +100,7 @@ public:
     // the window drew sixty frames a second instead of thirty. On screen it follows at the panel's
     // rate; off screen (and so in the tests) it follows at once.
     void sync();
+    bool keyPressed (const juce::KeyPress& k) override { return stepByKeys (*this, k); }
 
 private:
     struct Look;
@@ -129,6 +136,9 @@ public:
     float shown() const noexcept { return corr; }
     bool playing() const noexcept { return isPlaying; }
     void hold (bool);
+    bool isHeld() const noexcept { return held; }
+    // Space or Enter turns the mono check on and off, as a screen reader's press does (D-142).
+    bool keyPressed (const juce::KeyPress&) override;
     std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
 private:
@@ -190,7 +200,7 @@ private:
     juce::TextButton close;
 };
 
-class Console final : public juce::Component, private juce::Timer
+class Console final : public juce::Component, private juce::Timer, private juce::FocusChangeListener
 {
 public:
     explicit Console (ParalluxProcessor&);
@@ -209,6 +219,15 @@ public:
     // The welcome (D-141): opened by itself the first time, or from the presets menu; Got It closes
     // it for good. Null while it is closed.
     void showWelcome (bool);
+
+    // The keyboard (D-142). Tab shows a ring around what has the keyboard, until the mouse is used;
+    // Escape closes the welcome, or else the drawer, and says whether it closed anything.
+    void keyboardUsed();
+    bool escape();
+    void showFocus (juce::Component*);
+    juce::Rectangle<int> focusRing() const;
+    void mouseDown (const juce::MouseEvent&) override;
+    void paintOverChildren (juce::Graphics&) override;
     Welcome* welcomePanel() noexcept { return welcome.get(); }
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
@@ -269,6 +288,9 @@ private:
     Grille grille;
     std::unique_ptr<Drawer> drawer;
     std::unique_ptr<Welcome> welcome;
+    juce::Rectangle<int> ringArea;
+    bool keyboardShown = false;
+    void globalFocusChanged (juce::Component*) override;
     std::unique_ptr<juce::Drawable> wordmark;
     juce::Component* pointedAt = nullptr;
     juce::Random random;

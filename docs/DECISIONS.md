@@ -2565,3 +2565,24 @@ brings it back; ADVANCED closes it. The world is not drawn under it. A screen re
 a dialogue with its words; Got It has its title, description and handler (rule 17). Tests:
 welcome() in test_plugin, and test_plugin a.png b.png welcome.png writes its picture. The tests
 and ui_cpu keep it shut unless they open it.
+
+**D-142 · The keyboard (Stage F-5a, 2026-12-08).** The playbook's F-5 asks that the plugin work
+from the keyboard alone. Window size, Reduce Motion, the hover descriptions with Hide/Show, and the
+handlers were already in (D-102, D-129, D-130); left: the keyboard, then a high-contrast option
+(5b) and a readable-font option (5c).
+- Tab reaches every control, 162 of them across the front panel and the drawer's eight pages: the
+  dials, the Axis and the pan lanes now take the keyboard (JUCE leaves sliders out), the
+  correlation meter too. Pictures with handles (the band curve, the below curve, the envelope
+  cards) are reached through their handles; displays that only show (the world, the grille, the
+  guard light, the room, texture, cloud, echoes and meters pictures) are not stops.
+- A slider's keys (stepByKeys): arrows 1% of its travel along its own scale (Shift 0.1%), so a
+  frequency moves as evenly as under the mouse; Page Up and Down 10%; Home and End to its ends;
+  Delete or Backspace to its default, as a double-click. A stepped control always moves a step.
+  Other keys go on to the host.
+- Space or Enter on the correlation meter turns the mono check on and off.
+- Escape closes the welcome, or else the drawer (focus back on ADVANCED); with nothing open it
+  goes to the host.
+- An accent ring round what has the keyboard, drawn over everything, shown from the first Tab
+  until the mouse is used, so a click never leaves a ring behind. The dialogue box names what
+  the keyboard is on, as for the mouse.
+- Tests: keyboard() in test_plugin; test_plugin a.png b.png welcome.png keys.png draws the ring.
