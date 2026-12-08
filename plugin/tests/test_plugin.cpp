@@ -2197,6 +2197,12 @@ void presets()
             }
         check (as, name + ": what it sets is set, as written, and the rest is as new");
         check (i == 0 || moved, name + ": it changes something");
+        {
+            const std::string d = px::presets::kAll[i].description;
+            check (d.size() >= 20 && d.size() <= 100 && d.back() == '.' && d.find ('\n') == std::string::npos,
+                   name + ": one line, 20 to 100 characters, saying what it sounds like");
+            for (int j = 0; j < i; ++j) check (d != px::presets::kAll[j].description, name + ": its description is its own");
+        }
         for (const auto& v : px::presets::kAll[i].values) check (q.state().getParameter (v.first) != nullptr, name + ": " + v.first + " is a control");
         // What it sounds like: whole, bounded, not silent, and as loud as the input within reason.
         prepare (q, 2, 2, 256);
@@ -2853,6 +2859,26 @@ void frontPanel (const char* picture)
            "the next preset is chosen and set");
     press ("Previous Preset"); press ("Previous Preset");
     check (p.getCurrentProgram() == p.getNumPrograms() - 1, "and the arrows go round");
+    // Pointed at, the preset bar and its arrows say the preset in use and what it sounds like (D-140).
+    for (const char* title : { "Presets", "Next Preset", "Previous Preset" })
+        if (auto* over = find (title))
+        {
+            const auto at = over->getLocalBounds().getCentre().toFloat();
+            const auto now = juce::Time::getCurrentTime();
+            f->mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                            over, over, now, at, now, 0, false));
+            const auto box = dynamic_cast<px::ui::Console*> (f)->dialogue();
+            check (box.first == p.getProgramName (p.getCurrentProgram()) && box.second == px::presets::kAll[p.getCurrentProgram()].description,
+                   std::string ("pointed at ") + title + ", the box says the preset and what it sounds like");
+        }
+        else check (false, std::string ("there is a control ") + title);
+    {
+        // And away again, over the panel itself, so the box goes back to what it says unpointed.
+        const auto now = juce::Time::getCurrentTime();
+        f->mouseMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), {}, juce::ModifierKeys(), 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                        f, f, now, {}, now, 0, false));
+        check (dynamic_cast<px::ui::Console*> (f)->dialogue().first == dynamic_cast<px::ui::Console*> (f)->zone(), "pointed away, the box says where it is");
+    }
     {
         auto* c = dynamic_cast<px::ui::Console*> (f);
         set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });

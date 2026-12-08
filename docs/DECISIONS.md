@@ -2545,3 +2545,10 @@ rather than the sound: Behind the Vocal to Tucked Back, Halo to Grain Halo, Orbi
 Random Walk to Wandering Pan, Ascension to Rising Shimmer, Ping-Pong Galaxy to Ping-Pong Echoes,
 Wide Scatter to Scattered Grains, Soundscape to Distant Soundscape, Maxed Out to Huge Shimmer Hall,
 Six Feet Deep to Deep and Dark, Underworld to Underworld Shimmer. Settings and order unchanged.
+
+**D-140 · Each preset says what it sounds like (Stage F-4, 2026-12-08).** John asked me to write
+them. Preset gains a description (plugin/Presets.h), one line of 20 to 100 characters saying what
+is heard, each its own. The dialogue box shows the preset's name and its line while the preset bar
+or either arrow is pointed at, so stepping through with the arrows reads each one out; a user
+preset has none and the bar's own description shows as before. Tests: every preset has one, as
+above; pointing at the bar and each arrow shows it; pointing away gives the box back.

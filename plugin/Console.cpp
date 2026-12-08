@@ -968,6 +968,9 @@ std::pair<juce::String, juce::String> Console::dialogue() const
     if (dpadRecent())
         return { "Width " + String (juce::roundToInt (value (P::macroWidth))) + "%, Distance " + String (juce::roundToInt (distance())) + "%",
                  "Hold to keep going." };
+    // Over the preset bar or its arrows, the preset in use and what it sounds like (D-140).
+    if ((pointedAt == &presets || pointedAt == &prev || pointedAt == &next) && proc.shownPresetDescription().isNotEmpty())
+        return { proc.shownPresetName(), proc.shownPresetDescription() };
     if (pointedAt != nullptr)
         return { pointedAt->getTitle(), pointedAt->getDescription() };
     if (guardLight.holding() > 0)

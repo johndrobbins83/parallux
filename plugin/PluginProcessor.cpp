@@ -1117,6 +1117,11 @@ juce::String ParalluxProcessor::shownPresetName() const
     return userPreset.isNotEmpty() ? userPreset : juce::String (px::presets::kAll[juce::jlimit (0, px::presets::kCount - 1, program)].name);
 }
 
+juce::String ParalluxProcessor::shownPresetDescription() const
+{
+    return userPreset.isNotEmpty() ? juce::String() : juce::String (px::presets::kAll[juce::jlimit (0, px::presets::kCount - 1, program)].description);
+}
+
 void ParalluxProcessor::apply (const juce::ValueTree& tree)
 {
     // Each parameter as one gesture, so the host records it like any other move.

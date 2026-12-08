@@ -52,6 +52,8 @@ public:
     juce::File savePreset (const juce::String& name, const juce::File& folder = presetFolder());
     bool loadPreset (const juce::File&);
     juce::String shownPresetName() const;
+    // What the shown preset sounds like, in one line; empty for a user preset (D-140).
+    juce::String shownPresetDescription() const;
 
     // A and B (D-125, John 2026-12-07): two quick-save slots. Storing puts what is set now into a
     // slot; recalling brings a slot back whole. Both are kept with the project. On the message
