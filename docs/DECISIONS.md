@@ -2447,7 +2447,7 @@ the Axis, so that a trim never fights the macro driving it.
 **D-135 · Where the Axis takes a control's travel away (Stage F-3, part 3, 2026-12-07).** The plan
 asks that "a trim never fights the macro driving it". The Axis adds its place to what is set and
 the sum is held to the control's range, so where the place has taken a control near an end, the
-rest of its travel changes nothing. \`render --reach\`, new, works out for every control the Axis
+rest of its travel changes nothing. `render --reach`, new, works out for every control the Axis
 moves the share of its travel that still changes anything, at +0, +33, +50, +67, +100 and -10,
 -50, -70, -85, -100, from onAxis() and the below stage's own limits. The front panel's three, at
 Heaven: Width 50% live (above 100% it does nothing: Heaven is already at 200%; and at 0% it is
