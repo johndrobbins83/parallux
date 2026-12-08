@@ -2437,3 +2437,9 @@ is reported, not proposed (D-99 asked for it louder).
   return to Land to the bit, the fill at -70, -88 and -100. test_room's reference guard snaps as
   the chain does (it had glided out of the guard's own 120 Hz start). The render tool gains --place
   and --keep-level.
+
+**D-134 · +50 stays as it is (Stage F-3, 2026-12-07).** John, on D-132's third question, whether
++50, already as wide as the top, is a setting he would use on a full mix: "+50 is fine". Land to
+Sky keeps its straight line; nothing changes. Still open from D-133: Hell 0.4-0.8 dB quieter with
+bass mono below Land. Next in F-3: the three Above trims and the ten below controls at the ends of
+the Axis, so that a trim never fights the macro driving it.
