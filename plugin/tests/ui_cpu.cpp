@@ -212,6 +212,7 @@ int main (int argc, char** argv)
     // Motion on, whatever is saved for the person running it; PX_REDUCED=1 measures reduced motion.
     px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (std::getenv ("PX_REDUCED") != nullptr, false);
+    px::ui::setWelcomeSeen (true, false);
     px::ui::setWindowScale (1.0f, false);
     calibrate();
     const double each = argc > 1 ? juce::jmax (2.0, std::atof (argv[1])) : 12.0;

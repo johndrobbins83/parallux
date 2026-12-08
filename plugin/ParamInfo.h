@@ -387,6 +387,13 @@ inline constexpr Info reduceMotion { "", "Reduce Motion",
     "Stops everything that moves for show: the world holds still where the Axis is, and nothing blinks. The meters still move with the sound. Kept for you, not the project." };
 inline constexpr Info presetName  { "", "Preset Name",
     "The name to save the settings under. A preset of the same name is replaced, after you say so." };
+// The welcome (D-141).
+inline constexpr Info welcome     { "", "Welcome",
+    "What the Axis does, in three sentences, and how to check width. It opens once; Show the Welcome, in the presets menu, brings it back." };
+inline constexpr Info welcomeClose { "", "Got It",
+    "Closes the welcome. It does not open by itself again; Show the Welcome, in the presets menu, brings it back." };
+inline constexpr Info showWelcome { "", "Show the Welcome",
+    "Opens the welcome again: what the Axis does, in three sentences, and how to check width." };
 inline constexpr Info presetPrev  { "", "Previous Preset",
     "Steps to the preset before this one." };
 inline constexpr Info presetNext  { "", "Next Preset",

@@ -721,10 +721,92 @@ Console::Console (ParalluxProcessor& p)
     addMouseListener (this, true);
     setSize (width, height);
     fold (! proc.tipsShown());
+    if (! welcomeSeen()) showWelcome (true);
     startTimerHz (30);
 }
 
 Console::~Console() { removeMouseListener (this); }
+
+Welcome::Welcome()
+{
+    setTitle (P::welcome.name);
+    setDescription (words().joinIntoString (" "));
+    close.setButtonText ("GOT IT");
+    close.setTitle (P::welcomeClose.name);
+    close.setDescription (P::welcomeClose.description);
+    close.setColour (juce::TextButton::buttonColourId, C::accent);
+    close.setColour (juce::TextButton::textColourOffId, juce::Colours::black);
+    close.onClick = [this] { if (onClose) onClose(); };
+    addAndMakeVisible (close);
+    setWantsKeyboardFocus (false);
+}
+
+juce::StringArray Welcome::words()
+{
+    return { "Welcome to Parallux",
+             "The Axis is the control that matters: it takes the sound from Land, where it is untouched, up into the air or down under the ground.",
+             "Up, through Sky, Space and Heaven, it grows wider, farther and brighter; down, it goes Underground or Underwater, as the switch says, muffled and narrow.",
+             "The D-pad (width and distance), Shimmer/Texture, Grains and Brightness shape it on the way, and ADVANCED opens every control underneath.",
+             "Width sounds different on every system: check on headphones and on speakers, and hold the correlation meter to hear it in mono." };
+}
+
+std::unique_ptr<juce::AccessibilityHandler> Welcome::createAccessibilityHandler()
+{
+    return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::dialogWindow);
+}
+
+void Welcome::resized()
+{
+    close.setBounds (getWidth() / 2 - 70, getHeight() - 74, 140, 40);
+}
+
+void Welcome::paint (Graphics& g)
+{
+    g.fillAll (Colour (0xff0b0b0e));
+    const auto card = getLocalBounds().toFloat().reduced (28, 22);
+    g.setColour (juce::Colours::black);
+    g.fillRoundedRectangle (card, 10);
+    g.setColour (C::paper);
+    g.drawRoundedRectangle (card, 10, 3);
+    g.setColour (C::paper.withAlpha (0.3f));
+    g.drawRoundedRectangle (card.reduced (5), 7, 1);
+    const auto w = words();
+    text (g, w[0], card.getCentreX(), card.getY() + 44, 24, C::gold, juce::Justification::centred, 700, 0.5f);
+    float y = card.getY() + 80;
+    for (int i = 1; i < w.size(); ++i)
+    {
+        juce::AttributedString line;
+        line.append (w[i], plex (15, i == w.size() - 1 ? 500 : 600, 0.2f), i == w.size() - 1 ? Colour (0xffb8bcd8) : juce::Colours::white);
+        line.setJustification (juce::Justification::centredLeft);
+        line.setLineSpacing (3.0f);
+        juce::TextLayout layout;
+        layout.createLayout (line, card.getWidth() - 80);
+        layout.draw (g, { card.getX() + 40, y + (i == w.size() - 1 ? 10.0f : 0.0f), card.getWidth() - 80, layout.getHeight() });
+        y += layout.getHeight() + 18 + (i == w.size() - 1 ? 10.0f : 0.0f);
+    }
+}
+
+void Console::showWelcome (bool on)
+{
+    if (on == (welcome != nullptr)) return;
+    if (on)
+    {
+        openDrawer (false);
+        welcome = std::make_unique<Welcome>();
+        welcome->onClose = [this]
+        {
+            setWelcomeSeen (true);
+            showWelcome (false);     // JUCE's button checks it is still there after its click
+        };
+        welcome->setBounds (kScreen);
+        addAndMakeVisible (*welcome);
+        welcome->toFront (false);
+    }
+    else welcome.reset();
+    world.setVisible (! on && ! drawerOpen());
+    pointedAt = nullptr;
+    repaint();
+}
 
 void Console::resized()
 {
@@ -761,6 +843,7 @@ void Console::resized()
 void Console::openDrawer (bool on)
 {
     if (drawer == nullptr || on == drawerOpen()) return;
+    if (on) showWelcome (false);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &prev, &presets, &next, &world, &tipsButton })
         c->setVisible (! on);
     drawer->setVisible (on);
@@ -843,7 +926,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -862,6 +945,7 @@ void Console::showPresets()
         menu.addSubMenu (P::windowSize.name, size);
     }
     menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
+    menu.addItem (kWelcome, P::showWelcome.name);
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
     const int now = proc.getCurrentProgram();
@@ -885,6 +969,7 @@ void Console::showPresets()
             if (auto* ed = self->findParentComponentOfClass<ParalluxEditor>()) ed->setScale (float (chosen - kSize) / 100.0f);
             return;
         }
+        if (chosen == kWelcome) { self->showWelcome (true); return; }
         if (chosen == kMotion)
         {
             setReducedMotion (! reducedMotion());

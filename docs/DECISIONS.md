@@ -2552,3 +2552,16 @@ is heard, each its own. The dialogue box shows the preset's name and its line wh
 or either arrow is pointed at, so stepping through with the arrows reads each one out; a user
 preset has none and the bar's own description shows as before. Tests: every preset has one, as
 above; pointing at the bar and each arrow shows it; pointing away gives the box back.
+
+**D-141 · The welcome, the first-run panel (Stage F-4, 2026-12-08).** John asked me to write it.
+Over the screen the first time the window opens for a person (kept in their settings file, as
+Reduce Motion is): "Welcome to Parallux", the Axis in three sentences (Land to the air or under
+the ground; Sky, Space, Heaven up, Underground or Underwater down by the switch; the D-pad and the
+three dials shape it, ADVANCED opens the rest), then one line on checking width. The playbook's
+line recommended headphones for Binaural; Binaural is cut to 1.1 (D-82), so the line says width
+sounds different on every system, to check on headphones and speakers, and to hold the
+correlation meter for mono. GOT IT closes it for good; "Show the Welcome" in the presets menu
+brings it back; ADVANCED closes it. The world is not drawn under it. A screen reader reads it as
+a dialogue with its words; Got It has its title, description and handler (rule 17). Tests:
+welcome() in test_plugin, and test_plugin a.png b.png welcome.png writes its picture. The tests
+and ui_cpu keep it shut unless they open it.

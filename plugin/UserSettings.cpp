@@ -39,6 +39,7 @@ struct State
 {
     bool loaded = false, on = false, inMemory = false;
     float scale = 1.0f;
+    bool welcomeSeen = false;
 };
 
 State& state()
@@ -48,6 +49,7 @@ State& state()
     {
         s.loaded = true;
         s.on = settings().containsKey ("reducedMotion") ? settings().getBoolValue ("reducedMotion") : systemWantsStill();
+        s.welcomeSeen = settings().getBoolValue ("welcomeSeen", false);
         s.scale = juce::jlimit (kSmallestScale, kLargestScale, float (settings().getDoubleValue ("windowScale", 1.0)));
     }
     return s;
@@ -63,6 +65,18 @@ void setReducedMotion (bool on, bool save)
     if (save && ! state().inMemory)
     {
         settings().setValue ("reducedMotion", on);
+        settings().saveIfNeeded();
+    }
+}
+
+bool welcomeSeen() { return state().welcomeSeen; }
+
+void setWelcomeSeen (bool seen, bool save)
+{
+    state().welcomeSeen = seen;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("welcomeSeen", seen);
         settings().saveIfNeeded();
     }
 }

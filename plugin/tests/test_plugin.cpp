@@ -2223,6 +2223,60 @@ void presets()
     check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
 }
 
+// The welcome (D-141): open the first time, the Axis in three sentences and how to check width;
+// Got It closes it for good, the presets menu brings it back, and ADVANCED closes it.
+void welcome (const char* picture)
+{
+    px::ui::setWelcomeSeen (false, false);
+    {
+        ParalluxProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+        auto* w = c != nullptr ? c->welcomePanel() : nullptr;
+        check (w != nullptr && w->isVisible(), "the first time, the welcome is open");
+        if (w == nullptr) { px::ui::setWelcomeSeen (true, false); return; }
+        const auto words = px::ui::Welcome::words();
+        int sentences = 0;
+        for (int i = 1; i < 4; ++i) sentences += words[i].endsWith (".") && words[i].upToFirstOccurrenceOf (".", false, false).length() + 1 == words[i].length() ? 1 : 0;
+        check (words.size() == 5 && sentences == 3 && words[1].contains ("Axis"), "it says what the Axis does, in three sentences");
+        check (words[4].contains ("headphones") && words[4].contains ("mono"), "and how to check width: headphones, speakers, mono");
+        const auto h = w->createAccessibilityHandler();
+        check (w->isAccessible() && h != nullptr && h->getRole() == juce::AccessibilityRole::dialogWindow && w->getTitle() == "Welcome"
+                   && w->getDescription().contains ("Axis"), "a screen reader reads it as a dialogue, with its words");
+        juce::Button* got = nullptr;
+        for (auto* k : w->getChildren()) if (auto* b = dynamic_cast<juce::Button*> (k)) got = b;
+        check (got != nullptr && got->getTitle() == "Got It" && got->getDescription().isNotEmpty() && got->isAccessible() && static_cast<juce::Component*> (got)->createAccessibilityHandler() != nullptr,
+               "Got It has its title, description and handler");
+        bool worldHidden = true;
+        for (auto* k : c->getChildren()) if (dynamic_cast<px::ui::World*> (k) != nullptr) worldHidden = ! k->isVisible();
+        check (worldHidden, "the world under it is not drawn while it is open");
+        if (picture != nullptr)
+        {
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture);
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+        }
+        if (got != nullptr) got->onClick();
+        check (c->welcomePanel() == nullptr && px::ui::welcomeSeen(), "Got It closes it, and it is seen");
+        bool worldBack = false;
+        for (auto* k : c->getChildren()) if (dynamic_cast<px::ui::World*> (k) != nullptr) worldBack = k->isVisible();
+        check (worldBack, "and the world is back");
+        c->showWelcome (true);
+        check (c->welcomePanel() != nullptr, "the presets menu brings it back");
+        c->openDrawer (true);
+        check (c->welcomePanel() == nullptr && c->drawerOpen(), "ADVANCED closes it and opens the drawer");
+        c->openDrawer (false);
+    }
+    {
+        ParalluxProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+        check (c != nullptr && c->welcomePanel() == nullptr, "once seen, it does not open by itself");
+    }
+    px::ui::setWelcomeSeen (true, false);
+}
+
 // The Land button (D-79): the Axis to 0 at once, and nothing else.
 void landButton()
 {
@@ -3740,6 +3794,7 @@ int main (int argc, char** argv)
     px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (false, false);
     px::ui::setWindowScale (1.0f, false);
+    px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build
     // given --presets once wrote its picture over a test WAV (D-137).
@@ -3775,6 +3830,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png
     landButton();
     userPresets();
     shaper();

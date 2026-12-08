@@ -173,6 +173,23 @@ private:
 
 class Drawer;
 
+// The welcome (Stage F-4, D-141): over the screen the first time the window opens, the Axis in three
+// sentences and how to check width, closed with Got It.
+class Welcome final : public juce::Component
+{
+public:
+    Welcome();
+    std::function<void()> onClose;
+    // Its words, as drawn and as a screen reader reads them: the heading, then one line each.
+    static juce::StringArray words();
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
+private:
+    juce::TextButton close;
+};
+
 class Console final : public juce::Component, private juce::Timer
 {
 public:
@@ -188,6 +205,11 @@ public:
     void openDrawer (bool);
     bool drawerOpen() const noexcept;
     Drawer& advancedDrawer() noexcept { return *drawer; }
+
+    // The welcome (D-141): opened by itself the first time, or from the presets menu; Got It closes
+    // it for good. Null while it is closed.
+    void showWelcome (bool);
+    Welcome* welcomePanel() noexcept { return welcome.get(); }
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
     juce::Rectangle<int> box() const;
@@ -246,6 +268,7 @@ private:
     GuardLight guardLight;
     Grille grille;
     std::unique_ptr<Drawer> drawer;
+    std::unique_ptr<Welcome> welcome;
     std::unique_ptr<juce::Drawable> wordmark;
     juce::Component* pointedAt = nullptr;
     juce::Random random;

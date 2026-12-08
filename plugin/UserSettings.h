@@ -19,6 +19,10 @@ inline constexpr float kSmallestScale = 0.75f, kLargestScale = 2.0f;
 float windowScale();
 void setWindowScale (float scale, bool save = true);
 
+// The welcome (Stage F-4, D-141): shown once, the first time the window opens for this person.
+bool welcomeSeen();
+void setWelcomeSeen (bool seen, bool save = true);
+
 // The tests and the measuring tool keep everything in memory and never write the person's file.
 void keepSettingsInMemory();
 
