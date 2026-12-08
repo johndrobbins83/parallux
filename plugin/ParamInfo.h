@@ -79,7 +79,7 @@ inline constexpr Info lfoShape  { "pan.lfoShape",  "Auto-Pan Shape",
 inline constexpr Info lfoSync   { "pan.lfoSync",   "Auto-Pan Sync",
     "On: the auto-pan follows the host's song position and tempo. Off: it runs at its own speed." };
 inline constexpr Info bassMono  { "out.bassMono",  "Bass Mono",
-    "Sums everything below this frequency to the centre. Off below 20 Hz." };
+    "Sums everything below this frequency to the centre. Off, the Axis does it at 120 Hz as it leaves Land, so the width stays out of the bass." };
 inline constexpr Info corrGuard { "out.corrGuard", "Correlation Guard",
     "Pulls the width back when the mono fold starts to cancel. Soft allows more, Hard less." };
 inline constexpr Info ceiling   { "out.limit",     "Output Ceiling",

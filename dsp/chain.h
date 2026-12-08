@@ -109,8 +109,12 @@ struct Params
     // the plugin to null at its defaults, and those two cannot both be true:
     // summing the lows to the centre is a change. The null is the stronger
     // promise - loading the plugin must not alter the track - so protection
-    // arrives with the width that needs it. Recorded in DECISIONS.md.
+    // arrives with the width that needs it. Recorded in DECISIONS.md. Built for bass mono in
+    // D-133: with the control off, the Axis brings in 120 Hz, all of it by kBassIn either way.
+    // The guard is left to the control: the mono loss stays near 2 dB without it (D-132).
     float bassMonoHz = 0.0f;    // out.bassMono, 0 = off
+    float bassMonoAmount = 1.0f; // how much of the side under it goes: the Axis's, when the control is off
+    static constexpr float kAxisBassHz = 120.0f, kBassIn = 0.1f;
     GuardMode guard  = GuardMode::Off;
     float ceiling    = 0.9661f; // out.limit, linear
 
@@ -126,6 +130,13 @@ struct Params
         const float a = std::clamp (axis, -1.0f, 1.0f);
         // What it does is in the rest now.
         p.axis = 0.0f;
+        // The width the Axis brings, kept out of the lows (D-10, D-21, built in D-133), unless the
+        // control says otherwise.
+        if (! (bassMonoHz > 0.0f))
+        {
+            p.bassMonoHz = kAxisBassHz;
+            p.bassMonoAmount = std::min (std::fabs (a) / kBassIn, 1.0f);
+        }
         if (a < 0.0f)
         {
             p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f);
@@ -268,6 +279,9 @@ public:
         decorr_.prepare (sampleRate, maxBlockSize);
         exp_.prepare (sampleRate);
         guard_.prepare (sampleRate);
+        // Off, as the controls start (the guard alone starts at 120 Hz).
+        guard_.setBassMono (0.0f);
+        guard_.snapBassMono();
         ease_.prepare (sampleRate);
         bright_.prepare (sampleRate);
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
@@ -376,7 +390,7 @@ public:
         shaper_.setParams (p.shaper);
         shaper_.setCeiling (p.ceiling);
         decorr_.setHaasMs (p.haasMs);
-        guard_.setBassMono (p.bassMonoHz);
+        guard_.setBassMono (p.bassMonoHz, p.bassMonoAmount);
         guard_.setGuardMode (p.guard);
         guard_.setCeiling (p.ceiling);
     }
@@ -402,6 +416,7 @@ public:
     void snapSmoothers()
     {
         decorr_.snapHaas();
+        guard_.snapBassMono();
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->snap();
         snapSplit();
@@ -482,6 +497,7 @@ public:
         const bool land = params_.isLand()
                         && params_.guard == GuardMode::Off
                         && params_.bassMonoHz <= 0.0f
+                        && guard_.bassMonoIdle()
                         && settled()
                         && ! splitting()
                         && dist_.settled()

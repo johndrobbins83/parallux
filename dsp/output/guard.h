@@ -9,6 +9,7 @@
 #pragma once
 #include "engine/onepole.h"
 #include "engine/finite.h"
+#include "engine/smooth.h"
 #include <initializer_list>
 #include <cmath>
 
@@ -23,6 +24,7 @@ public:
     {
         sr_ = sampleRate;
         lpL_.prepare (sampleRate); lpR_.prepare (sampleRate);
+        monoAmount_.prepare (sampleRate);
         setBassMono (120.0f);
         // envelopes: ~50 ms of measurement, 10 ms attack, 200 ms release
         measCoeff_ = float (std::exp (-1.0 / (0.050 * sampleRate)));
@@ -34,15 +36,24 @@ public:
     void reset()
     {
         lpL_.reset(); lpR_.reset();
+        snapBassMono();
         foldEnv_ = refEnv_ = 0.0f; gain_ = 1.0f; peak_ = 0.0f;
         guardActive_ = false; limiting_ = false;
     }
 
-    void setBassMono (float hz) noexcept
+    // Below hz, amount of the side is taken away: 1 all of it, the lows in the middle; 0 none.
+    // The amount glides (20 ms), so the Axis can bring it in by steps (D-133); off (hz 0) it
+    // glides to nothing at the cutoff it had.
+    void setBassMono (float hz, float amount = 1.0f) noexcept
     {
-        bassMonoOn_ = hz > 0.0f;
-        if (bassMonoOn_) { lpL_.setCutoff (hz); lpR_.setCutoff (hz); }
+        if (hz > 0.0f) { lpL_.setCutoff (hz); lpR_.setCutoff (hz); }
+        monoAmount_.setTarget (hz > 0.0f && isFinite (amount) ? std::fmin (std::fmax (amount, 0.0f), 1.0f) : 0.0f);
+        bassMonoOn_ = ! bassMonoIdle();
     }
+    // Where it is going, at once: for a start, where there is nothing to glide from.
+    void snapBassMono() noexcept { monoAmount_.snap (monoAmount_.target()); bassMonoOn_ = ! bassMonoIdle(); }
+    // Off, and nothing left of it to glide out.
+    bool bassMonoIdle() const noexcept { return monoAmount_.target() == 0.0f && monoAmount_.settled(); }
 
     void setGuardMode (GuardMode m) noexcept { guardMode_ = m; }
     void setCeiling (float linear) noexcept  { ceiling_ = linear; }
@@ -53,9 +64,10 @@ public:
         {
             const float lowL = lpL_.low (l), lowR = lpR_.low (r);
             const float highL = l - lowL, highR = r - lowR;
-            const float lowM = 0.5f * (lowL + lowR);
-            l = highL + lowM;
-            r = highR + lowM;
+            const float lowM = 0.5f * (lowL + lowR), lowS = 0.5f * (lowL - lowR) * (1.0f - monoAmount_.next());
+            l = highL + lowM + lowS;
+            r = highR + lowM - lowS;
+            if (bassMonoIdle()) { monoAmount_.snap (0.0f); bassMonoOn_ = false; }
         }
 
         if (guardMode_ != GuardMode::Off)
@@ -116,6 +128,7 @@ public:
 private:
     double sr_ = 48000.0;
     OnePole lpL_, lpR_;
+    Smooth monoAmount_;
     bool bassMonoOn_ = true;
     GuardMode guardMode_ = GuardMode::Soft;
     float ceiling_ = 0.9661f;              // -0.3 dBTP

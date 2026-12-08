@@ -104,9 +104,21 @@ struct Depths
     // test tracks went 3.9 dB further under Land than the bottom did before (the middle one), and
     // "poles are still a tad quiet compared to the land" (D-99). Deep Sea lost nothing: 0.
     static constexpr float kKeepHellDb = 4.5f, kKeepDeepSeaDb = 0.0f;
+    // And on the way to Hell, what its filters take before its own keep and its cloud give it back
+    // (D-133): on six test files, by tenths of w, how far under the straight line from -70's level
+    // to -100's the sound fell, on average (3.6 to 7.1 dB at the deepest, by file). 0 at both ends,
+    // so -70 and -100 are as they were. Deep Sea has no such valley (within 0.5 dB): none.
+    static constexpr float kHellFillDb[11] { 0.0f, 0.18f, 1.58f, 3.39f, 4.63f, 5.37f, 5.48f, 4.79f, 3.21f, 1.26f, 0.0f };
+    static float fillDb (float w, Place place) noexcept
+    {
+        if (place == Place::Underwater || ! (w > 0.0f)) return 0.0f;
+        const float x = std::min (w, 1.0f) * 10.0f;
+        const int i = std::min (9, int (x));
+        return kHellFillDb[i] + (kHellFillDb[i + 1] - kHellFillDb[i]) * (x - float (i));
+    }
     static float keep (float w, Place place) noexcept
     {
-        const float d = (place == Place::Underwater ? kKeepDeepSeaDb : kKeepHellDb) * std::clamp (w, 0.0f, 1.0f);
+        const float d = (place == Place::Underwater ? kKeepDeepSeaDb : kKeepHellDb) * std::clamp (w, 0.0f, 1.0f) + fillDb (w, place);
         return d == 0.0f ? 1.0f : std::pow (10.0f, 0.05f * d);
     }
 

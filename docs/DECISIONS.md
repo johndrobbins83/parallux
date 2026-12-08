@@ -2413,3 +2413,27 @@ the level goes from -70's to -100's without the 8 dB hole, -100 as he tuned it; 
 +50, already as wide as the top, is a setting he would use on a full mix, or whether Land to Sky
 should come in more gently; (4) Heaven's level, up to +4 dB over the dry on the beat and the pads,
 is reported, not proposed (D-99 asked for it louder).
+
+**D-133 · Bass mono with the Axis, and the valley before Hell filled (Stage F-3, part 2,
+2026-12-07).** John, on D-132's proposals: "sounds right proceed". Built, the first two; (3), whether
++50 is too wide for a full mix, waits on his ears, and (4), Heaven's level, is as he tuned it.
+- Bass mono (D-10, D-21, as decided then and never built): with the Bass Mono control off, the Axis
+  sums the lows under 120 Hz to the centre as it leaves Land, half of it at +-5 and all of it from
+  +-10, either way (Params::kAxisBassHz, kBassIn). A set control is left as set, whole. The guard's
+  bass mono now has an amount that glides over 20 ms: at none it hands back exactly what came in,
+  whatever its filters hold, so coming in cannot click; switched off it glides out, and the chain
+  is not at Land (the bit-exact path) until it has. The chain starts it off, as the control does
+  (the guard alone still starts at 120 Hz), and snapSmoothers snaps it. The control's description
+  says what Off does. To hear the Axis with wide lows, set the control to 20 Hz.
+  Measured (render --sweep): the 20-120 Hz correlation at +50 is 0.66 on the mix (0.11 before),
+  0.87 on the vocal; the mono loss above Land about 0.5-0.8 dB (about 2 before); the level about
+  1 dB lower above Land (the rooms' low bloom, summed). Below it is there too, and takes 0.4-0.8 dB
+  off -100 (Hell's cloud spreads an octave down across the field): for John's ears.
+- The valley: Keep Level, for Hell only, adds Depths::kHellFillDb by Hell's weight, the average
+  depth under the straight line from -70's level to -100's on the six files, 0 at both ends
+  (5.5 dB at the deepest, -88). Deep Sea had none. Keep Level off takes it with it, as the rest.
+  The largest step on the way down, on the six files: 1.1 to 3.3 dB (8.4 before).
+- test_axis: the amounts, a set control left alone, the guard's amount on a 40 Hz side tone, the
+  return to Land to the bit, the fill at -70, -88 and -100. test_room's reference guard snaps as
+  the chain does (it had glided out of the guard's own 120 Hz start). The render tool gains --place
+  and --keep-level.

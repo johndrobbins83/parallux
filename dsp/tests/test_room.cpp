@@ -133,6 +133,7 @@ static Audio plain (double rate, const px::Params& p, const Audio& in)
     px::Guard guard;
     guard.prepare (rate);
     guard.setBassMono (p.bassMonoHz);
+    guard.snapBassMono();               // as the chain's snapSmoothers does (D-133)
     guard.setGuardMode (p.guard);
     guard.setCeiling (p.ceiling);
 

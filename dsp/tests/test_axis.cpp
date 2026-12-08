@@ -397,6 +397,56 @@ int main()
         check (std::fabs (hr.room - 0.6f) < 1e-4f && std::fabs (br.room - 0.5f) < 1e-4f && lr.room == 0 && mr.room == 0,
                "the Axis sends it: " + num (hr.room) + " at Heaven, " + num (br.room) + " at Hell, none at Land or -50");
     }
+    {
+        // D-133: the Axis brings bass mono in at 120 Hz as it leaves Land, all of it by 10%, either way,
+        // while the control is off; set, the control's own, whole.
+        const P q = at (0.05f).onAxis(), r = at (-0.05f).onAxis(), h = at (0.5f).onAxis(), d = at (-1).onAxis();
+        check (q.bassMonoHz == 120.0f && std::fabs (q.bassMonoAmount - 0.5f) < 1e-6f && std::fabs (r.bassMonoAmount - 0.5f) < 1e-6f
+               && h.bassMonoAmount == 1.0f && d.bassMonoAmount == 1.0f && d.bassMonoHz == 120.0f,
+               "bass mono with the Axis: half of it at +-5, all of it from +-10 on, at 120 Hz");
+        P own = at (0.5f); own.bassMonoHz = 60.0f;
+        const P o = own.onAxis();
+        check (o.bassMonoHz == 60.0f && o.bassMonoAmount == 1.0f, "a Bass Mono that is set is left as set");
+        // The amount in the guard: a 40 Hz tone all in the side, its side at each amount.
+        auto sideLeft = [] (float amount)
+        {
+            px::Guard g; g.prepare (48000.0); g.setGuardMode (px::GuardMode::Off); g.setCeiling (10.0f);
+            g.setBassMono (120.0f, amount); g.snapBassMono();
+            double in = 0, out = 0;
+            for (int i = 0; i < 96000; ++i)
+            {
+                const float x = 0.3f * float (std::sin (kTwoPi * 40.0 * i / 48000.0));
+                float l = x, r = -x; g.process (l, r);
+                if (i >= 48000) { in += double (x) * x; out += 0.25 * double (l - r) * (l - r); }
+            }
+            return dB (out / in);
+        };
+        const double none = sideLeft (0.0f), half = sideLeft (0.5f), all = sideLeft (1.0f);
+        check (std::fabs (none) < 1e-4 && half < -0.5 && half > all + 0.5 && all < -7.0,
+               "the guard takes the amount asked of the low side: none " + num (none) + ", half " + num (half) + ", all " + num (all) + " dB at 40 Hz");
+        // Back at Land it glides out, and then the input passes to the bit again.
+        px::Chain c; c.prepare (48000.0, 480); P p; p.axis = 0.05f; p.axisCloud = false; c.setParams (p); c.snapSmoothers();
+        Audio x = noise (48000);
+        for (std::size_t i = 0; i < 48000; i += 480) run (c, x.l.data() + i, x.r.data() + i, 480);
+        p.axis = 0.0f; c.setParams (p);
+        bool back = false;
+        for (int k = 0; k < 600 && ! back; ++k)
+        {
+            Audio y = noise (480); const Audio was = y;
+            run (c, y.l.data(), y.r.data(), 480);
+            back = true; for (std::size_t i = 0; i < y.l.size(); ++i) back = back && bits (y.l[i]) == bits (was.l[i]) && bits (y.r[i]) == bits (was.r[i]);
+        }
+        check (back, "and back at Land, once it has glided out, the input to the bit");
+    }
+    {
+        // D-133: Keep Level fills the valley on the way to Hell, and leaves -70 and -100 as they were.
+        using D = px::Depths;
+        const auto db = [] (float g) { return 20.0 * std::log10 (double (g)); };
+        check (D::keep (0.0f, px::Place::Underground) == 1.0f && std::fabs (db (D::keep (1.0f, px::Place::Underground)) - 4.5) < 1e-4
+               && std::fabs (db (D::keep (0.6f, px::Place::Underground)) - (0.6 * 4.5 + 5.48)) < 1e-3,
+               "Hell's keep: none at -70, 4.5 dB at -100 as before, and the valley filled between (" + num (db (D::keep (0.6f, px::Place::Underground))) + " dB at -88)");
+        check (D::keep (0.5f, px::Place::Underwater) == 1.0f && D::keep (1.0f, px::Place::Underwater) == 1.0f, "Deep Sea, which has no valley, none");
+    }
     std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
     return fails ? 1 : 0;
 }

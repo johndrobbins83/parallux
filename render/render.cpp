@@ -191,6 +191,7 @@ void usage()
         "  --mode classic|180|ultra                --width 0..200 %%\n"
         "  --decorr 0..100 %%   --haas 0..25 ms     --bass-mono 0..300 Hz (under 20 = off)\n"
         "  --guard off|soft|hard                   --limit -3..0 dB\n"
+        "  --place underground|underwater          --keep-level on|off   (below Land)\n"
         "  --dist, --send 0..100 %%  every band     --air 0..300 %%  --horizon 5..1000 m\n"
         "  --size 0..100 %%     --decay 0.2..12 s   --damp 1000..20000 Hz  --predelay 0..250 ms\n"
         "  --mono-in           fold the input to mono first\n"
@@ -262,6 +263,18 @@ bool parse (int argc, char** argv, Job& j)
             k = pick (v, { "off", "soft", "hard" });
             ok = k >= 0;
             if (ok) j.p.guard = px::GuardMode (k);
+        }
+        else if (o == "--place")
+        {
+            k = pick (v, { "underground", "underwater" });
+            ok = k >= 0;
+            if (ok) j.p.below.place = px::Place (k);
+        }
+        else if (o == "--keep-level")
+        {
+            k = pick (v, { "off", "on" });
+            ok = k >= 0;
+            if (ok) j.p.keepLevel = k == 1;
         }
         else if (o == "--fold") { j.foldPath = v; }
         else { std::printf ("unknown option %s\n", o.c_str()); return false; }
