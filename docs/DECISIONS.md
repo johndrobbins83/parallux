@@ -2388,7 +2388,7 @@ sound, so Reduce Motion leaves them moving; each has a read-only accessibility v
 
 **D-132 · The Axis measured end to end (Stage F-3, part 1, 2026-12-07).** Before proposing curves,
 the Axis as it is, on six of the test files (a funk mix, the bassline, the beat loop, the pads, the
-surf guitar, the vocal), in steps of 10, with \`render --sweep in.wav [options]\`, new: per step the
+surf guitar, the vocal), in steps of 10, with `render --sweep in.wav [options]`, new: per step the
 level against the dry, what the mono fold loses beyond that, the correlation and the 20-120 Hz
 correlation, then the largest level jump between neighbours on each side. Rule 9 has every later
 change to either side's curve re-run with it. What it found:
