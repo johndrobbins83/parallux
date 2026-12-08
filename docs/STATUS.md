@@ -73,7 +73,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   end, the places as tuned. The below place controls left as they were (LATER.md). F-3 done but for
   John's listening. F-4, presets and first run, part 1 (D-137): test_plugin --presets audits every
   preset on real files; the below presets' Output Trim taken out, they now sit near the input
-  (-7 to +5 dB). Next: the preset list against the plan's groups with John, then the first-run panel.
+  (-7 to +5 dB). Part 2 (D-138): 38 presets in John's three groups, Studio, Above, Below, built from the front panel.
+  Next: John listens to the list; then a one-line description for each, then the first-run panel.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

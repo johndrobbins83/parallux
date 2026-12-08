@@ -2161,8 +2161,17 @@ void presets()
     auto sorted = names; std::sort (sorted.begin(), sorted.end());
     check (std::adjacent_find (sorted.begin(), sorted.end()) == sorted.end() && std::none_of (names.begin(), names.end(), [] (auto& n) { return n.empty(); }), "each has a name of its own");
     check (p.getProgramName (-1).isEmpty() && p.getProgramName (p.getNumPrograms()).isEmpty(), "and there is none outside them");
-    for (const char* group : { "Underground: ", "Underwater: ", "Heaven: Maxed", "Pan: ", "Show: " })
+    // John's three groups (D-138), each started at its own end of the Axis.
+    for (const char* group : { "Studio: ", "Above: ", "Below: " })
         check (std::count_if (names.begin(), names.end(), [group] (auto& n) { return n.rfind (group, 0) == 0; }) >= 1, std::string ("there are presets for ") + group);
+    for (int i = 1; i < px::presets::kCount; ++i)
+    {
+        double axis = 0;
+        for (const auto& v : px::presets::kAll[i].values) if (std::string (v.first) == "macro.axis") axis = v.second;
+        const std::string n = names[std::size_t (i)];
+        const bool fits = n.rfind ("Studio: ", 0) == 0 ? axis == 0 : n.rfind ("Above: ", 0) == 0 ? axis >= 33 : n.rfind ("Below: ", 0) == 0 && axis <= -33;
+        check (fits, n + ": in its group and at its end of the Axis (" + std::to_string (axis) + ")");
+    }
     const Audio in = noise (2, 48000 * 3);
     for (int i = 0; i < p.getNumPrograms(); ++i)
     {
@@ -2839,7 +2848,9 @@ void frontPanel (const char* picture)
         check (get (q, "width.mid") == 70.0f, "and the one in use is in B");
     }
     press ("Next Preset");
-    check (p.getCurrentProgram() == 1 && get (p, "macro.axis") == -100.0f, "the next preset is chosen and set");
+    check (p.getCurrentProgram() == 1 && std::all_of (px::presets::kAll[1].values.begin(), px::presets::kAll[1].values.end(),
+                                                [&] (auto& v) { return get (p, v.first) == float (v.second); }),
+           "the next preset is chosen and set");
     press ("Previous Preset"); press ("Previous Preset");
     check (p.getCurrentProgram() == p.getNumPrograms() - 1, "and the arrows go round");
     {

@@ -2505,3 +2505,36 @@ at worst -4.3 dB (Show: Mono to Stereo, as its name asks), the below presets -2.
 Away is still 15 to 24 dB under, as D-78 found; it is the room at its farthest and stays for John's
 ear. A picture is now written only to a name ending .png: an older build, given --presets, once
 wrote its picture over one of the test WAVs (John has replaced it).
+
+**D-138 · The presets in three groups: Studio, Above, Below (Stage F-4, part 2, 2026-12-08).**
+John: the presets are built around the front panel, "the advanced sections is like popping the
+hood"; Studio is at Land, for practical use of space; Above starts in the upper range of the Axis
+and escalates to the experimental, pads and soundscapes being what the plugin does well; Below is
+the Underworld's, of various experimentation, the other pole reflecting the same focus.
+- plugin/Presets.h, 38: Init (Land); Studio 11 (Subtle Width, Wide Mix, Mono to Stereo, Parallel
+  Width, Narrow, Mono the Bass, Brighter, Behind the Vocal, Small Room, Push Back, Far Away);
+  Above 15 (Sky, Wide Pad, Shimmer Pad, Grain Pad, Space, Halo, Orbit, Random Walk, Heaven,
+  Ascension, Backwards Choir, Ping-Pong Galaxy, Soundscape, Wide Scatter, Maxed Out); Below 11
+  (Under the Floor, Shallow End, Buried, Submerged, Basement Rave, Bubbling, Six Feet Deep, Deep
+  Sea, Broken Radio, Underworld, Sunken Cathedral). Each group in order of how far it goes.
+- Made from the front panel's controls (Axis, Width, Depth, Shimmer/Texture, Grains, Brightness,
+  Dry/Wet, the Subterranean switch); the Advanced pages only where the front panel cannot do the
+  job (Ultra for Mono to Stereo, bass mono, a small room) or to keep a setting John made (his
+  cloud settings of D-92, the old Heaven and below presets).
+- Kept, renamed: Show: Wide Mix and Mono to Stereo into Studio; Orbit, Random Walk and Ping-Pong
+  Galaxy into Above, now with the Axis raised; Halo, Backwards Choir and Wide Scatter into Above with
+  the Axis under them (which moves the cloud with it, D-136). Taken out: Show: 180 Spread, Two
+  Rooms, Left Centre Right, Pan: Split Spectrum, Haas Swing, Fast Spin, Cloud: Dry Crackle (each an
+  Advanced-page setting; easily brought back). Buried and Submerged moved from -100 to -70 so the
+  group climbs down; Under the Floor and Shallow End to -35. The order changes; no build with the
+  presets has been shared, so D-78's "order as permanent as the IDs" holds from the first that is.
+- The playbook's groups (mono sources, stereo sources, corrective) replaced by these; docs/plan
+  updated (rule 11).
+- Audit (test_plugin --presets, John's seven tracks): peaks -0.3 dBFS at most. Level against the
+  input -7 to +5 dB but Depth's: Push Back about -7, Far Away about -13, Behind the Vocal about -5,
+  as distance is quieter. Mono loss at worst -4.3 (Mono to Stereo, as before), Soundscape -3.4,
+  Ping-Pong Galaxy -2.9; the rest -2.5 or better. Maxed Out with Shimmer/Texture at 100% lost
+  4.9 dB in mono, so it stays as the old Heaven: Maxed Out (-2.2).
+- Tests: the three groups exist and each preset sits at its end of the Axis (Studio 0, Above
+  +33 and up, Below -33 and down); the arrows test reads preset 1 from the list. Thresholds as
+  they were.
