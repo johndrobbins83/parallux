@@ -182,6 +182,7 @@ void usage()
         "  render in.wav out.wav [options]   render, and print the measurements\n"
         "  render --report a.wav b.wav ...   every setting on every file, per band\n"
         "  render --measure in.wav           measure a file, no processing\n"
+        "  render --sweep in.wav [options]   the whole Axis, -100 to 100 in tens, the rest held (F-3)\n"
         "  render --standard                 the standard set (ctest runs this)\n"
         "  render --null                     defaults must change nothing\n"
         "  render --bench                    CPU per module, 48 kHz, 64 samples\n"
@@ -325,6 +326,44 @@ int renderFile (int argc, char** argv)
     return 0;
 }
 
+// The whole Axis on one file, every other setting as given (session rule 9: a change to either
+// direction's curve is checked end to end). Per step: the level against the dry, what the mono
+// fold loses beyond that, the correlation, and the lowest band's (20-120 Hz) correlation, where
+// the low end going wide shows first. Then the largest jump in level between neighbours, each
+// side, which is what a sweep hears as a bump.
+int sweepFile (int argc, char** argv)
+{
+    Job j;
+    if (! parse (argc, argv, j)) return 2;
+    wav::Audio a;
+    if (auto err = wav::load (argv[2], a); ! err.empty()) { std::printf ("error: %s\n", err.c_str()); return 1; }
+    if (j.monoIn) a = folded (a);
+    const auto dry = measure::analyse (a);
+    using L = measure::Level;
+    auto levelDb = [] (const L& x, const L& d) { return powDb ((x.l + x.r) / (d.l + d.r)); };
+    std::printf ("%s, the Axis end to end\n  axis   level dB   mono loss dB   corr   corr 20-120\n", argv[2]);
+    double last = 0.0, worst[2] {}, worstAt[2] {};
+    for (int axis = -100; axis <= 100; axis += 10)
+    {
+        wav::Audio w = a;
+        px::Params p = j.p;
+        p.axis = float (axis) / 100.0f;
+        runChain (w, p);
+        const auto s = measure::analyse (w);
+        const double level = levelDb (s.all, dry.all);
+        const double loss = powDb (s.all.fold() / dry.all.fold()) - level;
+        std::printf ("  %+4d   %+8.2f   %+12.2f   %+.3f   %+.3f\n", axis, level, loss, s.all.corr(), s.band[0].corr());
+        if (axis > -100)
+        {
+            const int side = axis <= 0 ? 0 : 1;
+            if (std::abs (level - last) > std::abs (worst[side])) { worst[side] = level - last; worstAt[side] = axis; }
+        }
+        last = level;
+    }
+    std::printf ("  largest level step below: %+.2f dB, into %+.0f; above: %+.2f dB, into %+.0f\n", worst[0], worstAt[0], worst[1], worstAt[1]);
+    return 0;
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -335,6 +374,7 @@ int main (int argc, char** argv)
     if (first == "--standard") return standard::run() ? 1 : 0;
     if (first == "--bench")    return bench();
     if (first == "--report" && argc > 2) return reportFiles (argc - 2, argv + 2);
+    if (first == "--sweep" && argc > 2) return sweepFile (argc, argv);
 
     if (first == "--measure" && argc == 3)
     {

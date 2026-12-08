@@ -2385,3 +2385,31 @@ have no timer: the goniometer calls them on every third of its frames (10 Hz). 3
 mono button's hold-to-hear with its dB beside it was already done (F-1b). Both views read the
 sound, so Reduce Motion leaves them moving; each has a read-only accessibility value in words
 ("50% side, leaning left"; "Low quiet, mid 50%, high quiet side. Correlation 0.47, mono -1.3 dB").
+
+**D-132 · The Axis measured end to end (Stage F-3, part 1, 2026-12-07).** Before proposing curves,
+the Axis as it is, on six of the test files (a funk mix, the bassline, the beat loop, the pads, the
+surf guitar, the vocal), in steps of 10, with \`render --sweep in.wav [options]\`, new: per step the
+level against the dry, what the mono fold loses beyond that, the correlation and the 20-120 Hz
+correlation, then the largest level jump between neighbours on each side. Rule 9 has every later
+change to either side's curve re-run with it. What it found:
+- Through zero it is smooth: about 0.1 dB a step of 1 either way, no jump, the null exact.
+- Below, a valley: the level slides to -4 dB by -70, on to about -8 dB at -84 (vocal -9.4 at -90),
+  then climbs 10 dB to +2.5 over the dry at -100 (the mix; guitar -0.3, vocal -5.4). -100's own
+  level is John's (D-99, "the poles a tad quiet"); the valley on the way is the Hell blend coming in
+  under its fixed keep (4.5 dB, scaled by its weight). The largest step anywhere: 8.4 dB, -100 to -90.
+- Above, the width is spent by +40: every source is at a correlation of 0.1-0.2 from there to
+  +100; the top half changes the place (rooms, echoes, the cloud), not the width. The level dips
+  1-3 dB between +10 and +50 and ends 1.3-4.2 dB over the dry at Heaven. Mono loss beyond the
+  stereo change: about 2 dB from +40 on, at most 3.0 (pads, +80); the guard is not what is missing.
+- The low end goes wide above: the mix's 20-120 Hz correlation is 0.11 at +50 (bassline 0.13, beat
+  loop 0.08 at +40), from the rooms' and the cloud's lows. D-10 and D-21 decided that the Axis
+  switches in bass mono at 120 Hz (and the guard, Soft) as soon as it leaves 0; that was never
+  built (onAxis sets neither, since Phase 1), though chain.h's comment says it does. With 120 Hz
+  bass mono the mix at +50 reads 0.66 in the lows and 0.47 overall, mono loss 0.8 dB instead of
+  2.1, at about 1 dB less level (the rooms' low bloom, summed).
+Proposed, for John's ears; nothing is changed until he has listened: (1) build D-10 as decided,
+bass mono 120 Hz from the first step above Land, and below too; (2) fill the valley under -70, so
+the level goes from -70's to -100's without the 8 dB hole, -100 as he tuned it; (3) ask whether
++50, already as wide as the top, is a setting he would use on a full mix, or whether Land to Sky
+should come in more gently; (4) Heaven's level, up to +4 dB over the dry on the beat and the pads,
+is reported, not proposed (D-99 asked for it louder).

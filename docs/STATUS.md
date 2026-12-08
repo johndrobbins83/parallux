@@ -63,7 +63,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   5d done (D-130): Window Size 75-200%, by the corner or the presets menu, kept per person.
   Open from 5b: the Axis sweep (and Grains at 200%). F-2 done (D-131): the Meters tab,
   a goniometer, measured width per band (leaking bands read QUIET), correlation, mono loss; 3.5%.
-  Next: F-3, the Axis curves (John listens).
+  F-3 part 1 (D-132): the Axis measured end to end (render --sweep); smooth through 0; a valley
+  of 8 dB around -84 before Hell; width spent by +40; the lows go wide above (D-10 bass mono never
+  built). Four proposals wait on John's ears; then part 2 builds what he picks.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
