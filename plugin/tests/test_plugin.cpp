@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <limits>
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
@@ -2200,6 +2202,236 @@ int shots (const char* folder)
     return 0;
 }
 
+// Input at +12 dBFS through both trims at +24 dB: +60 dBFS is the most the plugin may give, or
+// 48 dB over a block's own input where that is more (a 3e38 passes Land as it came). Its own clamps
+// are at 1e6, so a loop that ran away would be far over it.
+constexpr double kSoakMost = 1000.0;
+
+// The robustness pass (F-6b, D-148): what a host and a session can throw at the plugin, at random.
+// Input of every kind, the odd NaN and infinity among it; every parameter moved at random, often;
+// presets loaded, everything randomised, MIDI notes; blocks of any size up to the most it was told;
+// the rate and the block size changed and prepared again. The output has to stay finite and bounded.
+struct Soak { long long samples = 0, nonFinite = 0, moves = 0, over = 0; int blocks = 0, prepares = 0, programs = 0; double peak = 0.0; };
+
+Soak soak (double seconds, juce::int64 seed)
+{
+    ParalluxProcessor p;
+    juce::Random r (seed);
+    const auto& params = p.getParameters();
+    static constexpr double kRates[] { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 };
+    static constexpr int kBlocks[] { 16, 32, 64, 128, 256, 512, 1024, 2048 };
+    double rate = 48000.0;
+    int most = 512;
+    prepare (p, 2, 2, most, rate);
+    Soak s;
+    s.prepares = 1;
+
+    enum Kind { silence, noise, sine, square, dc, clicks, hot, tiny, kinds };
+    int kind = noise, left = 0;
+    float amp = 0.3f;
+    double hz = 220.0, phase = 0.0;
+    const long long total = (long long) (seconds * 48000.0);
+    Audio b (2, 2048);
+    juce::MidiBuffer midi;
+    bool noteOn = false;
+
+    while (s.samples < total)
+    {
+        if (r.nextInt (3000) == 0)
+        {
+            // The host changes its mind: as a host does it, released and prepared again.
+            rate = kRates[r.nextInt (5)];
+            most = kBlocks[r.nextInt (8)];
+            p.releaseResources();
+            p.setRateAndBufferSizeDetails (rate, most);
+            p.prepareToPlay (rate, most);
+            ++s.prepares;
+        }
+        const int n = r.nextInt (4) == 0 ? 1 + r.nextInt (most) : most;
+
+        if (--left <= 0)
+        {
+            kind = r.nextInt (int (kinds));
+            amp = float (std::pow (10.0, -3.0 * r.nextDouble()));      // -60 to 0 dB
+            hz = 20.0 * std::pow (1000.0, r.nextDouble());              // 20 Hz to 20 kHz
+            left = 1 + r.nextInt (200);
+        }
+        for (int i = 0; i < n; ++i)
+        {
+            phase += hz / rate;
+            if (phase >= 1.0) phase -= 1.0;
+            for (int c = 0; c < 2; ++c)
+            {
+                float v = 0.0f;
+                switch (kind)
+                {
+                    case noise:  v = amp * (2.0f * r.nextFloat() - 1.0f); break;
+                    case sine:   v = amp * float (std::sin (6.283185307179586 * (phase + 0.25 * c))); break;
+                    case square: v = phase < 0.5 ? 1.0f : -1.0f; break;
+                    case dc:     v = c == 0 ? amp : -amp; break;
+                    case clicks: v = r.nextInt (2000) == 0 ? (r.nextBool() ? 1.0f : -1.0f) : 0.0f; break;
+                    case hot:    v = 4.0f * (2.0f * r.nextFloat() - 1.0f); break;
+                    case tiny:   v = 1.0e-30f * (2.0f * r.nextFloat() - 1.0f); break;
+                    default:     break;
+                }
+                b.setSample (c, i, v);
+            }
+        }
+        if (r.nextInt (400) == 0)
+        {
+            // What a broken plugin before this one might send.
+            static const float bad[] { std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
+                                       -std::numeric_limits<float>::infinity(), 3.0e38f };
+            b.setSample (r.nextInt (2), r.nextInt (n), bad[r.nextInt (4)]);
+        }
+
+        // Automation: a few controls most blocks; now and then all of them, or a preset.
+        if (r.nextInt (3) == 0)
+            for (int k = 1 + r.nextInt (4); k > 0; --k)
+            {
+                params[r.nextInt (params.size())]->setValueNotifyingHost (r.nextFloat());
+                ++s.moves;
+            }
+        if (r.nextInt (50) == 0)
+        {
+            // The Axis slammed to an end, or to the middle.
+            set (p, "macro.axis", float (100 * (r.nextInt (3) - 1)));
+            ++s.moves;
+        }
+        if (r.nextInt (1500) == 0) { juce::Random q (r.nextInt64()); p.randomise (q); }
+        if (r.nextInt (1500) == 0) { p.setCurrentProgram (r.nextInt (p.getNumPrograms())); ++s.programs; }
+
+        midi.clear();
+        if (r.nextInt (40) == 0)
+        {
+            midi.addEvent (noteOn ? juce::MidiMessage::noteOff (1, 60) : juce::MidiMessage::noteOn (1, 60, 0.8f), r.nextInt (n));
+            noteOn = ! noteOn;
+        }
+
+        juce::AudioBuffer<float> view (b.getArrayOfWritePointers(), 2, n);
+        double inPeak = 0.0;
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < n; ++i) inPeak = std::max (inPeak, double (std::fabs (view.getSample (c, i))));
+        p.processBlock (view, midi);
+        // At Land the input passes bit for bit (rule 7), a 3e38 with it: what the plugin may not do
+        // is make more than both trims give the block's own input, or +60 dBFS, whichever is more.
+        const double most = std::max (kSoakMost, 256.0 * inPeak);
+        double outPeak = 0.0;
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < n; ++i)
+            {
+                const float v = view.getSample (c, i);
+                if (! std::isfinite (v)) ++s.nonFinite;
+                else outPeak = std::max (outPeak, double (std::fabs (v)));
+            }
+        if (outPeak > most) ++s.over;
+        if (inPeak <= 4.0) s.peak = std::max (s.peak, outPeak);     // what it made from ordinary input
+        s.samples += n;
+        ++s.blocks;
+    }
+    return s;
+}
+
+void printSoak (const Soak& s, double seconds)
+{
+    std::printf ("soak: %.0f s of audio in %d blocks, %lld moves, %d presets, prepared %d times; "
+                 "peak %.2f (%.1f dBFS) from input up to +12, %lld samples not finite, %lld blocks over the bound\n",
+                 seconds, s.blocks, s.moves, s.programs, s.prepares, s.peak, 20.0 * std::log10 (s.peak + 1e-30), s.nonFinite, s.over);
+}
+
+// test_plugin --soak <minutes> [seed]: a long run, reported a minute of audio at a time.
+int soakFor (double minutes, juce::int64 seed)
+{
+    int bad = 0;
+    for (int m = 0; m < int (std::ceil (minutes)); ++m)
+    {
+        const Soak s = soak (60.0, seed + m);
+        printSoak (s, 60.0);
+        if (s.nonFinite > 0 || s.over > 0) ++bad;
+    }
+    std::printf (bad ? "\n%d minutes went wrong\n" : "\nall good\n", bad);
+    return bad ? 1 : 0;
+}
+
+void robustness()
+{
+    for (juce::int64 seed : { 1, 2, 3 })
+    {
+        const double seconds = 40.0;
+        const Soak s = soak (seconds, seed);
+        printSoak (s, seconds);
+        check (s.nonFinite == 0, "soak " + std::to_string (seed) + ": every sample out is a number");
+        check (s.over == 0, "soak " + std::to_string (seed) + ": no block out is over +60 dBFS, or both trims' +48 dB on its own input");
+        check (s.prepares > 1 && s.programs > 0, "soak " + std::to_string (seed) + ": the rate changed and presets loaded on the way");
+    }
+}
+
+// The Axis slammed end to end, and swept faster than a hand can, where a click would be found
+// (F-6b, D-148). Played a low tone, so that a step stands out; the measure is the second
+// difference, which a step makes large and a smooth sound does not. Parked anywhere on the Axis the
+// plugin makes its own; slammed, nothing may be over twice the largest of those.
+double bend (const Audio& a, int from)
+{
+    double most = 0.0;
+    for (int c = 0; c < 2; ++c)
+        for (int i = std::max (from, 2); i < a.getNumSamples(); ++i)
+            most = std::max (most, std::fabs (double (a.getSample (c, i)) - 2.0 * a.getSample (c, i - 1) + a.getSample (c, i - 2)));
+    return most;
+}
+
+void axisSlam()
+{
+    const int block = 64, second = 48000;
+    Audio in (2, 12 * second);
+    for (int i = 0; i < in.getNumSamples(); ++i)
+    {
+        const double w = 6.283185307179586 * 110.0 * i / second;
+        in.setSample (0, i, float (0.3 * std::sin (w)));
+        in.setSample (1, i, float (0.3 * std::sin (w + 0.3)));
+    }
+    for (int place : { 0, 1 })
+    {
+        const char* name = place == 0 ? "Earth" : "Water";
+        // Parked: the most the plugin bends the tone by itself, anywhere on the Axis.
+        double parked = 0.0;
+        for (float axis : { -100.0f, -66.0f, -33.0f, 0.0f, 33.0f, 66.0f, 100.0f })
+        {
+            ParalluxProcessor p;
+            prepare (p, 2, 2, block);
+            set (p, "below.mode", float (place));
+            set (p, "macro.axis", axis);
+            Audio part (2, 3 * second);
+            for (int c = 0; c < 2; ++c) part.copyFrom (c, 0, in, c, 0, part.getNumSamples());
+            parked = std::max (parked, bend (play (p, part, 2, block), second));
+        }
+
+        // Slammed: from end to end every quarter second, then swept end to end in a tenth of one,
+        // by the host, between blocks.
+        ParalluxProcessor p;
+        prepare (p, 2, 2, block);
+        set (p, "below.mode", float (place));
+        Audio out (2, in.getNumSamples());
+        juce::MidiBuffer midi;
+        for (int pos = 0; pos < in.getNumSamples(); pos += block)
+        {
+            const double t = double (pos) / second;
+            float axis = 0.0f;
+            if (t < 6.0) axis = int (t * 4.0) % 2 == 0 ? -100.0f : 100.0f;
+            else { const double u = std::fmod ((t - 6.0) * 5.0, 2.0); axis = float (u < 1.0 ? -100.0 + 200.0 * u : 300.0 - 200.0 * u); }
+            set (p, "macro.axis", axis);
+            Audio b (2, block);
+            for (int c = 0; c < 2; ++c) b.copyFrom (c, 0, in, c, pos, block);
+            p.processBlock (b, midi);
+            for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, b, c, 0, block);
+        }
+        const double slammed = bend (out, second / 2);
+        std::printf ("axis slam, %s: second difference parked %.4f, slammed %.4f (%.2f times)\n", name, parked, slammed, slammed / parked);
+        check (slammed <= 2.0 * parked, std::string ("the Axis slammed end to end does not click, ") + name);
+        bool finite = true;
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < out.getNumSamples(); ++i) finite = finite && std::isfinite (out.getSample (c, i));
+        check (finite, std::string ("and every sample of it is a number, ") + name);
+    }
+}
+
 // CPU of every factory preset through the whole plugin, 48 kHz, 64-sample blocks (D-147):
 // test_plugin --cpu. Noise in, after a second to settle; the best of three runs of 10 seconds.
 int presetCpu()
@@ -4166,6 +4398,7 @@ int main (int argc, char** argv)
     px::ui::setReadableText (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
     if (argc > 1 && std::string (argv[1]) == "--cpu") return presetCpu();
+    if (argc > 2 && std::string (argv[1]) == "--soak") return soakFor (std::atof (argv[2]), argc > 3 ? std::atoll (argv[3]) : 1);
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build
@@ -4215,6 +4448,8 @@ int main (int argc, char** argv)
     envelopes();
     routing();
     randomSettings();
+    robustness();
+    axisSlam();
     macros();
     heardFromInit();
     metersPage();

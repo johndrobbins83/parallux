@@ -2648,3 +2648,24 @@ it was; the rooms differ by float rounding, 113 dB or more under the peak. The s
 closely for its first 0.7 s, then a partial that hangs by a hair is picked differently and, fed
 back at 0.9, its shimmer goes its own way at the same level (0.01 dB): a different take of the same
 effect, not a change to it. Every test passes, the standard set and the null among them.
+
+**D-148 · The robustness pass (Stage F-6b, 2026-12-08).** test_plugin's soak plays the whole
+processor as a careless host and session would: input of every kind (silence, noise, tones from
+20 Hz to 20 kHz, full-scale squares, DC, single clicks, +12 dBFS noise, denormals) with a NaN, an
+infinity or 3e38 dropped in now and then; a few parameters moved at random in most blocks, the
+Axis slammed to an end or the middle every 50 blocks, everything randomised and presets loaded
+now and then, MIDI notes on and off; blocks of any size up to the most it was told, and the rate
+(44.1 to 192 kHz) and block size (16 to 2048) changed and prepared again. Every sample out has to
+be a number, and no block over +60 dBFS (input at +12 through both trims at +24 dB) or 48 dB over
+its own input, whichever is more; the DSP's own clamps are at 1e6, so a loop that ran away would be
+far over it. The first two-hour run had the bound at +60 dBFS alone and failed two minutes: in
+each, a 3e38 dropped in at Land with everything at its default came out as 3e38, in that block
+only. That is the bit-for-bit null (rule 7), not a fault; the test was wrong to forbid it, and
+now asks only that the plugin make nothing that large itself. Three 40 s soaks run with the tests;
+test_plugin --soak <minutes> [seed] runs a long one. Two hours of audio (seed 1000) pass: every
+sample a number, no block over the bound. The Axis slam: a 110 Hz tone, the Axis from end to end
+every quarter second for 6 s and then swept end to end in a tenth of a second, set by the host
+between 64-sample blocks, Earth and Water. Its largest second difference (what a step makes
+large) may be no more than twice the largest the plugin makes parked anywhere on the Axis: Earth
+1.08 times, Water 0.47. What it cannot see: a step smaller than about 0.018 (twice the parked
+0.009, which Heaven's shimmer and grains set), 24 dB under the tone; that is left to the ear.

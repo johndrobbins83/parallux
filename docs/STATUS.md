@@ -80,8 +80,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   in the presets menu, every text colour 7:1 or more. Website packet in website/
   (D-144). Mac before launch (John, D-145). 5c (D-146): Readable Text.
   F-5 done. F-6a (D-147): CPU with everything on 7.8% of a core at worst (target 8%), Stereo
-  with no space engine 0.7% (target 3%); worst preset 6.8%. Next: F-6b, long random-input and
-  random-automation runs, the Axis slammed end to end.
+  with no space engine 0.7% (target 3%); worst preset 6.8%. F-6b (D-148): the soak (random
+  input, NaNs, every parameter, presets, MIDI, any block size, rate changes) and the Axis slam;
+  two hours of audio clean. Next: F-6c, state migration from every earlier version.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
