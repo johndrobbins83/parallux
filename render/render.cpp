@@ -183,6 +183,7 @@ void usage()
         "  render --report a.wav b.wav ...   every setting on every file, per band\n"
         "  render --measure in.wav           measure a file, no processing\n"
         "  render --sweep in.wav [options]   the whole Axis, -100 to 100 in tens, the rest held (F-3)\n"
+        "  render --reach                    how much of each control the Axis leaves live, by place (F-3)\n"
         "  render --standard                 the standard set (ctest runs this)\n"
         "  render --null                     defaults must change nothing\n"
         "  render --bench                    CPU per module, 48 kHz, 64 samples\n"
@@ -377,6 +378,120 @@ int sweepFile (int argc, char** argv)
     return 0;
 }
 
+// How much of each control the Axis leaves live (F-3: "a trim never fights the macro driving it").
+// The Axis adds its place to what is set, and the sum is held to its range: where the place has
+// taken a control to an end, the rest of that control's travel changes nothing. For each control
+// it moves, at each Axis position, the share of the control's own travel that still changes what
+// the chain is given, worked from onAxis() and the below stage's own limits; nothing is played.
+int reach()
+{
+    using px::Params;
+    struct Control
+    {
+        const char* name;
+        float lo, hi;                                   // the control's own range, in Params units
+        void (*set) (Params&, float);
+        double (*heard) (const Params&);                // what the chain gets, held as the chain holds it
+        bool below = false;
+    };
+    auto c01 = [] (double v) { return std::clamp (v, 0.0, 1.0); };
+    (void) c01;
+#define PX_ABOVE(n, lo, hi, field) { n, lo, hi, [] (Params& p, float v) { p.field = v; }, [] (const Params& p) { return double (p.onAxis().field); } }
+#define PX_BELOW(n, lo, hi, field, get) { n, lo, hi, [] (Params& p, float v) { p.below.field = v; }, [] (const Params& p) { const auto s = p.onAxis().below.settings(); return double (get); }, true }
+    const Control controls[] {
+        PX_ABOVE ("width", 0.0f, 2.0f, width),
+        PX_ABOVE ("distance", 0.0f, 1.0f, dist),
+        PX_ABOVE ("send", 0.0f, 1.0f, send),
+        PX_ABOVE ("room size", 0.0f, 1.0f, space.a.size),
+        PX_ABOVE ("room decay", 0.2f, 12.0f, space.a.decay),
+        PX_ABOVE ("room damping", 1000.0f, 20000.0f, space.a.damp),
+        PX_ABOVE ("echo (centre)", 0.0f, 1.0f, echo.centre),
+        PX_ABOVE ("shimmer (centre)", 0.0f, 1.0f, halo.centre),
+        PX_ABOVE ("delay feedback", 0.0f, 0.95f, delay.feedback),
+        PX_ABOVE ("duck", 0.0f, 1.0f, shaper.duck),
+        PX_ABOVE ("duck release", 20.0f, 800.0f, shaper.releaseMs),
+        PX_ABOVE ("attack", -1.0f, 1.0f, shaper.attack),
+        PX_ABOVE ("sustain", -1.0f, 1.0f, shaper.sustain),
+        PX_ABOVE ("grains", 0.0f, 1.0f, grain.mix),
+        PX_BELOW ("below cutoff", -1.0f, 6.0f, cutoff, std::clamp (s.cutoff, 120.0f, 20000.0f)),
+        PX_BELOW ("below resonance", -1.0f, 1.0f, reso, std::clamp (s.reso, 0.0f, 1.0f)),
+        PX_BELOW ("below weight", -12.0f, 12.0f, weight, std::clamp (s.weight, 0.0f, 12.0f)),
+        PX_BELOW ("below weight pitch", -0.4f, 2.0f, weightAt, std::clamp (s.weightHz, 30.0f, 160.0f)),
+        PX_BELOW ("below narrow", -1.0f, 1.0f, narrow, std::clamp (s.narrow, 0.0f, 1.0f)),
+        PX_BELOW ("below ring", -1.0f, 1.0f, ring, std::clamp (s.ring, 0.0f, 1.0f)),
+        PX_BELOW ("below ring pitch", -2.0f, 2.0f, ringAt, std::clamp (s.ringHz, 40.0f, 1200.0f)),
+        PX_BELOW ("below warble", -1.0f, 1.0f, warble, std::clamp (s.warble, 0.0f, 1.0f)),
+        PX_BELOW ("below warble speed", -3.0f, 4.0f, warbleRate, std::clamp (s.warbleHz, 0.05f, 8.0f)),
+        PX_BELOW ("below smear", -1.0f, 1.0f, smear, std::clamp (s.smear, 0.0f, 1.0f)),
+        PX_BELOW ("below room", -1.0f, 1.0f, room, std::clamp (s.room, 0.0f, 1.0f)),
+        PX_BELOW ("below drive", -1.0f, 1.0f, drive, std::clamp (s.drive, 0.0f, 1.0f)),
+        PX_BELOW ("below tone", -1.5f, 3.0f, tone, std::clamp (s.lastHz, 500.0f, 16000.0f)),
+        PX_BELOW ("below press", -1.0f, 1.0f, press, std::clamp (s.press, 0.0f, 1.0f)),
+        PX_BELOW ("below soften", -1.0f, 1.0f, soft, std::clamp (s.soft, 0.0f, 1.0f)),
+        PX_BELOW ("below leak", -1.0f, 1.0f, leak, std::clamp (s.leak, 0.0f, 1.0f)),
+        PX_BELOW ("below breathe", -1.0f, 1.0f, breathe, std::clamp (s.breathe, 0.0f, 1.0f)),
+        PX_BELOW ("below breathe speed", -2.8f, 2.7f, breatheRate, std::clamp (s.breatheHz, 0.02f, 1.0f)),
+        PX_BELOW ("below wide", -1.0f, 1.0f, wide, std::clamp (s.water.wide, 0.0f, 1.0f)),
+        PX_BELOW ("below chorus", -1.0f, 1.0f, chorus, std::clamp (s.water.chorus, 0.0f, 1.0f)),
+        PX_BELOW ("below vastness", -1.0f, 1.0f, vast, std::clamp (s.water.vast, 0.0f, 1.0f)),
+        PX_BELOW ("below drift", -1.0f, 1.0f, drift, std::clamp (s.water.drift, 0.0f, 1.0f)),
+    };
+#undef PX_ABOVE
+#undef PX_BELOW
+    const int aboveAt[] { 0, 33, 50, 67, 100 }, belowAt[] { -10, -50, -70, -85, -100 };
+    auto live = [] (const Control& c, Params p, float axis) -> std::pair<int, std::string>
+    {
+        constexpr int n = 200;
+        p.axis = axis;
+        int changing = 0;
+        double was = 0.0;
+        float deadFrom = c.hi, deadTo = c.lo;
+        for (int i = 0; i <= n; ++i)
+        {
+            const float v = c.lo + (c.hi - c.lo) * float (i) / float (n);
+            c.set (p, v);
+            const double now = c.heard (p);
+            if (i > 0)
+            {
+                if (std::abs (now - was) > 1e-6 * std::max (1.0, std::abs (now))) ++changing;
+                else { deadFrom = std::min (deadFrom, v); deadTo = std::max (deadTo, v); }
+            }
+            was = now;
+        }
+        std::string where;
+        if (changing < n) { char b[48]; std::snprintf (b, sizeof b, "dead %.3g..%.3g", deadFrom, deadTo); where = b; }
+        return { int (std::lround (100.0 * changing / n)), where };
+    };
+    std::printf ("How much of each control's travel still changes the sound, %% (the Axis's place added, held to range)\n");
+    std::printf ("%-22s", "above");
+    for (int a : aboveAt) std::printf ("  %+5d", a);
+    std::printf ("   where it stops, at +100\n");
+    for (const auto& c : controls)
+    {
+        if (c.below) continue;
+        std::printf ("%-22s", c.name);
+        std::string at100;
+        for (int a : aboveAt) { const auto r = live (c, Params {}, float (a) / 100.0f); std::printf ("  %5d", r.first); if (a == 100) at100 = r.second; }
+        std::printf ("   %s\n", at100.c_str());
+    }
+    for (int place = 0; place < 2; ++place)
+    {
+        std::printf ("\n%-22s", place == 0 ? "below, Underground" : "below, Underwater");
+        for (int a : belowAt) std::printf ("  %+5d", a);
+        std::printf ("   where it stops, at -100\n");
+        for (const auto& c : controls)
+        {
+            if (! c.below) continue;
+            Params p; p.below.place = px::Place (place);
+            std::printf ("%-22s", c.name);
+            std::string at100;
+            for (int a : belowAt) { const auto r = live (c, p, float (a) / 100.0f); std::printf ("  %5d", r.first); if (a == -100) at100 = r.second; }
+            std::printf ("   %s\n", at100.c_str());
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -388,6 +503,7 @@ int main (int argc, char** argv)
     if (first == "--bench")    return bench();
     if (first == "--report" && argc > 2) return reportFiles (argc - 2, argv + 2);
     if (first == "--sweep" && argc > 2) return sweepFile (argc, argv);
+    if (first == "--reach") return reach();
 
     if (first == "--measure" && argc == 3)
     {

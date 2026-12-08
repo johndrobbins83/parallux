@@ -2443,3 +2443,24 @@ is reported, not proposed (D-99 asked for it louder).
 Sky keeps its straight line; nothing changes. Still open from D-133: Hell 0.4-0.8 dB quieter with
 bass mono below Land. Next in F-3: the three Above trims and the ten below controls at the ends of
 the Axis, so that a trim never fights the macro driving it.
+
+**D-135 · Where the Axis takes a control's travel away (Stage F-3, part 3, 2026-12-07).** The plan
+asks that "a trim never fights the macro driving it". The Axis adds its place to what is set and
+the sum is held to the control's range, so where the place has taken a control near an end, the
+rest of its travel changes nothing. \`render --reach\`, new, works out for every control the Axis
+moves the share of its travel that still changes anything, at +0, +33, +50, +67, +100 and -10,
+-50, -70, -85, -100, from onAxis() and the below stage's own limits. The front panel's three, at
+Heaven: Width 50% live (above 100% it does nothing: Heaven is already at 200%; and at 0% it is
+not mono but 100%, against its description); Depth 70% (it applies before the Axis, which adds 0.3);
+Grains 0% (Heaven's cloud is already at full; 17% at Space). On the drawer, at Heaven: Send 30%,
+Room Decay 29% (any decay set over 3.7 s is held at 12), Duck 45%, Shimmer 50%, Damping 48%. Below
+at -100: Underground's Narrow 8% and Weight 34% (Hell adds them at full); Underwater's Smear 15%,
+Chorus 25%, Wide and Room 30%. Most below controls read 50% everywhere: they are "more or less than
+the place" and the place sits at an end, so one half does nothing at any Axis; not the Axis's doing.
+Proposed, for John: the Axis moves where a control's default lands, and both ends stay its ends
+(the travel under the default maps onto the bottom up to the place, the travel over it onto the
+place up to the top). At every default the places are exactly as tuned; every control is live
+across all of its travel wherever its place is not already at an end; Width 0% is mono at Heaven
+too. What it changes: a control set under its default now takes the place's addition down with it.
+Left where the place is at an end (Heaven's Width over 100%, Heaven's Grains, Hell's Narrow over
+its default): there is nowhere further to go.
