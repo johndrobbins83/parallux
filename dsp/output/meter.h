@@ -104,6 +104,9 @@ public:
         float correlation = 1.0f, monoDb = 0.0f;
         std::array<float, 3> width {};            // low, mid, high
         float peak = 0.0f, truePeak = 0.0f;       // linear
+        // Each band's power over the last 50 ms in dB (-200 for nothing): how much is there to have
+        // a width, so a band that only leaks from the next one can be shown as quiet (D-131).
+        std::array<float, 3> bandDb { -200.0f, -200.0f, -200.0f };
     };
 
     void prepare (double sampleRate)
@@ -179,6 +182,8 @@ public:
         for (std::size_t b = 0; b < 3; ++b)
         {
             const double all = mid_[b] + side_[b];
+            const double recent = fastMid_[b] + fastSide_[b];
+            out.bandDb[b] = recent > 1.0e-20 ? float (10.0 * std::log10 (recent)) : -200.0f;
             if (all <= kSilence) { out.width[b] = 0.0f; continue; }
             const double now = fastMid_[b] + fastSide_[b];
             const double slow = side_[b] / all, fast = now > 1.0e-30 ? fastSide_[b] / now : 0.0;

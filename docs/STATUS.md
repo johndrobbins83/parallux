@@ -61,7 +61,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   2.4%, Texture 2.3%, Grains 3.6%, L C R 2.2%). Left over: the Axis sweep (6.8% front, 5.8% Below).
   5c done (D-129): Reduce Motion, in the presets menu, kept per person, from Windows by default.
   5d done (D-130): Window Size 75-200%, by the corner or the presets menu, kept per person.
-  Open from 5b: the Axis sweep (and Grains at 200%). Next: the rest of Stage F.
+  Open from 5b: the Axis sweep (and Grains at 200%). F-2 done (D-131): the Meters tab,
+  a goniometer, measured width per band (leaking bands read QUIET), correlation, mono loss; 3.5%.
+  Next: F-3, the Axis curves (John listens).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

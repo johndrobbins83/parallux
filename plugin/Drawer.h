@@ -10,14 +10,14 @@
 #include "HitLight.h"
 
 class BandEditor;
-namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class LcrView; class GrainCloud; }
+namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class LcrView; class GrainCloud; class Goniometer; class WidthBars; }
 
 namespace px::ui {
 
 class Drawer final : public juce::Component, private juce::Timer
 {
 public:
-    enum Page { Field, Room, Lcr, Texture, Grains, Envelopes, Below, pages };
+    enum Page { Field, Room, Lcr, Texture, Grains, Envelopes, Below, Meters, pages };
 
     explicit Drawer (ParalluxProcessor&);
     ~Drawer() override;
@@ -61,6 +61,7 @@ private:
     void buildEnvelopes();
     void buildLcr();
     void buildGrains();
+    void buildMeters();
     static juce::Rectangle<int> envCardAt (int);
     float placeOwn (const juce::String& id) const;
     Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
@@ -82,6 +83,8 @@ private:
     std::vector<std::unique_ptr<EnvCard>> envCards;
     std::vector<std::unique_ptr<LcrView>> lcrViews;
     std::vector<std::unique_ptr<GrainCloud>> grainViews;
+    std::unique_ptr<Goniometer> gonio;
+    std::unique_ptr<WidthBars> widthBars;
     juce::Component* soloButton = nullptr;
     HitLight hitLight;
     juce::Component* pointedAt = nullptr;

@@ -1,4 +1,5 @@
 #include "Drawer.h"
+#include "MetersPage.h"
 #include "BandEditor.h"
 #include "DrawerParts.h"
 #include "BelowPage.h"
@@ -68,8 +69,8 @@ PanelButton::Face tabFace (String name)
     };
 }
 
-const char* const kTabNames[] { "FIELD", "ROOM", "L C R", "TEXTURE", "GRAINS", "ENVELOPES", "BELOW" };
-const P::Info* const kTabInfo[] { &P::tabField, &P::tabRoom, &P::tabLcr, &P::tabTexture, &P::tabGrains, &P::tabEnvelopes, &P::tabBelow };
+const char* const kTabNames[] { "FIELD", "ROOM", "L C R", "TEXTURE", "GRAINS", "ENVELOPES", "BELOW", "METERS" };
+const P::Info* const kTabInfo[] { &P::tabField, &P::tabRoom, &P::tabLcr, &P::tabTexture, &P::tabGrains, &P::tabEnvelopes, &P::tabBelow, &P::tabMeters };
 const char* const kBandNames[] { "LOW", "MID", "HIGH" };
 const Colour kSoloOn { 0xffffd23c };
 
@@ -110,6 +111,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     buildTexture();
     buildEnvelopes();
     buildBelow();
+    buildMeters();
 
     addMouseListener (this, true);
     setSize (672, 584);
@@ -327,6 +329,18 @@ void Drawer::buildGrains()
     dial (396, r2, P::grainPosition, "REACH"); dial (464, r2, P::grainPan, "PAN"); dial (532, r2, P::grainReverse, "BACKWARDS"); dial (604, r2, P::grainRoom, "ROOM");
 }
 
+// The Meters page (Stage F-2, D-131): the goniometer and each band's measured width, with the
+// correlation and the mono loss under them.
+void Drawer::buildMeters()
+{
+    gonio = std::make_unique<Goniometer> (proc);
+    widthBars = std::make_unique<WidthBars> (proc);
+    // The figures read ten times a second, in the goniometer's frames.
+    gonio->onFrame = [this, n = 0]() mutable { if (++n % 3 == 0) widthBars->tick(); };
+    put (Meters, *gonio, {}, { 32, 80, 380, 430 }, {});
+    put (Meters, *widthBars, {}, { 424, 80, 216, 430 }, {});
+}
+
 // Wireframe 7, L C R: what each side sends to the reverb, the delay and the shimmer, beside
 // pictures of the echoes and the shimmer's climb; then the delay, the shimmer, the duck and the
 // shaper. The delay's Time is a note while synced and milliseconds while not, in one place.
@@ -505,11 +519,16 @@ void Drawer::buildBelow()
 
 void Drawer::resized()
 {
-    // The tabs as wide as their names; the X at the right.
+    // The tabs as wide as their names, with what room there is left between them and the X at the
+    // right shared out, up to 22 px a tab.
+    float names = 0.0f;
+    for (int i = 0; i < pages; ++i) names += std::ceil (juce::GlyphArrangement::getStringWidth (plex (12, 700, 1), kTabNames[i]));
+    const int room = getWidth() - 62 - 8 - kPad - 5 * (pages - 1);
+    const int pad = juce::jlimit (8, 22, int ((float (room) - names) / float (pages)));
     int x = kPad;
     for (int i = 0; i < pages; ++i)
     {
-        const int w = int (std::ceil (juce::GlyphArrangement::getStringWidth (plex (12, 700, 1), kTabNames[i]))) + 22;
+        const int w = int (std::ceil (juce::GlyphArrangement::getStringWidth (plex (12, 700, 1), kTabNames[i]))) + pad;
         tabButtons[size_t (i)]->setBounds (x, kTabsY, w, kTabH);
         x += w + 5;
     }
@@ -562,6 +581,9 @@ std::pair<juce::String, juce::String> Drawer::help() const
     if (shown == Below)
         return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. "
                                         "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
+    if (shown == Meters)
+        return { kTabInfo[shown]->name, "Left, the stereo picture as dots: up is mono, out to the sides is wide, flat across cancels. Right, each band's width "
+                                        "as Parallux leaves it. Under them, the correlation and what folding to mono loses." };
     if (shown == Field)
         return { kTabInfo[shown]->name, juce::CharPointer_UTF8 ("Drag a dot up or down for that band\xe2\x80\x99s width, a handle for a crossover, a lane for pan. "
                                                                 "Click a band for its other controls. Double-click resets.") };

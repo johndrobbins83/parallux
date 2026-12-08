@@ -11,6 +11,7 @@
 #include "EnvelopePage.h"
 #include "LcrPage.h"
 #include "GrainsPage.h"
+#include "MetersPage.h"
 #include "BandEditor.h"
 #include "PluginProcessor.h"
 #include "Presets.h"
@@ -2510,6 +2511,75 @@ void macros()
 
 // The front panel (Stage F-1b): it opens first, every control on it can be read and reached and
 // does what it says, nothing covers anything, and ADVANCED goes to the pages and back.
+// Stage F-2 (D-131): the Meters page. The goniometer reads what the processor played, in order,
+// one sample in two; the bars read the measurement core's width for each band.
+void metersPage()
+{
+    ParalluxProcessor p;
+    set (p, "out.limit", 0.0f);
+    prepare (p, 2, 2, 256);
+    // Where a pair lands: mono straight up, left alone up and to the left, out of phase across.
+    {
+        const auto mono = px::ui::Goniometer::place (0.5f, 0.5f), left = px::ui::Goniometer::place (0.5f, 0.0f), anti = px::ui::Goniometer::place (0.5f, -0.5f);
+        check (std::abs (mono.x) < 1.0e-6f && mono.y < -0.7f && left.x < 0.0f && left.y < 0.0f && std::abs (anti.y) < 1.0e-6f && anti.x < -0.7f,
+               "goniometer: mono is straight up, left alone up and left, out of phase flat across");
+    }
+    px::ui::Goniometer gonio (p);
+    px::ui::WidthBars bars (p);
+    gonio.take();
+    check (gonio.points() == 0 && gonio.describe() == "No sound", "before anything plays it has nothing, and says so");
+    // A ramp on the left, nothing on the right: the last points are the last samples, every other one.
+    {
+        Audio a (2, 4096);
+        for (int i = 0; i < 4096; ++i) { a.setSample (0, i, float (i) * 1.0e-4f); a.setSample (1, i, 0.0f); }
+        const auto out = play (p, a, 2, 256);
+        std::array<float, ParalluxProcessor::kScope> l {}, r {};
+        const int n = p.scope (l, r);
+        bool stepped = n == ParalluxProcessor::kScope;
+        for (int i = 1; i < n && stepped; ++i) stepped = std::abs ((l[size_t (i)] - l[size_t (i - 1)]) - 2.0e-4f) < 2.0e-5f;
+        check (stepped && std::abs (l[size_t (n - 1)] - out.getSample (0, 4094)) < 1.0e-5f, "the scope keeps the last 1024 pairs, one in two, oldest first");
+        gonio.take();
+        check (gonio.points() == ParalluxProcessor::kScope && gonio.describe().contains ("leaning left"), "and a sound on the left leans left: " + gonio.describe().toStdString());
+    }
+    auto feed = [&] (double mid, double side, double hz)
+    {
+        Audio a (2, 96000);
+        for (int i = 0; i < 96000; ++i)
+        {
+            const double w = 6.283185307179586 * hz * i / 48000.0;
+            a.setSample (0, i, float (mid * std::sin (w) + side * std::cos (w)));
+            a.setSample (1, i, float (mid * std::sin (w) - side * std::cos (w)));
+        }
+        (void) play (p, a, 2, 256);
+    };
+    feed (0.3, 0.0, 720.0);
+    gonio.take();
+    check (gonio.describe().startsWith ("0% side") && bars.percent (1) == 0, "mono: the goniometer 0% side, the mid bar 0%");
+    feed (0.3, 0.3, 720.0);
+    gonio.take();
+    check (bars.percent (1) == 50 && gonio.describe().startsWith ("50% side"), "half side: the mid bar and the goniometer both 50%");
+    check (! bars.quiet (1) && bars.quiet (0) && bars.quiet (2), "a tone in the mids: the low and high bands only leak, and read as quiet");
+    check (bars.describe().contains ("Low quiet"), "and a screen reader hears that too");
+    check (bars.describe().contains ("mid 50%") && bars.describe().contains ("Correlation"), "and a screen reader hears it: " + bars.describe().toStdString());
+    feed (0.0, 0.3, 14000.0);
+    check (bars.percent (2) >= 98, "all side in the highs: the high bar full, " + std::to_string (bars.percent (2)) + "%");
+    // A quiet mix is turned up to be seen, no more than eight times.
+    feed (0.003, 0.003, 720.0);
+    for (int i = 0; i < 200; ++i) gonio.take();
+    check (gonio.gain() > 7.9f && gonio.gain() <= 8.0f, "a mix at -50 dB is shown turned up eight times");
+    feed (0.3, 0.3, 720.0);
+    gonio.take();
+    check (gonio.gain() < 3.0f, "and as soon as it is loud, turned back down");
+    for (juce::Component* c : { static_cast<juce::Component*> (&gonio), static_cast<juce::Component*> (&bars) })
+    {
+        // Built as the window would ask for it (JUCE gives one out only to a component on screen).
+        const auto h = c == &gonio ? gonio.createAccessibilityHandler() : bars.createAccessibilityHandler();
+        check (h != nullptr && h->getValueInterface() != nullptr && h->getValueInterface()->isReadOnly() && h->getValueInterface()->getCurrentValueAsString().isNotEmpty()
+               && c->getDescription().isNotEmpty(),
+               c->getTitle().toStdString() + ": a screen reader reads its value, and it has its description");
+    }
+}
+
 void frontPanel (const char* picture)
 {
     ParalluxProcessor p;
@@ -2897,7 +2967,8 @@ void frontPanel (const char* picture)
     for (const char* t : { "The World", "Presets", "Previous Preset", "Next Preset", "Hide or Show" })
         check (find (t) != nullptr && ! find (t)->isVisible(), std::string ("what it covers is out of the keyboard's way: ") + t);
     const auto tabs = d.tabs();
-    check (tabs.size() == 7, "seven pages");
+    check (tabs.size() == 8, "eight pages: the seven of the wireframes and Meters (D-131)");
+    check (tabs.back()->getRight() <= d.closeButton().getX() - 4, "the eight tabs fit beside the X");
     std::vector<juce::Component*> heads (tabs.begin(), tabs.end());
     heads.push_back (&d.closeButton());
     for (auto* h : heads)
@@ -2919,7 +2990,7 @@ void frontPanel (const char* picture)
         check (! cs.empty(), tab + " has controls");
         int seen = 0;
         for (auto* c : d.getChildren()) if (c->isVisible()) ++seen;
-        check (seen == int (cs.size()) + 8, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
+        check (seen == int (cs.size()) + int (tabs.size()) + 1, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
         // Every page's controls are counted, whichever band is chosen: the Field page shows one band's six at a time.
         if (pg == 1) { set (p, "space.link", 50.0f); d.refresh(); }      // room B's controls, shown once Link comes down
         for (int band = 0; band < (pg == 0 ? 3 : 1); ++band)
@@ -3608,6 +3679,7 @@ int main (int argc, char** argv)
     randomSettings();
     macros();
     heardFromInit();
+    metersPage();
     frontPanel (argc > 2 ? argv[2] : nullptr);
     editor (argc > 1 ? argv[1] : nullptr);
     if (fails > 0) std::printf ("\n%d failed\n", fails);

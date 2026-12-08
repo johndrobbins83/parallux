@@ -769,6 +769,7 @@ void ParalluxProcessor::startMetering() noexcept
     if (watchers.load (std::memory_order_relaxed) == 0)
     {
         publish ({});
+        scopeFilled.store (0, std::memory_order_relaxed);
         sLevel.store (0.0f, std::memory_order_relaxed);
         sMono.store (false, std::memory_order_relaxed);
         sGuard.store (1.0f, std::memory_order_relaxed);
@@ -781,9 +782,43 @@ void ParalluxProcessor::publish (const px::Meter::Reading& r) noexcept
     const auto relaxed = std::memory_order_relaxed;
     mCorr.store (r.correlation, relaxed);
     mMono.store (r.monoDb, relaxed);
-    for (std::size_t b = 0; b < 3; ++b) mWidth[b].store (r.width[b], relaxed);
+    for (std::size_t b = 0; b < 3; ++b) { mWidth[b].store (r.width[b], relaxed); mBandDb[b].store (r.bandDb[b], relaxed); }
     mPeak.store (r.peak, relaxed);
     mTrue.store (r.truePeak, relaxed);
+}
+
+void ParalluxProcessor::feedScope (const float* l, const float* r, int n) noexcept
+{
+    // The audio thread's: a fixed ring, relaxed stores, nothing else (session rule 3).
+    const auto relaxed = std::memory_order_relaxed;
+    int at = scopeAt.load (relaxed), filled = scopeFilled.load (relaxed);
+    for (int i = 0; i < n; ++i)
+    {
+        // One in every kScopeStep, counted across blocks.
+        if (scopeSkip == 0)
+        {
+            const float a = l[i], b = r[i];
+            scopeL[size_t (at)].store (px::isFinite (a) ? a : 0.0f, relaxed);
+            scopeR[size_t (at)].store (px::isFinite (b) ? b : 0.0f, relaxed);
+            at = (at + 1) % kScope;
+            if (filled < kScope) ++filled;
+        }
+        scopeSkip = (scopeSkip + 1) % kScopeStep;
+    }
+    scopeAt.store (at, std::memory_order_release);
+    scopeFilled.store (filled, relaxed);
+}
+
+int ParalluxProcessor::scope (std::array<float, kScope>& left, std::array<float, kScope>& right) const noexcept
+{
+    const int at = scopeAt.load (std::memory_order_acquire), filled = scopeFilled.load (std::memory_order_relaxed);
+    for (int i = 0; i < filled; ++i)
+    {
+        const size_t k = size_t ((at - filled + i + kScope) % kScope);
+        left[size_t (i)] = scopeL[k].load (std::memory_order_relaxed);
+        right[size_t (i)] = scopeR[k].load (std::memory_order_relaxed);
+    }
+    return filled;
 }
 
 px::Meter::Reading ParalluxProcessor::metered() const noexcept
@@ -792,7 +827,7 @@ px::Meter::Reading ParalluxProcessor::metered() const noexcept
     px::Meter::Reading r;
     r.correlation = mCorr.load (relaxed);
     r.monoDb = mMono.load (relaxed);
-    for (std::size_t b = 0; b < 3; ++b) r.width[b] = mWidth[b].load (relaxed);
+    for (std::size_t b = 0; b < 3; ++b) { r.width[b] = mWidth[b].load (relaxed); r.bandDb[b] = mBandDb[b].load (relaxed); }
     r.peak = mPeak.load (relaxed);
     r.truePeak = mTrue.load (relaxed);
     return r;
@@ -902,6 +937,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         {
             meter.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
             outThere.process (buffer.getReadPointer (0), buffer.getReadPointer (1), std::size_t (n));
+            feedScope (buffer.getReadPointer (0), buffer.getReadPointer (1), n);
             publish (meter.read());
             publishSignal();
         }
@@ -942,6 +978,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         {
             meter.process (l, r, std::size_t (len));
             outThere.process (l, r, std::size_t (len));
+            feedScope (l, r, len);
         }
         for (int i = 0; i < len; ++i)
             l[i] = 0.5f * (l[i] + r[i]);

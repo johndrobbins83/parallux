@@ -2366,3 +2366,22 @@ file; making the window resizable sizes it once before the kept size is read, wh
 (it opened at 75%). At 200% (on a 1440-high screen Windows holds it to 2464 x 1601) the idle front
 is 1.2%, the pages 1.9-2.4% except Grains, 6.0%, and the sweep 8.6%; those two join the open sweep
 item. PX_SIZE=2 measures it.
+
+**D-131 · The Meters page (Stage F-2, 2026-12-07).** An eighth tab in the drawer, METERS (John's
+choice over putting them on the front): a goniometer, each band's measured width, the correlation
+and the mono loss. Everything comes from the processor's one measurement (D-2, D-127), no second
+calculation: the bars are px::Meter's width per band, the figures its correlation and mono dB. The
+goniometer is fed by a fixed ring of the output's last 1024 pairs, one sample in two (about 43 ms at
+48 kHz), written on the audio thread beside the meter with relaxed atomic stores, no lock and no
+allocation, and only while something is watching; it is drawn mid up and side across, turned up for
+a quiet mix (up to x8, shown in its corner) and back down at once when it gets loud. The meter's
+reading gains each band's level over 50 ms (bandDb): a band 30 dB under the loudest, or under
+-80 dB, holds only what leaks across the crossovers, and its bar says QUIET rather than a width
+that means nothing (a 720 Hz tone read 27% side in all three bands before). The tabs now share out
+what room there is beside the X, up to the old 22 px each. CPU: the page first cost 3.8% against a
+3.6% budget, and neither the number of dots nor the rate (30 or 24 Hz) moved it; what did was that
+the bars repainted on their own timer, so Windows was handed frames from two clocks. The bars now
+have no timer: the goniometer calls them on every third of its frames (10 Hz). 3.5%, inside. The
+mono button's hold-to-hear with its dB beside it was already done (F-1b). Both views read the
+sound, so Reduce Motion leaves them moving; each has a read-only accessibility value in words
+("50% side, leaning left"; "Low quiet, mid 50%, high quiet side. Correlation 0.47, mono -1.3 dB").

@@ -98,6 +98,12 @@ public:
     px::Meter::Reading metered() const noexcept;
     void clearPeaks() noexcept;
 
+    // For the goniometer (Stage F-2, D-131): the output's last kScope pairs, one sample in every
+    // kScopeStep, as left and right; written on the audio thread while metering, without a lock or
+    // an allocation, and copied out here oldest first. Returns how many there are (0 to kScope).
+    static constexpr int kScope = 1024, kScopeStep = 2;
+    int scope (std::array<float, kScope>& left, std::array<float, kScope>& right) const noexcept;
+
     // What there is to measure. Taken with the measurements, while watched.
     struct Signal
     {
@@ -135,6 +141,11 @@ private:
     std::atomic<bool> clearAsked { false };
     std::atomic<float> mCorr { 1.0f }, mMono { 0.0f }, mPeak { 0.0f }, mTrue { 0.0f };
     std::array<std::atomic<float>, 3> mWidth {};
+    std::array<std::atomic<float>, 3> mBandDb { -200.0f, -200.0f, -200.0f };
+    std::array<std::atomic<float>, kScope> scopeL {}, scopeR {};
+    std::atomic<int> scopeAt { 0 }, scopeFilled { 0 };
+    int scopeSkip = 0;
+    void feedScope (const float* l, const float* r, int n) noexcept;
     std::vector<float> monoRight;   // the other half of the pair, when the output is mono
 
     std::atomic<float> *pAxis {}, *pMix {}, *pInTrim {}, *pOutTrim {},

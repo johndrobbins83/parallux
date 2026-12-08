@@ -419,6 +419,13 @@ inline constexpr Info tabEnvelopes { "", "Envelopes Page",
     "Four envelopes, started by hits or MIDI notes, that move the width, the position, the distance and the texture." };
 inline constexpr Info tabBelow     { "", "Below Page",
     "Everything the Axis does below Land, one control at a time: the place, the filter, its shape, grit and motion, and the water." };
+inline constexpr Info tabMeters    { "", "Meters Page",
+    "What Parallux does to the stereo picture, measured: the goniometer, each band's width, the correlation and what mono loses." };
+// The Meters page (Stage F-2, D-131).
+inline constexpr Info goniometer   { "", "Goniometer",
+    "The output's last few milliseconds, left against right. Straight up is mono; a wide round cloud is wide; flat across is out of phase and cancels in mono." };
+inline constexpr Info widthBars    { "", "Measured Width",
+    "Each band's side share of its sound over the last third of a second: 0% is mono, 50% as wide as a plain stereo recording, past that wider than life." };
 // The Field page (step 4b, wireframe 2).
 inline constexpr Info pickLow      { "", "Low Band",
     "Shows the low band's own controls under the curve: width, decorrelation, pan, auto-pan, distance and send." };

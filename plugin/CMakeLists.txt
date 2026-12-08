@@ -47,6 +47,7 @@ target_sources(Parallux PRIVATE
     EnvelopePage.cpp
     LcrPage.cpp
     GrainsPage.cpp
+    MetersPage.cpp
     UserSettings.cpp
     World.cpp)
 

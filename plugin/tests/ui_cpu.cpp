@@ -97,12 +97,12 @@ public:
         mainThread = OpenThread (THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
         auto& front = *editor.frontPanel();
         auto drawerPage = [&front] (int page) { return [&front, page] { front.openDrawer (true); front.advancedDrawer().show (page); }; };
-        const char* pages[] { "drawer: Field", "drawer: Room", "drawer: L C R", "drawer: Texture", "drawer: Grains", "drawer: Envelopes", "drawer: Below" };
+        const char* pages[] { "drawer: Field", "drawer: Room", "drawer: L C R", "drawer: Texture", "drawer: Grains", "drawer: Envelopes", "drawer: Below", "drawer: Meters" };
         list.push_back ({ "front, no sound", [&front] { front.openDrawer (false); }, false, true });
         list.push_back ({ "front, world hidden", [&front] { front.openDrawer (false); front.screen().setVisible (false); } });
         list.push_back ({ "front, Axis still", [&front] { front.openDrawer (false); front.screen().setVisible (true); } });
         list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); }, true });
-        for (int pg = 0; pg < 7; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
+        for (int pg = 0; pg < 8; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
         list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
         list.push_back ({ "drawer: Room, no sound", drawerPage (1), false, true });
         list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); }, false, false, true });
@@ -348,8 +348,8 @@ int main (int argc, char** argv)
         }
         auto& d = front.advancedDrawer();
         front.openDrawer (true);
-        const char* pages[] { "drawer Field", "drawer Room", "drawer L C R", "drawer Texture", "drawer Grains", "drawer Envelopes", "drawer Below" };
-        for (int pg = 0; pg < 7; ++pg) { d.show (pg); time (pages[pg], d, d.getLocalBounds()); }
+        const char* pages[] { "drawer Field", "drawer Room", "drawer L C R", "drawer Texture", "drawer Grains", "drawer Envelopes", "drawer Below", "drawer Meters" };
+        for (int pg = 0; pg < 8; ++pg) { d.show (pg); time (pages[pg], d, d.getLocalBounds()); }
         {
             // What the drawer's own timer does ten times a second, and the panel's thirty.
             const double t0 = juce::Time::getMillisecondCounterHiRes();
