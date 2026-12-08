@@ -2224,6 +2224,76 @@ void presets()
     check (p.getCurrentProgram() == 0, "a preset that is not there changes nothing");
 }
 
+// High Contrast (Stage F-5b, D-143): every text colour at least 7:1 against the dark it is read on
+// (WCAG's AAA for text), 4.5:1 on the shell's lightest plastic; off, every colour as it was.
+void contrast (const char* picture)
+{
+    namespace K = px::ui::colour;
+    auto lum = [] (juce::Colour c)
+    {
+        auto ch = [] (juce::uint8 v) { const double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : std::pow ((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * ch (c.getRed()) + 0.7152 * ch (c.getGreen()) + 0.0722 * ch (c.getBlue());
+    };
+    auto ratio = [&] (juce::Colour a, juce::Colour b) { const double x = lum (a), y = lum (b); return (std::max (x, y) + 0.05) / (std::min (x, y) + 0.05); };
+    const std::vector<std::pair<const char*, juce::Colour*>> text { { "ink", &K::ink }, { "inkSoft", &K::inkSoft }, { "mist", &K::mist }, { "label", &K::label },
+        { "faint", &K::faint }, { "pale", &K::pale }, { "muted", &K::muted }, { "boxSoft", &K::boxSoft }, { "tag", &K::tag }, { "bright", &K::bright } };
+    std::vector<juce::Colour> before;
+    for (auto& t : text) before.push_back (*t.second);
+    const float dimBefore = K::dimmed;
+    K::useHighContrast (true);
+    double worstDark = 99, worstShell = 99;
+    std::string worst;
+    for (auto& [name, c] : text)
+    {
+        for (juce::Colour back : { juce::Colours::black, K::body2, K::bezel0, juce::Colour (0xff0b0b0e) })
+            if (ratio (*c, back) < worstDark) { worstDark = ratio (*c, back); worst = name; }
+        worstShell = std::min (worstShell, ratio (*c, K::body0));
+    }
+    check (worstDark >= 7.0, "High Contrast: every text colour 7:1 or more on the dark (worst " + worst + ", " + std::to_string (worstDark) + ")");
+    check (worstShell >= 4.5, "and 4.5:1 or more on the shell's lightest grey (" + std::to_string (worstShell) + ")");
+    check (K::dimmed >= 0.6f, "and an idle control is less dim");
+    // The worst as drawn now, for the record: what High Contrast is for.
+    double worstNow = 99;
+    K::useHighContrast (false);
+    for (auto& t : text) worstNow = std::min (worstNow, ratio (*t.second, K::body2));
+    bool same = K::dimmed == dimBefore;
+    for (size_t i = 0; i < text.size(); ++i) same = same && *text[i].second == before[i];
+    check (same, "off, every colour is as it was (the faintest is " + std::to_string (worstNow) + ":1 as drawn)");
+    // Chosen from the menu, the window takes it at once, the cached shell included.
+    {
+        ParalluxProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        px::ui::setHighContrast (true, false);
+        K::useHighContrast (true);
+        const auto on = e->createComponentSnapshot (e->getLocalBounds());
+        px::ui::setHighContrast (false, false);
+        K::useHighContrast (false);
+        const auto off = e->createComponentSnapshot (e->getLocalBounds());
+        int differ = 0;
+        for (int y = 0; y < off.getHeight(); y += 2) for (int x = 0; x < off.getWidth(); x += 2) differ += on.getPixelAt (x, y) != off.getPixelAt (x, y) ? 1 : 0;
+        check (differ > 500, "the window is drawn lighter with it on (" + std::to_string (differ) + " points differ)");
+    }
+    {
+        ParalluxProcessor p;
+        px::ui::setHighContrast (true, false);
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        check (K::label.getBrightness() > 0.9f, "a window opened with it on starts lighter");
+        if (picture != nullptr)
+            if (auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel()))
+            {
+                c->openDrawer (true);
+                c->advancedDrawer().show (px::ui::Drawer::Grains);
+                const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture);
+                out.deleteFile();
+                juce::FileOutputStream st (out);
+                juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+            }
+        e.reset();
+        px::ui::setHighContrast (false, false);
+        K::useHighContrast (false);
+    }
+}
+
 // The keyboard (Stage F-5a, D-142): every control the mouse can change, Tab reaches, on the front
 // panel and on every page of the drawer.
 void keyboard (const char* picture)
@@ -3909,6 +3979,7 @@ int main (int argc, char** argv)
     px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (false, false);
     px::ui::setWindowScale (1.0f, false);
+    px::ui::setHighContrast (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build
@@ -3945,6 +4016,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    contrast (argc > 5 ? argv[5] : nullptr);      // ... keys.png contrast.png
     keyboard (argc > 4 ? argv[4] : nullptr);      // test_plugin a.png b.png welcome.png keys.png
     welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png
     landButton();

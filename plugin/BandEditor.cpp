@@ -82,7 +82,7 @@ void BandEditor::Grip::paint (juce::Graphics& g)
         {
             // A grip on the line: three grooves on a light cap.
             const auto cap = juce::Rectangle<float> (18.0f, 26.0f).withCentre (c);
-            g.setColour (hot ? juce::Colours::white : juce::Colour (0xffc8cad8));
+            g.setColour (hot ? juce::Colours::white : px::ui::colour::pale);
             g.fillRoundedRectangle (cap, 5.0f);
             g.setColour (juce::Colour (0xff444444));
             for (int i = -1; i <= 1; ++i) g.fillRect (c.x - 4.0f, c.y + float (i) * 5.0f - 0.75f, 8.0f, 1.5f);
@@ -441,6 +441,6 @@ void BandEditor::paintDrawer (juce::Graphics& g)
     }
     if (! split || solo != 0)
         text (g, solo == 0 ? "BANDS SET ALIKE: NOTHING IS SPLIT" : juce::String ("SOLO: ") + names[solo - 1], full.getRight() - 10, 12, 10,
-              solo == 0 ? juce::Colour (0xff9a9cb0) : juce::Colour (0xffffd23c), juce::Justification::centredRight, 700, 1);
+              solo == 0 ? px::ui::colour::label : juce::Colour (0xffffd23c), juce::Justification::centredRight, 700, 1);
     g.restoreState();
 }

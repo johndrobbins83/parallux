@@ -387,6 +387,8 @@ inline constexpr Info reduceMotion { "", "Reduce Motion",
     "Stops everything that moves for show: the world holds still where the Axis is, and nothing blinks. The meters still move with the sound. Kept for you, not the project." };
 inline constexpr Info presetName  { "", "Preset Name",
     "The name to save the settings under. A preset of the same name is replaced, after you say so." };
+inline constexpr Info highContrast { "", "High Contrast",
+    "Lighter text and lines throughout, and idle controls less dim, for a bright room or low vision. Starts from Windows' own High Contrast; kept for you, not the project." };
 // The welcome (D-141).
 inline constexpr Info welcome     { "", "Welcome",
     "What the Axis does, in three sentences, and how to check width. It opens once; Show the Welcome, in the presets menu, brings it back." };

@@ -20,6 +20,17 @@ bool systemWantsStill()
     return false;
 }
 
+// Windows' own: Settings, Accessibility, Contrast themes.
+bool systemWantsContrast()
+{
+   #if JUCE_WINDOWS
+    HIGHCONTRASTW hc {};
+    hc.cbSize = sizeof (hc);
+    if (SystemParametersInfoW (SPI_GETHIGHCONTRAST, sizeof (hc), &hc, 0)) return (hc.dwFlags & HCF_HIGHCONTRASTON) != 0;
+   #endif
+    return false;
+}
+
 juce::PropertiesFile& settings()
 {
     static juce::PropertiesFile file ([]
@@ -39,7 +50,7 @@ struct State
 {
     bool loaded = false, on = false, inMemory = false;
     float scale = 1.0f;
-    bool welcomeSeen = false;
+    bool welcomeSeen = false, contrast = false;
 };
 
 State& state()
@@ -49,6 +60,7 @@ State& state()
     {
         s.loaded = true;
         s.on = settings().containsKey ("reducedMotion") ? settings().getBoolValue ("reducedMotion") : systemWantsStill();
+        s.contrast = settings().containsKey ("highContrast") ? settings().getBoolValue ("highContrast") : systemWantsContrast();
         s.welcomeSeen = settings().getBoolValue ("welcomeSeen", false);
         s.scale = juce::jlimit (kSmallestScale, kLargestScale, float (settings().getDoubleValue ("windowScale", 1.0)));
     }
@@ -65,6 +77,18 @@ void setReducedMotion (bool on, bool save)
     if (save && ! state().inMemory)
     {
         settings().setValue ("reducedMotion", on);
+        settings().saveIfNeeded();
+    }
+}
+
+bool highContrast() { return state().contrast; }
+
+void setHighContrast (bool on, bool save)
+{
+    state().contrast = on;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("highContrast", on);
         settings().saveIfNeeded();
     }
 }

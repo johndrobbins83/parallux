@@ -84,6 +84,23 @@ void text (Graphics& g, const String& s, float x, float y, float size, Colour c,
     g.drawText (s, r, j, false);
 }
 
+void colour::useHighContrast (bool on)
+{
+    // Each pair: as drawn, and in High Contrast, which is at least 7:1 against the black screen and
+    // the drawer (tested).
+    ink     = Colour (on ? 0xffffffff : 0xffdddbd3);
+    inkSoft = Colour (on ? 0xffe4e2dc : 0xff8c8a84);
+    mist    = Colour (on ? 0xffe6e8ff : 0xff9ea2c4);
+    label   = Colour (on ? 0xffeceef8 : 0xff9a9cb0);
+    faint   = Colour (on ? 0xffb4b7c8 : 0xff55586a);
+    pale    = Colour (on ? 0xffffffff : 0xffc8cad8);
+    muted   = Colour (on ? 0xffc4c6d4 : 0xff6a6c80);
+    boxSoft = Colour (on ? 0xfff0f2ff : 0xffb8bcd8);
+    tag     = Colour (on ? 0xffd4d8ff : 0xff7e84b0);
+    bright  = Colour (on ? 0xffffffff : 0xffe6e8f4);
+    dimmed  = on ? 0.6f : 0.35f;
+}
+
 // Moulded into the plastic: a dark line under the ink.
 void moulded (Graphics& g, const String& s, float x, float y, float size, juce::Justification j)
 {
@@ -686,11 +703,11 @@ Console::Console (ParalluxProcessor& p)
           const float cy = r.getCentreY();
           const auto name = proc.shownPresetName();
           const bool mine = name != proc.getProgramName (n);
-          text (g, "PRESET", r.getX() + 8, cy, 10, Colour (0xff7e84b0), juce::Justification::centredLeft, 700, 2);
+          text (g, "PRESET", r.getX() + 8, cy, 10, px::ui::colour::tag, juce::Justification::centredLeft, 700, 2);
           text (g, name, r.getCentreX(), cy, 15, juce::Colours::white, juce::Justification::centred, 700, 0.6f);
           g.setColour (over ? C::gold : C::mist);
           triangle (g, r.getRight() - 16, cy - 3, r.getRight() - 4, cy - 3, r.getRight() - 10, cy + 4);
-          text (g, mine ? String ("YOURS") : String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, Colour (0xff7e84b0), juce::Justification::centredRight, 700, 0.5f);
+          text (g, mine ? String ("YOURS") : String (n + 1) + " / " + String (proc.getNumPrograms()), r.getRight() - 26, cy, 10, px::ui::colour::tag, juce::Justification::centredRight, 700, 0.5f);
       }),
       tipsButton (P::tips, [this] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
       {
@@ -699,8 +716,8 @@ Console::Console (ParalluxProcessor& p)
           g.fillRoundedRectangle (r, r.getHeight() / 2);
           g.setColour (C::paper.withAlpha (0.5f));
           g.drawRoundedRectangle (r.reduced (0.5f), r.getHeight() / 2, 1);
-          text (g, open ? "HIDE" : "SHOW", r.getCentreX() - 6, r.getCentreY() + 1, 10, Colour (0xffe6e8f4), juce::Justification::centred, 700, 1.5f);
-          g.setColour (Colour (0xffe6e8f4));
+          text (g, open ? "HIDE" : "SHOW", r.getCentreX() - 6, r.getCentreY() + 1, 10, px::ui::colour::bright, juce::Justification::centred, 700, 1.5f);
+          g.setColour (px::ui::colour::bright);
           const float ax = r.getRight() - 13, ay = r.getCentreY();
           if (open) triangle (g, ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
           else triangle (g, ax - 4, ay + 2, ax + 4, ay + 2, ax, ay - 3);
@@ -764,6 +781,7 @@ Console::Console (ParalluxProcessor& p)
     setSize (width, height);
     fold (! proc.tipsShown());
     juce::Desktop::getInstance().addFocusChangeListener (this);
+    colour::useHighContrast (highContrast());
     if (! welcomeSeen()) showWelcome (true);
     startTimerHz (30);
 }
@@ -873,7 +891,7 @@ void Welcome::paint (Graphics& g)
     for (int i = 1; i < w.size(); ++i)
     {
         juce::AttributedString line;
-        line.append (w[i], plex (15, i == w.size() - 1 ? 500 : 600, 0.2f), i == w.size() - 1 ? Colour (0xffb8bcd8) : juce::Colours::white);
+        line.append (w[i], plex (15, i == w.size() - 1 ? 500 : 600, 0.2f), i == w.size() - 1 ? px::ui::colour::boxSoft : juce::Colours::white);
         line.setJustification (juce::Justification::centredLeft);
         line.setLineSpacing (3.0f);
         juce::TextLayout layout;
@@ -1023,7 +1041,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -1042,6 +1060,7 @@ void Console::showPresets()
         menu.addSubMenu (P::windowSize.name, size);
     }
     menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
+    menu.addItem (juce::PopupMenu::Item (P::highContrast.name).setID (kContrast).setTicked (highContrast()));
     menu.addItem (kWelcome, P::showWelcome.name);
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
@@ -1067,6 +1086,13 @@ void Console::showPresets()
             return;
         }
         if (chosen == kWelcome) { self->showWelcome (true); return; }
+        if (chosen == kContrast)
+        {
+            setHighContrast (! highContrast());
+            colour::useHighContrast (highContrast());
+            if (auto* top = self->getTopLevelComponent()) top->repaint();
+            return;
+        }
         if (chosen == kMotion)
         {
             setReducedMotion (! reducedMotion());
@@ -1236,7 +1262,7 @@ void Console::tick()
 void Console::paint (Graphics& g)
 {
     const float k = juce::jmax (1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
-    if (! backdrop.isValid() || backdropScale != k || backdropRows != world.getHeight())
+    if (! backdrop.isValid() || backdropScale != k || backdropRows != world.getHeight() || backdropContrast != highContrast())
     {
         backdrop = juce::Image (juce::Image::ARGB, juce::roundToInt (float (getWidth()) * k), juce::roundToInt (float (getHeight()) * k), true);
         Graphics b (backdrop);
@@ -1245,6 +1271,7 @@ void Console::paint (Graphics& g)
         paintBezel (b);
         backdropScale = k;
         backdropRows = world.getHeight();
+        backdropContrast = highContrast();
     }
     // Placed, not transformed, where it can be: on Direct2D a transformed image costs more each frame.
     if (k == 1.0f) g.drawImageAt (backdrop, 0, 0);
@@ -1335,7 +1362,7 @@ void Console::paintBox (Graphics& g)
     g.setColour (C::paper.withAlpha (0.3f));
     g.drawRoundedRectangle (b.reduced (5), 7, 1);
     const float x = b.getX(), y = b.getY(), w = b.getWidth(), h = b.getHeight();
-    const Colour soft (0xffb8bcd8);
+    const Colour soft = C::boxSoft;
     if (mono)
     {
         text (g, "MONO", x + 22, y + 30, 18, juce::Colours::white, juce::Justification::centredLeft, 700);
@@ -1354,7 +1381,7 @@ void Console::paintBox (Graphics& g)
     {
         text (g, heading.toUpperCase(), x + 22, y + 24, 15, C::gold, juce::Justification::centredLeft, 700);
         g.setFont (plex (14, 500, 0.3f));
-        g.setColour (Colour (0xffe6e8f4));
+        g.setColour (px::ui::colour::bright);
         g.drawFittedText (line, Rectangle<int> (int (x) + 22, int (y) + 38, int (w) - 44, 40), juce::Justification::topLeft, 2, 1.0f);
     }
     else

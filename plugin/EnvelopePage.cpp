@@ -113,7 +113,7 @@ void EnvCard::paint (Graphics& g)
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (getLocalBounds().toFloat().withWidth (float (getWidth()) + 20.0f), 6.0f);
     const bool dim = off();
-    text (g, label, 10, 13, 10, dim ? Colour (0xff6a6c80) : colour::gold, juce::Justification::centredLeft, 700, 2);
+    text (g, label, 10, 13, 10, dim ? px::ui::colour::muted : colour::gold, juce::Justification::centredLeft, 700, 2);
     const auto c = corners();
     const float s = value (3) / 100.0f, ys = c.base - (c.base - c.top) * s;
     const float alpha = dim ? 0.4f : 1.0f;
@@ -146,7 +146,7 @@ void EnvCard::paint (Graphics& g)
         g.setColour (juce::Colours::white);
         g.fillEllipse (r->x - 4.0f, r->y - 4.0f, 8.0f, 8.0f);
     }
-    text (g, readout(), c.gx, float (getHeight()) - 9.0f, 9, Colour (0xff9a9cb0).withAlpha (alpha), juce::Justification::centredLeft, 600, 0.3f);
+    text (g, readout(), c.gx, float (getHeight()) - 9.0f, 9, px::ui::colour::label.withAlpha (alpha), juce::Justification::centredLeft, 600, 0.3f);
 }
 
 std::unique_ptr<juce::AccessibilityHandler> EnvCard::createAccessibilityHandler()

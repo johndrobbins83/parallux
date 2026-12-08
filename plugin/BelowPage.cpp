@@ -228,7 +228,7 @@ void BelowCurve::paint (Graphics& g)
     name (dot (1), "WEIGHT", false, noWeight);
     name (dot (2), "RING", true, noRing);
     name (dot (0), "CUTOFF", false, false);
-    text (g, "TONE", float (dot (3).getBounds().getCentreX()), float (dot (3).getY()) - 6, 8, Colour (0xffc8cad8), juce::Justification::centred, 700, 1);
+    text (g, "TONE", float (dot (3).getBounds().getCentreX()), float (dot (3).getY()) - 6, 8, px::ui::colour::pale, juce::Justification::centred, 700, 1);
     g.restoreState();
 }
 
@@ -262,14 +262,14 @@ void BelowCurve::Dot::paint (Graphics& g)
     {
         const float ty = float (getHeight()) - 4.0f;
         juce::Path t; t.addTriangle (c.x, ty - 12.0f, c.x - 7.0f, ty, c.x + 7.0f, ty);
-        g.setColour (hot ? juce::Colours::white : Colour (0xffc8cad8));
+        g.setColour (hot ? juce::Colours::white : px::ui::colour::pale);
         g.fillPath (t);
         return;
     }
     const auto s = owner.now(), o = owner.own();
     const bool dim = (kind == 1 && s.weight == 0.0f && valueOf (*yParam) == 0.0f) || (kind == 2 && o.ring == 0.0f && valueOf (*yParam) == 0.0f);
     const float r = hot ? 9.0f : 7.0f;
-    g.setColour ((kind == 0 ? colour::accent : Colour (0xffc8cad8)).withAlpha (dim ? 0.4f : 1.0f));
+    g.setColour ((kind == 0 ? colour::accent : px::ui::colour::pale).withAlpha (dim ? 0.4f : 1.0f));
     g.fillEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
     g.setColour (juce::Colours::black.withAlpha (dim ? 0.4f : 1.0f));
     g.drawEllipse (c.x - r, c.y - r, 2 * r, 2 * r, 2.5f);

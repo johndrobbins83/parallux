@@ -93,7 +93,7 @@ void RoomView::paint (juce::Graphics& g)
     g.fillRect (hx + 11, hy - 4, 4.0f, 8.0f);
     juce::Path nose; nose.addTriangle (hx - 4, hy - 11, hx, hy - 17, hx + 4, hy - 11);
     g.fillPath (nose);
-    text (g, hearing(), r.getCentreX(), r.getBottom() - 12, 10, Colour (0xff9a9cb0), juce::Justification::centred, 700, 1);
+    text (g, hearing(), r.getCentreX(), r.getBottom() - 12, 10, px::ui::colour::label, juce::Justification::centred, 700, 1);
     g.restoreState();
 }
 

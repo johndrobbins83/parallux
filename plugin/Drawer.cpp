@@ -65,7 +65,7 @@ PanelButton::Face tabFace (String name)
     {
         g.setColour (on ? C::paper : over ? Colour (0xff2e2e34) : Colour (0xff18181c));
         g.fillRoundedRectangle (r, r.getHeight() / 2);
-        text (g, name, r.getCentreX(), r.getCentreY() + 1, 12, on ? juce::Colours::black : Colour (0xffe6e8f4), juce::Justification::centred, 700, 1);
+        text (g, name, r.getCentreX(), r.getCentreY() + 1, 12, on ? juce::Colours::black : px::ui::colour::bright, juce::Justification::centred, 700, 1);
     };
 }
 
@@ -96,7 +96,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     {
         g.setColour (over ? Colour (0xff2e2e34) : Colour (0xff18181c));
         g.fillRoundedRectangle (r, r.getHeight() / 2);
-        g.setColour (Colour (0xffe6e8f4));
+        g.setColour (px::ui::colour::bright);
         const auto c = r.getCentre();
         g.drawLine (c.x - 5, c.y - 5, c.x + 5, c.y + 5, 2.0f);
         g.drawLine (c.x - 5, c.y + 5, c.x + 5, c.y - 5, 2.0f);
@@ -210,7 +210,7 @@ void Drawer::buildField()
         g.fillRoundedRectangle (r, r.getHeight() / 2);
         g.setColour (on ? kSoloOn : juce::Colours::white.withAlpha (0.3f));
         g.drawRoundedRectangle (r.reduced (0.5f), r.getHeight() / 2, 1.0f);
-        text (g, on ? String ("SOLO ") + kBandNames[focus] : String ("SOLO"), r.getCentreX(), r.getCentreY() + 1, 10, on ? Colour (0xff111111) : Colour (0xffc8cad8), juce::Justification::centred, 700, 1.5f);
+        text (g, on ? String ("SOLO ") + kBandNames[focus] : String ("SOLO"), r.getCentreX(), r.getCentreY() + 1, 10, on ? Colour (0xff111111) : px::ui::colour::pale, juce::Justification::centred, 700, 1.5f);
     });
     solo->setComponentID (P::solo.id);
     solo->onClick = [this]
@@ -455,9 +455,9 @@ void Drawer::buildBelow()
                 g.drawImage (*im, juce::roundToInt (r.getX() + 10 + hw), juce::roundToInt (r.getY() + 8), juce::roundToInt (hw), 44, 60, 586, 40, 22);
             }
             g.setOpacity (1.0f);
-            text (g, k == 0 ? "EARTH" : "WATER", r.getX() + 10, r.getY() + 64, 13, on ? juce::Colours::white : Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 2);
+            text (g, k == 0 ? "EARTH" : "WATER", r.getX() + 10, r.getY() + 64, 13, on ? juce::Colours::white : px::ui::colour::label, juce::Justification::centredLeft, 700, 2);
             text (g, k == 0 ? juce::String (juce::CharPointer_UTF8 ("UNDERGROUND \xc2\xb7 UNDERWORLD")) : juce::String (juce::CharPointer_UTF8 ("UNDERWATER \xc2\xb7 DEEP SEA")),
-                  r.getX() + 10, r.getY() + 78, 8.5f, on ? C::accent : Colour (0xff6a6c80), juce::Justification::centredLeft, 700, 0.8f);
+                  r.getX() + 10, r.getY() + 78, 8.5f, on ? C::accent : px::ui::colour::muted, juce::Justification::centredLeft, 700, 0.8f);
         });
         card->onClick = [this, k]
         {
@@ -617,7 +617,7 @@ void Drawer::refresh()
             else if (id.endsWith (".b") && id.startsWith ("space.")) idle = linked;
             else if (id == P::delayMs.id) idle = delaySynced;
             else if (id == P::delayTime.id) idle = ! delaySynced;
-            const float a = idle ? 0.35f : 1.0f;
+            const float a = idle ? C::dimmed : 1.0f;
             // Alpha is kept as a byte, so 0.35 reads back as 89/255: compared as stored, or every dimmed
             // control was set and its place repainted ten times a second for nothing (D-123).
             if (juce::roundToInt (c.control->getAlpha() * 255.0f) != juce::roundToInt (a * 255.0f)) { c.control->setAlpha (a); repaint (c.bounds.expanded (2, 14)); }
@@ -685,7 +685,7 @@ void Drawer::paint (Graphics& g)
         const double edges[4] { 20.0, value (P::lowMid.id), value (P::midHigh.id), 20000.0 };
         text (g, String (kBandNames[focus]) + " BAND", 166, 281, 11, BandEditor::bandColour (focus), juce::Justification::centredLeft, 700, 2);
         text (g, hz (edges[focus]) + juce::String (juce::CharPointer_UTF8 (" \xe2\x80\x93 ")) + hz (edges[focus + 1]), float (getWidth() - kPad), 281, 10,
-              Colour (0xff9a9cb0), juce::Justification::centredRight, 700, 0.5f);
+              px::ui::colour::label, juce::Justification::centredRight, 700, 0.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad, 385, getWidth() - 2 * kPad, 1);
     }
@@ -704,9 +704,9 @@ void Drawer::paint (Graphics& g)
         auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };
         head ("WHAT EACH SIDE SENDS", 42, 88);
         const char* cols[] { "LEFT", "CENTRE", "RIGHT" };
-        for (int i = 0; i < 3; ++i) text (g, cols[i], 142.0f + 64.0f * float (i), 104, 9, Colour (0xff9a9cb0), juce::Justification::centred, 700, 1.5f);
+        for (int i = 0; i < 3; ++i) text (g, cols[i], 142.0f + 64.0f * float (i), 104, 9, px::ui::colour::label, juce::Justification::centred, 700, 1.5f);
         const char* rows[] { "REVERB", "DELAY", "SHIMMER" };
-        for (int i = 0; i < 3; ++i) text (g, rows[i], 42, 140.0f + 63.0f * float (i), 10, Colour (0xffc8cad8), juce::Justification::centredLeft, 700, 1.5f);
+        for (int i = 0; i < 3; ++i) text (g, rows[i], 42, 140.0f + 63.0f * float (i), 10, px::ui::colour::pale, juce::Justification::centredLeft, 700, 1.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad + 2, 306, getWidth() - 2 * kPad - 4, 1);
         g.fillRect (kPad + 2, 414, getWidth() - 2 * kPad - 4, 1);
@@ -717,7 +717,7 @@ void Drawer::paint (Graphics& g)
     if (shown == Envelopes)
     {
         g.setFont (plex (9.5f, 600));
-        g.setColour (Colour (0xff6a6c80));
+        g.setColour (px::ui::colour::muted);
         g.drawFittedText ("Each hit plays all four shapes. Turn an AMOUNT up to let its shape move that part of the field.",
                           { 412, 96, 228, 40 }, juce::Justification::topLeft, 3, 1.0f);
     }
@@ -725,8 +725,8 @@ void Drawer::paint (Graphics& g)
     {
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad + 2, 284, getWidth() - 2 * kPad - 4, 1);
-        text (g, "IN THE PICTURE", 116, 380, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
-        text (g, "IN THE GAPS", 346, 380, 9, Colour (0xff6a6c80), juce::Justification::centred, 700, 1.5f);
+        text (g, "IN THE PICTURE", 116, 380, 9, px::ui::colour::muted, juce::Justification::centred, 700, 1.5f);
+        text (g, "IN THE GAPS", 346, 380, 9, px::ui::colour::muted, juce::Justification::centred, 700, 1.5f);
     }
     if (shown == Room)
     {
@@ -745,20 +745,20 @@ void Drawer::paint (Graphics& g)
             juce::PathStrokeType (1.0f).createDashedStroke (dashed, box, dl, 2);
             g.setColour (juce::Colours::white.withAlpha (0.15f));
             g.fillPath (dashed);
-            text (g, "ONE ROOM FOR BOTH EARS", note.getCentreX(), note.getY() + 28, 11, Colour (0xffc8cad8), juce::Justification::centred, 700, 1.5f);
-            text (g, "Turn LINK down for a second room", note.getCentreX(), note.getY() + 48, 10, Colour (0xff6a6c80), juce::Justification::centred, 600, 0.3f);
+            text (g, "ONE ROOM FOR BOTH EARS", note.getCentreX(), note.getY() + 28, 11, px::ui::colour::pale, juce::Justification::centred, 700, 1.5f);
+            text (g, "Turn LINK down for a second room", note.getCentreX(), note.getY() + 48, 10, px::ui::colour::muted, juce::Justification::centred, 600, 0.3f);
         }
         else text (g, juce::String (juce::CharPointer_UTF8 ("ROOM B  \xc2\xb7  RIGHT EAR")), float (getWidth() - kPad - 4), 272, 10, Colour (0xffffd27a), juce::Justification::centredRight, 700, 2);
     }
     if (shown == Below)
     {
         g.setFont (plex (9.5f, 600));
-        g.setColour (Colour (0xff6a6c80));
+        g.setColour (px::ui::colour::muted);
         g.drawFittedText ("Or the Axis below 0. The rest of this page is what the place sounds like when you get there.", Rectangle<int> (106, 284, 104, 64), juce::Justification::topLeft, 5, 1.0f);
         // What the cutoff dot says.
         const auto s = belowCurve->now();
         text (g, "CUTOFF " + hz (s.cutoff) + "   RES " + String (juce::roundToInt (s.reso * 100.0f)) + "%   WEIGHT " + (s.weight > 0.0f ? "+" : "") + String (s.weight, 1) + " dB",
-              float (getWidth() - kPad), 312, 9, Colour (0xff9a9cb0), juce::Justification::centredRight, 700, 0.5f);
+              float (getWidth() - kPad), 312, 9, px::ui::colour::label, juce::Justification::centredRight, 700, 0.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad, 352, getWidth() - 2 * kPad, 1);
         const float cw = 612.0f / 11.0f;
@@ -777,7 +777,7 @@ void Drawer::paint (Graphics& g)
     g.fillRect (kPad, kHelpY - 7, getWidth() - 2 * kPad, 1);
     text (g, title.toUpperCase(), float (kPad), float (kHelpY) + 4, 11, C::accent, juce::Justification::centredLeft, 700, 1);
     g.setFont (plex (12, 500));
-    g.setColour (Colour (0xffc8cad8));
+    g.setColour (px::ui::colour::pale);
     g.drawFittedText (line, Rectangle<int> (kPad, kHelpY + 11, getWidth() - 2 * kPad, 30), juce::Justification::topLeft, 2, 0.9f);
 }
 

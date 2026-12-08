@@ -143,7 +143,7 @@ void GrainCloud::paint (juce::Graphics& g)
             }
         g.setColour (Colour (0xff0b0b0e));
         g.fillRoundedRectangle (4, 5, 156, h - 10, 3.0f);
-        text (g, "REACH BACK: THE LAST SECOND", 10, h / 2 + 1, 8, Colour (0xff6a6c80), juce::Justification::centredLeft, 700, 1);
+        text (g, "REACH BACK: THE LAST SECOND", 10, h / 2 + 1, 8, px::ui::colour::muted, juce::Justification::centredLeft, 700, 1);
         return;
     }
     g.saveState();
@@ -154,10 +154,10 @@ void GrainCloud::paint (juce::Graphics& g)
         g.setColour (juce::Colours::white.withAlpha (st == 0 ? 0.22f : 0.06f));
         g.fillRect (0.0f, std::round (yOf (float (st))), w, 1.0f);
     }
-    text (g, "+2 OCT", 8, yOf (24), 8, Colour (0xff55586a), juce::Justification::centredLeft, 700, 0.5f);
-    text (g, "-2 OCT", 8, yOf (-24), 8, Colour (0xff55586a), juce::Justification::centredLeft, 700, 0.5f);
-    text (g, "L", w / 2 - 150, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 0);
-    text (g, "R", w / 2 + 150, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 0);
+    text (g, "+2 OCT", 8, yOf (24), 8, px::ui::colour::faint, juce::Justification::centredLeft, 700, 0.5f);
+    text (g, "-2 OCT", 8, yOf (-24), 8, px::ui::colour::faint, juce::Justification::centredLeft, 700, 0.5f);
+    text (g, "L", w / 2 - 150, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 0);
+    text (g, "R", w / 2 + 150, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 0);
     const float mix = value (P::grainMix.id) / 100.0f, size = value (P::grainSize.id), room = value (P::grainRoom.id) / 100.0f;
     const bool clear = value (P::grainShape.id) > 0.5f;
     for (const auto& gr : live)
@@ -180,7 +180,7 @@ void GrainCloud::paint (juce::Graphics& g)
             g.fillPath (t);
         }
     }
-    if (! on()) text (g, "OFF: TURN THE MIX UP", w / 2, h / 2 + 20, 12, Colour (0xff55586a), juce::Justification::centred, 700, 2);
+    if (! on()) text (g, "OFF: TURN THE MIX UP", w / 2, h / 2 + 20, 12, px::ui::colour::faint, juce::Justification::centred, 700, 2);
     if (frozen) text (g, "FROZEN", w - 10, 14, 10, Colour (0xffbfe8ff), juce::Justification::centredRight, 700, 2);
     g.restoreState();
 }

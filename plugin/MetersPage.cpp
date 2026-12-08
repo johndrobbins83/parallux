@@ -68,16 +68,16 @@ void Goniometer::paint (Graphics& g)
     g.drawLine (c.x, c.y - rad, c.x, c.y + rad, 1.0f);
     g.drawLine (c.x - rad * kRoot2, c.y - rad * kRoot2, c.x + rad * kRoot2, c.y + rad * kRoot2, 1.0f);
     g.drawLine (c.x + rad * kRoot2, c.y - rad * kRoot2, c.x - rad * kRoot2, c.y + rad * kRoot2, 1.0f);
-    const Colour ink (0xff9a9cb0);
+    const Colour ink = colour::label;
     text (g, "M", c.x, c.y - rad - 8, 10, ink, juce::Justification::centred, 700);
     text (g, "L", c.x - rad * kRoot2 - 8, c.y - rad * kRoot2 - 6, 10, ink, juce::Justification::centred, 700);
     text (g, "R", c.x + rad * kRoot2 + 8, c.y - rad * kRoot2 - 6, 10, ink, juce::Justification::centred, 700);
-    text (g, "GONIOMETER", r.getX() + 10, r.getY() + 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+    text (g, "GONIOMETER", r.getX() + 10, r.getY() + 12, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
     if (zoom > 1.05f)
-        text (g, "x" + String (zoom, 1), r.getRight() - 10, r.getY() + 12, 9, Colour (0xff55586a), juce::Justification::centredRight, 700, 1);
+        text (g, "x" + String (zoom, 1), r.getRight() - 10, r.getY() + 12, 9, px::ui::colour::faint, juce::Justification::centredRight, 700, 1);
     if (count == 0 || empty)
     {
-        text (g, "WAITING FOR SOUND", c.x, r.getBottom() - 12, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
+        text (g, "WAITING FOR SOUND", c.x, r.getBottom() - 12, 9, px::ui::colour::faint, juce::Justification::centred, 700, 1.5f);
         return;
     }
     // The points as one list, drawn in one go (D-123): older ones dimmer.
@@ -172,7 +172,7 @@ void WidthBars::paint (Graphics& g)
     const auto r = getLocalBounds().toFloat();
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
-    text (g, "WIDTH, MEASURED", r.getX() + 10, r.getY() + 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+    text (g, "WIDTH, MEASURED", r.getX() + 10, r.getY() + 12, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
     const char* names[] { "LOW", "MID", "HIGH" };
     const float top = r.getY() + 34.0f, bottom = r.getBottom() - 80.0f, bw = 40.0f, gap = (r.getWidth() - 3 * bw) / 4.0f;
     for (int b = 0; b < 3; ++b)
@@ -188,16 +188,16 @@ void WidthBars::paint (Graphics& g)
         g.setColour (BandEditor::bandColour (b).withAlpha (hush ? 0.0f : 1.0f));
         const float h = (bottom - top - 6.0f) * share;
         if (h > 0.5f && ! hush) g.fillRoundedRectangle (x + 3, bottom - 3 - h, bw - 6, h, 3.0f);
-        text (g, names[b], x + bw / 2, bottom + 12, 10, Colour (0xffc8cad8), juce::Justification::centred, 700, 1);
+        text (g, names[b], x + bw / 2, bottom + 12, 10, px::ui::colour::pale, juce::Justification::centred, 700, 1);
         text (g, hush ? String ("QUIET") : String (percent (b)) + "%", x + bw / 2, bottom + 28, hush ? 9.0f : 12.0f,
-              hush ? Colour (0xff55586a) : juce::Colours::white, juce::Justification::centred, 700, hush ? 1.0f : 0.0f);
+              hush ? px::ui::colour::faint : juce::Colours::white, juce::Justification::centred, 700, hush ? 1.0f : 0.0f);
     }
     const auto m = proc.metered();
-    const Colour corr = m.correlation < 0.0f ? colour::cancel : m.correlation < 0.3f ? colour::gold : Colour (0xffc8cad8);
-    text (g, "CORRELATION", r.getX() + 12, r.getBottom() - 34, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+    const Colour corr = m.correlation < 0.0f ? colour::cancel : m.correlation < 0.3f ? colour::gold : px::ui::colour::pale;
+    text (g, "CORRELATION", r.getX() + 12, r.getBottom() - 34, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
     text (g, String (m.correlation >= 0.0f ? "+" : "") + String (m.correlation, 2), r.getRight() - 12, r.getBottom() - 34, 11, corr, juce::Justification::centredRight, 700);
-    text (g, "MONO LOSS", r.getX() + 12, r.getBottom() - 14, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
-    text (g, String (m.monoDb, 1) + " dB", r.getRight() - 12, r.getBottom() - 14, 11, m.monoDb < -3.0f ? colour::gold : Colour (0xffc8cad8),
+    text (g, "MONO LOSS", r.getX() + 12, r.getBottom() - 14, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
+    text (g, String (m.monoDb, 1) + " dB", r.getRight() - 12, r.getBottom() - 14, 11, m.monoDb < -3.0f ? colour::gold : px::ui::colour::pale,
           juce::Justification::centredRight, 700);
 }
 

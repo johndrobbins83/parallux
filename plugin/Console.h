@@ -27,13 +27,25 @@ const void* resource (const char* file, int& size);
 // The black shell's colours (wireframe 1, "black"), the accent and the signal colours (palette).
 namespace colour {
 inline const juce::Colour body0 { 0xff3a3a3e }, body1 { 0xff2b2b2f }, body2 { 0xff1f1f22 }, edge { 0xff111113 };
-inline const juce::Colour ink { 0xffdddbd3 }, inkSoft { 0xff8c8a84 }, emboss { 0x99000000 };
+// The text colours are switched by High Contrast (D-143), so they are not const; use them at paint time.
+inline juce::Colour ink { 0xffdddbd3 }, inkSoft { 0xff8c8a84 };
+inline const juce::Colour emboss { 0x99000000 };
 inline const juce::Colour bezel0 { 0xff18181b }, bezel1 { 0xff101012 }, slot { 0xff0e0e10 };
 inline const juce::Colour dial0 { 0xff5c5c62 }, dial1 { 0xff26262a }, pill0 { 0xff4a4a50 }, pill1 { 0xff222226 };
 inline const juce::Colour button0 { 0xfff39a3c }, button1 { 0xffa84e0e };
 inline const juce::Colour accent { 0xfff0862c }, warn { 0xffffb020 }, cancel { 0xffe8453a }, cancelTag { 0xffc8302a };
 inline const juce::Colour lcd { 0xff8fa070 }, lcdInk { 0xff1e2a14 }, glass { 0xff1a1e14 };
-inline const juce::Colour gold { 0xffffd27a }, paper { 0xffe8e8f0 }, mist { 0xff9ea2c4 };
+inline const juce::Colour gold { 0xffffd27a }, paper { 0xffe8e8f0 };
+inline juce::Colour mist { 0xff9ea2c4 };
+// The drawer's and the box's text greys, by what they are for: a control's label, a faint note, a
+// pale value, a muted caption, the box's soft line, the preset bar's tags, the bright small print.
+inline juce::Colour label { 0xff9a9cb0 }, faint { 0xff55586a }, pale { 0xffc8cad8 }, muted { 0xff6a6c80 },
+                    boxSoft { 0xffb8bcd8 }, tag { 0xff7e84b0 }, bright { 0xffe6e8f4 };
+// How much a control that does nothing as things are set is dimmed (its alpha).
+inline float dimmed = 0.35f;
+// High Contrast (D-143): every text colour above lighter, dimmed controls less dim. Off, each is
+// exactly as it was.
+void useHighContrast (bool);
 }
 
 // The keys a slider answers to (Stage F-5a, D-142): the arrows move it 1% of its travel (with Shift
@@ -268,6 +280,7 @@ private:
     juce::Image backdrop;
     float backdropScale = 0.0f;
     int backdropRows = 0;
+    bool backdropContrast = false;
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);

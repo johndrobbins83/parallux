@@ -100,12 +100,12 @@ void TextureView::paint (juce::Graphics& g)
     {
         const float mh = r.getHeight() - 34.0f, add = juce::jlimit (0.0f, 1.0f, lvl * open());
         const float cx = r.getCentreX();
-        text (g, "ADDS", cx, 6, 9, Colour (0xffc8cad8), juce::Justification::centred, 700, 1.5f);
+        text (g, "ADDS", cx, 6, 9, px::ui::colour::pale, juce::Justification::centred, 700, 1.5f);
         g.setColour (Colour (0xff16161a));
         g.fillRoundedRectangle (cx - 12, 16, 24, mh, 4.0f);
         g.setColour (colour::accent);
         g.fillRoundedRectangle (cx - 9, 19 + (mh - 6) * (1 - add), 18, (mh - 6) * add, 3.0f);
-        text (g, addsText(), cx, 16 + mh + 10, 9, Colour (0xff9a9cb0), juce::Justification::centred, 600, 0.3f);
+        text (g, addsText(), cx, 16 + mh + 10, 9, px::ui::colour::label, juce::Justification::centred, 600, 0.3f);
         return;
     }
     g.setColour (Colour (0xff0b0b0e));
@@ -137,12 +137,12 @@ void TextureView::paint (juce::Graphics& g)
                     g.fillRect (x, h - 18 - y, 2.0f, 2.0f);
                 }
         }
-        if (! on()) text (g, "OFF: TURN THE LEVEL UP", w / 2, h / 2, 12, Colour (0xff55586a), juce::Justification::centred, 700, 2);
-        else if (now < 1.0e-3f) text (g, "WAITING FOR SOUND", w / 2, h / 2, 12, Colour (0xff55586a), juce::Justification::centred, 700, 2);
+        if (! on()) text (g, "OFF: TURN THE LEVEL UP", w / 2, h / 2, 12, px::ui::colour::faint, juce::Justification::centred, 700, 2);
+        else if (now < 1.0e-3f) text (g, "WAITING FOR SOUND", w / 2, h / 2, 12, px::ui::colour::faint, juce::Justification::centred, 700, 2);
         const char* types[] { "WHITE", "PINK", "AIR", "TAPE" };
         const char* bands[] { "FOLLOWS THE SOUND", "LOW BAND", "MID BAND", "HIGH BAND", "FULL" };
         text (g, String (types[juce::jlimit (0, 3, type)]) + String (juce::CharPointer_UTF8 ("  \xc2\xb7  ")) + bands[juce::jlimit (0, 4, band)],
-              10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+              10, 12, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
     }
     else
     {
@@ -154,7 +154,7 @@ void TextureView::paint (juce::Graphics& g)
             const float x = w * float (i) / n, bw = w / n + 0.5f;
             if (v.sound > 0.0f)
             {
-                g.setColour (Colour (0xffc8cad8).withAlpha (0.2f + 0.25f * v.sound));
+                g.setColour (px::ui::colour::pale.withAlpha (0.2f + 0.25f * v.sound));
                 g.fillRect (x, 8.0f + 22.0f * (1.0f - v.sound), bw, 22.0f * v.sound);
             }
             if (v.bed > 0.0f)
@@ -166,7 +166,7 @@ void TextureView::paint (juce::Graphics& g)
         }
         g.setColour (juce::Colours::white);
         g.fillRect (w - 2, 0.0f, 2.0f, h);
-        text (g, "SOUND", 8, 19, 9, Colour (0xffc8cad8), juce::Justification::centredLeft, 700, 1);
+        text (g, "SOUND", 8, 19, 9, px::ui::colour::pale, juce::Justification::centredLeft, 700, 1);
         text (g, "BED", 8, h - 12, 9, colour::accent, juce::Justification::centredLeft, 700, 1);
     }
     g.restoreState();

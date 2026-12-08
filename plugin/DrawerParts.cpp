@@ -21,7 +21,7 @@ struct Segments::Segment final : juce::Button
             g.setColour (on ? colour::accent : Colour (0xff2e2e34));
             g.fillRoundedRectangle (r, r.getHeight() / 2);
         }
-        px::ui::text (g, name, r.getCentreX(), r.getCentreY() + 1, 10, on ? juce::Colours::black : Colour (0xffc8cad8), juce::Justification::centred, 700, 0.3f);
+        px::ui::text (g, name, r.getCentreX(), r.getCentreY() + 1, 10, on ? juce::Colours::black : px::ui::colour::pale, juce::Justification::centred, 700, 0.3f);
     }
     Segments& owner;
     String name;
@@ -186,8 +186,8 @@ void PanLanes::paint (Graphics& g)
     const auto r = getLocalBounds().toFloat();
     g.setColour (Colour (0xff0b0b0e));
     g.fillRoundedRectangle (r, 6.0f);
-    text (g, "L", 10, r.getCentreY(), 11, Colour (0xff9a9cb0), juce::Justification::centred, 700);
-    text (g, "R", r.getRight() - 10, r.getCentreY(), 11, Colour (0xff9a9cb0), juce::Justification::centred, 700);
+    text (g, "L", 10, r.getCentreY(), 11, px::ui::colour::label, juce::Justification::centred, 700);
+    text (g, "R", r.getRight() - 10, r.getCentreY(), 11, px::ui::colour::label, juce::Justification::centred, 700);
     g.setColour (juce::Colours::white.withAlpha (0.25f));
     g.fillRect (r.getCentreX() - 0.5f, 4.0f, 1.0f, r.getHeight() - 8.0f);
 }

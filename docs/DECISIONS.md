@@ -2586,3 +2586,16 @@ handlers were already in (D-102, D-129, D-130); left: the keyboard, then a high-
   until the mouse is used, so a click never leaves a ring behind. The dialogue box names what
   the keyboard is on, as for the mouse.
 - Tests: keyboard() in test_plugin; test_plugin a.png b.png welcome.png keys.png draws the ring.
+
+**D-143 · High Contrast (Stage F-5b, 2026-12-08).** The playbook's F-5 asks for a high-contrast
+option. In the presets menu beside Reduce Motion, ticked when on, kept for the person (settings
+file), starting from Windows' own Contrast themes. The panel's text greys were literals in eleven
+files (62 of them); they are now named in px::ui::colour by what they are for (label, faint, pale,
+muted, boxSoft, tag, bright, beside ink, inkSoft and mist) and switched together by
+useHighContrast. On, every text colour is 7:1 or more against the black screen, the drawer and the
+bezel (WCAG AAA for text; the worst is the faint notes, 8.3:1) and 4.5:1 or more on the shell's
+lightest grey; idle controls dim to 60% instead of 35%. Off, every colour is exactly as it was
+(tested), so nothing changes for anyone who does not choose it; the faintest grey as drawn is
+2.3:1, which is what the option is for. The world's pixel art, the accent, the signal colours
+(gold, amber, red) and the backgrounds are as they were. The cached shell is drawn again when it
+changes. Tests: contrast() in test_plugin; ... keys.png contrast.png draws the Grains page with it on.

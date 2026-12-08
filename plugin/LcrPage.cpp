@@ -92,9 +92,9 @@ void LcrView::paint (juce::Graphics& g)
     const double now = any && ! still ? juce::Time::getMillisecondCounterHiRes() / 1000.0 : 0.0;
     if (kind == echoes)
     {
-        text (g, "ECHOES", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
-        text (g, "L", w - 10, h / 2 + 6 - 30, 10, Colour (0xff6a6c80), juce::Justification::centredRight, 700, 0);
-        text (g, "R", w - 10, h / 2 + 6 + 30, 10, Colour (0xff6a6c80), juce::Justification::centredRight, 700, 0);
+        text (g, "ECHOES", 10, 12, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
+        text (g, "L", w - 10, h / 2 + 6 - 30, 10, px::ui::colour::muted, juce::Justification::centredRight, 700, 0);
+        text (g, "R", w - 10, h / 2 + 6 + 30, 10, px::ui::colour::muted, juce::Justification::centredRight, 700, 0);
         // A line runs across every three seconds; each echo lights as it passes.
         const float ph = float (std::fmod (now, double (kSpan)));
         for (const auto& e : echoList())
@@ -109,11 +109,11 @@ void LcrView::paint (juce::Graphics& g)
             g.setColour (juce::Colours::white.withAlpha (0.4f));
             g.fillRect (20 + ph / kSpan * (w - 40), 20.0f, 1.0f, h - 26);
         }
-        if (! any) text (g, "NOTHING SENT TO THE DELAY YET", w / 2, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
+        if (! any) text (g, "NOTHING SENT TO THE DELAY YET", w / 2, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 1.5f);
         return;
     }
     const int step = proc.settings().shimmer.interval;
-    text (g, "SHIMMER  " + String (step > 0 ? "+" : "") + String (step) + " ST", 10, 12, 9, Colour (0xff9a9cb0), juce::Justification::centredLeft, 700, 1.5f);
+    text (g, "SHIMMER  " + String (step > 0 ? "+" : "") + String (step) + " ST", 10, 12, 9, px::ui::colour::label, juce::Justification::centredLeft, 700, 1.5f);
     int n = 0;
     for (const auto& p : passes())
     {
@@ -128,7 +128,7 @@ void LcrView::paint (juce::Graphics& g)
         }
         ++n;
     }
-    if (! any) text (g, "NOTHING SENT TO THE SHIMMER YET", w / 2, h - 10, 9, Colour (0xff55586a), juce::Justification::centred, 700, 1.5f);
+    if (! any) text (g, "NOTHING SENT TO THE SHIMMER YET", w / 2, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 1.5f);
 }
 
 } // namespace px::ui
