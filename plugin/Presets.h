@@ -26,20 +26,20 @@ inline const Preset kAll[] {
     // Underground and Underwater are quieter than what goes in. Their presets turn the Output Trim
     // up for it, by John's yes (D-78): it is the output's, not the below stage's (rule 8).
     // Underground.
-    { "Underground: Buried",          { { "macro.axis", -100 }, { "out.trim", 6 } } },
-    { "Underground: Under the Floor", { { "macro.axis", -60 }, { "below.cutoff", 1.2f }, { "below.leak", 20 }, { "out.trim", 4 } } },
+    { "Underground: Buried",          { { "macro.axis", -100 } } },
+    { "Underground: Under the Floor", { { "macro.axis", -60 }, { "below.cutoff", 1.2f }, { "below.leak", 20 } } },
     { "Underground: Basement Rave",   { { "macro.axis", -85 }, { "below.cutoff", 0.8f }, { "below.weight", 3 }, { "below.drive", 20 },
-                                        { "below.room", 25 }, { "below.press", -20 }, { "out.trim", 6 } } },
+                                        { "below.room", 25 }, { "below.press", -20 } } },
     { "Underground: Six Feet Deep",   { { "macro.axis", -100 }, { "below.cutoff", -0.5f }, { "below.leak", 25 }, { "below.diffuse", 30 },
-                                        { "below.room", -15 }, { "out.trim", 8 } } },
+                                        { "below.room", -15 } } },
 
     // Underwater.
-    { "Underwater: Submerged",        { { "macro.axis", -100 }, { "below.mode", 1 }, { "out.trim", 5 } } },
-    { "Underwater: Shallow End",      { { "macro.axis", -55 }, { "below.mode", 1 }, { "below.cutoff", 1.3f }, { "out.trim", 3 } } },
+    { "Underwater: Submerged",        { { "macro.axis", -100 }, { "below.mode", 1 } } },
+    { "Underwater: Shallow End",      { { "macro.axis", -55 }, { "below.mode", 1 }, { "below.cutoff", 1.3f } } },
     { "Underwater: Deep Sea",         { { "macro.axis", -100 }, { "below.mode", 1 }, { "below.cutoff", -0.5f }, { "below.vast", 30 },
-                                        { "below.vastTime", 1 }, { "below.chorusRate", -1.5f }, { "below.breathe", 20 }, { "out.trim", 2 } } },
+                                        { "below.vastTime", 1 }, { "below.chorusRate", -1.5f }, { "below.breathe", 20 } } },
     { "Underwater: Bubbling",         { { "macro.axis", -90 }, { "below.mode", 1 }, { "below.chorus", 40 }, { "below.chorusRate", 0.8f },
-                                        { "below.warble", 40 }, { "below.drift", 30 }, { "out.trim", 6 } } },
+                                        { "below.warble", 40 }, { "below.drift", 30 } } },
 
     // Above the Axis.
     { "Sky",                          { { "macro.axis", 33.3f } } },

@@ -2490,3 +2490,18 @@ were, and the real fix is in LATER.md. Tests: test_axis's checks of "what is set
 check the new placing, with the values worked by hand, and that each control's top is the top;
 the hot-note check at Heaven turns the room, the delay and the shimmer off where they return
 (a send of -1 no longer does it); test_shaper the same. Every threshold is as it was.
+
+**D-137 · The below presets lose their Output Trim; a preset audit on real material (Stage F-4,
+part 1, 2026-12-08).** test_plugin --presets a.wav b.wav ... plays every factory preset over the
+first 20 seconds of each file and prints its level against the input, the worst peak and the worst
+mono loss beyond the input's own (run by hand, not in ctest). On John's seven test-audio tracks the
+Underground and Underwater presets now sit near the input without any trim (Buried -5.6 to +4.6 dB,
+Submerged -2.7 to +1.9, the whole group -6.9 to +4.6): the Axis's own placing since D-133 and D-136
+left them louder than when D-78 gave them +2 to +8 dB. With those trims they would read 2 to 8 dB
+louder than the input, which flatters them in an A/B, so the trims are taken out; D-78's reason for
+them is gone, and rule 8's line (level matching belongs to the render tool) is better kept without.
+Everything else unchanged. Peaks at most -0.3 dBFS (Init passes the input's +0.3 through); mono loss
+at worst -4.3 dB (Show: Mono to Stereo, as its name asks), the below presets -2.2 at worst. Show: Far
+Away is still 15 to 24 dB under, as D-78 found; it is the room at its farthest and stays for John's
+ear. A picture is now written only to a name ending .png: an older build, given --presets, once
+wrote its picture over one of the test WAVs (John has replaced it).

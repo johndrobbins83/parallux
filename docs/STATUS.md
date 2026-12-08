@@ -71,7 +71,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   control's travel away (Heaven: Width 50%, Grains 0%, Send 30%, Decay 29%). Built (D-136): the Axis
   moves where a control's default lands, its ends stay its ends; every control above Land live end to
   end, the places as tuned. The below place controls left as they were (LATER.md). F-3 done but for
-  John's listening. Next: F-4, presets and first run.
+  John's listening. F-4, presets and first run, part 1 (D-137): test_plugin --presets audits every
+  preset on real files; the below presets' Output Trim taken out, they now sit near the input
+  (-7 to +5 dB). Next: the preset list against the plan's groups with John, then the first-run panel.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
@@ -405,7 +407,7 @@ Architecture added since the first export: Subterranean modes (Underground,
   Underwater; Through the wall since cut in Stage A), two-sided space engine with Link and Morph,
   Delay bus, Wet duck, Transient shaper, Shimmer, Granular cloud.
   19 modules, 106 parameter IDs, about 49 sessions.
-Sessions used: 64 of about 49 (Phase 4's ~3 cut, D-82)
+Sessions used: 65 of about 49 (Phase 4's ~3 cut, D-82)
 Underground and Underwater, the record for rule 5 (D-74, by test_below): Underground is mono
   to the bit. Underwater, uncorrelated noise in: correlation 0.75, mono fold -0.60 dB (John,
   D-74; 0.76 and -0.56 in D-71, 0.997 and -0.007 before D-70). A hundredth of the Axis moves at most 0.80 dB in

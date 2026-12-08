@@ -31,6 +31,8 @@
 #include <utility>
 #include <vector>
 
+#include "../../render/wav.h"       // for --presets (F-4): the render tool's own reader
+
 namespace {
 
 int fails = 0;
@@ -2091,6 +2093,65 @@ void below()
 }
 
 // The factory presets (D-78).
+// F-4 (D-137): every factory preset on real material, for tuning them, run by hand:
+// test_plugin --presets a.wav b.wav ... Per preset and file, the level against the input (the
+// sum of both sides' power), and the worst peak and the worst mono loss (the fold against the
+// stereo, beyond what the input's own fold loses) over all the files.
+int presetAudit (int count, char** files)
+{
+    struct Source { std::string name; Audio audio; double rate; };
+    std::vector<Source> sources;
+    for (int f = 0; f < count; ++f)
+    {
+        // The render tool's reader (a mono file comes back on both sides).
+        wav::Audio w;
+        if (auto err = wav::load (files[f], w); ! err.empty()) { std::printf ("cannot read %s: %s\n", files[f], err.c_str()); return 1; }
+        // The first 20 seconds.
+        const int n = int (std::min<std::size_t> (w.left.size(), std::size_t (w.sampleRate * 20)));
+        Audio a (2, n);
+        for (int i = 0; i < n; ++i) { a.setSample (0, i, w.left[size_t (i)]); a.setSample (1, i, w.right[size_t (i)]); }
+        sources.push_back ({ juce::File (juce::String (files[f])).getFileNameWithoutExtension().substring (0, 8).toStdString(), std::move (a), w.sampleRate });
+    }
+    auto power = [] (const Audio& a, double& l, double& r, double& lr, float& peak)
+    {
+        l = r = lr = 0.0; peak = 0.0f;
+        for (int i = 0; i < a.getNumSamples(); ++i)
+        {
+            const double x = a.getSample (0, i), y = a.getSample (1, i);
+            l += x * x; r += y * y; lr += x * y;
+            peak = std::max ({ peak, std::abs (float (x)), std::abs (float (y)) });
+        }
+    };
+    std::printf ("%-32s", "level dB against the input");
+    for (auto& s : sources) std::printf (" %8s", s.name.c_str());
+    std::printf ("   peak dBFS  mono loss dB\n");
+    ParalluxProcessor p;
+    for (int i = 0; i < p.getNumPrograms(); ++i)
+    {
+        std::printf ("%-32s", p.getProgramName (i).toRawUTF8());
+        float worstPeak = 0.0f;
+        double worstLoss = 0.0;
+        for (auto& s : sources)
+        {
+            p.setCurrentProgram (i);
+            p.setRateAndBufferSizeDetails (s.rate, 512);     // stereo in and out, as a new instance is
+            p.prepareToPlay (s.rate, 512);
+            const Audio out = play (p, s.audio, 2, 512);
+            double il, ir, ilr, ol, orr, olr; float ip, op;
+            power (s.audio, il, ir, ilr, ip);
+            power (out, ol, orr, olr, op);
+            const double level = 10.0 * std::log10 (std::max (ol + orr, 1e-30) / std::max (il + ir, 1e-30));
+            const double loss = 10.0 * std::log10 (std::max (0.5 * (ol + orr + 2 * olr), 1e-30) / std::max (ol + orr, 1e-30))
+                              - 10.0 * std::log10 (std::max (0.5 * (il + ir + 2 * ilr), 1e-30) / std::max (il + ir, 1e-30));
+            std::printf (" %+8.1f", level);
+            worstPeak = std::max (worstPeak, op);
+            worstLoss = std::min (worstLoss, loss);
+        }
+        std::printf ("   %+8.1f  %+8.1f\n", 20.0 * std::log10 (std::max (double (worstPeak), 1e-9)), worstLoss);
+    }
+    return 0;
+}
+
 void presets()
 {
     ParalluxProcessor p;
@@ -3642,6 +3703,15 @@ int main (int argc, char** argv)
     px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (false, false);
     px::ui::setWindowScale (1.0f, false);
+    if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
+    // A picture is written only to a name ending .png, never over anything else: an older build
+    // given --presets once wrote its picture over a test WAV (D-137).
+    for (int i = 1; i < argc; ++i)
+        if (! juce::String (argv[i]).endsWithIgnoreCase (".png"))
+        {
+            std::printf ("\nstopped: %s is not a picture's name (.png); nothing was run or written\n", argv[i]);
+            return 2;
+        }
     parameters();
     {
         // Everything after this looks parameters up by these IDs.
