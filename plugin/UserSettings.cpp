@@ -1,4 +1,4 @@
-#include "Motion.h"
+#include "UserSettings.h"
 
 #include <juce_data_structures/juce_data_structures.h>
 
@@ -37,7 +37,8 @@ juce::PropertiesFile& settings()
 
 struct State
 {
-    bool loaded = false, on = false;
+    bool loaded = false, on = false, inMemory = false;
+    float scale = 1.0f;
 };
 
 State& state()
@@ -47,6 +48,7 @@ State& state()
     {
         s.loaded = true;
         s.on = settings().containsKey ("reducedMotion") ? settings().getBoolValue ("reducedMotion") : systemWantsStill();
+        s.scale = juce::jlimit (kSmallestScale, kLargestScale, float (settings().getDoubleValue ("windowScale", 1.0)));
     }
     return s;
 }
@@ -58,9 +60,23 @@ bool reducedMotion() { return state().on; }
 void setReducedMotion (bool on, bool save)
 {
     state().on = on;
-    if (save)
+    if (save && ! state().inMemory)
     {
         settings().setValue ("reducedMotion", on);
+        settings().saveIfNeeded();
+    }
+}
+
+float windowScale() { return state().scale; }
+
+void keepSettingsInMemory() { state().inMemory = true; }
+
+void setWindowScale (float scale, bool save)
+{
+    state().scale = juce::jlimit (kSmallestScale, kLargestScale, scale);
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("windowScale", double (state().scale));
         settings().saveIfNeeded();
     }
 }

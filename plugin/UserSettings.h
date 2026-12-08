@@ -1,0 +1,25 @@
+#pragma once
+
+// The person's own settings, not the project's, kept in their Parallux settings file (AppData,
+// Parallux, settings.xml): how the window looks to them, whatever they open.
+//
+// Reduced motion (Stage F step 5c, D-129) starts from Windows' "Animation effects". When it is on,
+// nothing moves for show: the world is a still frame of where the Axis is, the drawer's pictures
+// stop their decoration, and nothing blinks or breathes. What reads the sound (the meters, the
+// six-second strip, the pan dots) keeps reading it.
+
+namespace px::ui {
+
+bool reducedMotion();
+// Saved for next time unless told not to (the tests set it without touching the file).
+void setReducedMotion (bool on, bool save = true);
+
+// The window's size (step 5d, D-130): 0.75 to 2 times the panel's own 1240 x 820, 1 at first.
+inline constexpr float kSmallestScale = 0.75f, kLargestScale = 2.0f;
+float windowScale();
+void setWindowScale (float scale, bool save = true);
+
+// The tests and the measuring tool keep everything in memory and never write the person's file.
+void keepSettingsInMemory();
+
+} // namespace px::ui

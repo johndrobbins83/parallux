@@ -2354,3 +2354,15 @@ steady. What reads the sound keeps reading it: the meters, the six-second strip,
 marks of grains playing. Land, which has nothing moving of its own, looks the same either way, which
 is what "deliberate rather than broken" asks. The tests and ui_cpu set it themselves and never write
 it (PX_REDUCED=1 measures it).
+
+**D-130 · The window's size (step 5d, 2026-12-07).** 75% to 200% of 1240 x 820, always that shape:
+by the bottom-right corner (JUCE's resizer, titled and described as Window Size), or Window Size in
+the presets menu (75, 100, 125, 150, 175, 200%). The panel is laid out at its own size and shown
+through one scale, so nothing moves against anything else and nothing is laid out twice; the cached
+pictures are made at the screen's real pixel size, so they stay sharp. The size is the person's,
+like Reduce Motion, kept in the same settings file (plugin/Motion.* is renamed UserSettings.*): it
+follows the screen, not the song. The tests and ui_cpu keep settings in memory and never write the
+file; making the window resizable sizes it once before the kept size is read, which the tests caught
+(it opened at 75%). At 200% (on a 1440-high screen Windows holds it to 2464 x 1601) the idle front
+is 1.2%, the pages 1.9-2.4% except Grains, 6.0%, and the sweep 8.6%; those two join the open sweep
+item. PX_SIZE=2 measures it.

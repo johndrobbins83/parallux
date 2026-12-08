@@ -15,7 +15,7 @@
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "Rand.h"
-#include "Motion.h"
+#include "UserSettings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -2519,8 +2519,53 @@ void frontPanel (const char* picture)
     if (ed == nullptr || ed->frontPanel() == nullptr) return;
     auto* f = ed->frontPanel();
     int shown = 0;
-    for (auto* c : e->getChildren()) if (c != f && c->isVisible()) ++shown;
+    juce::Component* corner = nullptr;
+    for (auto* c : e->getChildren())
+        if (dynamic_cast<juce::ResizableCornerComponent*> (c) != nullptr) corner = c;
+        else if (c != f && c->isVisible()) ++shown;
     check (shown == 0, "and nothing of the pages behind it is there for the keyboard or a screen reader");
+
+    // Step 5d (D-130): any size from 75% to 200%, the same shape, the panel scaled as one piece.
+    {
+        check (corner != nullptr && corner->isVisible() && corner->getTitle() == "Window Size" && corner->getDescription().isNotEmpty(),
+               "the window's corner resizes it, and says so");
+        auto* c = e->getConstrainer();
+        check (c != nullptr && c->getMinimumWidth() == 930 && c->getMinimumHeight() == 615 && c->getMaximumWidth() == 2480 && c->getMaximumHeight() == 1640
+               && std::abs (c->getFixedAspectRatio() - 1240.0 / 820.0) < 1.0e-9, "from 930 x 615 to 2480 x 1640, always 1240 to 820");
+        for (float sc : { 0.75f, 1.5f, 2.0f, 1.0f })
+        {
+            ed->setScale (sc);
+            const auto inWindow = e->getLocalArea (f, f->getLocalBounds());
+            check (e->getWidth() == juce::roundToInt (1240 * sc) && e->getHeight() == juce::roundToInt (820 * sc) && f->getWidth() == 1240 && f->getHeight() == 820
+                   && inWindow == e->getLocalBounds() && std::abs (ed->scale() - sc) < 1.0e-6f && std::abs (px::ui::windowScale() - sc) < 1.0e-6f,
+                   "at " + std::to_string (juce::roundToInt (sc * 100)) + "% the panel, laid out at its own size, fills the window");
+        }
+        ed->setScale (3.0f);
+        const bool big = e->getWidth() == 2480;
+        ed->setScale (0.25f);
+        check (big && e->getWidth() == 930, "no bigger than 200%, no smaller than 75%");
+        ed->setScale (1.5f);
+        // The pointer lands where it is drawn: a point on the Axis, at 150%, is at 1.5 times its place.
+        juce::Component* axis = nullptr;
+        for (auto* k : f->getChildren()) if (k->getTitle() == "Axis") axis = k;
+        if (axis != nullptr)
+        {
+            const auto own = f->getLocalPoint (axis, axis->getLocalBounds().getCentre());
+            const auto mid = e->getLocalPoint (axis, axis->getLocalBounds().getCentre());
+            // (The window itself is never shown in the tests, so it is the panel that is asked.)
+            check (std::abs (mid.x - own.x * 1.5f) <= 1.0f && std::abs (mid.y - own.y * 1.5f) <= 1.0f && f->getComponentAt (f->getLocalPoint (e.get(), mid)) == axis,
+                   "and at 150% a point on the Axis is at 1.5 times its place, and finds it");
+        }
+        else check (false, "the Axis is on the panel");
+        if (picture != nullptr)
+        {
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile ("front-150.png");
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+        }
+        ed->setScale (1.0f);
+    }
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
@@ -3521,9 +3566,11 @@ void grain()
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
-    // Whatever the person running the tests has chosen, the tests start with motion on, and never
-    // write the choice down (D-129).
+    // Whatever the person running the tests has chosen, the tests start with motion on and the
+    // window at 100%, and never write either down (D-129, D-130).
+    px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (false, false);
+    px::ui::setWindowScale (1.0f, false);
     parameters();
     {
         // Everything after this looks parameters up by these IDs.

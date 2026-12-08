@@ -4,7 +4,7 @@
 // its place, and the strip of the last second they are taken from.
 
 #include "PluginProcessor.h"
-#include "Motion.h"
+#include "UserSettings.h"
 #include "ParamInfo.h"
 
 namespace px::ui {

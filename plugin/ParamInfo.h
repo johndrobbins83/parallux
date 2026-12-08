@@ -380,7 +380,9 @@ inline constexpr Info slotA       { "", "A",
 inline constexpr Info slotB       { "", "B",
     "Quick save B. Double-click to save what you have now into B; click to bring it back. To keep it for good, save it as a preset." };
 inline constexpr Info presetMenu  { "", "Presets",
-    "Save what you have as your own preset, open one you saved, or pick a factory preset. Yours are kept in Documents, Parallux, Presets. Reduce Motion is here too." };
+    "Save what you have as your own preset, open one you saved, or pick a factory preset. Yours are kept in Documents, Parallux, Presets. The window's size and Reduce Motion are here too." };
+inline constexpr Info windowSize  { "", "Window Size",
+    "How big the window is, from 75% to 200%. Drag its bottom-right corner, or pick a size in the presets menu. Kept for you, not the project." };
 inline constexpr Info reduceMotion { "", "Reduce Motion",
     "Stops everything that moves for show: the world holds still where the Axis is, and nothing blinks. The meters still move with the sound. Kept for you, not the project." };
 inline constexpr Info presetName  { "", "Preset Name",

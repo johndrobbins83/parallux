@@ -1,5 +1,6 @@
 #include "Console.h"
-#include "Motion.h"
+#include "UserSettings.h"
+#include "PluginEditor.h"
 #include "Drawer.h"
 #include "Presets.h"
 #include "BinaryData.h"
@@ -842,7 +843,8 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kSize = 100100, kMine = 200000;
+    static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
     juce::PopupMenu yours;
@@ -852,6 +854,13 @@ void Console::showPresets()
     else menu.addSubMenu ("My presets", yours);
     menu.addItem (kFolder, "Show my presets folder");
     menu.addSeparator();
+    {
+        juce::PopupMenu size;
+        auto* ed = findParentComponentOfClass<ParalluxEditor>();
+        const int nowPct = ed != nullptr ? juce::roundToInt (ed->scale() * 100.0f) : 100;
+        for (int pct : sizes) size.addItem (kSize + pct, String (pct) + "%", true, pct == nowPct);
+        menu.addSubMenu (P::windowSize.name, size);
+    }
     menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
@@ -871,6 +880,11 @@ void Console::showPresets()
     {
         if (self == nullptr || chosen <= 0) return;
         if (chosen == kSave) { self->askPresetName(); return; }
+        if (chosen > kSize && chosen <= kSize + 200)
+        {
+            if (auto* ed = self->findParentComponentOfClass<ParalluxEditor>()) ed->setScale (float (chosen - kSize) / 100.0f);
+            return;
+        }
         if (chosen == kMotion)
         {
             setReducedMotion (! reducedMotion());

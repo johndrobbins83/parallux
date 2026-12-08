@@ -10,7 +10,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "Drawer.h"
-#include "Motion.h"
+#include "UserSettings.h"
 
 #include <windows.h>
 #include <tlhelp32.h>
@@ -210,7 +210,9 @@ int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
     // Motion on, whatever is saved for the person running it; PX_REDUCED=1 measures reduced motion.
+    px::ui::keepSettingsInMemory();
     px::ui::setReducedMotion (std::getenv ("PX_REDUCED") != nullptr, false);
+    px::ui::setWindowScale (1.0f, false);
     calibrate();
     const double each = argc > 1 ? juce::jmax (2.0, std::atof (argv[1])) : 12.0;
     ParalluxProcessor proc;
@@ -273,6 +275,8 @@ int main (int argc, char** argv)
     editor->setVisible (true);
     // PX_SCALE=0.75 and so on: the window at that size, as the host's own scaling would show it.
     if (const char* sc = std::getenv ("PX_SCALE")) editor->setScaleFactor (float (std::atof (sc)));
+    // PX_SIZE=1.5 and so on: the window's own size setting (D-130), as the corner or the menu sets it.
+    if (const char* sz = std::getenv ("PX_SIZE")) editor->setScale (float (std::atof (sz)));
     editor->setTopLeftPosition (0, 0);
     {
         // Where the window is, against the screen it is on: a window bigger than its screen costs more.
