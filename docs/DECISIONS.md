@@ -2538,3 +2538,10 @@ the Underworld's, of various experimentation, the other pole reflecting the same
 - Tests: the three groups exist and each preset sits at its end of the Axis (Studio 0, Above
   +33 and up, Below -33 and down); the arrows test reads preset 1 from the list. Thresholds as
   they were.
+
+**D-139 · Preset names say what the sound is (Stage F-4, 2026-12-08).** John: "indifferent about
+the preset names as long as they convey what the sound is". Renamed where the name was a picture
+rather than the sound: Behind the Vocal to Tucked Back, Halo to Grain Halo, Orbit to Circling Pan,
+Random Walk to Wandering Pan, Ascension to Rising Shimmer, Ping-Pong Galaxy to Ping-Pong Echoes,
+Wide Scatter to Scattered Grains, Soundscape to Distant Soundscape, Maxed Out to Huge Shimmer Hall,
+Six Feet Deep to Deep and Dark, Underworld to Underworld Shimmer. Settings and order unchanged.
