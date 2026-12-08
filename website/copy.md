@@ -152,12 +152,11 @@ factory presets are all you need.
 | 17-welcome.png | The welcome: the Axis in three sentences. |
 | 18-high-contrast.png | High Contrast, for a bright room or low vision. |
 
-## Before you publish
+## Availability
 
-These are not decided yet, so they are left out of the copy above:
-
-- Price, store or membership, demo and refund policy (Stage A left these open).
-- Release date and version: the current build is 0.1.0, before release.
-- Mac: not in 1.0. The binaural (headphone 3D) mode is planned for a later version; say so only if
-  you want to announce it.
-- Audio examples: use only loops you made or licensed, and give each one in stereo and in mono.
+| | |
+|---|---|
+| Price | TBA |
+| Release date | TBA |
+| Platforms | Windows and macOS |
+| Audio examples | Supplied separately |

@@ -2607,3 +2607,10 @@ screenshots at 2480 x 1640. test_plugin --shots <folder> draws them: the window 
 in an off-screen window whose timers run, playing a made-up nearly-mono chord with a soft beat
 (never test-audio, which is private), every zone by its preset and every drawer page with a preset
 that sets it working. Price, release date, Mac and audio examples are left for John (copy.md).
+
+**D-145 · What the website says about availability (John, 2026-12-08).** "Price: TBA, Release Date
+TBA, I will get mac sorted before we launch, dont mention headphones yet, I will send audio samples
+to my web builder." The packet now says price and release date TBA, Windows and macOS (macOS
+formats TBA), audio examples supplied separately, and nothing of the binaural mode. Mac before
+launch changes Stage A's item 12 (Mac deferred): an Apple Developer account, signing and
+notarizing, and the AU become release work before 1.0 (Stage H step 7 is no longer optional).

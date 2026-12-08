@@ -3,9 +3,10 @@
 | | |
 |---|---|
 | Developer | Buff Terrier Audio |
-| Version | 0.1.0, before release |
-| Platform | Windows 10 and 11, 64-bit |
-| Plugin formats | VST3, CLAP |
+| Price | TBA |
+| Release date | TBA |
+| Platforms | Windows 10 and 11 (64-bit), macOS |
+| Plugin formats | VST3 and CLAP on Windows; macOS formats TBA |
 | Hosts | Any VST3 or CLAP host. Built and tested in FL Studio. |
 | Channels | Mono or stereo in, stereo out |
 | Extra outputs | OUT 2 and OUT 3 carry the left and right halves of the field; Field Select does the same on the main output for hosts that do not route an effect's extra outputs (FL Studio) |
@@ -21,4 +22,3 @@
 | Parameters | Over 150, all automatable |
 | Window | 1240 x 820 at 100%, resizable from 75% to 200% |
 | Accessibility | Full keyboard control, screen-reader support, High Contrast, Reduce Motion, hover descriptions |
-| Not in this version | macOS / AU, AAX (Pro Tools), binaural headphone mode |

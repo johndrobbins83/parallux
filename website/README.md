@@ -29,5 +29,5 @@ Taken from the real plugin, playing a made-up chord, by `test_plugin --shots web
 Run that again after the interface changes and every picture is redone the same way. The captions
 are in `copy.md`.
 
-Before publishing, see the "Before you publish" list at the end of `copy.md`: price, release date
-and audio examples are yours to fill in.
+Price and release date are TBA, and the audio examples come separately (see "Availability" at the
+end of `copy.md`).
