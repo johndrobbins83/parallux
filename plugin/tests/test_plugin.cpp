@@ -20,6 +20,7 @@
 #include "UserSettings.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <functional>
@@ -2199,6 +2200,35 @@ int shots (const char* folder)
     return 0;
 }
 
+// CPU of every factory preset through the whole plugin, 48 kHz, 64-sample blocks (D-147):
+// test_plugin --cpu. Noise in, after a second to settle; the best of three runs of 10 seconds.
+int presetCpu()
+{
+    ParalluxProcessor p;
+    const Audio in = noise (2, 48000 * 10);
+    std::printf ("%-32s %8s\n", "48 kHz, 64 samples", "% core");
+    double worst = 0.0;
+    std::string worstName;
+    for (int i = 0; i < p.getNumPrograms(); ++i)
+    {
+        p.setCurrentProgram (i);
+        prepare (p, 2, 2, 64);
+        (void) play (p, noise (2, 48000), 2, 64);
+        double best = 1e99;
+        for (int rep = 0; rep < 3; ++rep)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            (void) play (p, in, 2, 64);
+            best = std::min (best, std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count());
+        }
+        const double share = 100.0 * best / 10.0;
+        if (share > worst) { worst = share; worstName = p.getProgramName (i).toStdString(); }
+        std::printf ("%-32s %8.2f\n", p.getProgramName (i).toRawUTF8(), share);
+    }
+    std::printf ("worst: %s, %.2f%%\n", worstName.c_str(), worst);
+    return 0;
+}
+
 // The factory presets (D-78).
 // F-4 (D-137): every factory preset on real material, for tuning them, run by hand:
 // test_plugin --presets a.wav b.wav ... Per preset and file, the level against the input (the
@@ -4135,6 +4165,7 @@ int main (int argc, char** argv)
     px::ui::setHighContrast (false, false);
     px::ui::setReadableText (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
+    if (argc > 1 && std::string (argv[1]) == "--cpu") return presetCpu();
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build

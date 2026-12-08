@@ -79,7 +79,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   reaches all 162 controls, arrows on every dial, Escape, a focus ring. 5b (D-143): High Contrast,
   in the presets menu, every text colour 7:1 or more. Website packet in website/
   (D-144). Mac before launch (John, D-145). 5c (D-146): Readable Text.
-  F-5 done. Next: F-6, performance and robustness.
+  F-5 done. F-6a (D-147): CPU with everything on 7.8% of a core at worst (target 8%), Stereo
+  with no space engine 0.7% (target 3%); worst preset 6.8%. Next: F-6b, long random-input and
+  random-automation runs, the Axis slammed end to end.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
@@ -457,7 +459,12 @@ Left/right balance, Ultra d100, John's vocal folded to mono (dB, + is left):
 20-120 -15.3, 120-500 +8.7, 500-2k -1.1, 2k-8k -0.3, 8k-20k +3.1, all +1.8.
 Correlation is 0.000 in every band. Not gated; John accepted it by ear 2026-11-28 (D-31).
 
-CPU at 48 kHz, 64 samples, John's PC: chain 0.09-0.11% of a core, 0.34% split, 0.42-0.51% split and panned, 0.25% with the
+CPU, F-6a (D-147), 48 kHz, 64 samples, render --bench: EVERYTHING 5.1% at Heaven, 7.8% at
+Underworld and Deep Sea; the Axis alone 1.2% Sky, 1.7% Space, 3.5% Heaven, 3.8% Underworld, 4.4%
+Deep Sea; Stereo without the space engine 0.7% at most. Presets (test_plugin --cpu): worst Sunken
+Cathedral 6.8%, Studio 1.4% at most.
+
+Earlier, CPU at 48 kHz, 64 samples, John's PC: chain 0.09-0.11% of a core, 0.34% split, 0.42-0.51% split and panned, 0.25% with the
 correlation guard working.
 
 ## Phase 3 — Distance and Space (D-53, Distance as D-58 has it)

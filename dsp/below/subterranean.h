@@ -290,10 +290,17 @@ public:
         // And what the resonance or the weight stands up by, all of it is turned down by.
         const float again = ring <= 0.4f ? 0.85f * ring : 0.34f + 0.25f * (ring - 0.4f);
         const float calm = std::min ({ 1.0f, std::sqrt (open / kOpen), kLift / (1.0f + weight) });
-        const float smear = smear_.next(), across = 1.0f / (1.0f + std::min (1.0f, 3.0f * smear) * (std::cos (smear * kQuarter) + std::sin (smear * kQuarter) - 1.0f));
         // Where the blurred and the plain one line up they add: turned down by as much (D-73),
-        // but gently at first, for the Axis.
-        const float still = across * std::cos (smear * kQuarter), moved = across * std::sin (smear * kQuarter);
+        // but gently at first, for the Axis. Worked out again only when the smear moves (D-147).
+        const float smear = smear_.next();
+        if (smear != smearWas_)
+        {
+            smearWas_ = smear;
+            const float across = 1.0f / (1.0f + std::min (1.0f, 3.0f * smear) * (std::cos (smear * kQuarter) + std::sin (smear * kQuarter) - 1.0f));
+            still_ = across * std::cos (smear * kQuarter);
+            moved_ = across * std::sin (smear * kQuarter);
+        }
+        const float still = still_, moved = moved_;
         const float depth = warble_.next(), room = room01_.next();
         phase_ += double (rate_.next()) / sr_;
         if (phase_ >= 1.0) phase_ -= 1.0;
@@ -386,6 +393,7 @@ private:
     static constexpr double kTwoPi = 6.283185307179586;
     static constexpr float kQuarter = 1.57079633f, kRoot2 = 1.41421356f;
     static constexpr int kSmears = 4;
+    float smearWas_ = -1.0f, still_ = 1.0f, moved_ = 0.0f;     // the smear's crossfade, as last worked out
     // Underwater's resonance, and a weight of 4 dB, Underground's: up to here nothing is turned down.
     static constexpr float kOpen = 1.0f - 0.85f * 0.15f, kLift = 1.5849f;
     // Butterworth, pair by pair: 1 over Q.

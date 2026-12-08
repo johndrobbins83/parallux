@@ -2626,3 +2626,25 @@ above 100%. Off, every font is exactly as asked (tested). The cached shell is dr
 changes. Tests: readable() in test_plugin; ... contrast.png readable.png draws the front panel and
 the eight pages with it on. F-5 is done: window size (D-130), reduce motion (D-129), hover help
 (D-102), the keyboard (D-142), High Contrast (D-143), Readable Text.
+
+**D-147 · CPU with everything on (Stage F-6a, 2026-12-08).** The playbook's target: under 8% of
+one core at 48 kHz, 64-sample blocks, with everything on, and under 3% in Stereo with the space
+engine off. render --bench [name] now also times each place on the Axis, each later module alone
+(shimmer, delay, texture, densest grains, every envelope) and EVERYTHING: three bands set apart,
+Ultra, Haas, every send, two unlinked rooms, delay and shimmer at 0.9 feedback, the texture bed,
+40 grains a second of 500 ms, every envelope, the shaper and ducker, Brightness, bass mono, the
+Hard guard, at Heaven, Underworld (drive and room at 1) and Deep Sea. It came to 9.5%. Four
+changes, none of which moves a control: (1) the eight-line networks (Fdn) keep each line's samples
+together and work in passes the compiler can do four lines at a time, their ramps skipped once
+settled: a third quicker. (2) The shimmer's phase vocoder does each 4096-point real FFT as one
+complex FFT of half the size, both ways: a quarter quicker. (3) A grain reads its four points
+without the four integer divisions that wrapped them, except at the buffer's ends. (4) What only
+changes with a control is worked out when it changes: Underground's smear crossfade (two sines,
+two cosines a sample) and the shaper's release (an exp a sample). Now EVERYTHING is 5.1% at Heaven
+and 7.8% below; Stereo with the space engine off is 0.7% at most. Through the whole plugin
+(test_plugin --cpu, every factory preset on noise) the worst is Sunken Cathedral, 6.8% (was 7.9%),
+and no Studio preset passes 1.4%. Sound: everything without a room or shimmer is bit for bit as
+it was; the rooms differ by float rounding, 113 dB or more under the peak. The shimmer agrees as
+closely for its first 0.7 s, then a partial that hangs by a hair is picked differently and, fed
+back at 0.9, its shimmer goes its own way at the same level (0.01 dB): a different take of the same
+effect, not a change to it. Every test passes, the standard set and the null among them.

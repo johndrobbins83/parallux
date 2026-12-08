@@ -34,13 +34,15 @@ public:
         for (auto* v : { &turned_, &turnedNow_ }) v->assign (kHalf + 1, 0.0);
         cos_.resize (kHalf);
         sin_.resize (kHalf);
-        reverse_.assign (kSize, 0);
+        reverse_.assign (kHalf, 0);
+        zr_.assign (kHalf, 0.0f);
+        zi_.assign (kHalf, 0.0f);
         nearest_.assign (kHalf + 1, 0);
         for (int i = 0; i < kSize; ++i) window_[std::size_t (i)] = float (0.5 - 0.5 * std::cos (kTwoPi * i / kSize));
         for (int i = 0; i < kHalf; ++i) { cos_[std::size_t (i)] = float (std::cos (kTwoPi * i / kSize)); sin_[std::size_t (i)] = float (std::sin (kTwoPi * i / kSize)); }
-        for (int i = 1, j = 0; i < kSize; ++i)
+        for (int i = 1, j = 0; i < kHalf; ++i)
         {
-            int b = kSize >> 1;
+            int b = kHalf >> 1;
             for (; j & b; b >>= 1) j ^= b;
             j ^= b;
             reverse_[std::size_t (i)] = j;
@@ -125,16 +127,19 @@ private:
         return std::fabs (y) < 1.0e-20f ? 0.0f : y;
     }
 
-    void transform (std::vector<float>& re, std::vector<float>& im) const noexcept
+    // A complex FFT of half the window. The window's samples are real, so two go into each
+    // complex one, and it does the work of the whole window's for half the cost (D-147).
+    void half (std::vector<float>& re, std::vector<float>& im) const noexcept
     {
-        for (int i = 1; i < kSize; ++i)
+        for (int i = 1; i < kHalf; ++i)
         {
             const int j = reverse_[std::size_t (i)];
             if (i < j) { std::swap (re[std::size_t (i)], re[std::size_t (j)]); std::swap (im[std::size_t (i)], im[std::size_t (j)]); }
         }
         float *r = re.data(), *m = im.data();
-        for (int len = 2, skip = kSize >> 1; len <= kSize; len *= 2, skip >>= 1)
-            for (int i = 0, h = len >> 1; i < kSize; i += len)
+        // The twiddles of a half-size FFT are every other one of the whole window's: kSize / len.
+        for (int len = 2, skip = kSize >> 1; len <= kHalf; len *= 2, skip >>= 1)
+            for (int i = 0, h = len >> 1; i < kHalf; i += len)
                 for (int k = 0, w = 0; k < h; ++k, w += skip)
                 {
                     const int p = i + k, q = p + h;
@@ -153,12 +158,24 @@ private:
 
     void frame() noexcept
     {
-        for (int i = 0; i < kSize; ++i)
+        // The even samples as the real parts, the odd as the imaginary.
+        for (int n = 0; n < kHalf; ++n)
         {
-            re_[std::size_t (i)] = in_[std::size_t ((at_ + i) & (kSize - 1))] * window_[std::size_t (i)];
-            im_[std::size_t (i)] = 0.0f;
+            zr_[std::size_t (n)] = in_[std::size_t ((at_ + 2 * n) & (kSize - 1))] * window_[std::size_t (2 * n)];
+            zi_[std::size_t (n)] = in_[std::size_t ((at_ + 2 * n + 1) & (kSize - 1))] * window_[std::size_t (2 * n + 1)];
         }
-        transform (re_, im_);
+        half (zr_, zi_);
+        // And apart again: the evens' spectrum and the odds', the odds' turned by where they sit.
+        for (int k = 0; k <= kHalf; ++k)
+        {
+            const std::size_t a = std::size_t (k == kHalf ? 0 : k), b = std::size_t (k == 0 || k == kHalf ? 0 : kHalf - k);
+            const float zr = zr_[a], zi = zi_[a], cr = zr_[b], ci = -zi_[b];
+            const float er = 0.5f * (zr + cr), ei = 0.5f * (zi + ci);
+            const float orr = 0.5f * (zi - ci), oi = -0.5f * (zr - cr);
+            const float c = k < kHalf ? cos_[std::size_t (k)] : -1.0f, s = k < kHalf ? sin_[std::size_t (k)] : 0.0f;
+            re_[std::size_t (k)] = er + orr * c + oi * s;
+            im_[std::size_t (k)] = ei + oi * c - orr * s;
+        }
 
         float most = 0.0f;
         for (int k = 0; k <= kHalf; ++k)
@@ -204,17 +221,27 @@ private:
         std::swap (wasRe_, re_);
         std::swap (wasIm_, im_);
         std::copy (turnedNow_.begin(), turnedNow_.end(), turned_.begin());
-        for (int i = 1; i < kHalf; ++i)
+        // Back the same way: the half spectrum into the evens' and the odds', those into one
+        // complex spectrum of half the size, and the even and odd samples come out of it.
+        for (int j = 0; j < kHalf; ++j)
         {
-            toRe_[std::size_t (kSize - i)] = toRe_[std::size_t (i)];
-            toIm_[std::size_t (kSize - i)] = -toIm_[std::size_t (i)];
+            const std::size_t m = std::size_t (kHalf - j);
+            const float xr = toRe_[std::size_t (j)], xi = toIm_[std::size_t (j)], cr = toRe_[m], ci = -toIm_[m];
+            const float er = xr + cr, ei = xi + ci, dr = xr - cr, di = xi - ci;
+            const float c = cos_[std::size_t (j)], s = sin_[std::size_t (j)];
+            const float orr = dr * c - di * s, oi = dr * s + di * c;
+            zr_[std::size_t (j)] = er - oi;
+            zi_[std::size_t (j)] = ei + orr;
         }
         // Backwards is forwards with the parts swapped. Two Hann windows, four to a
         // window, add up to 1.5.
-        transform (toIm_, toRe_);
+        half (zi_, zr_);
         constexpr float scale = float (1.0 / (1.5 * kSize));
-        for (int i = 0; i < kSize; ++i)
-            out_[std::size_t ((at_ + i) & (kSize - 1))] += toRe_[std::size_t (i)] * window_[std::size_t (i)] * scale;
+        for (int n = 0; n < kHalf; ++n)
+        {
+            out_[std::size_t ((at_ + 2 * n) & (kSize - 1))] += zr_[std::size_t (n)] * window_[std::size_t (2 * n)] * scale;
+            out_[std::size_t ((at_ + 2 * n + 1) & (kSize - 1))] += zi_[std::size_t (n)] * window_[std::size_t (2 * n + 1)] * scale;
+        }
     }
 
     // One partial, and what is round it.
@@ -268,6 +295,7 @@ private:
 
     double sr_ = 48000.0, ratio_ = 2.0, tone_ = 6000.0;
     int step_ = 1, offset_ = 0, at_ = 0, count_ = 0, place_ = 0, phase_ = 0;
+    std::vector<float> zr_, zi_;     // the half-size FFT's
     std::vector<float> window_, in_, out_, re_, im_, toRe_, toIm_, wasRe_, wasIm_, power_, cos_, sin_;
     std::vector<double> turned_, turnedNow_;
     std::vector<int> reverse_, nearest_;

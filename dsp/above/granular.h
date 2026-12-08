@@ -232,8 +232,18 @@ private:
     {
         const int i = int (p);
         const double f = p - i;
-        auto at = [this] (int k) { k %= n_; if (k < 0) k += n_; return double (buf_[std::size_t (k)]); };
-        const double y0 = at (i - 1), y1 = at (i), y2 = at (i + 1), y3 = at (i + 2);
+        double y0, y1, y2, y3;
+        if (i >= 1 && i + 2 < n_)
+        {
+            // Away from the ends, as it nearly always is: no wrap, and no division (D-147).
+            const float* b = buf_.data() + i;
+            y0 = b[-1]; y1 = b[0]; y2 = b[1]; y3 = b[2];
+        }
+        else
+        {
+            auto at = [this] (int k) { k %= n_; if (k < 0) k += n_; return double (buf_[std::size_t (k)]); };
+            y0 = at (i - 1); y1 = at (i); y2 = at (i + 1); y3 = at (i + 2);
+        }
         const double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
         return ((c3 * f + c2) * f + c1) * f + y1;
     }

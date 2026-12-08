@@ -28,6 +28,7 @@ public:
     void prepare (double sampleRate)
     {
         sr_ = sampleRate;
+        releaseWas_ = -1.0f;        // the release's coefficient is the rate's too
         auto k = [sampleRate] (double ms) { return 1.0 - std::exp (-1.0 / (ms * 0.001 * sampleRate)); };
         quickUp_ = k (0.5); quickDown_ = k (60.0); slowUp_ = k (25.0); slowDown_ = k (60.0);
         tailQuick_ = k (40.0); tailSlow_ = k (400.0);
@@ -102,13 +103,18 @@ public:
         }
         // A hit is the quick one 3 dB ahead, all of it at 9; held, and let go over the release.
         const double now = std::clamp ((lead - 3.0) / 6.0, 0.0, 1.0);
-        hit_ = now > hit_ ? now : hit_ * std::exp (-1.0 / (double (release) * 0.001 * sr_));
+        // Worked out again only when the release moves (D-147).
+        if (release != releaseWas_) { releaseWas_ = release; letGo_ = std::exp (-1.0 / (double (release) * 0.001 * sr_)); }
+        hit_ = now > hit_ ? now : hit_ * letGo_;
         if (hit_ < 1.0e-9) hit_ = 0.0;
         if (duck != 0.0f) g.wet = float (1.0 - 0.9 * double (duck) * hit_);
         return g;
     }
 
 private:
+    float releaseWas_ = -1.0f;
+    double letGo_ = 0.0;
+
     static double decibels (double a, double b) noexcept { return 20.0 * std::log10 ((a + 1.0e-9) / (b + 1.0e-9)); }
     static void take (const float& from, float& to, float low, float high) noexcept { if (isFinite (from)) to = std::clamp (from, low, high); }
 

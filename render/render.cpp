@@ -4,6 +4,7 @@
 // It links px_dsp and nothing else. If a render sounds wrong, the DSP is wrong;
 // the plugin wrapper cannot be blamed, because it is not here.
 #include "chain.h"
+#include "engine/harmonic.h"
 #include "measure.h"
 #include "standard.h"
 #include "wav.h"
@@ -96,7 +97,7 @@ int reportFiles (int count, char** files)
 }
 
 // Cost per module at 48 kHz in 64-sample blocks, as a share of one core.
-int bench()
+int bench (const std::string& only = {})
 {
     constexpr std::size_t block = 64, blocks = 20000;
     const wav::Audio src = noise (48000.0, 1.0, 0.5);
@@ -104,6 +105,7 @@ int bench()
 
     auto time = [&] (const std::string& name, auto&& fn)
     {
+        if (! only.empty() && name.find (only) == std::string::npos) return;
         double best = 1e99;
         for (int rep = 0; rep < 5; ++rep)
         {
@@ -138,6 +140,54 @@ int bench()
         sink = sum;
     });
 
+    // Single modules that the chain's cases hide (D-147).
+    {
+        auto sub = [&] (const char* name, bool water, auto&& tweak)
+        {
+            px::Subterranean u;
+            u.prepare (48000.0);
+            px::SubterraneanParams q = water ? px::SubterraneanParams::underwater() : px::SubterraneanParams::underground();
+            q.amount = 1.0f;
+            tweak (q);
+            u.setParams (q);
+            u.snap();
+            time (name, [&] (std::size_t p)
+            {
+                float sum = 0.0f;
+                for (std::size_t i = 0; i < block; ++i) { const auto o = u.process ({ src.left[p + i], src.right[p + i] }); sum += o.left + o.right; }
+                sink = sum;
+            });
+        };
+        px::Fdn net;
+        net.prepare (48000.0);
+        net.setSize (0.7f); net.setDecay (3.0f); net.setDamp (6000.0f); net.snap();
+        time ("fdn: one", [&] (std::size_t p)
+        {
+            float sum = 0.0f;
+            for (std::size_t i = 0; i < block; ++i) sum += net.process (src.left[p + i]);
+            sink = sum;
+        });
+        auto none = [] (px::SubterraneanParams&) {};
+        sub ("sub: ground", false, none);
+        sub ("sub: ground no room", false, [] (px::SubterraneanParams& q) { q.room = 0; });
+        sub ("sub: ground no drive", false, [] (px::SubterraneanParams& q) { q.drive = 0; });
+        sub ("sub: ground no leak/press/soft", false, [] (px::SubterraneanParams& q) { q.leak = 0; q.press = 0; q.soft = 0; });
+        sub ("sub: ground slope1", false, [] (px::SubterraneanParams& q) { q.slope = 1; });
+        sub ("sub: water", true, none);
+        sub ("sub: water no water", true, [] (px::SubterraneanParams& q) { q.water = { 0, 0, 0, 0, 2.2f, 0.12f, 3.5f }; });
+        sub ("sub: water no room", true, [] (px::SubterraneanParams& q) { q.room = 0; });
+        sub ("sub: water no warble/breathe", true, [] (px::SubterraneanParams& q) { q.warble = 0; q.breathe = 0; });
+    }
+    px::Harmonic shifter;
+    shifter.prepare (48000.0);
+    shifter.setInterval (12);
+    time ("harmonic shifter, one side", [&] (std::size_t p)
+    {
+        float sum = 0.0f;
+        for (std::size_t i = 0; i < block; ++i) sum += shifter.process (src.left[p + i]);
+        sink = sum;
+    });
+
     px::Guard g;
     g.prepare (48000.0);
     g.setBassMono (120.0f); g.setGuardMode (px::GuardMode::Hard);
@@ -155,6 +205,42 @@ int bench()
 
     auto all = cases();
     for (const Case& c : roomCases()) all.push_back (c);
+    // F-6 (D-147): what the first bench never had. Each place on the Axis, each later module on
+    // its own, and everything at once, above and below: the playbook's worst case, under 8%.
+    {
+        auto with = [] (const char* name, auto&& set) { px::Params q; set (q); return Case { name, q }; };
+        const float third = 1.0f / 3.0f;
+        all.push_back (with ("Axis Sky", [&] (px::Params& q) { q.axis = third; }));
+        all.push_back (with ("Axis Space", [&] (px::Params& q) { q.axis = 2 * third; }));
+        all.push_back (with ("Axis Heaven", [] (px::Params& q) { q.axis = 1.0f; }));
+        all.push_back (with ("Axis Underworld", [] (px::Params& q) { q.axis = -1.0f; }));
+        all.push_back (with ("Axis Deep Sea", [] (px::Params& q) { q.axis = -1.0f; q.below.place = px::Place::Underwater; }));
+        all.push_back (with ("Underworld, no cloud", [] (px::Params& q) { q.axis = -1.0f; q.axisCloud = false; }));
+        all.push_back (with ("Deep Sea, no cloud", [] (px::Params& q) { q.axis = -1.0f; q.below.place = px::Place::Underwater; q.axisCloud = false; }));
+        all.push_back (with ("Heaven, no cloud", [] (px::Params& q) { q.axis = 1.0f; q.axisCloud = false; }));
+        all.push_back (with ("shimmer full", [] (px::Params& q) { q.send = 0.5f; q.halo = { 1, 1, 1 }; q.shimmer.amount = 1; q.shimmer.feedback = 0.9f; }));
+        all.push_back (with ("delay full", [] (px::Params& q) { q.send = 0.5f; q.echo = { 1, 1, 1 }; q.delay.feedback = 0.95f; }));
+        all.push_back (with ("texture full", [] (px::Params& q) { q.texture.levelDb = 0.0f; }));
+        all.push_back (with ("grains densest", [] (px::Params& q) { q.grain.mix = 1; q.grain.density = 40; q.grain.sizeMs = 500; q.grain.spread = 1; q.grain.reverse = 0.5f; }));
+        all.push_back (with ("envelopes all", [] (px::Params& q) { q.env.width.amount = q.env.position.amount = q.env.distance.amount = q.env.texture.amount = 1; }));
+        auto everything = [] (px::Params& q)
+        {
+            q.perBand = true; q.widthMode = px::WidthMode::Ultra; q.haasMs = 18;
+            q.width = 1.6f; q.widthLow = 0.8f; q.widthHigh = 1.8f; q.decorr = q.decorrLow = q.decorrHigh = 1;
+            q.pan = 0.2f; q.panLow = -0.3f; q.panHigh = 0.4f; q.depth = q.depthLow = q.depthHigh = 1;
+            q.dist = 0.6f; q.distLow = 0.3f; q.distHigh = 0.8f; q.send = q.sendLow = q.sendHigh = 0.8f;
+            q.space.link = 0; q.space.morph = 0.3f;
+            q.echo = { 1, 1, 1 }; q.halo = { 1, 1, 1 }; q.delay.feedback = 0.9f; q.shimmer.amount = 1; q.shimmer.feedback = 0.9f;
+            q.texture.levelDb = -10; q.texture.duck = 0.5f;
+            q.grain.mix = 1; q.grain.density = 40; q.grain.sizeMs = 500; q.grain.spread = 1;
+            q.env.width.amount = q.env.position.amount = q.env.distance.amount = q.env.texture.amount = 1;
+            q.shaper.attack = 0.5f; q.shaper.sustain = -0.5f; q.shaper.duck = 0.5f;
+            q.brightness = 0.5f; q.bassMonoHz = 120; q.guard = px::GuardMode::Hard; q.mix = 0.8f;
+        };
+        all.push_back (with ("EVERYTHING, Heaven", [&] (px::Params& q) { everything (q); q.axis = 1.0f; }));
+        all.push_back (with ("EVERYTHING, Underworld", [&] (px::Params& q) { everything (q); q.axis = -1.0f; q.below.drive = 1; q.below.room = 1; }));
+        all.push_back (with ("EVERYTHING, Deep Sea", [&] (px::Params& q) { everything (q); q.axis = -1.0f; q.below.place = px::Place::Underwater; q.below.warble = 1; q.below.smear = 1; }));
+    }
     for (const Case& c : all)
     {
         px::Chain chain;
@@ -186,7 +272,7 @@ void usage()
         "  render --reach                    how much of each control the Axis leaves live, by place (F-3)\n"
         "  render --standard                 the standard set (ctest runs this)\n"
         "  render --null                     defaults must change nothing\n"
-        "  render --bench                    CPU per module, 48 kHz, 64 samples\n"
+        "  render --bench [name]             CPU per module, 48 kHz, 64 samples; only those named so\n"
         "options, in the plugin's own units:\n"
         "  --axis -100..100    --mix 0..100 %%      --in-trim, --out-trim -24..24 dB\n"
         "  --mode classic|180|ultra                --width 0..200 %%\n"
@@ -501,7 +587,7 @@ int main (int argc, char** argv)
 
     if (first == "--null")     return nullTest();
     if (first == "--standard") return standard::run() ? 1 : 0;
-    if (first == "--bench")    return bench();
+    if (first == "--bench")    return bench (argc > 2 ? argv[2] : "");
     if (first == "--report" && argc > 2) return reportFiles (argc - 2, argv + 2);
     if (first == "--sweep" && argc > 2) return sweepFile (argc, argv);
     if (first == "--reach") return reach();

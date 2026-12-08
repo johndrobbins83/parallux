@@ -81,6 +81,7 @@ public:
         update();
         gainLeft_ = {};
         poleLeft_ = {};
+        ramping_ = false;
         normLeft_ = 0.0f;
         calmLeft_ = 0.0f;
     }
@@ -133,10 +134,10 @@ public:
         // then nothing moves: what each line loses goes with its length.
         if (fade_ == 0 && to_ != want_) { to_ = want_; fade_ = fadeLen_; update(); }
 
-        float v[kLines];
-        float out = 0.0f;
+        // In passes, each over the eight lines alike, so that the compiler can do several at once;
+        // each line's own sums are as they were (D-147).
         const float drift = depth_ * drift_;
-        const float k = float (fade_) / float (fadeLen_);
+        float move[kLines];
         for (int i = 0; i < kLines; ++i)
         {
             const float c = lfoCos_[i], s = lfoSin_[i];
@@ -144,18 +145,41 @@ public:
             const float hold = 1.5f - 0.5f * (nc * nc + ns * ns);      // keeps the circle a circle
             lfoCos_[i] = nc * hold;
             lfoSin_[i] = ns * hold;
-
-            const float move = drift * (1.0f + lfoSin_[i]);
-            float x = read (i, float (to_[std::size_t (i)]) + move);
-            if (fade_ > 0) x += (read (i, float (from_[std::size_t (i)]) + move) - x) * k;
-            out += x * kOut[i];
-
-            const float gain = gain_[std::size_t (i)] + fade (gainLeft_[std::size_t (i)]);
-            const float pole = pole_[std::size_t (i)] + fade (poleLeft_[std::size_t (i)]);
-            low_[i] = x + (low_[i] - x) * pole;
-            if (std::fabs (low_[i]) < 1.0e-20f) low_[i] = 0.0f;
-            v[i] = low_[i] * gain;
+            move[i] = drift * (1.0f + lfoSin_[i]);
         }
+
+        float v[kLines];
+        for (int i = 0; i < kLines; ++i) v[i] = read (i, float (to_[std::size_t (i)]) + move[i]);
+        if (fade_ > 0)
+        {
+            const float k = float (fade_) / float (fadeLen_);
+            for (int i = 0; i < kLines; ++i) v[i] += (read (i, float (from_[std::size_t (i)]) + move[i]) - v[i]) * k;
+        }
+        float out = 0.0f;
+        for (int i = 0; i < kLines; ++i) out += v[i] * kOut[i];
+
+        // The ramps, only while one has somewhere left to go.
+        if (ramping_)
+        {
+            bool any = false;
+            for (int i = 0; i < kLines; ++i)
+            {
+                const float gain = gain_[std::size_t (i)] + fade (gainLeft_[std::size_t (i)]);
+                const float pole = pole_[std::size_t (i)] + fade (poleLeft_[std::size_t (i)]);
+                any = any || gainLeft_[std::size_t (i)] != 0.0f || poleLeft_[std::size_t (i)] != 0.0f;
+                low_[i] = v[i] + (low_[i] - v[i]) * pole;
+                if (std::fabs (low_[i]) < 1.0e-20f) low_[i] = 0.0f;
+                v[i] = low_[i] * gain;
+            }
+            ramping_ = any;
+        }
+        else
+            for (int i = 0; i < kLines; ++i)
+            {
+                const float l = v[i] + (low_[i] - v[i]) * pole_[std::size_t (i)];
+                low_[i] = std::fabs (l) < 1.0e-20f ? 0.0f : l;
+                v[i] = low_[i] * gain_[std::size_t (i)];
+            }
         if (fade_ > 0 && --fade_ == 0) from_ = to_;
 
         hadamard (v);
@@ -194,7 +218,9 @@ private:
 
     std::size_t slot (int line, int at) const noexcept
     {
-        return std::size_t (at & mask_) * kLines + std::size_t (line);
+        // Each line's own samples side by side: the four a read takes are in one cache line,
+        // where laid across the lines they were in three, and the rooms were waiting on memory (D-147).
+        return std::size_t (line) * std::size_t (mask_ + 1) + std::size_t (at & mask_);
     }
 
     // Catmull-Rom. Of the cheap ones it loses the least treble.
@@ -275,6 +301,7 @@ private:
             pole[i] = b - std::sqrt (std::max (0.0, b * b - 1.0));
             aim (gain_[i], gainLeft_[i], g);
             aim (pole_[i], poleLeft_[i], pole[i]);
+            ramping_ = ramping_ || gainLeft_[i] != 0.0f || poleLeft_[i] != 0.0f;
         }
 
         // What an impulse puts out in all: an eighth of what circulates, every
@@ -301,6 +328,7 @@ private:
     int mask_ = 0, write_ = 0;
     std::array<int, kLines> want_ {}, from_ {}, to_ {};
     int fade_ = 0, fadeLen_ = 1;
+    bool ramping_ = false;          // whether any line's gain or pole is still on its way
     std::array<float, kLines> gain_ {}, gainLeft_ {}, pole_ {}, poleLeft_ {};
     float norm_ = 1.0f, normLeft_ = 0.0f, calm_ = 1.0f, calmLeft_ = 0.0f, keep_ = 0.0f, depth_ = 0.0f, drift_ = 1.0f;
     float low_[kLines] {}, lfoSin_[kLines] {}, lfoCos_[kLines] {}, turnSin_[kLines] {}, turnCos_[kLines] {};
