@@ -278,7 +278,12 @@ int main()
         check (k.shaper.duck == 0 && k.shaper.attack == 0, "Sky: neither");
         p.axis = -1; check (p.onAxis().shaper.duck == 0, "below: neither");
         p.axis = 1; p.shaper = { 0.9f, 0.9f, 0.9f, 790 }; const auto m = p.onAxis();
-        check (m.shaper.attack == 1 && m.shaper.duck == 1 && m.shaper.releaseMs == 800, "what is set is added, and held to the ranges");
+        // D-136: placed around Heaven's, in proportion to what is left above it, and at the top
+        // only when the control is.
+        check (std::fabs (m.shaper.attack - 0.94f) < 1e-5 && std::fabs (m.shaper.duck - 0.955f) < 1e-5 && std::fabs (m.shaper.releaseMs - (220 + 610.0f * 580 / 620)) < 1e-2,
+               "what is set is placed around Heaven's, inside the ranges");
+        p.shaper = { 1, 1, 1, 800 }; const auto top = p.onAxis();
+        check (top.shaper.attack == 1 && top.shaper.duck == 1 && top.shaper.releaseMs == 800, "and each control's top is the top");
     }
     std::printf ("%s\n", fails ? "SHAPER: FAILED" : "SHAPER: all passed");
     return fails ? 1 : 0;

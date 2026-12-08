@@ -88,3 +88,10 @@ Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the l
   to John for approval first. BUILT 2026-12-06 (D-112).
 - The correlation meter's dashed second needle from wireframe 1: the correlation before the guard
   pulled the width back. Needs the meter to measure ahead of the guard (D-105).
+- The below controls' own reach (D-136): each is "more or less than the place" over -100 to +100,
+  and a place's value sits at or near an end of what the below stage takes, so about half of each
+  control does nothing at any Axis, Land included (render --reach). Hell and Deep Sea take more of
+  some (Underground's Narrow 8%, Underwater's Smear 15% at -100). Remapping only the Axis's share
+  made some better and others worse in both ways tried; the fix is to spread each control's
+  -100 to +100 over what is left between the place's value and the stage's limits, which changes
+  what every below control does at every setting. A design call for John, with renders.

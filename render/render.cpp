@@ -413,6 +413,7 @@ int reach()
         PX_ABOVE ("attack", -1.0f, 1.0f, shaper.attack),
         PX_ABOVE ("sustain", -1.0f, 1.0f, shaper.sustain),
         PX_ABOVE ("grains", 0.0f, 1.0f, grain.mix),
+        PX_BELOW ("below amount", 0.0f, 1.0f, amount, s.amount),
         PX_BELOW ("below cutoff", -1.0f, 6.0f, cutoff, std::clamp (s.cutoff, 120.0f, 20000.0f)),
         PX_BELOW ("below resonance", -1.0f, 1.0f, reso, std::clamp (s.reso, 0.0f, 1.0f)),
         PX_BELOW ("below weight", -12.0f, 12.0f, weight, std::clamp (s.weight, 0.0f, 12.0f)),

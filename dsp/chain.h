@@ -24,6 +24,7 @@
 #include "engine/lfo.h"
 #include "engine/pan.h"
 #include "engine/finite.h"
+#include "engine/placeat.h"
 #include "engine/realtime.h"
 #include "above/decorrelator.h"
 #include "above/distance.h"
@@ -139,7 +140,8 @@ struct Params
         }
         if (a < 0.0f)
         {
-            p.below.amount = std::clamp (below.amount - a, 0.0f, 1.0f);
+            // The Amount control, all of its travel live on the way down (D-136).
+            p.below.amount = placeAt (below.amount, -a, 0.0f, 0.0f, 1.0f);
             // The lowest of it: Hell, or Deep Sea under the water, John's own (D-99).
             Depths::add (p.below, Depths::weight (-a));
             // Turned back up by a fixed amount for the way down, after below and before the
@@ -156,27 +158,31 @@ struct Params
         // first steps up, so that crossing the centre does not step, and is off from there.
         p.below.amount = std::clamp (below.amount * (1.0f - a / kBelowGone), 0.0f, 1.0f);
         const Place3 at = Places::at (a);
-        auto add = [] (float& v, float by, float lo, float hi) { v = std::clamp (v + by, lo, hi); };
-        for (float* w : { &p.width, &p.widthLow, &p.widthHigh }) add (*w, at.width, 0.0f, 2.0f);
-        for (float* d : { &p.dist, &p.distLow, &p.distHigh }) add (*d, at.dist, 0.0f, 1.0f);
-        for (float* s : { &p.send, &p.sendLow, &p.sendHigh }) add (*s, at.send, 0.0f, 1.0f);
-        add (p.lift, at.lift, 0.0f, 1.0f);
+        // The place moves where each control's default lands, and its ends stay its ends (D-136):
+        // at every default the place is as tuned, and every control is live across its travel.
+        const Params d;
+        const Room r0;
+        auto add = [] (float& v, float by, float def, float lo, float hi) { v = placeAt (v, by, def, lo, hi); };
+        for (float* w : { &p.width, &p.widthLow, &p.widthHigh }) add (*w, at.width, d.width, 0.0f, 2.0f);
+        for (float* s : { &p.dist, &p.distLow, &p.distHigh }) add (*s, at.dist, d.dist, 0.0f, 1.0f);
+        for (float* s : { &p.send, &p.sendLow, &p.sendHigh }) add (*s, at.send, d.send, 0.0f, 1.0f);
+        add (p.lift, at.lift, d.lift, 0.0f, 1.0f);
         for (Room* r : { &p.space.a, &p.space.b })
         {
-            add (r->size, at.size, 0.0f, 1.0f);
-            r->decay = std::clamp (r->decay * at.decayTimes, 0.2f, 12.0f);
-            r->damp = std::clamp (r->damp * at.dampTimes, 1000.0f, 20000.0f);
+            add (r->size, at.size, r0.size, 0.0f, 1.0f);
+            r->decay = placeAtRatio (r->decay, at.decayTimes, r0.decay, 0.2f, 12.0f);
+            r->damp = placeAtRatio (r->damp, at.dampTimes, r0.damp, 1000.0f, 20000.0f);
         }
         for (Amounts* m : { &p.echo, &p.halo })
         {
             const float by = m == &p.echo ? at.echo : at.halo;
-            for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 1.0f);
+            for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 0.0f, 1.0f);
         }
-        add (p.delay.feedback, at.feedback, 0.0f, 0.95f);
-        add (p.shaper.attack, at.attack, -1.0f, 1.0f);
-        add (p.shaper.sustain, at.sustain, -1.0f, 1.0f);
-        add (p.shaper.duck, at.duck, 0.0f, 1.0f);
-        add (p.shaper.releaseMs, at.releaseMs, 20.0f, 800.0f);
+        add (p.delay.feedback, at.feedback, d.delay.feedback, 0.0f, 0.95f);
+        add (p.shaper.attack, at.attack, d.shaper.attack, -1.0f, 1.0f);
+        add (p.shaper.sustain, at.sustain, d.shaper.sustain, -1.0f, 1.0f);
+        add (p.shaper.duck, at.duck, d.shaper.duck, 0.0f, 1.0f);
+        add (p.shaper.releaseMs, at.releaseMs, d.shaper.releaseMs, 20.0f, 800.0f);
         p.placeGain = std::pow (10.0f, 0.05f * at.trimDb);
         addCloud (p, CloudPlaces::at (a));
         return p;
@@ -200,11 +206,13 @@ struct Params
         // The place's cloud whole as soon as it is there, its mix alone fading it in (D-99): so a step
         // of the Axis is the same grains a little louder, never other grains, and nothing on the
         // way sits off the place's scale. Between Space and Heaven the place itself moves (at()).
-        auto add = [] (float set, float place, float def, float lo, float hi) { return std::clamp (set + (place - def), lo, hi); };
-        if (! under) p.grain.mix = std::clamp (grain.mix + w * c.g.mix, 0.0f, 1.0f);
+        // Each control's default lands on the place, its ends stay its ends (D-136). Pitch is the
+        // one added as it is: a transposition, in semitones on the scale, moves the whole travel.
+        auto add = [] (float set, float place, float def, float lo, float hi) { return placeAt (set, place - def, def, lo, hi); };
+        if (! under) p.grain.mix = placeAt (grain.mix, w * c.g.mix, 0.0f, 0.0f, 1.0f);
         p.grain.sizeMs    = add (grain.sizeMs, c.g.sizeMs, d.sizeMs, 20.0f, 500.0f);
         p.grain.density   = add (grain.density, c.g.density, d.density, 1.0f, 40.0f);
-        p.grain.pitch     = add (grain.pitch, c.g.pitch, d.pitch, -24.0f, 24.0f);
+        p.grain.pitch     = std::clamp (grain.pitch + (c.g.pitch - d.pitch), -24.0f, 24.0f);
         p.grain.spread    = add (grain.spread, c.g.spread, d.spread, 0.0f, 1.0f);
         p.grain.position  = add (grain.position, c.g.position, d.position, 0.0f, 1.0f);
         p.grain.panSpread = add (grain.panSpread, c.g.panSpread, d.panSpread, 0.0f, 1.0f);

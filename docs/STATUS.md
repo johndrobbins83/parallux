@@ -68,7 +68,10 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   built). Part 2 (D-133): the Axis brings bass mono in at 120 Hz; the valley before Hell filled
   (largest step down 3.3 dB, was 8.4). +50 is fine as it is (John, D-134). Open: Hell 0.4-0.8 dB
   quieter with bass mono below. Part 3 (D-135): render --reach measures where the Axis takes a
-  control's travel away (Heaven: Width 50%, Grains 0%, Send 30%, Decay 29%). A fix proposed; John decides.
+  control's travel away (Heaven: Width 50%, Grains 0%, Send 30%, Decay 29%). Built (D-136): the Axis
+  moves where a control's default lands, its ends stay its ends; every control above Land live end to
+  end, the places as tuned. The below place controls left as they were (LATER.md). F-3 done but for
+  John's listening. Next: F-4, presets and first run.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

@@ -2464,3 +2464,29 @@ across all of its travel wherever its place is not already at an end; Width 0% i
 too. What it changes: a control set under its default now takes the place's addition down with it.
 Left where the place is at an end (Heaven's Width over 100%, Heaven's Grains, Hell's Narrow over
 its default): there is nowhere further to go.
+
+**D-136 · The Axis moves where a control's default lands; its ends stay its ends (Stage F-3,
+part 3, 2026-12-08).** John, on D-135's proposal: "Build it"; Grains at Heaven, already full,
+left as it is. px::placeAt (dsp/engine/placeat.h): the place moves the default to the place's
+value, the travel under the default is spread over the bottom up to it, the travel over it over
+the place up to the top; in ratio (placeAtRatio) for the rooms' decay and damping. Used for every
+control the Axis moves above Land (width in each band, distance, send, lift, room size, decay,
+damping, echo and shimmer amounts, delay feedback, the shaper and the duck, and the cloud's
+settings but its pitch, which moves the whole travel as a transposition does) and for the Below
+Amount on the way down. At every default the result is exactly the place (placeAt returns the
+place itself), so the places are as tuned, the null at Land is untouched (onAxis returns first),
+and the sweep at the defaults is to the hundredth what it was (D-133's numbers). render --reach
+now: above Land every control is live across its whole travel at every position but Heaven's
+Width over 100% and Heaven's Grains, where the place is already at the top. The Width trim's 0%
+is mono at Heaven too, as its description says. What changes: a control set under its default now
+takes the place's addition down with it (Width 50% at Heaven is 100%, not 150%), and one set over
+it no longer reaches its top before its own end (Send 90% at Heaven is 97%, not 100%). A control
+whose default is its bottom (Send, Distance, Echo, Shimmer, Duck, Grains) still cannot take a
+place's share away, as before. Not done: the below place controls (cutoff, resonance, narrow and
+the rest). They are distances from the place and about half of each is past the stage's limits at
+any Axis, Land included; mapped either way, the Axis's share made some better and others worse
+(Narrow 8% to 27% at -100, but Wide 50% to 25%, or Resonance 48% to 3%), so they stay as they
+were, and the real fix is in LATER.md. Tests: test_axis's checks of "what is set is added" now
+check the new placing, with the values worked by hand, and that each control's top is the top;
+the hot-note check at Heaven turns the room, the delay and the shimmer off where they return
+(a send of -1 no longer does it); test_shaper the same. Every threshold is as it was.

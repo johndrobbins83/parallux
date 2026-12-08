@@ -74,7 +74,12 @@ int main()
         check (heaven.widthLow == heaven.width && heaven.distHigh == heaven.dist && heaven.sendLow == heaven.send, "every band goes there");
         P set = at (2.0f / 3); set.send = 0.3f; set.space.a.decay = 3; set.width = 0.5f; set.below.amount = 0.4f;
         const P q = set.onAxis();
-        check (std::fabs (q.send - 0.8f) < 1e-5 && std::fabs (q.space.a.decay - 8.34f) < 0.01f && std::fabs (q.width - 1.2f) < 1e-5 , "what is set is added to Space");
+        // D-136: the default lands on the place, the ends stay the ends, in proportion between: Send
+        // 0.3 of the way from Space's 0.5 to 1; Width 0.5 half way from 0 to Space's 1.7; the decay
+        // the same in ratio, from Space's 5.004 s towards 12 s.
+        const double decay3 = std::exp (std::log (1.8 * 2.78) + (std::log (3.0) - std::log (1.8)) * (std::log (12.0) - std::log (1.8 * 2.78)) / (std::log (12.0) - std::log (1.8)));
+        check (std::fabs (q.send - 0.65f) < 1e-5 && std::fabs (q.space.a.decay - decay3) < 0.01 && std::fabs (q.width - 0.85f) < 1e-5,
+               "what is set is placed around Space: Send 0.65, Width 0.85, Decay " + num (q.space.a.decay) + " s");
         // Above, what is below is gone (D-85): faded over the first 5 steps, so that the centre does not step.
         {
             P b = at (0.0f); b.below.amount = 0.4f;
@@ -85,14 +90,16 @@ int main()
         }
         P full = at (1); full.send = 0.9f; full.width = 1.9f; full.space.a.decay = 11; full.echo.centre = 0.95f;
         const P h = full.onAxis();
-        check (h.send == 1 && h.width == 2 && h.space.a.decay == 12 && h.echo.centre == 1, "and held to the ranges");
+        check (std::fabs (h.send - 0.97f) < 1e-5 && h.width == 2 && h.space.a.decay < 12 && h.space.a.decay > 11 && std::fabs (h.echo.centre - 0.9575f) < 1e-5,
+               "and near the top of a range, still short of it until the control is (D-136)");
         // Between them in a straight line, the rooms' times in ratio.
         const P half = at (0.5f).onAxis();
         check (std::fabs (half.width - 1.55f) < 1e-5 && std::fabs (half.space.a.decay - 1.8f * std::sqrt (2.78f)) < 0.01f, "half way from Sky to Space is half of each");
         // Below: the Amount, from what is set.
         P down = at (-0.6f); down.below.amount = 0.2f; down.below.place = px::Place::Underwater;
         const P d = down.onAxis();
-        check (std::fabs (d.below.amount - 0.8f) < 1e-6 && d.below.place == px::Place::Underwater && d.width == 1 && d.send == 0 && d.axis == 0, "below, the Axis is the Amount, in the place that is chosen");
+        check (std::fabs (d.below.amount - 0.68f) < 1e-6 && d.below.place == px::Place::Underwater && d.width == 1 && d.send == 0 && d.axis == 0,
+               "below, the Axis is the Amount, with what is set taking it the rest of the way (D-136), in the place that is chosen");
         check (at (-1).onAxis().below.amount == 1 && at (-2).onAxis().below.amount == 1 && at (5).onAxis().width == 2, "and held at the ends");
         float nan; const std::uint32_t q32 = 0x7fc00000u; std::memcpy (&nan, &q32, sizeof nan);
         P bad = at (nan); bad.width = 1.3f;
@@ -174,7 +181,9 @@ int main()
         Audio x { std::vector<float> (48000 * 6), {} };
         for (std::size_t i = 0; i < x.l.size(); ++i) x.l[i] = float (1.4 * std::sin (kTwoPi * f0 * double (i) / 48000));
         x.r = x.l;
-        P p = at (1); p.axisCloud = false; p.halo = { -1, -1, -1 }; p.echo = { -1, -1, -1 }; p.send = p.sendLow = p.sendHigh = -1;
+        // The room, the delay and the shimmer turned off where they return, so only a cut could add
+        // harmonics (a send can no longer take Heaven's own away, D-136).
+        P p = at (1); p.axisCloud = false; p.reverb = { 0, 0, 0 }; p.delay.level = 0; p.shimmer.amount = 0;
         const Audio y = play (p, x);
         double harm = 0, other = 0;
         // The note against its harmonics, each at its own frequency: a cut makes them (John, D-79).
@@ -341,8 +350,8 @@ int main()
         check (worstJump < 0.005 && silentOnly, "swept end to end, the cloud's settings never jump while it is heard (at most " + num (worstJump) + " of their range a thousandth)");
         P own = at (1); own.grain.mix = 0.2f; own.grain.sizeMs = 60;
         const px::GrainParams g = own.onAxis().grain;
-        check (std::fabs (g.mix - std::min (1.0f, 0.2f + CloudPlaces::heaven().mix)) < 1e-4f && std::fabs (g.sizeMs - (60 + CloudPlaces::heaven().sizeMs - 120)) < 1e-3f,
-               "added to the cloud as set (" + num (g.mix) + ", " + num (g.sizeMs) + " ms)");
+        check (std::fabs (g.mix - 1.0f) < 1e-4f && std::fabs (g.sizeMs - (20 + (60 - 20) * (CloudPlaces::heaven().sizeMs - 20) / (120 - 20))) < 1e-3f,
+               "the cloud as set, placed around the place's (D-136): Heaven's mix is already full; Size 60 ms is " + num (g.sizeMs) + " ms");
         // Below (D-111): the cloud as set is gone by -5, none on the way down to the depths, and there the
         // set mix takes the depths' own cloud the rest of the way to all of it; 0 leaves it as tuned.
         {
@@ -446,6 +455,40 @@ int main()
                && std::fabs (db (D::keep (0.6f, px::Place::Underground)) - (0.6 * 4.5 + 5.48)) < 1e-3,
                "Hell's keep: none at -70, 4.5 dB at -100 as before, and the valley filled between (" + num (db (D::keep (0.6f, px::Place::Underground))) + " dB at -88)");
         check (D::keep (0.5f, px::Place::Underwater) == 1.0f && D::keep (1.0f, px::Place::Underwater) == 1.0f, "Deep Sea, which has no valley, none");
+    }
+    {
+        // D-136: the place moves where a control's default lands; its ends stay its ends.
+        bool ok = true;
+        for (float by : { -0.7f, -0.2f, 0.0f, 0.3f, 0.9f })
+            for (float def : { 0.0f, 0.25f, 1.0f })
+            {
+                const float p = std::clamp (def + by, 0.0f, 2.0f);
+                ok = ok && px::placeAt (def, by, def, 0.0f, 2.0f) == p && px::placeAt (2.0f, by, def, 0.0f, 2.0f) == 2.0f
+                        && (def == 0.0f || px::placeAt (0.0f, by, def, 0.0f, 2.0f) == 0.0f);
+                float was = -1.0f;
+                for (int i = 0; i <= 40; ++i) { const float v = px::placeAt (0.05f * float (i), by, def, 0.0f, 2.0f); ok = ok && v >= was; was = v; }
+            }
+        check (ok && px::placeAt (0.7f, 0.0f, 0.4f, 0.0f, 1.0f) == 0.7f, "placeAt: the default on the place, the ends on the ends, in order, and nothing moved with no place");
+        // At Heaven every control the Axis moves reaches both its ends, and at its default it is the place.
+        const P def = at (1).onAxis();
+        P lo = at (1); lo.width = lo.widthLow = lo.widthHigh = 0.0f; lo.space.a.decay = 0.2f; lo.space.a.size = 0.0f; lo.shaper.attack = -1.0f;
+        P hi = at (1); hi.dist = 1.0f; hi.send = 1.0f; hi.space.a.decay = 12.0f; hi.space.a.size = 1.0f; hi.halo.centre = 1.0f; hi.shaper.duck = 1.0f;
+        const P l = lo.onAxis(), h = hi.onAxis();
+        check (l.width == 0.0f && std::fabs (l.space.a.decay - 0.2f) < 1e-4f && l.space.a.size == 0.0f && l.shaper.attack == -1.0f,
+               "at Heaven, Width 0% is mono, and Decay, Size and Attack reach their bottoms (a control whose default is its bottom keeps the place's share)");
+        check (h.dist == 1.0f && h.send == 1.0f && std::fabs (h.space.a.decay - 12.0f) < 1e-3f && h.space.a.size == 1.0f && h.halo.centre == 1.0f && h.shaper.duck == 1.0f,
+               "and Distance, Send, Decay, Size, Shimmer and Duck their tops");
+        check (def.width == 2.0f && std::fabs (def.dist - 0.3f) < 1e-6f && std::fabs (def.send - 0.7f) < 1e-6f && std::fabs (def.space.a.decay - 1.8f * 3.33f) < 1e-3f,
+               "at the defaults, Heaven as tuned");
+        P mid = at (1); mid.width = 0.5f; mid.send = 0.5f;
+        const P m = mid.onAxis();
+        check (std::fabs (m.width - 1.0f) < 1e-6f && std::fabs (m.send - 0.85f) < 1e-6f, "in between, in proportion: Width 50% at Heaven is 100%, Send 50% is 85%");
+        // Below, the Amount all the way: at -50 an Amount of 50% is 75%, and 100% is 100%.
+        P b = at (-0.5f); b.below.amount = 0.5f;
+        const float half = b.onAxis().below.amount;
+        b.below.amount = 1.0f;
+        check (std::fabs (half - 0.75f) < 1e-6f && b.onAxis().below.amount == 1.0f && at (-0.5f).onAxis().below.amount == 0.5f,
+               "below, the Amount reaches all of its travel: 50% set is 75% at -50, the default the Axis's 50%");
     }
     std::printf ("%s\n", fails ? "AXIS: FAILED" : "AXIS: all passed");
     return fails ? 1 : 0;
