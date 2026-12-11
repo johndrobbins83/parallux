@@ -2170,6 +2170,11 @@ int shots (const char* folder)
         live (2.5);
         shot (juce::String (n++).paddedLeft ('0', 2) + "-front-" + z.name);
     }
+    // Standing on the crust over Hell, cracking (D-151); unnumbered, so the others keep their names.
+    preset ("Below: Buried");
+    set (p, "macro.axis", -67.0f);
+    live (2.5);
+    shot ("front-crust");
     // The drawer's pages, each with a preset that sets it working.
     const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "meters" };
     const char* with[] { "Studio: Mono to Stereo", "Studio: Small Room", "Above: Ping-Pong Echoes", "Above: Distant Soundscape",
@@ -3594,8 +3599,8 @@ void frontPanel (const char* picture)
             check (w.lastRepaintShare() > 0.0f && w.shownZone() == "Underworld", "a move of the Axis is still shown at once");
             px::ui::setReducedMotion (false, false);
             std::string seen;
-            // Land has nothing that moves of its own; Heaven, the sky and the depths do.
-            for (float a : { 100.0f, 50.0f, -100.0f })
+            // Everywhere something moves of its own now, Land too: he breathes (D-151).
+            for (float a : { 100.0f, 50.0f, 0.0f, -100.0f })
             {
                 set (p, "macro.axis", a);
                 run (60);
@@ -3604,6 +3609,46 @@ void frontPanel (const char* picture)
                 seen += std::to_string (int (a)) + ": " + std::to_string (moving) + "  ";
             }
             check (seen.find (": 0 ") == std::string::npos, "with motion back on, the world moves again (frames that moved, by Axis: " + seen + ")");
+        }
+
+        // D-151: he stands on the crust over Hell, breaks through at -70 and turns into the devil as he
+        // does, with a flash and sparks; two points of give either way; Reduce Motion just puts him there.
+        {
+            set (p, { { "macro.axis", -60.0f }, { "below.mode", 0.0f } });
+            run (60);
+            check (w.shownForm() == "underground" && ! w.brokenThrough(), "at -60, bones, standing on the crust");
+            set (p, "macro.axis", -72.0f);
+            bool sawBreak = false, changedAsHeBroke = false;
+            for (int i = 0; i < 30; ++i) { w.advance(); if (w.brokenThrough() && ! sawBreak) { sawBreak = true; changedAsHeBroke = w.shownForm() == "hell" && w.changing(); } }
+            check (sawBreak && changedAsHeBroke, "past -70 he breaks through, and is the devil, changing, the frame he does");
+            run (30);
+            check (! w.changing() && w.shownForm() == "hell", "and the change is over within a second");
+            set (p, "macro.axis", -69.0f);
+            run (30);
+            check (w.brokenThrough() && w.shownForm() == "hell", "back to -69 he stays through: no flicker at the line");
+            set (p, "macro.axis", -66.0f);
+            run (30);
+            check (! w.brokenThrough() && ! w.holeShown() && w.shownForm() == "underground", "past -68 he is bones again, on the crust closed under him");
+            set (p, "macro.axis", -40.0f);
+            run (30);
+            check (w.shownForm() == "underground", "and at -40 still bones, the crust mended");
+            px::ui::setReducedMotion (true, false);
+            set (p, "macro.axis", -100.0f);
+            run (1);
+            check (w.brokenThrough() && w.shownForm() == "hell" && ! w.changing(), "Reduce Motion: the devil at once, no fall and no flash");
+            set (p, "macro.axis", 0.0f);
+            run (1);
+            check (w.shownForm() == "land" && ! w.changing(), "and back on Land at once");
+            px::ui::setReducedMotion (false, false);
+            set (p, "macro.axis", 30.0f);
+            run (4);
+            check (w.changing(), "with motion on, a change of form is shown");
+            set (p, "macro.axis", -100.0f);
+            set (p, "below.mode", 1.0f);
+            run (60);
+            check (! w.brokenThrough() && w.shownForm() == "deepsea", "in Water there is no crust, and the sea god as before");
+            set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+            run (60);
         }
         set (p, "below.mode", 0.0f);
         for (auto [a, name] : std::initializer_list<std::pair<float, const char*>> { { 100, "Heaven" }, { 66, "Space" }, { 33, "Sky" }, { 0, "Land" },

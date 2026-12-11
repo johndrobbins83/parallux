@@ -2,6 +2,8 @@
 #include "UserSettings.h"
 #include "Console.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 
@@ -16,6 +18,7 @@ using juce::Colour;
 // The window is 104 art pixels tall, or 120 with the dialogue box folded (wireframe 1, setTips).
 constexpr int TW = 160, TH = 104, COLH = TH * 6, FIG = 29;
 constexpr float GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70;
+constexpr int CRUST = TH * 5;          // the crust over Hell, at the join of the last two tiles (D-151)
 constexpr float pi = juce::MathConstants<float>::pi;
 
 // The wireframe's seeded random, number for number, so the flocks and the fire fall the same.
@@ -96,6 +99,32 @@ World::World (ParalluxProcessor& p) : proc (p)
     for (int f = 0; f < 3; ++f)
         sprites["splash_" + juce::String (f)] = picture (("npc_splash_" + juce::String (f) + ".png").toRawUTF8());
 
+    // Each form as a white shape, for the flash of a change, and where it blinks: the dark pixels
+    // inside its head, not its outline, each covered by the colour just above it (D-151).
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea" })
+    {
+        const auto& im = sprites[n];
+        juce::Image white (juce::Image::ARGB, im.getWidth(), im.getHeight(), true, juce::SoftwareImageType());
+        std::vector<Eye> found;
+        {
+            const juce::Image::BitmapData from (im, juce::Image::BitmapData::readOnly);
+            juce::Image::BitmapData to (white, juce::Image::BitmapData::writeOnly);
+            auto alpha = [&] (int x, int y) { return x < 0 || y < 0 || x >= im.getWidth() || y >= im.getHeight() ? 0 : int (from.getPixelColour (x, y).getAlpha()); };
+            for (int y = 0; y < im.getHeight(); ++y)
+                for (int x = 0; x < im.getWidth(); ++x)
+                {
+                    const auto c = from.getPixelColour (x, y);
+                    to.setPixelColour (x, y, Colour (0xfffffbe8).withAlpha (c.getAlpha()));
+                    const bool dark = c.getRed() + c.getGreen() + c.getBlue() < 140;
+                    if (y >= 3 && y < 12 && dark && alpha (x, y) > 200 && alpha (x - 1, y) > 200 && alpha (x + 1, y) > 200
+                        && alpha (x, y - 1) > 200 && alpha (x, y + 1) > 200 && juce::String (n) != "underground")
+                        found.push_back ({ x, y, from.getPixelColour (x, y - 1) });
+                }
+        }
+        whites[n] = white;
+        eyes[n] = found;
+    }
+
     auto flock = [] (int n, std::uint32_t seed, float y0, float y1, float v)
     {
         Rnd r (seed);
@@ -114,6 +143,8 @@ World::World (ParalluxProcessor& p) : proc (p)
     // Opened, it shows where the sound already is, with no glide to get there.
     if (auto* a = p.state().getRawParameterValue (P::axis.id)) axis = a->load();
     if (auto* m = p.state().getRawParameterValue (P::belowMode.id)) water = m->load() > 0.5f;
+    // Already through, if it opens in Hell: no fall to watch.
+    update (false);
     render();
     startTimerHz (30);
 }
@@ -137,6 +168,7 @@ void World::advance()
     // A clean cut from one underworld to the other, on the next frame (John, 2026-12-06: a dissolve
     // showed both at once and looked awkward).
     water = wet;
+    update (! still);
 
     // Two of the wireframe's 60 Hz steps per 30 Hz frame, so everything moves at the approved speed.
     for (int step = 0; step < (still ? 0 : 2); ++step)
@@ -149,7 +181,10 @@ void World::advance()
                 if (o.x < -20) o.x = TW + 12;
                 if (o.x > TW + 20) o.x = -12;
             }
+        for (auto& b : bits) { b.vy += 0.06f; b.x += b.vx; b.y += b.vy; }
     }
+    bits.erase (std::remove_if (bits.begin(), bits.end(), [] (const Bit& b) { return b.y > CRUST + 80; }), bits.end());
+    if (still) bits.clear();
     render();
     // Held for mono, the world goes grey and a little darker while what is heard is the fold.
     if (proc.monoHolding())
@@ -224,6 +259,138 @@ void World::setRows (int r)
     repaint();
 }
 
+// Breaking through (D-151), with two points of give so a parked Axis never flickers. Shown, it
+// throws up the crust's pieces and starts his fall; opened already in Hell, or with Reduce Motion
+// on, he is simply through.
+void World::update (bool show)
+{
+    if (water) { broken = holeOpen = false; bits.clear(); return; }
+    if (! broken && axis <= kBreakAt)
+    {
+        broken = holeOpen = true;
+        breakAt = show ? t : t - 10000;
+        bits.clear();
+        if (show)
+        {
+            Rnd r (std::uint32_t (t + 3));
+            for (int i = 0; i < 22; ++i)
+            {
+                const float x = 70 + r() * 20, y = float (CRUST) + r() * 5, vx = (r() - 0.5f) * 1.6f, vy = -0.4f - r() * 1.2f;
+                const bool hot = r() < 0.35f;
+                bits.push_back ({ x, y, vx, vy, hot, r() < 0.5f ? 2 : 1 });
+            }
+        }
+    }
+    if (broken && axis > kMendAt) broken = false;
+    // Bones again, he stands on the crust once more, so it closes under him: left open, he stood on
+    // nothing over the hole.
+    if (! broken) holeOpen = false;
+}
+
+// One form, a pixel or so of motion each: standing, a breath and now and then a blink; the bones
+// rattle; the tail and the tentacles sway; in the air, a slow bob; the devil's tail flicks (D-151).
+void World::figure (juce::Graphics& g, const juce::String& key, int x, int y, bool idle, bool white)
+{
+    const auto found = (white ? whites : sprites).find (key);
+    if (found == (white ? whites : sprites).end()) return;
+    const auto& im = found->second;
+    const int w = im.getWidth(), h = im.getHeight();
+    auto part = [&] (int sx, int sy0, int sw, int sh, int dx, int dy) { g.drawImage (im, x + dx, y + dy, sw, sh, sx, sy0, sw, sh); };
+    auto blink = [&] (int dy)
+    {
+        for (const auto& e : eyes[key]) { g.setColour (e.under); g.fillRect (x + e.x, y + e.y + dy, 1, 1); }
+    };
+    const juce::String base = key.startsWith ("sky") ? juce::String ("sky") : key;
+    if (! idle) { g.drawImageAt (im, x, y); return; }
+    if (base == "underwater" || base == "deepsea")
+    {
+        const int waist = base == "underwater" ? 17 : 15, dy = base == "deepsea" ? round (std::sin (float (t) / 26)) : 0;
+        part (0, 0, w, waist, 0, dy);
+        for (int r = waist; r < h; ++r)
+            part (0, r, w, 1, round (std::sin (float (t) / 9 + float (r) / 3) * float (r - waist) / float (h - waist) * 1.6f), r + dy);
+    }
+    else if (base == "underground")
+    {
+        const int k = t % 140, jit = k < 10 ? ((k % 4) < 2 ? 1 : -1) : 0;
+        part (0, h - 5, w, 5, 0, h - 5);
+        part (0, 0, w, h - 5, jit, 0);
+    }
+    else if (base == "land" || base == "hell")
+    {
+        const int breath = (t % 110) < 55 ? 0 : 1;
+        part (0, h - 4, w, 4, 0, h - 4);
+        if (base == "hell" && (t % 70) < 8)
+        {
+            part (0, 0, w, h - 12, 0, breath);
+            part (0, h - 12, w - 5, 8, 0, h - 12 + breath);
+            part (w - 5, h - 12, 5, 8, 1, h - 13 + breath);
+        }
+        else part (0, 0, w, h - 4, 0, breath);
+        if ((t % 200) > 192) blink (breath);
+    }
+    else
+    {
+        const int dy = round (std::sin (float (t) / 22));
+        g.drawImageAt (im, x, y + dy);
+        if ((t % 230) > 222) blink (dy);
+    }
+}
+
+// The crust over Hell: dark rock with the lava showing under it, cracking as he presses on it,
+// with a ragged hole once he is through (D-151).
+void World::crust (juce::Graphics&, int sy, float press, int shake)
+{
+    static const std::vector<std::vector<juce::Point<int>>> cracks = []
+    {
+        Rnd r (91);
+        std::vector<std::vector<juce::Point<int>>> out;
+        for (int i = 0; i < 9; ++i)
+        {
+            const float dir = i % 2 ? 1.0f : -1.0f;
+            float x = 80 + dir * (2 + r() * 4);
+            int y = CRUST + 1 + round (r() * 3);
+            std::vector<juce::Point<int>> pts;
+            for (int k = 0; k < 6 + i * 2; ++k)
+            {
+                pts.push_back ({ round (x), y });
+                x += dir * (1 + r() * 2.2f);
+                y = juce::jlimit (CRUST, CRUST + 5, y + round ((r() - 0.5f) * 2.4f));
+            }
+            out.push_back (pts);
+        }
+        return out;
+    }();
+    juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
+    const int H = frame.getHeight();
+    auto dot = [&] (int x, int y, juce::uint32 c) { if (x >= 0 && y >= 0 && x < artWidth && y < H) px.setPixelColour (x, y, Colour (c)); };
+    for (int y = CRUST - 1; y <= CRUST + 6; ++y)
+    {
+        const int at = y - sy;
+        if (at < 0 || at >= H) continue;
+        Rnd r (std::uint32_t (y * 13 + 5));
+        for (int x = 0; x < TW; ++x)
+        {
+            if (holeOpen && std::abs (x - 80) < 11 + round ((Rnd (std::uint32_t (x * 3 + y)) () - 0.5f) * 3)) continue;
+            const float v = r();
+            const juce::uint32 c = y == CRUST + 6 ? (v < 0.5f ? 0xffe86020 : 0xff7a2810)
+                                 : y == CRUST - 1 ? (v < 0.6f ? 0xff3a2a20 : 0xff281c14)
+                                 : v < 0.12f ? 0xff3a2a20 : v < 0.2f ? 0xff100a08 : 0xff1c1310;
+            dot (x + shake, at, c);
+        }
+    }
+    if (! holeOpen && press > 0)
+    {
+        const size_t n = size_t (std::ceil (press * float (cracks.size())));
+        const juce::uint32 glow = press > 0.75f && (t % 6) < 3 ? 0xfffff4be : 0xffffce60;
+        for (size_t i = 0; i < n; ++i)
+        {
+            const auto& pts = cracks[i];
+            const size_t len = size_t (std::ceil (float (pts.size()) * std::min (1.0f, press * 1.4f)));
+            for (size_t k = 0; k < len; ++k) dot (pts[k].x + shake, pts[k].y - sy, k < 2 ? glow : 0xffe86020);
+        }
+    }
+}
+
 void World::render()
 {
     const int VIEW = rows();
@@ -281,19 +448,48 @@ void World::render()
         if (water) feet -= 12 * std::sin (pi * std::min (1.0f, -a / 10));
         under = water ? feet - FIG / 2.0f > GROUND : a < -2;
     }
+    // Under the earth his feet stop on the crust over Hell, which cracks as the Axis pushes on,
+    // until it breaks; then he falls to where he belongs (D-151).
+    float press = 0.0f;
+    int shake = 0;
+    const bool still = reducedMotion();
+    if (! water && a < 0)
+    {
+        if (! broken)
+        {
+            if (feet > CRUST)
+            {
+                press = std::min (1.0f, (feet - CRUST) / (scrollAt (DEEP, VIEW) + 80 + FIG - CRUST));
+                feet = float (CRUST);
+            }
+            if (press > 0.6f && ! still) shake = (t % 4) < 2 ? 1 : 0;
+        }
+        else if (! still)
+        {
+            const float e = float (t - breakAt);
+            feet = std::min (feet, CRUST + 0.09f * e * e);
+        }
+    }
     const int zi = zoneAt (a, VIEW);
     const juce::String below = water ? "underwater" : "underground";
     static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
     juce::String key = a < 0 ? (under ? below : juce::String ("land")) : (zi >= 4 ? below : juce::String (keys[zi]));
-    if (a <= DEEP) key = water ? "deepsea" : "hell";   // the devil, or the sea god (John, 2026-12-06)
+    // The devil once he has broken through, or the sea god (John, 2026-12-06 and 2026-12-11).
+    if (water ? a <= DEEP : broken) key = water ? "deepsea" : "hell";
+    // A change of form: a white flash of the old one, then the new with a burst of sparks (D-151).
+    if (key != form)
+    {
+        if (form.isNotEmpty() && ! still) { changeFrom = form; changeTo = key; changeAt = t; }
+        form = key;
+    }
     if (key == "sky") key = (t / 10) % 2 ? "sky2" : "sky";
     const auto& im = sprites[key];
     const float figY = feet - float (im.getHeight()) - float (sy) + (a >= 0 && key != "land" ? float (im.getHeight() - FIG) / 2 : 0.0f);
 
-    // The shaft he is pushed down, its edges crumbling the same way every time.
+    // The shaft he is pushed down, its edges crumbling the same way every time, as far as the crust.
     if (! water && a < -2)
     {
-        const int top = round (GROUND - float (sy)), bot = round (figY) + im.getHeight() - 4;
+        const int top = round (GROUND - float (sy)), bot = std::min (round (figY) + im.getHeight() - 4, CRUST - sy);
         g.setColour (Colour (0xff281c14));
         for (int y = std::max (top, -2); y < std::min (bot, VIEW + 2); ++y)
         {
@@ -302,6 +498,7 @@ void World::render()
             g.fillRect (80 - w, y, w * 2, 1);
         }
     }
+    if (! water && CRUST - sy < VIEW + 2 && CRUST + 7 - sy > -2) crust (g, sy, press, shake);
 
     // Celestial fire: about 30 sparks just off the ground, 200 at the top, scattered afresh every
     // few frames so it flickers rather than pulses.
@@ -317,12 +514,52 @@ void World::render()
                  k < 0.3f ? Colour (0xfffff4be) : k < 0.7f ? Colour (0xffffce60) : Colour (0xfff89640));
         }
     }
-    sprite (key, 80.0f - float (im.getWidth()) / 2, figY);
+    const int figX = round (80.0f - float (im.getWidth()) / 2) + shake;
+    const int since = t - changeAt;
+    if (changeAt > -999 && since < kChangeSteps && ! still)
+    {
+        if (since < 5)
+        {
+            const auto& old = sprites[changeFrom];
+            figure (g, changeFrom, round (80.0f - float (old.getWidth()) / 2), round (figY + float (im.getHeight() - old.getHeight())), false, true);
+        }
+        else figure (g, key, figX, round (figY), since >= 9, since < 9);
+        // Sparks flying out, coloured for where he is going.
+        static const std::map<juce::String, std::array<juce::uint32, 3>> sparkColours {
+            { "hell", { 0xfffff4be, 0xffffce60, 0xffe86020 } }, { "underground", { 0xffd8c8a8, 0xff8a7458, 0xfffff4be } },
+            { "underwater", { 0xffa8fff0, 0xff60f0dc, 0xffffffff } }, { "deepsea", { 0xff60f0dc, 0xffec78c8, 0xffa8fff0 } },
+            { "heaven", { 0xffffffff, 0xfffff4be, 0xffffce60 } }, { "space", { 0xffffffff, 0xffb8c8ff, 0xfffff4be } },
+            { "sky", { 0xffffffff, 0xfffff4be, 0xffa8d8ff } }, { "land", { 0xffffffff, 0xff9ad860, 0xfffff4be } } };
+        const auto found = sparkColours.find (changeTo);
+        const auto& cols = found != sparkColours.end() ? found->second : sparkColours.at ("land");
+        Rnd r (std::uint32_t (changeAt * 7 + 1));
+        const float cy = figY + float (im.getHeight()) / 2;
+        for (int i = 0; i < 16; ++i)
+        {
+            const float an = r() * 2 * pi, sp = 0.6f + r() * 1.1f, c = r(), d = 4 + sp * float (since) * 0.9f;
+            if (since > 20 && c > 0.5f) continue;
+            dot (round (80 + std::cos (an) * d), round (cy + std::sin (an) * d * 0.8f), Colour (cols[size_t (std::min (2, int (c * 3)))]));
+        }
+    }
+    else figure (g, key, figX, round (figY), ! still, false);
+
+    // What fell when the crust broke, and the flash of it.
+    for (const auto& b : bits)
+    {
+        const int y = round (b.y - float (sy));
+        const Colour c = b.hot ? ((t % 8) < 4 ? Colour (0xffffce60) : Colour (0xffe86020)) : Colour (0xff3a2a20);
+        for (int dy = 0; dy < b.size; ++dy) for (int dx = 0; dx < b.size; ++dx) dot (round (b.x) + dx, y + dy, c);
+    }
+    if (broken && ! water && t - breakAt < 4 && ! still)
+    {
+        g.setColour (Colour (0xfffff4be).withAlpha (0.35f));
+        g.fillRect (0, 0, TW, VIEW);
+    }
 
     // Crossing the surface in water throws up a three-frame splash.
     if (water && under != wasUnder) splashAt = t;
     wasUnder = under;
-    if (water && t - splashAt < 24 && ! reducedMotion())
+    if (water && t - splashAt < 24 && ! still)
     {
         const auto f = "splash_" + juce::String (std::min (2, (t - splashAt) / 8));
         const float y = GROUND - 3 - float (sy);

@@ -3,7 +3,7 @@
 // The person's own settings, not the project's, kept in their Parallux settings file (AppData,
 // Parallux, settings.xml): how the window looks to them, whatever they open.
 //
-// Reduced motion (Stage F step 5c, D-129) starts from Windows' "Animation effects". When it is on,
+// Reduced motion (Stage F step 5c, D-129) is off until chosen (D-151: not from Windows). When it is on,
 // nothing moves for show: the world is a still frame of where the Axis is, the drawer's pictures
 // stop their decoration, and nothing blinks or breathes. What reads the sound (the meters, the
 // six-second strip, the pan dots) keeps reading it.

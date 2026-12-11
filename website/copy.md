@@ -109,7 +109,7 @@ factory presets are all you need.
 - Resizable from 75% to 200%.
 - Works from the keyboard alone: Tab to every control, arrows to turn them, Escape to close.
 - Screen readers read every control with its name, value and description.
-- High Contrast and Reduce Motion options, which follow Windows' own settings by default.
+- High Contrast and Reduce Motion options. High Contrast follows Windows' own setting by default; Reduce Motion is off until you turn it on.
 - A welcome panel the first time it opens.
 
 **For the mix**

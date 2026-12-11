@@ -10,16 +10,6 @@ namespace px::ui {
 
 namespace {
 
-// Windows' own answer: Settings, Accessibility, Visual effects, "Animation effects".
-bool systemWantsStill()
-{
-   #if JUCE_WINDOWS
-    BOOL animate = TRUE;
-    if (SystemParametersInfoW (SPI_GETCLIENTAREAANIMATION, 0, &animate, 0)) return animate == FALSE;
-   #endif
-    return false;
-}
-
 // Windows' own: Settings, Accessibility, Contrast themes.
 bool systemWantsContrast()
 {
@@ -69,7 +59,9 @@ State& state()
     if (! s.loaded)
     {
         s.loaded = true;
-        s.on = settings().containsKey ("reducedMotion") ? settings().getBoolValue ("reducedMotion") : systemWantsStill();
+        // Off until chosen: not from Windows' Animation effects, which are off on many machines that
+        // never asked for a still screen (John, 2026-12-11, D-151).
+        s.on = settings().getBoolValue ("reducedMotion", false);
         s.contrast = settings().containsKey ("highContrast") ? settings().getBoolValue ("highContrast") : systemWantsContrast();
         s.readable = settings().containsKey ("readableText") ? settings().getBoolValue ("readableText") : systemWantsBiggerText();
         s.welcomeSeen = settings().getBoolValue ("welcomeSeen", false);

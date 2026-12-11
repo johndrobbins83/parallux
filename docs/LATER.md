@@ -97,7 +97,7 @@ Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the l
   what every below control does at every setting. A design call for John, with renders.
 
 ## The game screen, John 2026-12-11
-Taken after F-6c as their own sub-steps (F-1 follow-up), before the rest of F-6.
+BUILT 2026-12-11 (D-150 prototype, D-151 in the plugin).
 - The background animation is not working (to check in FL, with Reduce Motion off: D-129).
 - Animate the character.
 - Transform the character.

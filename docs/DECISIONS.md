@@ -2705,3 +2705,33 @@ comes into the sound, D-99) it shatters and he drops through, turning into the d
 it; back up past -68 he turns back (2 points of give, so a parked Axis never flickers), and the
 crust mends out of sight above -45. Nothing in the plugin changed. Seen while checking: in Hell,
 with the dialogue box open, the devil's feet are just below the window's foot, as they were before.
+
+**D-151 · The figure moves, changes and breaks through to Hell; the world moves by default
+(2026-12-11).** John's picks on web-proto/character.html (D-150): 1B, 2C, 3B, and the world moving
+whatever Windows says. Built in plugin/World:
+- Reduce Motion is off until chosen. It no longer starts from Windows' Animation effects, which
+  were off on John's machine and kept the world still without his asking (UserSettings.cpp; the
+  website copy says so). A choice already saved is kept. High Contrast and Readable Text still
+  start from Windows.
+- Moving: a pixel or so per form, as on the page. Standing (Land, the devil): a breath every
+  110 steps, the feet still, and a blink every 200 (each form's eyes found in its own art: the
+  dark pixels inside the head, covered by the colour above); the bones rattle every 140 steps;
+  the merman's tail and the sea god's tentacles sway row by row below the waist, and the sea god
+  bobs; in the air, a slow bob of a pixel and a blink; the devil's tail flicks. Land now moves a
+  little of its own (2 frames in 60 repaint).
+- Changing: 24 steps (0.4 s). Five steps of the old form as a white shape, four of the new, then
+  the new as it is, with 16 sparks flying out coloured for where he is going. Not with Reduce
+  Motion, and not on opening.
+- Hell: a crust of rock at the join of the last two tiles (column y 520). Under the earth his
+  feet stop on it once they reach it (about -45) and it cracks, the cracks running further and
+  then glowing and the crust shaking as the Axis nears -70. At -70 (kBreakAt) it breaks: 22
+  pieces thrown, a flash of four steps, and he falls (0.09 px per step squared) to where he
+  stood before, the devil from the step it breaks, the change shown. Above -68 (kMendAt) he is
+  bones again on the crust. The prototype left the hole open until -45, so coming back up he
+  stood on nothing over it (seen in the plugin's own picture, test_plugin --shots front-crust);
+  now it closes under him. Opened already in Hell, or with Reduce Motion on, he is simply through:
+  no fall, no flash, no pieces. In Water there is no crust; the sea god from -70 as before.
+- The shaft is drawn only as far as the crust.
+Tests: the break at -70 and the devil the frame it happens, the change over in a second, no
+flicker at -69, bones and a closed crust at -66, Reduce Motion going straight there both ways, a
+change shown with motion on, Water without a crust, and the world moving at 0 now too.

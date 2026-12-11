@@ -37,11 +37,27 @@ public:
     float shownAxis() const noexcept { return axis; }
     bool shownWater() const noexcept { return water; }
     juce::String shownZone() const { return zoneName (axis, water, rows()); }
+    // For the tests (D-151): the figure's form as last drawn ("land", "underground", "hell" ...), whether
+    // he has broken through the crust over Hell, and whether he is in the middle of changing form.
+    juce::String shownForm() const { return form; }
+    bool brokenThrough() const noexcept { return broken; }
+    bool holeShown() const noexcept { return holeOpen; }
+    bool changing() const noexcept { return changeAt > -999 && t - changeAt < kChangeSteps; }
+
+    // The crust over Hell: the join of the fifth and sixth tiles. He stands on it from about -45,
+    // breaks it at -70 where Hell comes into the sound (D-99); above -68 he is back on it, mended.
+    static constexpr float kBreakAt = -70.0f, kMendAt = -68.0f;
+    static constexpr int kChangeSteps = 24;     // a change of form, in the wireframe's 60 Hz steps
 
 private:
     struct Mover { float x, y, v, p; };
+    struct Bit { float x, y, vx, vy; bool hot; int size; };
+    struct Eye { int x, y; juce::Colour under; };
     void timerCallback() override;
+    void update (bool show);
     void render();
+    void figure (juce::Graphics&, const juce::String& key, int x, int y, bool idle, bool white);
+    void crust (juce::Graphics&, int sy, float press, int shake);
 
     ParalluxProcessor& proc;
     // In memory, not on the graphics card (JUCE 9's own kind on Windows): it is built pixel by pixel
@@ -58,7 +74,15 @@ private:
     static constexpr int kMostAreas = 3;       // separate areas a frame, before one round them all
     juce::Image earth, water0;
     bool earthOpaque = false, waterOpaque = false;     // copied row by row when so (D-123)
-    std::map<juce::String, juce::Image> sprites;
+    std::map<juce::String, juce::Image> sprites, whites;     // whites: each form as a white shape
+    std::map<juce::String, std::vector<Eye>> eyes;            // where each form blinks
+    // The figure's form, a change of it, and the crust (D-151).
+    juce::String form;
+    juce::String changeFrom, changeTo;
+    int changeAt = -999;
+    bool broken = false, holeOpen = false;
+    int breakAt = -999;
+    std::vector<Bit> bits;
     std::vector<Mover> angels, ufos, sats, birds, fish, fish2;
     float axis = 0.0f;                 // the Axis as shown: it glides to the parameter
     bool water = false;                // the place under the ground, as shown

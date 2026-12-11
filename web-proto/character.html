@@ -50,7 +50,7 @@
   </div>
   <p class="note">3B: from about -45 his feet stop on a crust of rock over Hell, which cracks and glows as the Axis pushes on.
   At -70, where Hell comes into the sound, it shatters, he drops through, and changes into the devil as he breaks it.
-  Back up past -68 he changes back and rises through the hole. The background moves here whatever Windows says;
+  Back up past -68 he changes back and stands on the crust again. The background moves here whatever Windows says;
   in the plugin it is still when Reduce Motion is on.</p>
 </main>
 <script>
@@ -252,7 +252,7 @@ function render() {
       for (let i = 0; i < 22; i++) debris.push({ x: 70 + r() * 20, y: CRUST + r() * 5, vx: (r() - 0.5) * 1.6, vy: -0.4 - r() * 1.2, hot: r() < 0.35, s: r() < 0.5 ? 2 : 1 });
     }
     if (broken && a > DEEP + 2) broken = false;
-    if (!broken && a > -45) holeOpen = false;
+    if (!broken) holeOpen = false;      // bones again, back on the crust, closed under him
   } else { broken = false; holeOpen = false; }
 
   // The figure, as the plugin places him, but held on the crust until it breaks.
