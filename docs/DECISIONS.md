@@ -2735,3 +2735,16 @@ whatever Windows says. Built in plugin/World:
 Tests: the break at -70 and the devil the frame it happens, the change over in a second, no
 flicker at -69, bones and a closed crust at -66, Reduce Motion going straight there both ways, a
 change shown with motion on, Water without a crust, and the world moving at 0 now too.
+
+**D-153 · Worms, a rabbit's burrow and the jellyfish swimming: the prototype (2026-12-11).** John's
+second set of background notes, as a fourth row on web-proto/character.html (A none, B these),
+with buttons to look at the burrow (-20) and at the jellyfish (-100, Water). Three worms dig slowly
+through the underground tile, pink, seven pixels long, a short tunnel of darker soil behind them,
+wriggling a pixel. A rabbit (11 x 9, drawn as its fill with the outline worked out round it, as the
+other sprites are outlined) hops on the grass left of the figure, digs into a hole at x 40 with
+dirt flying, runs down a tunnel to a burrow in the soil, sits there with an ear twitching and comes
+back up: 25 s round, seen from Land to about -30. The two jellyfish painted into the deep sea's art
+are taken out of it (on the page, by the background beside them; in the plugin, by depths.js) and
+drawn moving: the bell squeezes and they rise five pixels, then sink back and spread, drifting a
+little sideways, the strands trailing. The first rabbit read as a slug with an ear; redrawn before
+showing John. Nothing in the plugin changed.

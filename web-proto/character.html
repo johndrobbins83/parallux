@@ -52,6 +52,16 @@
   At -70, where Hell comes into the sound, it shatters, he drops through, and changes into the devil as he breaks it.
   Back up past -68 he changes back and stands on the crust again. The background moves here whatever Windows says;
   in the plugin it is still when Reduce Motion is on.</p>
+  <div class="row"><b>4. Critters</b>
+    <label class="opt"><input type="radio" name="crit" value="off">A: none, as now</label>
+    <label class="opt"><input type="radio" name="crit" value="on" checked>B: worms, a rabbit's burrow, jellyfish swimming</label>
+    <button id="burrow">Look at the burrow (-20)</button>
+    <button id="jelly">Look at the jellyfish (-100, Water)</button>
+  </div>
+  <p class="note">4B: three worms dig slowly through the underground, leaving a short tunnel behind them. A rabbit hops on the
+  grass left of the figure, digs into its hole, runs down its tunnel to a burrow in the soil, sits a while and comes back up:
+  about 25 s round, seen from Land down to about -30. In the deep sea the two jellyfish pulse, rising a little with each beat
+  and sinking back, their strands trailing.</p>
 </main>
 <script>
 'use strict';
@@ -112,6 +122,8 @@ $('axis').oninput = e => { auto = null; target = +e.target.value; };
 $('mode').onclick = () => { water = !water; $('mode').textContent = water ? 'Water' : 'Earth'; };
 $('down').onclick = () => { auto = { kind: 'down', t0: t }; };
 $('sweep').onclick = () => { auto = { kind: 'sweep', t0: t }; };
+$('burrow').onclick = () => { auto = null; water = false; $('mode').textContent = 'Earth'; target = -20; $('axis').value = -20; };
+$('jelly').onclick = () => { auto = null; water = true; $('mode').textContent = 'Water'; target = -100; $('axis').value = -100; };
 
 // ---- a sprite drawn moving: each form its own small motion, a pixel or so
 const skinny = { land: 1, underwater: 1, hell: 1, underground: 1 };
@@ -235,14 +247,126 @@ function step() {
   render();
 }
 
+
+// ---- 4. critters: worms, the rabbit and its burrow, the jellyfish (John, 2026-12-11)
+// The rabbit, facing right, as its fill: w fur, l its white tail and belly, e its eye. The dark
+// outline is worked out around the fill, one pixel all round, as the other sprites have.
+const RFILL = [
+  '.....w.w.',
+  '.....w.w.',
+  '.....www.',
+  '..wwwwwew',
+  'lwwwwwwww',
+  'lwwwlwww.',
+  '.ww..ww..'];
+const RFILL_HOP = RFILL.slice(0, 5).concat(['lwwwwwww.', 'w.....ww.']);
+function outlined(fill) {
+  const h = fill.length + 2, w = fill[0].length + 2, out = [];
+  const at = (x, y) => (y >= 1 && y <= fill.length && x >= 1 && x <= fill[0].length) ? fill[y - 1][x - 1] : '.';
+  for (let y = 0; y < h; y++) {
+    let row = '';
+    for (let x = 0; x < w; x++) {
+      const k = at(x, y);
+      if (k !== '.') { row += k; continue; }
+      let edge = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (at(x + dx, y + dy) !== '.' && !(dx && dy)) edge = true;
+      row += edge ? 'o' : '.';
+    }
+    out.push(row);
+  }
+  return out;
+}
+const RABBIT = outlined(RFILL), RHOP = outlined(RFILL_HOP);     // 11 x 9
+const RCOL = { o: '#18141c', w: '#b8a898', l: '#f4f0e8', e: '#18141c' };
+function bunny(rows, x, y, flip, clipBelow) {
+  for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
+    const k = rows[r][c]; if (k === '.') continue;
+    const yy = y + r; if (clipBelow !== undefined && yy >= clipBelow) continue;
+    ctx.fillStyle = RCOL[k]; ctx.fillRect(R(flip ? x + rows[r].length - 1 - c : x + c), R(yy), 1, 1);
+  }
+}
+// The burrow: a hole in the grass at x 40, a tunnel down and left, a chamber in the soil.
+const HOLE_X = 40, TUNNEL = [];
+(() => { let x = HOLE_X, y = GROUND; while (y < 446) { TUNNEL.push([x, y]); y += 1; x -= (y % 3 === 0) ? 1 : 0; } })();
+const CHAMBER = TUNNEL[TUNNEL.length - 1];
+function burrowArt(sy) {
+  ctx.fillStyle = '#281c14';
+  for (const [x, y] of TUNNEL) ctx.fillRect(x - 5, y - sy, 11, 1);
+  for (let dy = -6; dy <= 2; dy++) { const w = R(9 * Math.sqrt(Math.max(0, 1 - (dy / 7) ** 2))); ctx.fillRect(CHAMBER[0] - w, CHAMBER[1] + dy - sy, w * 2 + 1, 1); }
+  ctx.fillStyle = '#4a3420'; ctx.fillRect(HOLE_X - 6, GROUND - sy, 13, 1);
+}
+function rabbit(sy) {
+  const P = 1500, k = t % P;
+  const feet = GROUND - 9;     // his top row, standing on the grass
+  if (k < 60) {                                     // out of the hole
+    const e = k / 60; bunny(RABBIT, HOLE_X - 5, feet + 9 * (1 - e) - sy, false, GROUND - sy);
+  } else if (k < 560) {                             // hops out to the right and back
+    const e = (k - 60) / 500, x = HOLE_X - 5 + 80 * Math.sin(Math.PI * e), hop = (k % 40) < 20;
+    const up = hop ? R(3 * Math.sin(Math.PI * ((k % 40) / 20))) : 0;
+    bunny(hop ? RHOP : RABBIT, x, feet - up - sy, e > 0.5);
+  } else if (k < 680) {                             // digs in, dirt flying
+    const e = (k - 560) / 120;
+    bunny(RABBIT, HOLE_X - 5, feet + 9 * e - sy, false, GROUND - sy);
+    const r = Rnd(k);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = r() < 0.5 ? '#6a4a2c' : '#8a6a44'; ctx.fillRect(R(HOLE_X + 3 + r() * 8), R(GROUND - 1 - r() * 6 - sy), 1, 1); }
+  } else if (k < 900 || (k >= 1200 && k < 1440)) {  // along the tunnel, down or up
+    const e = k < 900 ? (k - 680) / 220 : 1 - (k - 1200) / 240, [x, y] = TUNNEL[Math.min(TUNNEL.length - 1, Math.floor(e * (TUNNEL.length - 1)))];
+    bunny((k % 20) < 10 ? RHOP : RABBIT, x - 5, y - 8 - sy, k >= 1200);
+  } else if (k < 1200) {                            // in the burrow, an ear twitching
+    bunny(RABBIT, CHAMBER[0] - 5, CHAMBER[1] - 8 + 2 - sy, (k % 180) > 170);
+  } else {                                          // up the last of it, to the hole's lip
+    bunny(RABBIT, HOLE_X - 5, feet + 9 - sy, false, GROUND - sy);
+  }
+}
+const worms = [{ y: 432, ph: 0, v: 0.05, x: 20 }, { y: 470, ph: 2, v: -0.04, x: 120 }, { y: 500, ph: 4, v: 0.035, x: 60 }];
+function wormArt(sy) {
+  for (const w of worms) {
+    const hx = ((w.x + w.v * t) % 175 + 175) % 175 - 8, dir = Math.sign(w.v);
+    const pathY = x => w.y + R(4 * Math.sin(x / 11 + w.ph));
+    ctx.fillStyle = '#3a2a20';
+    for (let s = 7; s < 26; s++) { const x = R(hx - dir * s); ctx.fillRect(x, pathY(x) - sy, 1, 1); ctx.fillRect(x, pathY(x) + 1 - sy, 1, 1); }
+    for (let s = 6; s >= 0; s--) {
+      const x = R(hx - dir * s), wig = (s > 0 && ((t >> 3) + s) % 4 === 0) ? -1 : 0;
+      ctx.fillStyle = s === 0 ? '#f0a8a8' : s % 2 ? '#d07878' : '#b86060';
+      ctx.fillRect(x, pathY(x) + wig - sy, 1, 1);
+    }
+  }
+}
+const JELLIES = [{ x: 28, y: 520 + 44, c: '#60f0dc', ph: 0 }, { x: 134, y: 520 + 60, c: '#ec78c8', ph: 0.45 }];
+function jellyArt(sy) {
+  for (const j of JELLIES) {
+    const p = (t / 150 + j.ph) % 1, squeeze = p < 0.18;
+    const y = j.y - R(5 * (p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82)) - sy, x = j.x + R(2 * Math.sin(t / 300 + j.ph * 9));
+    const half = squeeze ? 3 : 4, tall = squeeze ? 4 : 3;
+    ctx.fillStyle = j.c;
+    for (let dx = -half; dx <= half; dx++) {
+      const top = y - R(tall * Math.sqrt(Math.max(0, 1 - (dx / (half + 1)) ** 2)));
+      ctx.fillRect(x + dx, top, 1, 1);
+      if (Math.abs(dx) === half) for (let yy = top; yy <= y; yy++) ctx.fillRect(x + dx, yy, 1, 1);
+    }
+    ctx.fillStyle = '#289696';
+    for (let dx = -3; dx <= 3; dx += 2) for (let s = 1; s < 8; s++) if ((s + dx) % 3) ctx.fillRect(x + dx + R(Math.sin(t / 20 + s / 2 + dx) * (s / 7) * 1.4), y + s + (squeeze ? 1 : 0), 1, 1);
+  }
+}
+// The jellyfish are painted into the deep sea's art; on this page they are taken out of it, each by the
+// background a little to the side, so the moving ones can take their place.
+function unpaintJellies(im) {
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  for (const [cx, cy] of [[28, 520 + 44], [134, 520 + 60]]) g.drawImage(c, cx - 6 + (cx < 80 ? 14 : -14), cy - 5, 13, 15, cx - 6, cy - 5, 13, 15);
+  return c;
+}
 function render() {
   const a = axis, scrollY = scrollAt(a), sy = R(scrollY), idle = opt('idle') === 'idle', tf = opt('tf'), brk = opt('brk') === 'on' && !water;
-  ctx.drawImage(pics[water ? 'column_water' : 'column_earth'], 0, -sy);
+  ctx.drawImage(water && opt('crit') === 'on' ? (pics.waterPlain || (pics.waterPlain = unpaintJellies(pics.column_water))) : pics[water ? 'column_water' : 'column_earth'], 0, -sy);
 
   const tt = t / 2;   // the plugin's frame count, for the flocks' wing beats
   const draw = (l, base, top) => { for (const o of l) { const y = top + o.y - sy; if (y > -20 && y < VIEW + 20) { const f = Math.floor(tt / 6 + o.p) % 2; ctx.drawImage(pics[base + '_' + f], R(o.x), R(y)); } } };
   draw(angels, 'npc_angel', 0); draw(ufos, 'npc_ufo', TH); draw(sats, 'npc_sat', TH); draw(birds, 'npc_bird', TH * 2);
   if (water) { draw(fish, 'npc_fish', TH * 4); draw(fish2, 'npc_fish', TH * 5); }
+  const crit = opt('crit') === 'on';
+  if (crit && !water) { burrowArt(sy); wormArt(sy); rabbit(sy); }
+  if (crit && water) jellyArt(sy);
 
   // Breaking through, with a little give either way so a parked Axis never flickers.
   if (brk) {

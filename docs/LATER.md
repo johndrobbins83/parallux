@@ -104,3 +104,11 @@ BUILT 2026-12-11 (D-150 prototype, D-151 in the plugin).
 - The skeleton should break through to Hell, and when he breaks through, that is when he turns
   into the devil (the transformation happens at the moment of the break, not before; see D-99,
   D-103).
+
+## More for the background, John 2026-12-11
+After F-6d, as the game-screen notes were: a prototype for John's approval, then the plugin.
+- Digging worms in the underground.
+- A rabbit that burrows from the land into the ground.
+- The deep sea's jellyfish animated.
+- And (John, 2026-12-11) the window's CPU over budget with the Axis sweeping (7.2%) and on the
+  Grains page (4.5%, at the edge): its own step after these (D-123 left the sweep open).
