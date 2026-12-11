@@ -8,6 +8,7 @@
 #include "PluginProcessor.h"
 #include "ParamInfo.h"
 #include "World.h"
+#include <map>
 
 namespace px::ui {
 
@@ -107,6 +108,8 @@ public:
     ~AxisSlider() override;
     void paint (juce::Graphics&) override;
     static constexpr int inset = 14;      // the track runs from here to the height less this
+    // The slot it runs in, which never moves: drawn into the panel's backdrop, not each frame.
+    static void paintSlot (juce::Graphics&, juce::Rectangle<float> bounds);
     // Takes the Axis's value, if it moved, on the panel's own tick (D-123). Automation sets the
     // parameter at every audio block; followed at once, the cap moved a hundred times a second and
     // the window drew sixty frames a second instead of thirty. On screen it follows at the panel's
@@ -120,6 +123,10 @@ private:
     juce::ParameterAttachment attachment;
     double pending = 0.0;
     bool setting = false;
+    // The cap, drawn once at the scale it is shown at, lit and unlit, and copied each frame (it
+    // moves every frame while the Axis is automated; drawn from shapes it cost more than the rest).
+    juce::Image caps[2];
+    float capScale = 0.0f;
 };
 
 // A button the panel draws itself; what it looks like is given when it is made.
@@ -284,7 +291,13 @@ private:
     void paintShell (juce::Graphics&);
     void paintBezel (juce::Graphics&);
     void paintBox (juce::Graphics&);
+    // "AXIS +23", right-aligned at x: laid out once for each position and size and kept here, as
+    // JUCE keeps only 128 laid-out lines for the whole window and a sweep passes 201 (D-156).
+    void whereText (juce::Graphics&, float x, float y, float size);
+    std::map<std::pair<int, int>, juce::GlyphArrangement> whereGlyphs;
+    bool whereReadable = false;
     void paintAxisMarks (juce::Graphics&);
+    void paintAxisScale (juce::Graphics&);
     void paintDpad (juce::Graphics&);
     void paintLabels (juce::Graphics&);
     void paintSlotLabels (juce::Graphics&);

@@ -2788,3 +2788,21 @@ World he no longer bobs or sways; the frames swap every 14 steps, about two beat
 the cape does in the sky, and not with Reduce Motion. In the Deep Sea his feet stop at the floor,
 96 rows into the bottom tile (where it is under him), so at -100 he stands on it, whole, with the
 box open (before, his tentacles ran off the window's foot).
+
+**D-156 · The window's CPU, part 1: the Axis sweep (2026-12-11).** John: "address that CPU thing at
+some point." Timed inside, frame by frame, while the Axis is automated: the slider's own paint took
+155-225 us (a gradient, rounded shapes and ribs each frame), the panel under it drew 27 marks and
+ticks that never change, and the box laid out "AXIS +23" again each frame (67 us): JUCE keeps 128
+laid-out lines for the whole window and a sweep passes 201 positions, so none stayed. Now the slot,
+the marks, the ticks and AXIS are drawn into the panel's backdrop once; the cap is drawn once (lit
+and unlit, at the scale shown) and copied, at whole pixels; the box keeps each position's glyphs
+itself; text() tests the clip against at most an em a letter, not a 900 px box (it laid out the
+heading beside the number); the preset outline only where it is drawn again. Per frame: slider
+225 -> 3 us, the number 67 -> 9 us. What is seen is the same (shots compared). The whole is still
+over: the sweep 6.3-7.4% against 4.3-4.7% in runs beside the day run under AddressSanitizer, which
+moves the figures by 2-4 points (an old build read 6.7-13.6% in the same hour). Found: with more
+than one area to draw in a frame (the world, the slider, the number, the meter), JUCE's Direct2D
+clips the whole frame through a geometry layer; drawing the whole window at once instead is worse
+(10%), and drawing the backdrop in tiles changes nothing. ui_cpu gains "front, sweeping, world
+hidden" (the world is not what the sweep costs: 6.8% without it). Part 2, after the day run ends:
+measure again on a quiet machine, and Grains (4.2%) and Meters (5.4%, was 3.5%).

@@ -78,7 +78,13 @@ void text (Graphics& g, const String& s, float x, float y, float size, Colour c,
                                                                       : Rectangle<float> (x - w / 2, y - h / 2, w, h);
     // Not laid out at all where nothing of it is being drawn: laying out text is the costly part of
     // a frame, and a part that moves often repaints a corner of a panel full of it (D-123 part 5).
-    if (! g.clipRegionIntersects (r.getSmallestIntegerContainer())) return;
+    // Tested against no more than it can cover: no glyph of Plex is wider than its em, so a line is
+    // at most an em and its spacing a letter (the 900 px box would take in its neighbours) (D-156).
+    const float most = juce::jmin (w, float (s.length()) * (std::max (size, 10.5f) * 1.05f + std::abs (spacing)) + size + 12.0f);
+    const Rectangle<float> covers = j == juce::Justification::centredLeft  ? r.withWidth (most)
+                                  : j == juce::Justification::centredRight ? r.withLeft (r.getRight() - most)
+                                                                           : r.withSizeKeepingCentre (most, h);
+    if (! g.clipRegionIntersects (covers.getSmallestIntegerContainer())) return;
     g.setFont (plex (size, weight, spacing));
     g.setColour (c);
     g.drawText (s, r, j, false);
@@ -297,34 +303,55 @@ void AxisSlider::sync()
     setValue (pending, juce::sendNotificationSync);
 }
 
-void AxisSlider::paint (Graphics& g)
+void AxisSlider::paintSlot (Graphics& g, Rectangle<float> b)
 {
-    // The slot, the orange run from Land to where it is, and the ribbed cap.
-    const float tx = 18.0f, top = float (inset), bot = float (getHeight() - inset);
-    auto at = [&] (double v) { return top + (bot - top) * float (1.0 - (v + 100.0) / 200.0); };
+    const float tx = b.getX() + 18.0f, top = b.getY() + float (inset), bot = b.getBottom() - float (inset);
     const Rectangle<float> slot (tx - 2, top - 8, 20, bot - top + 16);
     g.setColour (Colour (0xff141416));
     g.fillRoundedRectangle (slot, 10);
     g.setColour (juce::Colours::white.withAlpha (0.18f));
     g.drawRoundedRectangle (slot.translated (-0.5f, 0.5f), 10, 1);
-    const float y = at (getValue()), y0 = at (0.0);
+}
+
+void AxisSlider::paint (Graphics& g)
+{
+    // The orange run from Land to where it is, and the ribbed cap; the slot is the panel's (D-156).
+    const float tx = 18.0f, top = float (inset), bot = float (getHeight() - inset);
+    auto at = [&] (double v) { return top + (bot - top) * float (1.0 - (v + 100.0) / 200.0); };
+    const float cw = 52, ch = 34;
+    const float k = juce::jmax (1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    if (capScale != k)
+    {
+        for (int hot = 0; hot < 2; ++hot)
+        {
+            caps[hot] = juce::Image (juce::Image::ARGB, juce::roundToInt (cw * k), juce::roundToInt ((ch + 4) * k), true);
+            Graphics c (caps[hot]);
+            c.addTransform (juce::AffineTransform::scale (k));
+            const float y = ch / 2;
+            c.setColour (juce::Colours::black.withAlpha (0.4f));
+            c.fillRoundedRectangle (0, 4, cw, ch, 7);
+            juce::ColourGradient cg (hot ? Colour (0xff8a8a96) : Colour (0xff74747e), 0, 0, C::dial1, 0, ch, false);
+            cg.addColour (0.5, C::dial0);
+            c.setGradientFill (cg);
+            c.fillRoundedRectangle (0, 0, cw, ch, 7);
+            for (int i = -2; i <= 2; ++i)
+            {
+                c.setColour (juce::Colours::black.withAlpha (0.45f)); c.fillRect (8.0f, y + float (i) * 5 - 1, cw - 16, 2.0f);
+                c.setColour (juce::Colours::white.withAlpha (0.18f)); c.fillRect (8.0f, y + float (i) * 5 + 1, cw - 16, 1.0f);
+            }
+            c.setColour (C::accent);
+            c.fillRect (2.0f, y - 1, 5.0f, 2.0f);
+            c.fillRect (cw - 7, y - 1, 5.0f, 2.0f);
+        }
+        capScale = k;
+    }
+    // Whole pixels, so the copy is a copy (a fraction would blend it).
+    const float y = std::round (at (getValue())), y0 = at (0.0);
     g.setColour (C::accent);
     g.fillRect (tx + 6, std::min (y, y0), 4.0f, std::abs (y - y0));
-    const float cw = 52, ch = 34, cx = tx + 8 - cw / 2, cy = y - ch / 2;
-    g.setColour (juce::Colours::black.withAlpha (0.4f));
-    g.fillRoundedRectangle (cx, cy + 4, cw, ch, 7);
-    juce::ColourGradient cg (isMouseOverOrDragging() ? Colour (0xff8a8a96) : Colour (0xff74747e), 0, cy, C::dial1, 0, cy + ch, false);
-    cg.addColour (0.5, C::dial0);
-    g.setGradientFill (cg);
-    g.fillRoundedRectangle (cx, cy, cw, ch, 7);
-    for (int i = -2; i <= 2; ++i)
-    {
-        g.setColour (juce::Colours::black.withAlpha (0.45f)); g.fillRect (cx + 8, y + float (i) * 5 - 1, cw - 16, 2.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.18f)); g.fillRect (cx + 8, y + float (i) * 5 + 1, cw - 16, 1.0f);
-    }
-    g.setColour (C::accent);
-    g.fillRect (cx + 2, y - 1, 5.0f, 2.0f);
-    g.fillRect (cx + cw - 7, y - 1, 5.0f, 2.0f);
+    const auto& cap = caps[isMouseOverOrDragging() ? 1 : 0];
+    if (k == 1.0f) g.drawImageAt (cap, 0, juce::roundToInt (y - ch / 2));
+    else g.drawImageTransformed (cap, juce::AffineTransform::scale (1.0f / k).translated (0.0f, y - ch / 2));
 }
 
 //==============================================================================
@@ -1284,6 +1311,7 @@ void Console::paint (Graphics& g)
         b.addTransform (juce::AffineTransform::scale (k));
         paintShell (b);
         paintBezel (b);
+        paintAxisScale (b);
         backdropScale = k;
         backdropRows = world.getHeight();
         backdropContrast = highContrast();
@@ -1295,11 +1323,11 @@ void Console::paint (Graphics& g)
     // The preset field's outline lights under the mouse, so it is not in the image.
     const auto pr = kPreset.toFloat();
     g.setColour (presets.isMouseOver() ? juce::Colours::white : C::mist);
-    g.drawRoundedRectangle (pr, 7, 2);
+    if (g.clipRegionIntersects (kPreset.expanded (2))) g.drawRoundedRectangle (pr, 7, 2);
     // Each part only where it is being drawn again: text is laid out even where the clip hides
     // it, and the Axis alone repaints its own strip thirty times a second while it moves (D-123).
     if (g.clipRegionIntersects (kBoxArea)) paintBox (g);
-    if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY() - 26, kAxis.getRight(), kAxis.getHeight() + 30))) paintAxisMarks (g);
+    if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY(), kAxis.getRight() - 72, kAxis.getHeight()))) paintAxisMarks (g);
     if (g.clipRegionIntersects (kDpad.getUnion (kDlcd).expanded (70, 20))) paintDpad (g);
     if (g.clipRegionIntersects (kBelow.getUnion (kLand).getUnion (kRand).expanded (12, 28))) paintLabels (g);
     if (g.clipRegionIntersects (kSlotA.getUnion (kSlotB).expanded (8, 20))) paintSlotLabels (g);
@@ -1369,7 +1397,7 @@ void Console::paintBox (Graphics& g)
         g.drawRoundedRectangle (b, 6, 2);
         text (g, mono ? "MONO  " + String (proc.metered().monoDb, 1) + " dB" : zone().toUpperCase(), b.getX() + 14, b.getCentreY() + 1, 12,
               mono ? C::gold : juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
-        text (g, where(), b.getRight() - 86, b.getCentreY() + 1, 12, C::gold, juce::Justification::centredRight, 700);
+        whereText (g, b.getRight() - 86, b.getCentreY() + 1, 12);
         return;
     }
     g.fillRoundedRectangle (b, 10);
@@ -1403,7 +1431,7 @@ void Console::paintBox (Graphics& g)
     else
     {
         text (g, heading.toUpperCase(), x + 22, y + 26, 18, juce::Colours::white, juce::Justification::centredLeft, 700, 1.5f);
-        text (g, where(), x + w - 96, y + 26, 15, C::gold, juce::Justification::centredRight, 700);
+        whereText (g, x + w - 96, y + 26, 15);
         const bool guarding = guardLight.holding() > 0, cancels = ! guarding && corr.playing() && corr.shown() < 0.0f;
         text (g, line, x + 22, y + 60, 13, guarding ? C::warn : cancels ? C::cancel : C::mist, juce::Justification::centredLeft, guarding || cancels ? 700 : 500, 0.3f);
     }
@@ -1413,6 +1441,25 @@ void Console::paintBox (Graphics& g)
         g.setColour (C::paper);
         triangle (g, x + w - 26, y + h - 22, x + w - 16, y + h - 22, x + w - 21, y + h - 15);
     }
+}
+
+void Console::whereText (Graphics& g, float x, float y, float size)
+{
+    if (! g.clipRegionIntersects (whereArea())) return;
+    const float w = 900.0f, h = size * 2.0f;
+    if (readableText() != whereReadable) { whereGlyphs.clear(); whereReadable = readableText(); }
+    const std::pair<int, int> key { juce::roundToInt (value (P::axis)), juce::roundToInt (size * 10.0f) };
+    auto it = whereGlyphs.find (key);
+    if (it == whereGlyphs.end())
+    {
+        // As Graphics::drawText lays a line out, so it looks the same.
+        juce::GlyphArrangement a;
+        a.addCurtailedLineOfText (plex (size, 700, 0.0f), where(), 0.0f, 0.0f, w, false);
+        a.justifyGlyphs (0, a.getNumGlyphs(), 0.0f, 0.0f, w, h, juce::Justification::centredRight);
+        it = whereGlyphs.emplace (key, std::move (a)).first;
+    }
+    g.setColour (C::gold);
+    it->second.draw (g, juce::AffineTransform::translation (x - w, y - h / 2));
 }
 
 // The marks' values, top to bottom, and which of them are lit: the one the Axis is near, and Land.
@@ -1427,13 +1474,29 @@ int Console::litMarks() const
     return lit;
 }
 
+// What beside the Axis never changes: its name, the slider's slot, the marks and the ticks. Drawn
+// into the backdrop once, not under the slider at each frame it moves (D-156).
+void Console::paintAxisScale (Graphics& g)
+{
+    const auto a = kAxis.toFloat();
+    moulded (g, "AXIS", a.getCentreX(), a.getY() - 14, 15);
+    AxisSlider::paintSlot (g, axis.getBounds().toFloat());
+    const float tx = a.getRight() - 46, top = a.getY() + 14, bot = a.getBottom() - 14;
+    auto at = [&] (float v) { return top + (bot - top) * (1 - (v + 100) / 200); };
+    for (int i = 0; i < 6; ++i)
+    {
+        const float v = kMarks[i], y = at (v);
+        g.setColour (v == 0 ? C::ink : C::inkSoft);
+        g.fillRect (tx - 22, y - (v == 0 ? 1.5f : 1.0f), 14.0f, v == 0 ? 3.0f : 2.0f);
+    }
+    for (int v = -100; v <= 100; v += 10) { g.setColour (C::inkSoft); g.fillRect (tx - 14, at (float (v)) - 0.5f, 6.0f, 1.0f); }
+}
+
+// The names beside the Axis, the one it is near lit: each only where it is drawn again, as laying
+// out text is the costly part (D-123 part 5).
 void Console::paintAxisMarks (Graphics& g)
 {
     const auto a = kAxis.toFloat();
-    // Each piece of text only where it is drawn again: the slider beside them repaints every frame
-    // it moves, and laying out text is the costly part (D-123 part 5).
-    if (g.clipRegionIntersects (Rectangle<int> (0, kAxis.getY() - 26, kAxis.getRight(), 24)))
-        moulded (g, "AXIS", a.getCentreX(), a.getY() - 14, 15);
     const float tx = a.getRight() - 46, top = a.getY() + 14, bot = a.getBottom() - 14;
     auto at = [&] (float v) { return top + (bot - top) * (1 - (v + 100) / 200); };
     const bool water = value (P::belowMode) > 0.5f;
@@ -1442,14 +1505,10 @@ void Console::paintAxisMarks (Graphics& g)
     for (int i = 0; i < 6; ++i)
     {
         const float v = kMarks[i], y = at (v);
-        g.setColour (v == 0 ? C::ink : C::inkSoft);
-        g.fillRect (tx - 22, y - (v == 0 ? 1.5f : 1.0f), 14.0f, v == 0 ? 3.0f : 2.0f);
         if (g.clipRegionIntersects (Rectangle<float> (0.0f, y - 10.0f, tx - 26.0f, 20.0f).getSmallestIntegerContainer()))
             text (g, names[i], tx - 28, y, v == 0 ? 13.0f : 10.0f, (lit >> i) & 1 ? C::ink : C::inkSoft, juce::Justification::centredRight, 700, 1);
     }
-    for (int v = -100; v <= 100; v += 10) { g.setColour (C::inkSoft); g.fillRect (tx - 14, at (float (v)) - 0.5f, 6.0f, 1.0f); }
 }
-
 void Console::paintDpad (Graphics& g)
 {
     const float cx = float (kDpad.getCentreX()), cy = float (kDpad.getCentreY()), arm = kArm, len = kLen;

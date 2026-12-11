@@ -91,6 +91,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   flapping, standing on the floor (D-155). F-6d (D-152): --day,
   the plugin running as a session under AddressSanitizer; the suite clean under it; the 24-hour run
   started 2026-12-11 15:15, result to come. Then the window's CPU (LATER.md, John: "at some point").
+  Window CPU part 1 (D-156): the sweep's slider and Axis number cut to a fiftieth and a seventh a
+  frame; still over (6.3-7.4%), measured beside the day run. Part 2 after it: quiet re-measure, Grains, Meters.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

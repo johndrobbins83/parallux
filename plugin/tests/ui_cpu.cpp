@@ -101,7 +101,8 @@ public:
         list.push_back ({ "front, no sound", [&front] { front.openDrawer (false); }, false, true });
         list.push_back ({ "front, world hidden", [&front] { front.openDrawer (false); front.screen().setVisible (false); } });
         list.push_back ({ "front, Axis still", [&front] { front.openDrawer (false); front.screen().setVisible (true); } });
-        list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); }, true });
+        list.push_back ({ "front, sweeping, world hidden", [&front] { front.openDrawer (false); front.screen().setVisible (false); }, true });
+        list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); front.screen().setVisible (true); }, true });
         for (int pg = 0; pg < 8; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
         list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
         list.push_back ({ "drawer: Room, no sound", drawerPage (1), false, true });
