@@ -2689,3 +2689,19 @@ happens. complete() now tells NaN and infinity by the double's bits (as dsp/engi
 for floats), and treats anything a float cannot hold as missing: the default. A parameter named
 twice keeps the first (JUCE's own loading took the last, apply() the first). Planted: with the
 fill-in and the check taken out, 39 checks fail. No sound changes for any valid state.
+
+**D-150 · The figure moving, changing and breaking through: the prototype (2026-12-11).** John's
+game-screen notes (LATER.md). "BG animation not working": Windows' Animation effects are off on
+John's machine, and with no choice of his own saved, Reduce Motion follows Windows (D-129), so the
+world is a still frame; turning Reduce Motion off in the presets menu brings it back. Whether the
+default should keep following Windows is John's call. For the other three, web-proto/character.html
+(built by design/zones/character.js from character_tpl.html, the plugin's own art embedded), with
+choices: 1. moving, A still or B a pixel of motion per form (a breath and a blink standing, the
+bones rattling, the tail and the tentacles swaying, a bob in the air, the devil's tail flicking);
+2. changing, A a cut, B a white flash of the old form then the new, or C that and a burst of sparks
+coloured for where he is going; 3. Hell, A as now or B a crust of rock at the join (column y 520):
+from about -45 his feet stop on it, it cracks and glows as the Axis pushes on, at -70 (where Hell
+comes into the sound, D-99) it shatters and he drops through, turning into the devil as he breaks
+it; back up past -68 he turns back (2 points of give, so a parked Axis never flickers), and the
+crust mends out of sight above -45. Nothing in the plugin changed. Seen while checking: in Hell,
+with the dialogue box open, the devil's feet are just below the window's foot, as they were before.

@@ -85,7 +85,8 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   two hours of audio clean. F-6c (D-149): every earlier version (none to 18) opens as a project,
   preset file and slot, fresh or over other settings, as it sounded; damaged states open in range.
   Fixed: slots left unnamed parameters as they were; a saved "nan" reached a parameter.
-  Next: John's game-screen notes (LATER.md, 2026-12-11), then F-6d, a day on a loop with sanitizers.
+  John's game-screen notes (LATER.md): the prototype, web-proto/character.html (D-150), waits on his
+  picks; then built into World. Then F-6d, a day on a loop with sanitizers.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

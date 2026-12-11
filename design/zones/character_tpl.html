@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character Motion</title>
+<style>
+  :root { --bg: #15151c; --panel: #1f1f29; --ink: #e8e8f0; --dim: #9a9ab0; --accent: #f0862c; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: var(--dim); margin: 0 0 14px; }
+  canvas#screen { width: 100%; max-width: 720px; aspect-ratio: 160 / 104; image-rendering: pixelated; display: block;
+                  border-radius: 10px; border: 2px solid #000; background: #000; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 12px 0; }
+  .row b { min-width: 118px; font-weight: 600; }
+  input[type=range] { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  button, label.opt { background: var(--panel); color: var(--ink); border: 1px solid #3a3a4a; border-radius: 8px;
+                      padding: 6px 12px; font: inherit; cursor: pointer; }
+  label.opt:has(input:checked), button.on { border-color: var(--accent); color: #fff; background: #3a2616; }
+  label.opt input { display: none; }
+  #axisv { font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; }
+  .note { font-size: 13px; color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>The figure: moving, changing, breaking through</h1>
+  <p>John's notes of 2026-12-11. The world as the plugin draws it, with what is proposed added. Pick one of each and say which.</p>
+  <canvas id="screen" width="160" height="104" role="img" aria-label="The world screen, with the figure at the Axis below"></canvas>
+
+  <div class="row"><b>Axis</b><input id="axis" type="range" min="-100" max="100" step="0.5" value="0" aria-label="Axis"><span id="axisv">0</span></div>
+  <div class="row"><b>Go</b>
+    <button id="down">Down to Hell and back</button>
+    <button id="sweep">Sweep end to end</button>
+    <button id="mode">Earth</button>
+  </div>
+  <div class="row"><b>1. Moving</b>
+    <label class="opt"><input type="radio" name="idle" value="none">A: still, as now</label>
+    <label class="opt"><input type="radio" name="idle" value="idle" checked>B: breathing, blinking, a tail, a bob</label>
+  </div>
+  <div class="row"><b>2. Changing</b>
+    <label class="opt"><input type="radio" name="tf" value="cut">A: a cut, as now</label>
+    <label class="opt"><input type="radio" name="tf" value="flash">B: a white flash</label>
+    <label class="opt"><input type="radio" name="tf" value="poof" checked>C: a flash and a burst of sparks</label>
+  </div>
+  <div class="row"><b>3. Hell</b>
+    <label class="opt"><input type="radio" name="brk" value="off">A: as now, the devil from -70</label>
+    <label class="opt"><input type="radio" name="brk" value="on" checked>B: he breaks through at -70 and changes as he does</label>
+  </div>
+  <p class="note">3B: from about -45 his feet stop on a crust of rock over Hell, which cracks and glows as the Axis pushes on.
+  At -70, where Hell comes into the sound, it shatters, he drops through, and changes into the devil as he breaks it.
+  Back up past -68 he changes back and rises through the hole. The background moves here whatever Windows says;
+  in the plugin it is still when Reduce Motion is on.</p>
+</main>
+<script>
+'use strict';
+const IMG = __IMAGES__;
+const TW = 160, TH = 104, COLH = TH * 6, FIG = 29, VIEW = 104;
+const GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70, CRUST = TH * 5;
+const ctx = document.getElementById('screen').getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+function Rnd(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const R = Math.round;
+
+function scrollAt(a) {
+  const ENTER = TH * 5 - VIEW / 2;
+  if (a >= 0) return SCROLL0 * (1 - a / 100);
+  if (a >= DEEP) return SCROLL0 + (ENTER - SCROLL0) * (a / DEEP);
+  return ENTER + (COLH - VIEW - ENTER) * ((a - DEEP) / (-100 - DEEP));
+}
+function zoneAt(a) { if (a === 0) return 3; return Math.max(0, Math.min(5, Math.floor((scrollAt(a) + VIEW / 2) / TH))); }
+
+// ---- the pictures, and each one's pixels for the motion
+const pics = {}, pix = {};
+let loaded = 0;
+const names = Object.keys(IMG);
+for (const n of names) {
+  const im = new Image();
+  im.onload = () => {
+    pics[n] = im;
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    pix[n] = g.getImageData(0, 0, im.width, im.height);
+    if (++loaded === names.length) { for (let i = +(q.get('frames') || 0); i > 0; i--) step(); requestAnimationFrame(frame); }
+  };
+  im.src = IMG[n];
+}
+
+function flock(n, seed, y0, y1, v) {
+  const r = Rnd(seed), o = [];
+  for (let i = 0; i < n; i++) {
+    const x = r() * TW, y = y0 + r() * (y1 - y0), speed = 0.6 + r() * 0.8, sign = r() < 0.5 ? -1 : 1;
+    o.push({ x, y, v: v * speed * sign, p: r() * 10 });
+  }
+  return o;
+}
+const birds = flock(5, 7, 14, 70, 0.22), fish = flock(7, 13, 20, 80, 0.16), ufos = flock(2, 29, 18, 60, 0.1);
+const sats = flock(2, 41, 10, 70, 0.05), angels = flock(3, 53, 20, 70, 0.07), fish2 = flock(5, 67, 10, 80, 0.12);
+
+// ---- the controls
+const $ = id => document.getElementById(id);
+let target = 0, axis = 0, water = false, auto = null, t = 0;
+const q = new URLSearchParams(location.search);   // ?axis=-60, ?water: for checking pictures
+if (q.has('axis')) target = axis = +q.get('axis');
+if (q.has('water')) water = true;
+if (q.has('from')) { axis = +q.get('from'); }
+const opt = name => document.querySelector(`input[name=${name}]:checked`).value;
+$('axis').oninput = e => { auto = null; target = +e.target.value; };
+$('mode').onclick = () => { water = !water; $('mode').textContent = water ? 'Water' : 'Earth'; };
+$('down').onclick = () => { auto = { kind: 'down', t0: t }; };
+$('sweep').onclick = () => { auto = { kind: 'sweep', t0: t }; };
+
+// ---- a sprite drawn moving: each form its own small motion, a pixel or so
+const skinny = { land: 1, underwater: 1, hell: 1, underground: 1 };
+function eyesOf(key) {
+  // The eyes: dark pixels inside the head (not its outline), found once.
+  const d = pix[key]; if (!d) return [];
+  if (d.eyes) return d.eyes;
+  const out = [], w = d.width, A = (x, y) => (x < 0 || y < 0 || x >= w || y >= d.height) ? 0 : d.data[(y * w + x) * 4 + 3];
+  for (let y = 3; y < 12; y++) for (let x = 1; x < w - 1; x++) {
+    const i = (y * w + x) * 4, dark = d.data[i] + d.data[i + 1] + d.data[i + 2] < 140;
+    if (dark && A(x, y) > 200 && A(x - 1, y) > 200 && A(x + 1, y) > 200 && A(x, y - 1) > 200 && A(x, y + 1) > 200) {
+      const j = ((y - 1) * w + x) * 4; out.push([x, y, `rgb(${d.data[j]},${d.data[j + 1]},${d.data[j + 2]})`]);
+    }
+  }
+  return (d.eyes = out);
+}
+function drawFigure(key, x, y, idle, white) {
+  const im = pics[key]; if (!im) return;
+  const w = im.width, h = im.height;
+  const tmp = drawFigure.c || (drawFigure.c = document.createElement('canvas'));
+  tmp.width = w + 4; tmp.height = h + 4;
+  const g = tmp.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, tmp.width, tmp.height);
+  const base = key.startsWith('sky') ? 'sky' : key;
+  let dy = 0;
+  if (!idle) g.drawImage(im, 2, 2);
+  else if (base === 'underwater' || base === 'deepsea') {
+    // The tail or the tentacles sway, row by row, below the waist; the sea god also bobs.
+    const waist = base === 'underwater' ? 17 : 15;
+    g.drawImage(im, 0, 0, w, waist, 2, 2, w, waist);
+    for (let r = waist; r < h; r++) g.drawImage(im, 0, r, w, 1, 2 + R(Math.sin(t / 9 + r / 3) * ((r - waist) / (h - waist)) * 1.6), 2 + r, w, 1);
+    if (base === 'deepsea') dy = R(Math.sin(t / 26));
+  } else if (base === 'underground') {
+    // Bones: every couple of seconds a rattle, the upper body a pixel each way.
+    const k = t % 140, jit = k < 10 ? (k % 4 < 2 ? 1 : -1) : 0;
+    g.drawImage(im, 0, h - 5, w, 5, 2, 2 + h - 5, w, 5);
+    g.drawImage(im, 0, 0, w, h - 5, 2 + jit, 2, w, h - 5);
+  } else if (skinny[base]) {
+    // Standing: a breath, the body a pixel down and back while the feet stay put.
+    const breath = (t % 110) < 55 ? 0 : 1;
+    g.drawImage(im, 0, h - 4, w, 4, 2, 2 + h - 4, w, 4);
+    g.drawImage(im, 0, 0, w, h - 4, 2, 2 + breath, w, h - 4);
+    if (base === 'hell') {   // and the devil's tail flicks
+      const flick = (t % 70) < 8;
+      if (flick) g.drawImage(im, w - 5, h - 12, 5, 8, 3, 1 + h - 12, 5, 8);
+    }
+    if ((t % 200) > 192) { for (const [ex, ey, col] of eyesOf(key)) { g.fillStyle = col; g.fillRect(2 + ex, 2 + ey + breath, 1, 1); } }
+  } else {
+    // In the air: a slow bob of a pixel.
+    g.drawImage(im, 2, 2);
+    dy = R(Math.sin(t / 22));
+    for (const [ex, ey, col] of ((t % 230) > 222 ? eyesOf(key) : [])) { g.fillStyle = col; g.fillRect(2 + ex, 2 + ey, 1, 1); }
+  }
+  if (white) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fffbe8'; g.fillRect(0, 0, tmp.width, tmp.height); g.globalCompositeOperation = 'source-over'; }
+  ctx.drawImage(tmp, R(x) - 2, R(y) - 2 + dy);
+}
+
+// ---- the change from one form to another
+let shownForm = null, change = null;
+const sparkCols = { hell: ['#fff4be', '#ffce60', '#e86020'], underground: ['#d8c8a8', '#8a7458', '#fff4be'],
+  underwater: ['#a8fff0', '#60f0dc', '#ffffff'], deepsea: ['#60f0dc', '#ec78c8', '#a8fff0'],
+  heaven: ['#ffffff', '#fff4be', '#ffce60'], space: ['#ffffff', '#b8c8ff', '#fff4be'], sky: ['#ffffff', '#fff4be', '#a8d8ff'],
+  land: ['#ffffff', '#9ad860', '#fff4be'] };
+function startChange(from, to) {
+  const r = Rnd(t * 7 + 1), sparks = [];
+  for (let i = 0; i < 16; i++) { const an = r() * Math.PI * 2, sp = 0.6 + r() * 1.1; sparks.push({ an, sp, c: r() }); }
+  change = { from, to, t0: t, sparks };
+}
+
+// ---- breaking through: the crust over Hell, its cracks, the hole and what falls
+let broken = false, holeOpen = false, debris = [], breakT = -999;
+const cracks = (() => {   // jagged cracks running out from the middle, the same every time
+  const r = Rnd(91), out = [];
+  for (let i = 0; i < 9; i++) {
+    const dir = i % 2 ? 1 : -1, pts = []; let x = 80 + dir * (2 + r() * 4), y = CRUST + 1 + R(r() * 3);
+    for (let k = 0; k < 6 + i * 2; k++) { pts.push([R(x), y]); x += dir * (1 + r() * 2.2); y = Math.max(CRUST, Math.min(CRUST + 5, y + R((r() - 0.5) * 2.4))); }
+    out.push(pts);
+  }
+  return out;
+})();
+function crustRows(sy, press, shake) {
+  // Six rows of dark rock with lava showing at the underside.
+  for (let y = CRUST - 1; y <= CRUST + 6; y++) {
+    const sy2 = y - sy; if (sy2 < -1 || sy2 > VIEW) continue;
+    const r = Rnd(y * 13 + 5);
+    for (let x = 0; x < TW; x++) {
+      if (holeOpen && Math.abs(x - 80) < 11 + R((Rnd(x * 3 + y)() - 0.5) * 3)) continue;
+      const v = r();
+      ctx.fillStyle = y === CRUST + 6 ? (v < 0.5 ? '#e86020' : '#7a2810') : y === CRUST - 1 ? (v < 0.6 ? '#3a2a20' : '#281c14')
+                    : v < 0.12 ? '#3a2a20' : v < 0.2 ? '#100a08' : '#1c1310';
+      ctx.fillRect(x + shake, sy2, 1, 1);
+    }
+  }
+  if (!holeOpen && press > 0) {
+    const n = Math.ceil(press * cracks.length), glow = press > 0.75 && (t % 6 < 3) ? '#fff4be' : '#ffce60';
+    for (let i = 0; i < n; i++) {
+      const pts = cracks[i], len = Math.ceil(pts.length * Math.min(1, press * 1.4));
+      for (let k = 0; k < len; k++) { ctx.fillStyle = k < 2 ? glow : '#e86020'; ctx.fillRect(pts[k][0] + shake, pts[k][1] - sy, 1, 1); }
+    }
+  }
+}
+
+// ---- one frame (two of the plugin's 60 Hz steps per 30 Hz frame are not needed here: this runs at 60)
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - last < 1000 / 61) return;
+  last = now; step();
+}
+function step() {
+  t++;
+  if (auto) {
+    const e = (t - auto.t0) / 60;
+    if (auto.kind === 'down') { const p = e / 7; target = p < 0.45 ? -100 * ease(p / 0.45) : p < 0.6 ? -100 : p < 1 ? -100 * (1 - ease((p - 0.6) / 0.4)) : 0; if (p >= 1) auto = null; }
+    else { const p = (e / 14) % 1; target = Math.sin(p * Math.PI * 2) * 100; }
+    $('axis').value = target;
+  }
+  axis += (target - axis) * 0.19;
+  if (Math.abs(target - axis) < 0.05) axis = target;
+  $('axisv').textContent = axis.toFixed(0);
+  for (const l of [angels, ufos, sats, birds, fish, fish2]) for (const o of l) { o.x += o.v / 2; if (o.x < -20) o.x = TW + 12; if (o.x > TW + 20) o.x = -12; }
+  render();
+}
+
+function render() {
+  const a = axis, scrollY = scrollAt(a), sy = R(scrollY), idle = opt('idle') === 'idle', tf = opt('tf'), brk = opt('brk') === 'on' && !water;
+  ctx.drawImage(pics[water ? 'column_water' : 'column_earth'], 0, -sy);
+
+  const tt = t / 2;   // the plugin's frame count, for the flocks' wing beats
+  const draw = (l, base, top) => { for (const o of l) { const y = top + o.y - sy; if (y > -20 && y < VIEW + 20) { const f = Math.floor(tt / 6 + o.p) % 2; ctx.drawImage(pics[base + '_' + f], R(o.x), R(y)); } } };
+  draw(angels, 'npc_angel', 0); draw(ufos, 'npc_ufo', TH); draw(sats, 'npc_sat', TH); draw(birds, 'npc_bird', TH * 2);
+  if (water) { draw(fish, 'npc_fish', TH * 4); draw(fish2, 'npc_fish', TH * 5); }
+
+  // Breaking through, with a little give either way so a parked Axis never flickers.
+  if (brk) {
+    if (!broken && a <= DEEP) {
+      broken = true; holeOpen = true; breakT = t;
+      const r = Rnd(t + 3); debris = [];
+      for (let i = 0; i < 22; i++) debris.push({ x: 70 + r() * 20, y: CRUST + r() * 5, vx: (r() - 0.5) * 1.6, vy: -0.4 - r() * 1.2, hot: r() < 0.35, s: r() < 0.5 ? 2 : 1 });
+    }
+    if (broken && a > DEEP + 2) broken = false;
+    if (!broken && a > -45) holeOpen = false;
+  } else { broken = false; holeOpen = false; }
+
+  // The figure, as the plugin places him, but held on the crust until it breaks.
+  const stand = water ? GROUND - 9 : GROUND;
+  let feet, under = false;
+  if (a >= 0) feet = stand + (scrollY + VIEW / 2 + FIG / 2 - stand) * ease(a / 8);
+  else {
+    feet = stand + (scrollY + 80 + FIG - stand) * ease(-a / 10);
+    if (water) feet -= 12 * Math.sin(Math.PI * Math.min(1, -a / 10));
+    under = water ? feet - FIG / 2 > GROUND : a < -2;
+  }
+  let press = 0, shake = 0;
+  if (brk && a < 0) {
+    if (!broken) {
+      if (feet > CRUST) { press = Math.min(1, (feet - CRUST) / (scrollAt(DEEP) + 109 - CRUST)); feet = CRUST; }
+      if (press > 0.6) shake = (t % 4 < 2) ? 1 : 0;
+    } else {
+      const e = t - breakT;
+      feet = Math.min(feet, CRUST + 0.09 * e * e);    // falling, then where he belongs
+    }
+  }
+  const zi = zoneAt(a), below = water ? 'underwater' : 'underground';
+  const keys = ['heaven', 'space', 'sky', 'land', '', ''];
+  let key = a < 0 ? (under ? below : 'land') : (zi >= 4 ? below : keys[zi]);
+  if (brk ? broken : a <= DEEP) key = water ? 'deepsea' : 'hell';
+  const form = key;
+  if (key === 'sky') key = Math.floor(tt / 10) % 2 ? 'sky2' : 'sky';
+  const im = pics['char_' + key];
+  const figY = feet - im.height - sy + (a >= 0 && key !== 'land' ? (im.height - FIG) / 2 : 0);
+
+  if (shownForm !== null && form !== shownForm && tf !== 'cut') startChange(shownForm, form);
+  shownForm = form;
+
+  // The shaft, down to the crust when there is one.
+  if (!water && a < -2) {
+    const top = R(GROUND - sy), bot = Math.min(R(figY) + im.height - 4, brk ? CRUST - sy : 1e9);
+    ctx.fillStyle = '#281c14';
+    for (let y = Math.max(top, -2); y < Math.min(bot, VIEW + 2); y++) { const r = Rnd(y * 7 + 3); const w = 11 + R((r() - 0.5) * 3); ctx.fillRect(80 - w, y, w * 2, 1); }
+  }
+  if (brk && CRUST - sy < VIEW + 2) crustRows(sy, press, shake);
+
+  // Celestial fire.
+  if (a > 2) {
+    const r = Rnd(1 + Math.floor(tt / 4)), amt = a / 100, rad = 13 + amt * 34, cy = figY + im.height / 2, n = Math.floor(30 + amt * 170);
+    for (let i = 0; i < n; i++) { const an = r() * 2 * Math.PI, d = rad * (0.55 + r() * 0.6), k = r();
+      ctx.fillStyle = k < 0.3 ? '#fff4be' : k < 0.7 ? '#ffce60' : '#f89640'; ctx.fillRect(R(80 + Math.cos(an) * d * 0.8), R(cy + Math.sin(an) * d - amt * 4), 1, 1); }
+  }
+
+  // The figure, changing or not.
+  const el = change ? t - change.t0 : 99;
+  const x = 80 - im.width / 2 + shake;
+  if (change && el < 24) {
+    if (el < 5) drawFigure('char_' + (change.from === 'sky' ? 'sky' : change.from), 80 - pics['char_' + (change.from === 'sky' ? 'sky' : change.from)].width / 2, figY, false, true);
+    else if (el < 9) drawFigure('char_' + key, x, figY, false, true);
+    else drawFigure('char_' + key, x, figY, idle, false);
+    if (tf === 'poof') {
+      const cols = sparkCols[change.to] || sparkCols.land, cy = figY + im.height / 2;
+      for (const s of change.sparks) { const d = 4 + s.sp * el * 0.9; if (el > 20 && s.c > 0.5) continue;
+        ctx.fillStyle = cols[Math.floor(s.c * 3)]; ctx.fillRect(R(80 + Math.cos(s.an) * d), R(cy + Math.sin(s.an) * d * 0.8), 1, 1); }
+    }
+  } else { change = null; drawFigure('char_' + key, x, figY, idle, false); }
+
+  // What fell from the crust.
+  for (const d of debris) {
+    d.vy += 0.06; d.x += d.vx; d.y += d.vy;
+    const y = R(d.y - sy); if (d.y > CRUST + 80 || y > VIEW) continue;
+    ctx.fillStyle = d.hot ? (t % 8 < 4 ? '#ffce60' : '#e86020') : '#3a2a20'; ctx.fillRect(R(d.x), y, d.s, d.s);
+  }
+  if (brk && broken && t - breakT < 4) { ctx.fillStyle = 'rgba(255,244,190,0.35)'; ctx.fillRect(0, 0, TW, VIEW); }
+
+  // Hell's embers and the deep's lights, as the plugin draws them.
+  const deepTop = TH * 5 - sy;
+  if (deepTop < VIEW) {
+    const r = Rnd(7);
+    for (let i = 0; i < 26; i++) {
+      const x0 = r() * TW, sp = 0.15 + r() * 0.35, ph = r() * 200, k = r();
+      if (!water) { const y = deepTop + 90 - ((tt * sp + ph) % 90); if (y > deepTop) { ctx.fillStyle = k < 0.3 ? '#fff4be' : k < 0.7 ? '#ffce60' : '#e86020'; ctx.fillRect(R(x0 + 2 * Math.sin((tt + ph) / 17)), R(y), 1, 1); } }
+      else if (i < 12 && Math.sin((tt + ph * 7) / 23) > -0.2) { const y = deepTop + 30 + ((ph + 40 * Math.sin((tt * sp + ph) / 90)) % 56 + 56) % 56; const xx = R((x0 + tt * sp * 0.2) % TW);
+        if (Math.abs(xx - 80) > 14) { ctx.fillStyle = k < 0.75 ? '#60f0dc' : '#ec78c8'; ctx.fillRect(xx, R(y), 1, 1); } }
+    }
+  }
+}
+</script>
+</body>
+</html>
