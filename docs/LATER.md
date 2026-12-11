@@ -95,3 +95,12 @@ Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the l
   made some better and others worse in both ways tried; the fix is to spread each control's
   -100 to +100 over what is left between the place's value and the stage's limits, which changes
   what every below control does at every setting. A design call for John, with renders.
+
+## The game screen, John 2026-12-11
+Taken after F-6c as their own sub-steps (F-1 follow-up), before the rest of F-6.
+- The background animation is not working (to check in FL, with Reduce Motion off: D-129).
+- Animate the character.
+- Transform the character.
+- The skeleton should break through to Hell, and when he breaks through, that is when he turns
+  into the devil (the transformation happens at the moment of the break, not before; see D-99,
+  D-103).

@@ -82,7 +82,10 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   F-5 done. F-6a (D-147): CPU with everything on 7.8% of a core at worst (target 8%), Stereo
   with no space engine 0.7% (target 3%); worst preset 6.8%. F-6b (D-148): the soak (random
   input, NaNs, every parameter, presets, MIDI, any block size, rate changes) and the Axis slam;
-  two hours of audio clean. Next: F-6c, state migration from every earlier version.
+  two hours of audio clean. F-6c (D-149): every earlier version (none to 18) opens as a project,
+  preset file and slot, fresh or over other settings, as it sounded; damaged states open in range.
+  Fixed: slots left unnamed parameters as they were; a saved "nan" reached a parameter.
+  Next: John's game-screen notes (LATER.md, 2026-12-11), then F-6d, a day on a loop with sanitizers.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

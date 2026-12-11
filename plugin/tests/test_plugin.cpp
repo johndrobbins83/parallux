@@ -28,6 +28,7 @@
 #include <functional>
 #include <initializer_list>
 #include <map>
+#include <random>
 #include <set>
 #include <array>
 #include <memory>
@@ -4384,6 +4385,187 @@ void grain()
     }
 }
 
+// Every earlier version (F-6c, D-149). For each, from none at all to 18, projects as that version
+// wrote them: its own parameters at random, nothing newer. Each opens the same as a project, as a
+// preset file and as a slot, into a fresh plugin and into one already in use; what it had is
+// kept, and what it lacked takes the value that sounds as it did (the table below, written out
+// here rather than read from migrate()) or else its default. Saved again it is version 19 and
+// reopens the same. Then each damaged: values not numbers, missing, out of range or doubled.
+void everyVersion()
+{
+    // One value at a time first: what is not a number a float holds is the default; a number too
+    // large for the control is its end. The plugin is fast-math, so "nan" once got through.
+    for (const char* j : { "nan", "inf", "-inf", "1e40", "-1e40", "1e9", "-1e9", "abc", "" })
+    {
+        ParalluxProcessor t; set (t, "decorr.haas", 7.0f);
+        load (t, blob (juce::String ("<PARALLUX stateVersion=\"19\"><PARAM id=\"decorr.haas\" value=\"") + j + "\"/></PARALLUX>"));
+        const float v = get (t, "decorr.haas"), want = juce::String (j) == "1e9" ? 25.0f : 0.0f;
+        check (px::isFinite (v) && v == want, std::string ("a saved decorr.haas of \"") + j + "\" opens as " + std::to_string (want));
+    }
+    std::mt19937 rng (149);
+    auto unit = [&rng] { return std::uniform_real_distribution<float> (0.0f, 1.0f) (rng); };
+    ParalluxProcessor scratch;
+    auto ranged = [] (ParalluxProcessor& p)
+    {
+        std::vector<juce::RangedAudioParameter*> all;
+        for (auto* q : p.getParameters()) if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q)) all.push_back (r);
+        return all;
+    };
+    // What the parameter makes of v, as it holds it.
+    auto held = [&] (const juce::String& id, float v) { auto* r = scratch.state().getParameter (id); return r->convertFrom0to1 (r->convertTo0to1 (v)); };
+    auto messUp = [&] (ParalluxProcessor& p)
+    {
+        for (auto* r : ranged (p)) r->setValueNotifyingHost (unit());
+        p.storeSlot (0);
+        for (auto* r : ranged (p)) r->setValueNotifyingHost (unit());
+    };
+    auto allOf = [&] (ParalluxProcessor& p)
+    {
+        std::map<juce::String, float> m;
+        for (auto* r : ranged (p)) m[r->getParameterID()] = r->convertFrom0to1 (r->getValue());
+        return m;
+    };
+    const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("parallux-test-versions");
+    folder.deleteRecursively();
+    folder.createDirectory();
+
+    for (int version = 0; version <= 18; ++version)
+    {
+        const auto at = "version " + std::to_string (version) + (version == 0 ? " (none written)" : "") + ": ";
+        const int has = std::max (version, 1);       // a state with no version is Phase 1's
+        juce::XmlElement xml ("PARALLUX");
+        if (version > 0) xml.setAttribute ("stateVersion", version);
+        std::map<juce::String, float> saved;
+        for (auto* r : ranged (scratch))
+            if (r->getVersionHint() <= has)
+            {
+                const float v = r->convertFrom0to1 (unit());
+                auto* e = xml.createNewChildElement ("PARAM");
+                e->setAttribute ("id", r->getParameterID());
+                e->setAttribute ("value", double (v));
+                saved[r->getParameterID()] = v;
+            }
+
+        // What it should open as.
+        std::map<juce::String, float> want;
+        for (auto* r : ranged (scratch))
+        {
+            const auto id = r->getParameterID();
+            want[id] = saved.count (id) ? held (id, saved[id]) : r->convertFrom0to1 (r->getDefaultValue());
+        }
+        const std::map<juce::String, float> sameAs {
+            { "width.low", saved["width.mid"] }, { "width.high", saved["width.mid"] },
+            { "decorr.low", saved["decorr.mid"] }, { "decorr.high", saved["decorr.mid"] },
+            { "split.lowMid", 160.0f }, { "split.midHigh", 3200.0f },
+            { "pan.low", 0.0f }, { "pan.mid", 0.0f }, { "pan.high", 0.0f },
+            { "pan.lfoDepth.low", 0.0f }, { "pan.lfoDepth.mid", 0.0f }, { "pan.lfoDepth.high", 0.0f }, { "split.solo", 0.0f },
+            { "dist.low", 0.0f }, { "dist.mid", 0.0f }, { "dist.high", 0.0f },
+            { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
+            { "dist.air", 100.0f }, { "dist.horizon", 71.0f },
+            { "reverb.left", 100.0f }, { "reverb.centre", 100.0f }, { "reverb.right", 100.0f },
+            { "delay.left", 0.0f }, { "delay.centre", 0.0f }, { "delay.right", 0.0f },
+            { "shimmer.left", 0.0f }, { "shimmer.centre", 0.0f }, { "shimmer.right", 0.0f },
+            { "below.amount", 0.0f }, { "tex.level", -61.0f }, { "axis.level", 1.0f }, { "grain.mix", 0.0f }, { "grain.room", 0.0f },
+            { "env.width.amount", 0.0f }, { "env.pan.amount", 0.0f }, { "env.dist.amount", 0.0f }, { "env.tex.amount", 0.0f },
+            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f },
+            { "macro.shine", 0.0f }, { "tone.bright", 0.0f } };
+        for (auto& [id, v] : sameAs)
+            if (! saved.count (id)) want[id] = held (id, v);
+        if (has < 6) want["dist.air"] = 100.0f;      // a frequency then, and dropped (D-58)
+
+        auto agrees = [&] (ParalluxProcessor& p, const std::string& how)
+        {
+            const auto got = allOf (p);
+            int wrong = 0;
+            for (auto& [id, v] : want)
+                if (got.at (id) != v)
+                {
+                    if (++wrong <= 3) std::printf ("      %s: %s is %g, not %g\n", how.c_str(), id.toRawUTF8(), double (got.at (id)), double (v));
+                }
+            check (wrong == 0, at + how);
+        };
+
+        juce::MemoryBlock project; juce::AudioProcessor::copyXmlToBinary (xml, project);
+        ParalluxProcessor fresh; load (fresh, project);
+        agrees (fresh, "opened as a project into a fresh plugin");
+        ParalluxProcessor used; messUp (used); load (used, project);
+        agrees (used, "into one already in use");
+        check (! used.slotFilled (0) && ! used.slotFilled (1), at + "and the slots it had are gone with the rest");
+
+        const auto file = folder.getChildFile ("v" + juce::String (version) + ".pxpreset");
+        xml.writeTo (file);
+        ParalluxProcessor viaPreset; messUp (viaPreset);
+        check (viaPreset.loadPreset (file), at + "it loads as a preset file");
+        agrees (viaPreset, "as a preset file, into a plugin in use");
+
+        // As a slot inside a project of the same version: A and B were never in one so old, but
+        // the path that reads them must be as careful as the rest.
+        juce::XmlElement withSlot (xml);
+        auto* a = withSlot.createNewChildElement ("SLOT_A");
+        for (auto* e : xml.getChildIterator()) a->addChildElement (new juce::XmlElement (*e));
+        juce::MemoryBlock slotted; juce::AudioProcessor::copyXmlToBinary (withSlot, slotted);
+        ParalluxProcessor viaSlot; load (viaSlot, slotted);
+        for (auto* r : ranged (viaSlot)) r->setValueNotifyingHost (unit());
+        check (viaSlot.recallSlot (0), at + "a slot in it recalls");
+        agrees (viaSlot, "as slot A, recalled over other settings");
+
+        // Saved again, it is a current project, and reopens the same anywhere.
+        const auto again = save (fresh);
+        const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 19, at + "saved again as version 19");
+        ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
+        agrees (reopened, "saved again and reopened into one in use");
+
+        // Damaged: about a quarter of what it names, each in one of these ways.
+        juce::XmlElement bad (xml);
+        const char* junk[] { "nan", "inf", "-inf", "", "abc", "1e40", "-1e40", "1e-45" };
+        std::vector<juce::XmlElement*> kids;
+        for (auto* e : bad.getChildIterator()) kids.push_back (e);
+        for (auto* e : kids)
+        {
+            if (unit() > 0.25f) continue;
+            switch (int (unit() * 4.0f))
+            {
+                case 0:  e->setAttribute ("value", junk[int (unit() * 7.99f)]); break;
+                case 1:  e->removeAttribute ("value"); break;
+                case 2:  { auto* twin = new juce::XmlElement (*e); twin->setAttribute ("value", double (unit() * 2e4f - 1e4f)); bad.addChildElement (twin); } break;
+                default: e->setAttribute ("value", double (unit() < 0.5f ? -1e9 : 1e9)); break;
+            }
+        }
+        bad.createNewChildElement ("PARAM")->setAttribute ("id", "no.such.thing");
+        bad.createNewChildElement ("NOT_A_PARAM")->setAttribute ("value", 3.0);
+        juce::MemoryBlock damaged; juce::AudioProcessor::copyXmlToBinary (bad, damaged);
+        ParalluxProcessor d1; load (d1, damaged);
+        ParalluxProcessor d2; messUp (d2); load (d2, damaged);
+        const auto f1 = allOf (d1), f2 = allOf (d2);
+        bool sane = true;
+        for (auto* r : ranged (d2)) sane = sane && r->getValue() >= 0.0f && r->getValue() <= 1.0f && px::isFinite (r->getValue());
+        for (auto& [id, v] : f1)
+            if (f2.at (id) != v) std::printf ("      damaged: %s is %g fresh, %g in use\n", id.toRawUTF8(), double (v), double (f2.at (id)));
+        check (sane && f1 == f2, at + "damaged, every value in range, and the same in a fresh plugin and one in use");
+        prepare (d2, 2, 2, 512);
+        Audio b = noise (2, 512);
+        juce::MidiBuffer midi;
+        bool finite = true;
+        for (int k = 0; k < 40; ++k)
+        {
+            b = noise (2, 512);
+            d2.processBlock (b, midi);
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) finite = finite && px::isFinite (b.getSample (c, i));
+        }
+        check (finite, at + "and it plays, every sample a number");
+    }
+
+    // From a later version than this one: what it knows is opened, what it does not is passed over.
+    {
+        ParalluxProcessor p; messUp (p);
+        load (p, blob ("<PARALLUX stateVersion=\"27\"><PARAM id=\"width.mid\" value=\"40.0\"/><PARAM id=\"some.future.thing\" value=\"3.0\"/></PARALLUX>"));
+        check (get (p, "width.mid") == 40.0f && get (p, "macro.axis") == 0.0f && get (p, "tone.bright") == 0.0f,
+               "a later version's project opens what it can, the rest at Init");
+    }
+    folder.deleteRecursively();
+}
+
 } // namespace
 
 int main (int argc, char** argv)
@@ -4450,6 +4632,7 @@ int main (int argc, char** argv)
     randomSettings();
     robustness();
     axisSlam();
+    everyVersion();
     macros();
     heardFromInit();
     metersPage();

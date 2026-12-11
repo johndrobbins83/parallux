@@ -2669,3 +2669,23 @@ between 64-sample blocks, Earth and Water. Its largest second difference (what a
 large) may be no more than twice the largest the plugin makes parked anywhere on the Axis: Earth
 1.08 times, Water 0.47. What it cannot see: a step smaller than about 0.018 (twice the parked
 0.009, which Heaven's shimmer and grains set), 24 dB under the tone; that is left to the ear.
+
+**D-149 · State migration from every earlier version (Stage F-6c, 2026-12-11).** test_plugin's
+everyVersion writes a state as each version wrote it, from none at all to 18, with that version's
+own parameters at random and nothing newer, and opens it as a project, as a preset file and as
+slot A, into a fresh plugin and into one already in use. What it had is kept; what it lacked takes
+the value that sounds as it did, from a table written out in the test (not read from migrate()),
+or else its default. Saved again it is version 19 and reopens the same. Then each is damaged
+(values "nan", "inf", "", "abc", 1e40, out of range, missing, doubled, an unknown ID) and must open
+the same into a fresh plugin and one in use, every value in range, and play with every sample a
+number; and a later version's project opens what it knows. Two faults found and fixed, in one new
+place, ParalluxProcessor::complete(), now the only way a saved state is read: (1) A slot recalled
+over other settings left every parameter it did not name as it was: apply() skips what is
+missing. A preset file had its own loop for this, which is now gone into complete(). complete()
+runs migrate() and then gives every parameter still missing its default, so all four ways in agree.
+Projects were already right (the planted run passed them). (2) A saved value of "nan" reached the
+parameter as NaN: the build is fast-math, so a comparison can be compiled as if NaN never
+happens. complete() now tells NaN and infinity by the double's bits (as dsp/engine/finite.h does
+for floats), and treats anything a float cannot hold as missing: the default. A parameter named
+twice keeps the first (JUCE's own loading took the last, apply() the first). Planted: with the
+fill-in and the check taken out, 39 checks fail. No sound changes for any valid state.

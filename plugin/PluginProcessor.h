@@ -128,6 +128,7 @@ private:
     juce::ValueTree slots[2];       // A and B, each a whole state, or invalid while empty
     juce::String userPreset;        // the user preset last loaded or saved, empty for a factory one
     void apply (const juce::ValueTree&);   // every parameter in the tree, each as one gesture
+    void complete (juce::ValueTree&) const; // migrated, then every parameter given a value (D-149)
     int lastSlot = -1;
     int program = 0;
     px::Chain chain;

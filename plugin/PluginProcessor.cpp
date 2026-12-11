@@ -8,6 +8,10 @@
 #include <cmath>
 #include <functional>
 #include <iterator>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <set>
 
 namespace {
 // Saved projects carry this, so they keep opening as the plugin grows.
@@ -1097,16 +1101,7 @@ bool ParalluxProcessor::loadPreset (const juce::File& file)
     if (xml == nullptr) return false;
     auto tree = juce::ValueTree::fromXml (*xml);
     if (! tree.hasType (params.state.getType())) return false;
-    migrate (tree);
-    // Anything the file does not name goes back to where Init has it.
-    for (auto* q : getParameters())
-        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
-            if (! tree.getChildWithProperty ("id", r->getParameterID()).hasProperty ("value") && r->getValue() != r->getDefaultValue())
-            {
-                r->beginChangeGesture();
-                r->setValueNotifyingHost (r->getDefaultValue());
-                r->endChangeGesture();
-            }
+    complete (tree);    // anything the file does not name goes back to where Init has it
     apply (tree);
     userPreset = tree.getProperty ("presetName", file.getFileNameWithoutExtension()).toString();
     return true;
@@ -1120,6 +1115,44 @@ juce::String ParalluxProcessor::shownPresetName() const
 juce::String ParalluxProcessor::shownPresetDescription() const
 {
     return userPreset.isNotEmpty() ? juce::String() : juce::String (px::presets::kAll[juce::jlimit (0, px::presets::kCount - 1, program)].description);
+}
+
+// A saved state made whole. migrate() gives what an older version had no word for its
+// sound-alike value; anything still missing, or not a number, gets its default here.
+// Left to JUCE, a parameter the state does not name keeps whatever it had before, so an
+// old project or slot opened into a plugin already in use took on that use (D-149).
+void ParalluxProcessor::complete (juce::ValueTree& tree) const
+{
+    // A damaged state can name a parameter twice. JUCE's own loading takes the last and
+    // apply() the first, so the first is kept and the rest dropped, the same either way.
+    {
+        std::set<juce::String> seen;
+        for (int i = 0; i < tree.getNumChildren(); ++i)
+            if (const auto id = tree.getChild (i).getProperty ("id").toString(); id.isNotEmpty() && ! seen.insert (id).second)
+                tree.removeChild (i--, nullptr);
+    }
+    migrate (tree);
+    for (auto* q : getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
+        {
+            auto v = tree.getChildWithProperty ("id", r->getParameterID());
+            if (! v.isValid())
+            {
+                v = juce::ValueTree { "PARAM" };
+                v.setProperty ("id", r->getParameterID(), nullptr);
+                tree.appendChild (v, nullptr);
+            }
+            // A number a float can hold, which is what it becomes: 1e40 is no more a setting than
+            // "nan" is. NaN and infinity are told by their bits, since the build is fast-math and
+            // a comparison may be compiled as if neither could happen (dsp/engine/finite.h).
+            const double d = v.hasProperty ("value") ? double (v["value"]) : 0.0;
+            std::uint64_t bits;
+            std::memcpy (&bits, &d, sizeof bits);
+            const bool number = (bits & 0x7ff0000000000000ull) != 0x7ff0000000000000ull
+                                && std::abs (d) <= double (std::numeric_limits<float>::max());
+            if (! v.hasProperty ("value") || ! number)
+                v.setProperty ("value", r->convertFrom0to1 (r->getDefaultValue()), nullptr);
+        }
 }
 
 void ParalluxProcessor::apply (const juce::ValueTree& tree)
@@ -1155,7 +1188,7 @@ bool ParalluxProcessor::recallSlot (int k)
 {
     if (! slotFilled (k)) return false;
     auto t = slots[k].createCopy();
-    migrate (t);
+    complete (t);
     apply (t);
     lastSlot = k;
     return true;
@@ -1195,7 +1228,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
                 juce::ValueTree t { params.state.getType() };
                 for (const auto& v : child) t.appendChild (v.createCopy(), nullptr);
                 t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
-                migrate (t);
+                complete (t);
                 return t;
             };
             slots[0] = slots[1] = {};
@@ -1209,7 +1242,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
                 if (other.isValid()) { slots[1 - on] = unpack (other); tree.removeChild (other, nullptr); }
                 tree.removeProperty ("setup", nullptr);
                 auto now = tree.createCopy();
-                migrate (now);
+                complete (now);
                 for (int i = now.getNumChildren(); --i >= 0;)
                     if (! now.getChild (i).hasProperty ("id")) now.removeChild (i, nullptr);
                 slots[on] = now;
@@ -1226,7 +1259,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             showTips (bool (tree.getProperty ("tips", true)));
             userPreset = tree.getProperty ("userPreset", juce::String()).toString();
             tree.removeProperty ("userPreset", nullptr);
-            migrate (tree);
+            complete (tree);
             params.replaceState (tree);
         }
     }
