@@ -188,15 +188,8 @@ function deepSea() {
     px(im, x, y, c);
     if (r() < 0.4) { px(im, x + 1, y, P.ds_cyan2); px(im, x, y + 1, P.ds_cyan2); }
   }
-  for (const [cx, cy, c] of [[28, 44, P.ds_cyan], [134, 60, P.ds_pink]]) {
-    for (let x = -4; x <= 4; x++) {                                     // the bell
-      const top = cy - Math.round(3 * Math.sqrt(1 - (x / 5) ** 2));
-      px(im, cx + x, top, c);
-      if (Math.abs(x) === 4) for (let y = top; y <= cy; y++) px(im, cx + x, y, c);
-    }
-    for (let x = -3; x <= 3; x += 2)                                    // trailing strands
-      for (let y = 1; y < 8; y++) if ((y + x) % 3) px(im, cx + x + (y > 4 ? 1 : 0), cy + y, P.ds_cyan2);
-  }
+  // The two jellyfish that were painted here (28, 44 cyan and 134, 60 pink) now swim, drawn by the
+  // plugin (D-154).
   // The floor: a trench edge either side, darker in the middle, the odd stalk.
   for (let x = 0; x < W; x++) {
     const d = Math.abs(x - 80) / 80, top = 90 + Math.round(10 * (1 - d * d) * 0.6) - Math.round(6 * d);

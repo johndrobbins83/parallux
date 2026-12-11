@@ -2,6 +2,7 @@
 // the editor's controls. The DSP has its own tests; this is everything around it.
 //
 //   test_plugin [picture.png]     also saves a picture of the editor
+//   test_plugin --day <hours> [seed]   the plugin left running as in a session (F-6d)
 #include "PluginEditor.h"
 #include "Drawer.h"
 #include "DrawerParts.h"
@@ -36,6 +37,17 @@
 #include <utility>
 #include <vector>
 
+#include <atomic>
+#include <thread>
+
+#if JUCE_WINDOWS
+// For --day's memory reading: PROCESS_MEMORY_COUNTERS_EX and its call, declared here rather than
+// pulling windows.h (and its macros) into every test.
+struct PxMemoryCounters { unsigned long cb, PageFaultCount; std::size_t PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage,
+                          QuotaPagedPoolUsage, QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivateUsage; };
+extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
+extern "C" __declspec(dllimport) int __stdcall K32GetProcessMemoryInfo (void*, PxMemoryCounters*, unsigned long);
+#endif
 #include "../../render/wav.h"       // for --presets (F-4): the render tool's own reader
 
 namespace {
@@ -2175,6 +2187,11 @@ int shots (const char* folder)
     set (p, "macro.axis", -67.0f);
     live (2.5);
     shot ("front-crust");
+    // The rabbit's burrow and the worms (D-154).
+    preset ("Init (Land)");
+    set (p, "macro.axis", -20.0f);
+    live (2.5);
+    shot ("front-burrow");
     // The drawer's pages, each with a preset that sets it working.
     const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "meters" };
     const char* with[] { "Studio: Mono to Stereo", "Studio: Small Room", "Above: Ping-Pong Echoes", "Above: Distant Soundscape",
@@ -2371,6 +2388,153 @@ void robustness()
     }
 }
 
+
+// test_plugin --day <hours> [seed] (F-6d, D-152): the plugin left running as in a session. Audio on
+// its own thread in real time, 256-sample blocks of changing material with now and then a NaN; the
+// real window open and drawing on the message thread, where, as a host and a person would, controls
+// move, the Axis is slammed, presets load, the project is saved and reopened, A and B stored and
+// recalled, the drawer's pages turned and the rate changed with the audio stopped. Every sample is
+// checked, and the memory: what the process holds after the first ten minutes against what it holds
+// at the end. Built with PX_ASAN, the sanitizer watches all of it. Reported every ten minutes.
+std::size_t privateBytes()
+{
+   #if JUCE_WINDOWS
+    PxMemoryCounters m {};
+    m.cb = sizeof m;
+    return K32GetProcessMemoryInfo (GetCurrentProcess(), &m, sizeof m) ? m.PrivateUsage : 0;
+   #else
+    return 0;
+   #endif
+}
+
+int dayRun (double hours, juce::int64 seed)
+{
+    ParalluxProcessor p;
+    prepare (p, 2, 2, 256, 48000.0);
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* console = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+    e->setTopLeftPosition (-6000, -6000);
+    e->addToDesktop (0);
+    e->setVisible (true);
+
+    std::atomic<bool> stop { false }, pause { false }, paused { false };
+    std::atomic<long long> blocks { 0 }, nonFinite { 0 }, over { 0 };
+    std::atomic<double> rate { 48000.0 };
+    std::thread audio ([&]
+    {
+        juce::Random r (seed * 7919 + 1);
+        Audio b (2, 256);
+        juce::MidiBuffer midi;
+        double phase = 0.0, hz = 110.0;
+        float amp = 0.2f;
+        int kind = 0, left = 0;
+        auto next = std::chrono::steady_clock::now();
+        while (! stop)
+        {
+            if (pause) { paused = true; std::this_thread::sleep_for (std::chrono::milliseconds (2)); next = std::chrono::steady_clock::now(); continue; }
+            paused = false;
+            if (--left <= 0) { kind = r.nextInt (4); amp = float (std::pow (10.0, -2.5 * r.nextDouble())); hz = 30.0 * std::pow (300.0, r.nextDouble()); left = 1 + r.nextInt (400); }
+            const double sr = rate;
+            for (int i = 0; i < 256; ++i)
+            {
+                phase += hz / sr; if (phase >= 1.0) phase -= 1.0;
+                for (int c = 0; c < 2; ++c)
+                    b.setSample (c, i, kind == 0 ? 0.0f : kind == 1 ? amp * (2.0f * r.nextFloat() - 1.0f)
+                                                 : kind == 2 ? amp * float (std::sin (6.283185307179586 * (phase + 0.1 * c)))
+                                                             : (r.nextInt (3000) == 0 ? 0.9f : 0.0f));
+            }
+            if (r.nextInt (5000) == 0) b.setSample (r.nextInt (2), r.nextInt (256), std::numeric_limits<float>::quiet_NaN());
+            midi.clear();
+            if (r.nextInt (200) == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.8f), r.nextInt (256));
+            double inPeak = 0.0;
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < 256; ++i) if (px::isFinite (b.getSample (c, i))) inPeak = std::max (inPeak, double (std::fabs (b.getSample (c, i))));
+            p.processBlock (b, midi);
+            double outPeak = 0.0;
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < 256; ++i)
+                {
+                    const float v = b.getSample (c, i);
+                    if (! px::isFinite (v)) ++nonFinite; else outPeak = std::max (outPeak, double (std::fabs (v)));
+                }
+            if (outPeak > std::max (kSoakMost, 256.0 * inPeak)) ++over;
+            ++blocks;
+            next += std::chrono::microseconds (juce::int64 (256.0 / sr * 1.0e6));
+            std::this_thread::sleep_until (next);
+        }
+    });
+
+    struct Life final : juce::Timer
+    {
+        std::function<void()> tick;
+        void timerCallback() override { tick(); }
+    } life;
+    juce::Random r (seed);
+    const auto start = std::chrono::steady_clock::now();
+    auto minutes = [&] { return std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count() / 60.0; };
+    long long moves = 0, presets = 0, reopened = 0, slots = 0, pages = 0, prepares = 0;
+    std::size_t memAt10 = 0;
+    double lastReport = 0.0;
+    int bad = 0;
+    life.tick = [&]
+    {
+        // About ten things a second, of these kinds.
+        const int k = r.nextInt (1000);
+        if (k < 600) { auto& ps = p.getParameters(); ps[r.nextInt (ps.size())]->setValueNotifyingHost (r.nextFloat()); ++moves; }
+        else if (k < 650) { set (p, "macro.axis", float (100 * (r.nextInt (3) - 1))); ++moves; }
+        else if (k < 660) { p.setCurrentProgram (r.nextInt (p.getNumPrograms())); ++presets; }
+        else if (k < 665) { juce::MemoryBlock m; p.getStateInformation (m); p.setStateInformation (m.getData(), int (m.getSize())); ++reopened; }
+        else if (k < 675) { if (r.nextBool()) p.storeSlot (r.nextInt (2)); else p.recallSlot (r.nextInt (2)); ++slots; }
+        else if (k < 690)
+        {
+            if (r.nextInt (4) == 0) console->openDrawer (false);
+            else { console->openDrawer (true); console->advancedDrawer().show (r.nextInt (px::ui::Drawer::pages)); }
+            ++pages;
+        }
+        else if (k < 691) { juce::Random q (r.nextInt64()); p.randomise (q); }
+        else if (k < 692 && r.nextInt (10) == 0)
+        {
+            // The host's settings changed: audio stopped, prepared again, started.
+            static constexpr double kRates[] { 44100.0, 48000.0, 96000.0 };
+            pause = true;
+            while (! paused) std::this_thread::sleep_for (std::chrono::milliseconds (1));
+            const double sr = kRates[r.nextInt (3)];
+            p.releaseResources();
+            p.setRateAndBufferSizeDetails (sr, 256);
+            p.prepareToPlay (sr, 256);
+            rate = sr;
+            pause = false;
+            ++prepares;
+        }
+        const double m = minutes();
+        if (memAt10 == 0 && m >= 10.0) memAt10 = privateBytes();
+        if (m - lastReport >= 10.0 || m >= hours * 60.0)
+        {
+            lastReport = m;
+            std::printf ("day: %6.1f min, %lld blocks (%.1f min of audio), %lld moves, %lld presets, %lld reopened, %lld A/B, %lld pages, "
+                         "%lld prepares; %lld not finite, %lld over; %.1f MB held\n",
+                         m, blocks.load(), double (blocks.load()) * 256.0 / 48000.0 / 60.0, moves, presets, reopened, slots, pages, prepares,
+                         nonFinite.load(), over.load(), double (privateBytes()) / 1048576.0);
+            std::fflush (stdout);
+        }
+        if (m >= hours * 60.0) { juce::MessageManager::getInstance()->stopDispatchLoop(); }
+    };
+    life.startTimer (100);
+    juce::MessageManager::getInstance()->runDispatchLoop();
+    life.stopTimer();
+    stop = true;
+    audio.join();
+    e = nullptr;
+
+    const std::size_t memEnd = privateBytes();
+    const double grew = memAt10 > 0 ? (double (memEnd) - double (memAt10)) / 1048576.0 : 0.0;
+    if (nonFinite > 0 || over > 0) ++bad;
+    // A little growth is the allocator and the sanitizer settling; a leak a minute is not that.
+    if (memAt10 > 0 && grew > 64.0) ++bad;
+    std::printf ("\nday: %.2f hours, %lld blocks; %lld samples not finite, %lld blocks over the bound; held %.1f MB at ten minutes, %.1f MB at the end (%+.1f MB)\n%s\n",
+                 hours, blocks.load(), nonFinite.load(), over.load(), double (memAt10) / 1048576.0, double (memEnd) / 1048576.0, grew,
+                 bad ? "something went wrong" : "all good");
+    return bad ? 1 : 0;
+}
 // The Axis slammed end to end, and swept faster than a hand can, where a click would be found
 // (F-6b, D-148). Played a low tone, so that a step stands out; the measure is the second
 // difference, which a step makes large and a smooth sound does not. Parked anywhere on the Axis the
@@ -2846,9 +3010,13 @@ void welcome (const char* picture)
         for (int i = 1; i < 4; ++i) sentences += words[i].endsWith (".") && words[i].upToFirstOccurrenceOf (".", false, false).length() + 1 == words[i].length() ? 1 : 0;
         check (words.size() == 5 && sentences == 3 && words[1].contains ("Axis"), "it says what the Axis does, in three sentences");
         check (words[4].contains ("headphones") && words[4].contains ("mono"), "and how to check width: headphones, speakers, mono");
-        const auto h = w->createAccessibilityHandler();
-        check (w->isAccessible() && h != nullptr && h->getRole() == juce::AccessibilityRole::dialogWindow && w->getTitle() == "Welcome"
-                   && w->getDescription().contains ("Axis"), "a screen reader reads it as a dialogue, with its words");
+        {
+            // Let go before Got It deletes the panel: a handler kept past its component is read after
+            // it is freed (AddressSanitizer, D-152).
+            const auto h = w->createAccessibilityHandler();
+            check (w->isAccessible() && h != nullptr && h->getRole() == juce::AccessibilityRole::dialogWindow && w->getTitle() == "Welcome"
+                       && w->getDescription().contains ("Axis"), "a screen reader reads it as a dialogue, with its words");
+        }
         juce::Button* got = nullptr;
         for (auto* k : w->getChildren()) if (auto* b = dynamic_cast<juce::Button*> (k)) got = b;
         check (got != nullptr && got->getTitle() == "Got It" && got->getDescription().isNotEmpty() && got->isAccessible() && static_cast<juce::Component*> (got)->createAccessibilityHandler() != nullptr,
@@ -3647,6 +3815,21 @@ void frontPanel (const char* picture)
             set (p, "below.mode", 1.0f);
             run (60);
             check (! w.brokenThrough() && w.shownForm() == "deepsea", "in Water there is no crust, and the sea god as before");
+            set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+            run (60);
+        }
+
+        // D-154: the critters keep the burrow and the deep sea moving every frame, worms and rabbit at
+        // -20, the jellyfish at -100 in Water.
+        {
+            int burrow = 0, deep = 0;
+            set (p, { { "macro.axis", -20.0f }, { "below.mode", 0.0f } });
+            run (60);
+            for (int i = 0; i < 60; ++i) { w.advance(); burrow += w.lastRepaintShare() > 0.0f ? 1 : 0; }
+            set (p, { { "macro.axis", -100.0f }, { "below.mode", 1.0f } });
+            run (60);
+            for (int i = 0; i < 60; ++i) { w.advance(); deep += w.lastRepaintShare() > 0.0f ? 1 : 0; }
+            check (burrow == 60 && deep == 60, "worms, the rabbit and the jellyfish move every frame (" + std::to_string (burrow) + ", " + std::to_string (deep) + " of 60)");
             set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
             run (60);
         }
@@ -4625,6 +4808,7 @@ int main (int argc, char** argv)
     px::ui::setReadableText (false, false);
     px::ui::setWelcomeSeen (true, false);      // shut, but where welcome() opens it
     if (argc > 1 && std::string (argv[1]) == "--cpu") return presetCpu();
+    if (argc > 2 && std::string (argv[1]) == "--day") return dayRun (std::atof (argv[2]), argc > 3 ? std::atoll (argv[3]) : 1);
     if (argc > 2 && std::string (argv[1]) == "--soak") return soakFor (std::atof (argv[2]), argc > 3 ? std::atoll (argv[3]) : 1);
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);

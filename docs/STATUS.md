@@ -87,7 +87,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Fixed: slots left unnamed parameters as they were; a saved "nan" reached a parameter.
   John's game-screen notes: prototype (D-150), his picks built (D-151): the figure moves, changes
   with a flash and sparks, and breaks through a crust to Hell at -70; Reduce Motion off until chosen.
-  Next: F-6d, a day on a loop with sanitizers.
+  Worms, the rabbit's burrow and the jellyfish (D-153 prototype, D-154 built). F-6d (D-152): --day,
+  the plugin running as a session under AddressSanitizer; the suite clean under it; the 24-hour run
+  started 2026-12-11 15:15, result to come. Then the window's CPU (LATER.md, John: "at some point").
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

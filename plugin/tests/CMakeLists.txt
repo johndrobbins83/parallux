@@ -8,6 +8,11 @@ target_compile_definitions(test_plugin PRIVATE
 target_link_libraries(test_plugin PRIVATE Parallux)
 set_target_properties(test_plugin PROPERTIES FOLDER "Tests")
 add_test(NAME plugin COMMAND test_plugin)
+# The tests keep whole processors as locals, several to a function; a host makes them on the heap.
+# Under AddressSanitizer, which pads every local, that outgrows Windows' 1 MB stack (D-152).
+if(MSVC)
+    target_link_options(test_plugin PRIVATE /STACK:33554432)
+endif()
 
 # What the window costs (step 5b): run by hand, not by ctest, since it depends on the machine.
 add_executable(ui_cpu ui_cpu.cpp)

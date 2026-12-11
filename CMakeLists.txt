@@ -17,6 +17,19 @@ option(PX_BUILD_TESTS  "Build the DSP unit tests" ON)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+# AddressSanitizer over everything, JUCE and the plugin included, for the day-long run (F-6d,
+# D-152). Its own build folder: cmake -B build-asan -DPX_BUILD_PLUGIN=ON -DPX_ASAN=ON
+option(PX_ASAN "Build everything with AddressSanitizer" OFF)
+if(PX_ASAN)
+    if(MSVC)
+        add_compile_options(/fsanitize=address /Zi)
+        add_link_options(/INCREMENTAL:NO /DEBUG)
+    else()
+        add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+        add_link_options(-fsanitize=address,undefined)
+    endif()
+endif()
+
 # Nothing is ever downloaded at build time. Dependencies arrive as pinned
 # submodules under libs/ when PX_BUILD_PLUGIN is first switched on.
 set(FETCHCONTENT_FULLY_DISCONNECTED ON CACHE BOOL "Never download dependencies" FORCE)

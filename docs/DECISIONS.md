@@ -2748,3 +2748,32 @@ are taken out of it (on the page, by the background beside them; in the plugin, 
 drawn moving: the bell squeezes and they rise five pixels, then sink back and spread, drifting a
 little sideways, the strands trailing. The first rabbit read as a slug with an ear; redrawn before
 showing John. Nothing in the plugin changed.
+
+**D-152 · A day left running, with the sanitizer (Stage F-6d, 2026-12-11).** test_plugin --day
+<hours> [seed] runs the plugin as a session does: audio on its own thread in real time (256-sample
+blocks of silence, noise, tones and clicks, now and then a NaN), the real window open and drawing,
+and on the message thread about ten things a second as a host and a person would: controls moved,
+the Axis slammed, presets loaded, the project saved and reopened, A and B stored and recalled, the
+drawer's pages turned, everything randomised, and now and then the rate changed with the audio
+stopped and prepared again. Every sample is checked (a number, under the soak's bound, D-148), and
+the memory the process holds at ten minutes against the end (more than 64 MB grown fails). A new
+CMake option, PX_ASAN, builds everything with AddressSanitizer, JUCE and the plugin included, in
+its own folder (build-asan, not committed); CI's sanitizers only ever covered the DSP core. Under it
+the whole test suite was run first, and found two faults, both in the tests: (1) a stack overflow,
+the tests keeping whole processors as locals, several to a function, which ASan's padding takes past
+Windows' 1 MB stack (a host makes them on the heap), so test_plugin now links with a 32 MB stack;
+(2) a use-after-free, the welcome test holding its own accessibility handler for the panel past
+Got It deleting it, now let go first. Then the suite passes clean under ASan. Two minutes of --day
+without the sanitizer: clean. The 24-hour run under ASan (seed 1000) started 2026-12-11 15:15,
+logging to build-asan/day.log; its result goes in STATUS when it ends. MSVC has no thread
+sanitizer; TSan stays on the core in CI.
+
+**D-154 · Worms, the rabbit's burrow and the jellyfish, in the plugin (2026-12-11).** John: "Build
+as shown" (D-153). plugin/World::critters draws them as the page does, number for number, after
+the flocks and before the figure: under the earth the tunnel and burrow at x 40, three worms and the
+rabbit's 25 s round (from Land's top to the crust); in the deep sea the two jellyfish. depths.js no
+longer paints the jellyfish into the deep sea's tile, so the columns were regenerated (the earth
+column byte for byte as it was) and column_water_x1.png copied into the plugin's resources. With
+Reduce Motion on they hold still where they are. Test: at -20 and at -100 in Water the world moves
+every frame. John then asked for rabbits that hop on the land and go down the hole, and withdrew it:
+this does that.

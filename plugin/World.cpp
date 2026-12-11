@@ -391,6 +391,140 @@ void World::crust (juce::Graphics&, int sy, float press, int shake)
     }
 }
 
+
+// The critters (John, 2026-12-11, D-154), as web-proto/character.html draws them: under the earth,
+// the rabbit's tunnel and burrow, three worms digging and the rabbit going round; in the deep sea,
+// the two jellyfish swimming. Numbers are the page's, in the same 60 Hz steps.
+void World::critters (juce::Graphics& g, int sy)
+{
+    juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
+    const int H = frame.getHeight();
+    auto dot = [&] (int x, int y, juce::uint32 c) { if (x >= 0 && y >= 0 && x < artWidth && y < H) px.setPixelColour (x, y, Colour (c)); };
+    auto span = [&] (int x, int y, int w, juce::uint32 c) { for (int i = 0; i < w; ++i) dot (x + i, y, c); };
+    (void) g;
+
+    if (water)
+    {
+        struct Jelly { int x, y; juce::uint32 c; float ph; };
+        static constexpr Jelly kJellies[] { { 28, CRUST + 44, 0xff60f0dc, 0.0f }, { 134, CRUST + 60, 0xffec78c8, 0.45f } };
+        for (const auto& j : kJellies)
+        {
+            const float p = std::fmod (float (t) / 150 + j.ph, 1.0f);
+            const bool squeeze = p < 0.18f;
+            const int y = j.y - round (5 * (squeeze ? p / 0.18f : 1 - (p - 0.18f) / 0.82f)) - sy;
+            const int x = j.x + round (2 * std::sin (float (t) / 300 + j.ph * 9));
+            const int half = squeeze ? 3 : 4, tall = squeeze ? 4 : 3;
+            for (int dx = -half; dx <= half; ++dx)
+            {
+                const float q = float (dx) / float (half + 1);
+                const int top = y - round (float (tall) * std::sqrt (std::max (0.0f, 1 - q * q)));
+                dot (x + dx, top, j.c);
+                if (std::abs (dx) == half) for (int yy = top; yy <= y; ++yy) dot (x + dx, yy, j.c);
+            }
+            for (int dx = -3; dx <= 3; dx += 2)
+                for (int s = 1; s < 8; ++s)
+                    if ((s + dx) % 3)
+                        dot (x + dx + round (std::sin (float (t) / 20 + float (s) / 2 + float (dx)) * (float (s) / 7) * 1.4f), y + s + (squeeze ? 1 : 0), 0xff289696);
+        }
+        return;
+    }
+
+    if (sy > CRUST || sy + H < int (GROUND) - 12) return;      // none of it in sight
+
+    // The burrow: a hole in the grass at x 40, a tunnel down and to the left, a chamber in the soil.
+    static const std::vector<juce::Point<int>> tunnel = []
+    {
+        std::vector<juce::Point<int>> v;
+        int x = kHoleX, y = int (GROUND);
+        while (y < 446) { v.push_back ({ x, y }); ++y; x -= (y % 3 == 0) ? 1 : 0; }
+        return v;
+    }();
+    const auto chamber = tunnel.back();
+    for (const auto& q : tunnel) span (q.x - 5, q.y - sy, 11, 0xff281c14);
+    for (int dy = -6; dy <= 2; ++dy)
+    {
+        const float q = float (dy) / 7;
+        const int w = round (9 * std::sqrt (std::max (0.0f, 1 - q * q)));
+        span (chamber.x - w, chamber.y + dy - sy, w * 2 + 1, 0xff281c14);
+    }
+    span (kHoleX - 6, int (GROUND) - sy, 13, 0xff4a3420);
+
+    // The worms: pink, seven pixels, wriggling, a short tunnel of darker soil behind.
+    struct Worm { float y, ph, v, x; };
+    static constexpr Worm kWorms[] { { 432, 0, 0.05f, 20 }, { 470, 2, -0.04f, 120 }, { 500, 4, 0.035f, 60 } };
+    for (const auto& w : kWorms)
+    {
+        const float hx = std::fmod (std::fmod (w.x + w.v * float (t), 175.0f) + 175.0f, 175.0f) - 8;
+        const float dir = w.v > 0 ? 1.0f : -1.0f;
+        auto pathY = [&] (int x) { return int (w.y) + round (4 * std::sin (float (x) / 11 + w.ph)); };
+        for (int s = 7; s < 26; ++s) { const int x = round (hx - dir * float (s)); dot (x, pathY (x) - sy, 0xff3a2a20); dot (x, pathY (x) + 1 - sy, 0xff3a2a20); }
+        for (int s = 6; s >= 0; --s)
+        {
+            const int x = round (hx - dir * float (s)), wig = (s > 0 && ((t >> 3) + s) % 4 == 0) ? -1 : 0;
+            dot (x, pathY (x) + wig - sy, s == 0 ? 0xfff0a8a8 : s % 2 ? 0xffd07878 : 0xffb86060);
+        }
+    }
+
+    // The rabbit, facing right, as its fill (w fur, l its white tail and belly, e its eye), outlined
+    // one pixel all round as the other sprites are; 11 x 9 with the outline.
+    static const auto outlined = [] (std::initializer_list<const char*> rows)
+    {
+        std::vector<juce::String> fill (rows.begin(), rows.end()), out;
+        const int fh = int (fill.size()), fw = fill[0].length();
+        auto at = [&] (int x, int y) { return y >= 1 && y <= fh && x >= 1 && x <= fw ? fill[size_t (y - 1)][x - 1] : juce::juce_wchar ('.'); };
+        for (int y = 0; y < fh + 2; ++y)
+        {
+            juce::String row;
+            for (int x = 0; x < fw + 2; ++x)
+            {
+                const auto k = at (x, y);
+                if (k != '.') { row << juce::String::charToString (k); continue; }
+                const bool edge = at (x - 1, y) != '.' || at (x + 1, y) != '.' || at (x, y - 1) != '.' || at (x, y + 1) != '.';
+                row << (edge ? "o" : ".");
+            }
+            out.push_back (row);
+        }
+        return out;
+    };
+    static const auto sit = outlined ({ ".....w.w.", ".....w.w.", ".....www.", "..wwwwwew", "lwwwwwwww", "lwwwlwww.", ".ww..ww.." });
+    static const auto hop = outlined ({ ".....w.w.", ".....w.w.", ".....www.", "..wwwwwew", "lwwwwwwww", "lwwwwwww.", "w.....ww." });
+    auto bunny = [&] (const std::vector<juce::String>& rows, float x, float y, bool flip, int clipBelow)
+    {
+        for (int r = 0; r < int (rows.size()); ++r)
+            for (int c = 0; c < rows[size_t (r)].length(); ++c)
+            {
+                const auto k = rows[size_t (r)][c];
+                const int yy = round (y) + r;
+                if (k == '.' || yy >= clipBelow) continue;
+                const juce::uint32 col = k == 'w' ? 0xffb8a898 : k == 'l' ? 0xfff4f0e8 : 0xff18141c;
+                dot (round (flip ? x + float (rows[size_t (r)].length() - 1 - c) : x + float (c)), yy, col);
+            }
+    };
+    const int k = t % 1500, none = 1 << 20, ground = int (GROUND) - sy;
+    const float top = GROUND - 9 - float (sy);
+    if (k < 60) bunny (sit, kHoleX - 5, top + 9 * (1 - float (k) / 60), false, ground);
+    else if (k < 560)
+    {
+        const float e = float (k - 60) / 500, x = kHoleX - 5 + 80 * std::sin (pi * e);
+        const bool up = (k % 40) < 20;
+        bunny (up ? hop : sit, x, top - (up ? float (round (3 * std::sin (pi * float (k % 40) / 20))) : 0.0f), e > 0.5f, none);
+    }
+    else if (k < 680)
+    {
+        bunny (sit, kHoleX - 5, top + 9 * float (k - 560) / 120, false, ground);
+        Rnd r { std::uint32_t (k) };
+        for (int i = 0; i < 4; ++i) { const float a = r(), b = r(), c = r(); dot (round (kHoleX + 3 + b * 8), round (GROUND - 1 - c * 6 - float (sy)), a < 0.5f ? 0xff6a4a2c : 0xff8a6a44); }
+    }
+    else if (k < 900 || (k >= 1200 && k < 1440))
+    {
+        const float e = k < 900 ? float (k - 680) / 220 : 1 - float (k - 1200) / 240;
+        const auto q = tunnel[size_t (std::min (int (tunnel.size()) - 1, int (e * float (tunnel.size() - 1))))];
+        bunny ((k % 20) < 10 ? hop : sit, float (q.x - 5), float (q.y - 8 - sy), k >= 1200, none);
+    }
+    else if (k < 1200) bunny (sit, float (chamber.x - 5), float (chamber.y - 6 - sy), (k % 180) > 170, none);
+    else bunny (sit, kHoleX - 5, top + 9, false, ground);
+}
+
 void World::render()
 {
     const int VIEW = rows();
@@ -435,6 +569,7 @@ void World::render()
     };
     draw (angels, "angel", 0); draw (ufos, "ufo", TH); draw (sats, "sat", TH); draw (birds, "bird", TH * 2);
     if (water) { draw (fish, "fish", TH * 4); draw (fish2, "fish", TH * 5); }
+    critters (g, sy);
 
     // The figure. Up, he lifts off over the first steps and rides in the window's middle; down, he
     // is pushed into the hole, or hops off the island into the sea. His feet never jump.

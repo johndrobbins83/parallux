@@ -58,6 +58,8 @@ private:
     void render();
     void figure (juce::Graphics&, const juce::String& key, int x, int y, bool idle, bool white);
     void crust (juce::Graphics&, int sy, float press, int shake);
+    void critters (juce::Graphics&, int sy);
+    static constexpr int kHoleX = 40;      // the rabbit's hole in the grass (D-154)
 
     ParalluxProcessor& proc;
     // In memory, not on the graphics card (JUCE 9's own kind on Windows): it is built pixel by pixel
