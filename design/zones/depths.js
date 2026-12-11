@@ -261,18 +261,37 @@ const SEAGOD_HALF = [
   '....KGKGgGGGGG',
   '...KcKcKgGGGGG',
   '...K.K.KgGGGgG',
-  '.......KgGGKgG',
-  '......KgGGK.Kg',
-  '.....KgGGK..Kg',
-  '....KgGK....Kg',
-  '...KgGK.....Kg',
-  '..KgGK.....KgK',
-  '.KgGK.....KgK.',
-  '.KgK.....KgK..',
-  '..KgK...KgK...',
-  '...KK...KK....',
+  '.......KgGGGgG',
+  '.......KGgGGGG',
+  '.......KKGGGGK',
+  '.......KGGgGK.',
+  '.......KGGgGK.',
+  '.......KGGgGK.',
+  '.......KgGGGK.',
+  '........KGgGK.',
+  '........KGgGK.',
+  '........KGgGK.',
+  '........KGgGK.',
+  '.......KGGgGK.',
+  '......KGGGGGK.',
+  '......KKKKKKK.',
 ];
 const SEAGOD = SEAGOD_HALF.map((h) => h + [...h].reverse().join(''));
+// The wings' downstroke (John, 2026-12-11: they flap instead of the bob): the wing, its tip's
+// outline included, drawn four rows lower and a pixel in, over nothing but empty pixels, so the arm
+// and the body stay as they are.
+function flapped(half) {
+  const isWing = (r, c) => c <= 6 && ('Ww'.includes(half[r][c]) || (half[r][c] === 'K' && r < 3 && c === r));
+  const out = half.map((row, r) => [...row].map((ch, c) => (isWing(r, c) ? '.' : ch)));
+  for (let r = 0; r < half.length; r++)
+    for (let c = 0; c <= 6; c++)
+      if (isWing(r, c)) {
+        const nr = r + 4, nc = c + 1;
+        if (nr < out.length && out[nr][nc] === '.') out[nr][nc] = half[r][c];
+      }
+  return out.map((row) => row.join(''));
+}
+const SEAGOD_DOWN = flapped(SEAGOD_HALF).map((h) => h + [...h].reverse().join(''));
 const GMAP = { K: P.c_line, G: P.sg_green, g: P.sg_green2, e: P.sg_eye, W: P.sg_wing, w: P.sg_wing2, c: P.dv_horn };
 
 function sprite(rows, map) {
@@ -290,6 +309,7 @@ save('zone_hell_x1.png', tHell);
 save('zone_deep_sea_x1.png', tDeep);
 save('char_hell_x1.png', devil);
 save('char_deepsea_x1.png', god);
+save('char_deepsea2_x1.png', sprite(SEAGOD_DOWN, GMAP));
 
 // The bottom tile of each column (its sixth, 520 to 624) becomes the new level.
 for (const [col, tile] of [['earth', tHell], ['water', tDeep]]) {

@@ -20,7 +20,7 @@ ground line, and Auto sweeps it end to end.
 | `column_water_x1.png` | heaven - space - sky - island - underwater - deep sea |
 | `zone_hell_x1.png`, `zone_deep_sea_x1.png` | The two lower levels (D-99, D-100), which replace deep rock and the deep at the foot of the columns |
 | `char_hell_x1.png` | The little devil the skeleton turns into in Hell |
-| `char_deepsea_x1.png` | The sea god the merman turns into in the Deep Sea (D-112), 28 x 31 |
+| `char_deepsea_x1.png`, `char_deepsea2_x1.png` | The sea god the merman turns into in the Deep Sea (D-112), 28 x 35: on green legs, his wings up and down (D-155) |
 | `depths_check.png` | Hell with the devil and Deep Sea with the sea god, at 4x |
 | `depths.js` | Their generator, in Node (no Python on this machine): `node depths.js` redraws them, puts them in both columns and rebuilds the preview from `preview_tpl.html` |
 | `sky_flap.gif` | The cape flap on its own, for checking the timing |

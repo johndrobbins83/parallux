@@ -2777,3 +2777,14 @@ column byte for byte as it was) and column_water_x1.png copied into the plugin's
 Reduce Motion on they hold still where they are. Test: at -20 and at -100 in Water the world moves
 every frame. John then asked for rabbits that hop on the land and go down the hole, and withdrew it:
 this does that.
+
+**D-155 · The sea god on legs, flapping, standing on the floor (2026-12-11).** John: "Cthulhu can
+just have regular green legs, they can be bigger to match its size. make his wings flap instead
+of bobbing, he can be standing on the bottom." In depths.js the tentacles below his claws are now a
+belly, hips and two thick legs (four pixels of green inside the outline at the thigh, three at the
+shin) on broad feet: 28 x 35, was 28 x 31. A second frame, char_deepsea2, has each wing drawn four
+rows lower and a pixel in (over empty pixels only, so arms and body stay): the downstroke. In
+World he no longer bobs or sways; the frames swap every 14 steps, about two beats a second, as
+the cape does in the sky, and not with Reduce Motion. In the Deep Sea his feet stop at the floor,
+96 rows into the bottom tile (where it is under him), so at -100 he stands on it, whole, with the
+box open (before, his tentacles ran off the window's foot).

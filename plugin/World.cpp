@@ -91,7 +91,7 @@ World::World (ParalluxProcessor& p) : proc (p)
     };
     earthOpaque = opaque (earth);
     waterOpaque = opaque (water0);
-    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea" })
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea", "deepsea2" })
         sprites[n] = picture ((juce::String ("char_") + n + "_x1.png").toRawUTF8());
     for (const char* n : { "angel", "bird", "fish", "sat", "ufo" })
         for (int f = 0; f < 2; ++f)
@@ -101,7 +101,7 @@ World::World (ParalluxProcessor& p) : proc (p)
 
     // Each form as a white shape, for the flash of a change, and where it blinks: the dark pixels
     // inside its head, not its outline, each covered by the colour just above it (D-151).
-    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea" })
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea", "deepsea2" })
     {
         const auto& im = sprites[n];
         juce::Image white (juce::Image::ARGB, im.getWidth(), im.getHeight(), true, juce::SoftwareImageType());
@@ -300,15 +300,17 @@ void World::figure (juce::Graphics& g, const juce::String& key, int x, int y, bo
     {
         for (const auto& e : eyes[key]) { g.setColour (e.under); g.fillRect (x + e.x, y + e.y + dy, 1, 1); }
     };
-    const juce::String base = key.startsWith ("sky") ? juce::String ("sky") : key;
+    const juce::String base = key.startsWith ("sky") ? juce::String ("sky") : key.startsWith ("deepsea") ? juce::String ("deepsea") : key;
     if (! idle) { g.drawImageAt (im, x, y); return; }
-    if (base == "underwater" || base == "deepsea")
+    if (base == "underwater")
     {
-        const int waist = base == "underwater" ? 17 : 15, dy = base == "deepsea" ? round (std::sin (float (t) / 26)) : 0;
-        part (0, 0, w, waist, 0, dy);
+        const int waist = 17;
+        part (0, 0, w, waist, 0, 0);
         for (int r = waist; r < h; ++r)
-            part (0, r, w, 1, round (std::sin (float (t) / 9 + float (r) / 3) * float (r - waist) / float (h - waist) * 1.6f), r + dy);
+            part (0, r, w, 1, round (std::sin (float (t) / 9 + float (r) / 3) * float (r - waist) / float (h - waist) * 1.6f), r);
     }
+    else if (base == "deepsea")
+        g.drawImageAt (im, x, y);      // standing on the floor; his wings flap, a change of frame (D-155)
     else if (base == "underground")
     {
         const int k = t % 140, jit = k < 10 ? ((k % 4) < 2 ? 1 : -1) : 0;
@@ -605,6 +607,8 @@ void World::render()
             feet = std::min (feet, CRUST + 0.09f * e * e);
         }
     }
+    // The sea god stands on the floor of the deep, 96 rows into its tile under him (D-155).
+    if (water && a <= DEEP) feet = std::min (feet, float (CRUST + 96));
     const int zi = zoneAt (a, VIEW);
     const juce::String below = water ? "underwater" : "underground";
     static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
@@ -618,6 +622,8 @@ void World::render()
         form = key;
     }
     if (key == "sky") key = (t / 10) % 2 ? "sky2" : "sky";
+    // The sea god's wings flap, two frames, about two beats a second (John, 2026-12-11, D-155).
+    if (key == "deepsea" && ! still) key = (t / 14) % 2 ? "deepsea2" : "deepsea";
     const auto& im = sprites[key];
     const float figY = feet - float (im.getHeight()) - float (sy) + (a >= 0 && key != "land" ? float (im.getHeight() - FIG) / 2 : 0.0f);
 
