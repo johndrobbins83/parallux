@@ -113,8 +113,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   (owned saved with the state, the drawer shows what is heard, takesOver test); signed off by John.
   Drum presets (D-166): Above: Heaven for Drums, and its Tight one, from his picks; 40 presets now.
   Vocal presets (D-167): Heaven, Space, Underwater and Deep Sea for Vocals, from his picks; 44 now.
-  In on the front panel (D-168), left of Dry/Wet. Deep Sea for Vocals at 6 dB weight (D-169); website front-panel
-  screenshots to redraw with In.
+  In on the front panel (D-168), left of Dry/Wet. Deep Sea for Vocals at 6 dB weight (D-169); website screenshots
+  redrawn with In (D-170), but for the three from FL. Below page readout to show what is heard.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

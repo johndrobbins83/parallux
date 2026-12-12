@@ -3045,3 +3045,11 @@ website screenshots of the front panel predate In.
 and 0 on his vocal, as it is and 6 dB hot): "weight 6 dB on deep sea". The preset takes the weight
 over at +6 dB (Underwater's own is 0, so 6 dB in all, where Deep Sea brings 12). Deep Sea's own
 weight, for every other sound, is as it was: the A/B was on the vocal preset.
+
+**D-170 · Website screenshots redrawn with In (2026-12-12).** John: "redraw the website screenshots
+with the IN knob". `test_plugin --shots website/screenshots`: all 18 and the two close-ups, now with
+In beside Dry/Wet (D-168) and the drawer showing what is heard (D-165). The three captured from FL
+(in-fl-studio) are photographs of his screen and still show the panel before In; to be retaken from
+FL. website.zip in the repo's root (untracked) remade. Seen while checking: the Below page's line
+under the curve (CUTOFF, RES, WEIGHT) reads the place's own values, not Deep Sea's or the controls',
+unlike its dials since D-165.
