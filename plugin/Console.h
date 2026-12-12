@@ -10,6 +10,8 @@
 #include "World.h"
 #include <map>
 
+class Feedback;
+
 namespace px::ui {
 
 // The house font, IBM Plex Sans (SIL OFL 1.1), from the plugin's own data. Weights 500, 600, 700.
@@ -238,6 +240,8 @@ public:
     // The welcome (D-141): opened by itself the first time, or from the presets menu; Got It closes
     // it for good. Null while it is closed.
     void showWelcome (bool);
+    // The beta's feedback form over the screen (Stage G, D-158).
+    void showFeedback (bool);
 
     // The keyboard (D-142). Tab shows a ring around what has the keyboard, until the mouse is used;
     // Escape closes the welcome, or else the drawer, and says whether it closed anything.
@@ -248,6 +252,7 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void paintOverChildren (juce::Graphics&) override;
     Welcome* welcomePanel() noexcept { return welcome.get(); }
+    ::Feedback* feedbackPanel() noexcept { return feedback.get(); }
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
     juce::Rectangle<int> box() const;
@@ -314,6 +319,7 @@ private:
     Grille grille;
     std::unique_ptr<Drawer> drawer;
     std::unique_ptr<Welcome> welcome;
+    std::unique_ptr<::Feedback> feedback;
     juce::Rectangle<int> ringArea;
     bool keyboardShown = false;
     void globalFocusChanged (juce::Component*) override;

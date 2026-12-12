@@ -20,6 +20,7 @@
 #include "Rand.h"
 #include "UserSettings.h"
 #include "CrashLog.h"
+#include "Feedback.h"
 
 #include <algorithm>
 #include <chrono>
@@ -2996,6 +2997,61 @@ void keyboard (const char* picture)
 
 // The welcome (D-141): open the first time, the Axis in three sentences and how to check width;
 // Got It closes it for good, the presets menu brings it back, and ADVANCED closes it.
+
+void feedbackForm (const char* picture)
+{
+    // The beta's feedback form (Stage G, D-158): it opens over the screen, each control named and
+    // described, and writes an email to Buff Terrier Audio with what the tester said and the setup.
+    // Write Email is not pressed here: it would open the email program.
+    ParalluxProcessor p;
+    p.setRateAndBufferSizeDetails (48000.0, 256);     // as a host does before it prepares
+    p.prepareToPlay (48000.0, 256);
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+    if (c == nullptr) { check (false, "the front panel is there for the feedback form"); return; }
+    c->showFeedback (true);
+    auto* f = c->feedbackPanel();
+    check (f != nullptr && f->isVisible() && ! c->screen().isVisible(), "Send Feedback opens the form over the screen");
+    if (f == nullptr) return;
+    {
+        const auto h = f->createAccessibilityHandler();
+        check (h != nullptr && h->getRole() == juce::AccessibilityRole::dialogWindow && f->getTitle() == "Send Feedback", "a screen reader reads it as a dialogue");
+    }
+    bool named = true;
+    for (juce::Component* k : std::initializer_list<juce::Component*> { &f->kindBox(), &f->setupBox(), &f->words(), &f->emailButton(), &f->copyButton(), &f->reportsButton(), &f->closeButton() })
+    {
+        const auto h = k->createAccessibilityHandler();
+        named = named && k->getTitle().isNotEmpty() && k->getDescription().isNotEmpty() && h != nullptr && k->isVisible() && ! k->getBounds().isEmpty()
+                && f->getLocalBounds().contains (k->getBounds());
+    }
+    check (named, "every control in it has its title, description and handler, and lies inside it");
+    f->kindBox().setSelectedId (1);
+    f->setupBox().setSelectedId (2);
+    f->words().setText ("The Axis jumped at -70 & the sound clicked.\nTwice, 50% of the time.");
+    const auto m = f->message();
+    check (m.contains ("Kind: A bug or crash") && m.contains ("Listening on: Headphones") && m.contains ("The Axis jumped at -70"), "the email says what the tester chose and wrote");
+    check (m.contains ("Parallux " + px::crashlog::label()) && m.contains ("Playing at 48000 Hz, blocks up to 256") && m.contains ("Preset: ") && m.contains ("System: Windows")
+               && m.contains ("Crash reports on this computer"), "and the build, rate, block, preset, system and crash reports");
+    const auto link = ::Feedback::mailto (f->subject(), m);
+    check (link.startsWith ("mailto:buffterrieraudio@gmail.com?subject=Parallux%200.9.0%20beta%201%3A%20A%20bug%20or%20crash&body=Kind%3A%20"),
+           "Write Email addresses it to buffterrieraudio@gmail.com, with a subject");
+    const auto body = link.fromFirstOccurrenceOf ("&body=", false, false);
+    check (body.contains ("-70%20%26%20the%20sound%20clicked.%0D%0ATwice%2C%2050%25") && ! body.containsAnyOf (" \n\r&#?"),
+           "the body is escaped whole, lines CR LF");
+    const auto longLink = ::Feedback::mailto ("x", juce::String::repeatedString ("a", 5000));
+    check (longLink.length() < 2000 && longLink.contains ("Cut%20short"), "a long one is cut short in the link (the copy is whole)");
+    if (picture != nullptr)
+    {
+        auto shot = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f);
+        juce::File (juce::File::getCurrentWorkingDirectory().getChildFile (picture)).deleteFile();
+        juce::FileOutputStream out (juce::File::getCurrentWorkingDirectory().getChildFile (picture));
+        juce::PNGImageFormat().writeImageToStream (shot, out);
+    }
+    f->closeButton().onClick();       // as a click does (triggerClick would itself wait in the queue)
+    juce::MessageManager::callAsync ([] { juce::MessageManager::getInstance()->stopDispatchLoop(); });     // after the close it queued
+    juce::MessageManager::getInstance()->runDispatchLoop();
+    check (c->feedbackPanel() == nullptr && c->screen().isVisible(), "Close shuts it and the screen is back");
+}
 void welcome (const char* picture)
 {
     px::ui::setWelcomeSeen (false, false);
@@ -4918,6 +4974,7 @@ int main (int argc, char** argv)
     axisSlam();
     everyVersion();
     crashLog();
+    feedbackForm (std::getenv ("PX_FEEDBACK_SHOT"));
     macros();
     heardFromInit();
     metersPage();

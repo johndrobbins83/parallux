@@ -96,7 +96,9 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
 Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a done: version 0.9.0 "beta 1",
   a local crash log (vectored handler, only faults in our code, %APPDATA%\Parallux\Crash Reports,
   nothing sent), "Show Crash Reports" in the menu, a .pdb with each Release build (keep the one for
-  each beta handed out). Next: 1b, the feedback form.
+  each beta handed out). 1b done (D-158): Send Feedback, a form writing an email to
+  buffterrieraudio@gmail.com in the tester's own email program, with the setup. Next: 1c, the
+  beta package (an installer or zip, and a note for testers), then John finds 3-5 testers.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

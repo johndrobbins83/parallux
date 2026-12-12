@@ -398,6 +398,21 @@ inline constexpr Info welcomeClose { "", "Got It",
     "Closes the welcome. It does not open by itself again; Show the Welcome, in the presets menu, brings it back." };
 inline constexpr Info showWelcome { "", "Show the Welcome",
     "Opens the welcome again: what the Axis does, in three sentences, and how to check width." };
+// The beta's feedback form (Stage G, D-158).
+inline constexpr Info feedback { "", "Send Feedback",
+    "Opens a form for a bug, a crash or what you think of the sound. It writes an email to Buff Terrier Audio for you to send; nothing is sent without you." };
+inline constexpr Info feedbackKind { "", "Kind of Feedback",
+    "Whether this is a bug or crash, about how it sounds, an idea, or something else." };
+inline constexpr Info feedbackSetup { "", "Listening On",
+    "What you were listening on: width sounds different on every system, so it helps to know." };
+inline constexpr Info feedbackText { "", "What Happened",
+    "What you did, what you heard or saw, and what you expected. For a bug, the steps that bring it back help most." };
+inline constexpr Info feedbackEmail { "", "Write Email",
+    "Opens your email program with all of this filled in, to buffterrieraudio@gmail.com, for you to read and send. It is also copied, and a copy kept on this computer." };
+inline constexpr Info feedbackCopy { "", "Copy",
+    "Copies all of it, to paste into an email to buffterrieraudio@gmail.com if your email program did not open." };
+inline constexpr Info feedbackClose { "", "Close",
+    "Closes the form. What you typed is kept until the window closes." };
 inline constexpr Info crashReports { "", "Show Crash Reports",
     "Opens the folder where Parallux writes a report if it ever crashes. Nothing is sent anywhere: attach a report to your feedback if you like." };
 inline constexpr Info presetPrev  { "", "Previous Preset",

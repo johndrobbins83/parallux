@@ -4,6 +4,7 @@
 #include "Drawer.h"
 #include "Presets.h"
 #include "CrashLog.h"
+#include "Feedback.h"
 #include "BinaryData.h"
 
 #include <cmath>
@@ -837,6 +838,7 @@ void Console::keyboardUsed()
 bool Console::escape()
 {
     if (welcome != nullptr) { setWelcomeSeen (true); showWelcome (false); return true; }
+    if (feedback != nullptr) { showFeedback (false); return true; }
     if (drawerOpen()) { openDrawer (false); advanced.grabKeyboardFocus(); return true; }
     return false;
 }
@@ -943,6 +945,7 @@ void Console::showWelcome (bool on)
     if (on)
     {
         openDrawer (false);
+        showFeedback (false);
         welcome = std::make_unique<Welcome>();
         welcome->onClose = [this]
         {
@@ -954,7 +957,31 @@ void Console::showWelcome (bool on)
         welcome->toFront (false);
         }
     else welcome.reset();
-    world.setVisible (! on && ! drawerOpen());
+    world.setVisible (! on && feedback == nullptr && ! drawerOpen());
+    pointedAt = nullptr;
+    repaint();
+}
+
+void Console::showFeedback (bool on)
+{
+    if (on == (feedback != nullptr)) return;
+    if (on)
+    {
+        openDrawer (false);
+        showWelcome (false);
+        feedback = std::make_unique<::Feedback> (proc);
+        feedback->onClose = [this]
+        {
+            // Closed after its button's click has finished with it.
+            juce::Component::SafePointer<Console> self (this);
+            juce::MessageManager::callAsync ([self] { if (self != nullptr) self->showFeedback (false); });
+        };
+        feedback->setBounds (kScreen);
+        addAndMakeVisible (*feedback);
+        feedback->toFront (true);
+    }
+    else feedback.reset();
+    world.setVisible (! on && welcome == nullptr && ! drawerOpen());
     pointedAt = nullptr;
     repaint();
 }
@@ -994,7 +1021,7 @@ void Console::resized()
 void Console::openDrawer (bool on)
 {
     if (drawer == nullptr || on == drawerOpen()) return;
-    if (on) showWelcome (false);
+    if (on) { showWelcome (false); showFeedback (false); }
     for (juce::Component* c : std::initializer_list<juce::Component*> { &prev, &presets, &next, &world, &tipsButton })
         c->setVisible (! on);
     drawer->setVisible (on);
@@ -1077,7 +1104,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kCrashes = 100006, kVersion = 100007, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kCrashes = 100006, kVersion = 100007, kFeedback = 100008, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -1099,6 +1126,7 @@ void Console::showPresets()
     menu.addItem (juce::PopupMenu::Item (P::highContrast.name).setID (kContrast).setTicked (highContrast()));
     menu.addItem (juce::PopupMenu::Item (P::readableText.name).setID (kReadable).setTicked (readableText()));
     menu.addItem (kWelcome, P::showWelcome.name);
+    menu.addItem (kFeedback, juce::CharPointer_UTF8 ("Send Feedback…"));
     menu.addItem (kCrashes, P::crashReports.name);
     menu.addItem (kVersion, "Parallux " + px::crashlog::label(), false);     // which build, for feedback (D-157)
     menu.addSeparator();
@@ -1125,6 +1153,7 @@ void Console::showPresets()
             return;
         }
         if (chosen == kWelcome) { self->showWelcome (true); return; }
+        if (chosen == kFeedback) { self->showFeedback (true); return; }
         if (chosen == kCrashes)
         {
             auto folder = px::crashlog::folder();

@@ -2833,3 +2833,20 @@ Tested (test_plugin "crashLog", not under AddressSanitizer, which takes faults i
 our code caught as FL catches it writes one report naming it, its address and the last steps, with
 a dump; a C++ exception thrown and caught writes nothing; with no Parallux open nothing is watched;
 twenty kept. Next, 1b: the feedback form.
+
+**D-158 · Stage G, step 1b: the feedback form (2026-12-11).** John: "bug reports/feedback go to
+buffterrieraudio@gmail.com." "Send Feedback..." in the presets menu opens a form over the screen, as
+the welcome does: Kind (a bug or crash, how it sounds, an idea, something else), Listening On
+(monitors, headphones, a laptop or phone speaker, a Bluetooth speaker, more than one), and What
+Happened. Under them, in one line, what goes with it: the build, host, system and crash reports
+waiting. Write Email opens the tester's own email program on a message to that address, subject
+"Parallux 0.9.0 beta 1: <kind>", the body their words and the setup (build, host, Windows version,
+rate and block, preset, how many crash reports and the newest's name, to attach from Crash
+Reports); it is also copied, and a copy kept in %APPDATA%\Parallux\Feedback. Copy alone is for
+webmail. Nothing is sent by the plugin. My calls: the link carries at most 1,500 characters of the
+body (some email programs take about 2,000 from a link), cut with a note to paste the copy; a crash
+report cannot ride a mailto link, so the form says to attach it; What Happened must not be empty.
+Each control has its title, description and handler (rule 17); Escape or Close shuts it. Tested:
+opens over the screen, every control named and inside it, the email's contents, the address and
+subject, the body escaped whole with CR LF lines, a long one cut, Close brings the screen back.
+Write Email is not pressed by the tests (it would open the email program).
