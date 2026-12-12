@@ -254,7 +254,7 @@ int main()
                && g.warble == 0 && g.smear == 0.10f && g.room == 0.25f && g.drive == 0.05f && g.edge == 1 && g.lastHz == 1500 && g.press == 0.60f && g.soft == 0.50f && g.leak == 0.50f && g.breathe == 0
                && g.water.wide == 0 && g.water.chorus == 0 && g.water.vast == 0 && g.water.drift == 0, "underground is as settled");
         check (w.amount == 0 && w.cutoff == 245 && w.slope == 4 && w.reso == 0.15f && w.weight == 0 && w.narrow == 0.92f && w.ring == 0.35f && w.ringHz == 300
-               && w.warble == 0.25f && w.warbleHz == 0.4f && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000 && w.press == 0 && w.soft == 0.40f && w.leak == 0 && w.breathe == 0.40f && w.breatheHz == 0.15f
+               && w.warble == 0 && w.warbleHz == 0.4f       // no warble of its own since D-164 && w.smear == 0.70f && w.room == 0.40f && w.drive == 0 && w.edge == 1 && w.lastHz == 6000 && w.press == 0 && w.soft == 0.40f && w.leak == 0 && w.breathe == 0.40f && w.breatheHz == 0.15f
                && w.water.wide == 0.40f && w.water.chorus == 0.50f && w.water.vast == 0.22f && w.water.drift == 0.15f && w.water.chorusHz == 2.2f && w.water.driftHz == 0.12f && w.water.vastSeconds == 3.5f, "underwater is as settled");
     }
 

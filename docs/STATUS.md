@@ -108,6 +108,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Website packet brought up to date (D-162): screenshots redrawn, three from FL, copy and specs.
   John's play-through (D-163): presets to show in the drawer (proposal, waiting on his go); vocal
   below and drums in Heaven measured, A/B files in parallux-renders\_auditions for his ears.
+  His picks built (D-164): no Leak at Deep Sea, no warble of Underwater's own. Next: item 1 (the
+  drawer shows real values) and drum presets, waiting on his choice of how a set control meets the Axis.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

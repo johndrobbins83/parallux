@@ -2955,4 +2955,16 @@ John put example renders in parallux-renders/ (his own audio: ignored by git lik
   middle. Ideas for John: a "Heaven for drums" preset from the one he likes, or the Axis's cloud and
   shimmer following the transients (later).
 
+**D-164 · John's picks from the A/B files (2026-12-12).** "Vocal deep sea 2, underwater vocal 4",
+"I like drum loop 4 alot, as well as 3", "The drums sound AMAZING from the sky down, space is a cool
+weird effect", and "yes start building item 1".
+- Deep Sea brings no Leak (Depths::deepSea leak 0.488 to 0; Hell had none). Underwater has no warble
+  of its own (0.25 to 0); Deep Sea's own warble still comes in from -70. test_below records the new
+  place. Every test passes, the null and the standard set among them.
+- Drum presets from Drums Heaven 3 and 4 need the Axis's grains (and room send) taken away at
+  Heaven, and no control can do that today: a control whose default is its bottom (grain.mix, the
+  sends, echo, halo, distance) can only go up from where the Axis puts it (placeAt, D-136). The same
+  limit stands in item 1's way (turning a preset's value down in the drawer), so the two are built
+  together, once John has chosen how a control set in the drawer meets the Axis.
+
 

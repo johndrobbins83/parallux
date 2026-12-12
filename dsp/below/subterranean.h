@@ -63,7 +63,9 @@ struct SubterraneanParams
     {
         SubterraneanParams p;
         p.cutoff = 245.0f; p.slope = 4; p.reso = 0.15f; p.weight = 0.0f; p.narrow = 0.92f;
-        p.ring = 0.35f; p.ringHz = 300.0f; p.warble = 0.25f; p.warbleHz = 0.4f;
+        // No warble of its own: on a vocal it read as a little distortion (John's A/B, D-164).
+        // Deep Sea still brings its own (Depths), which John kept.
+        p.ring = 0.35f; p.ringHz = 300.0f; p.warble = 0.0f; p.warbleHz = 0.4f;
         p.smear = 0.70f; p.room = 0.40f; p.drive = 0.0f;
         p.soft = 0.40f; p.breathe = 0.40f;
         p.water = { 0.40f, 0.50f, 0.22f, 0.15f, 2.2f, 0.12f, 3.5f };
