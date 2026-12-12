@@ -3174,6 +3174,19 @@ void userPresets()
     juce::MemoryBlock saved; p.getStateInformation (saved);
     ParalluxProcessor q; q.setStateInformation (saved.getData(), int (saved.getSize()));
     check (q.shownPresetName() == "Tape / Room?", "the project remembers which preset it was");
+    // A factory preset too, as its number for the host (pluginval's state restoration, D-160),
+    // into an instance showing another one.
+    {
+        ParalluxProcessor a, b;
+        a.setCurrentProgram (23);
+        juce::MemoryBlock m; a.getStateInformation (m);
+        b.setCurrentProgram (7);
+        b.setStateInformation (m.getData(), int (m.getSize()));
+        check (b.getCurrentProgram() == 23 && b.shownPresetName() == b.getProgramName (23), "a project brings its factory preset's number and name back");
+        check (! b.state().state.hasProperty ("program"), "and the number is not left in the parameters' state");
+        juce::MemoryBlock again; b.getStateInformation (again);
+        check (again == m, "and saving it again gives the same project");
+    }
     check (! p.loadPreset (folder.getChildFile ("missing.pxpreset")), "a missing file loads nothing");
     folder.deleteRecursively();
 }

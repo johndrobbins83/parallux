@@ -99,7 +99,10 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   each beta handed out). 1b done (D-158): Send Feedback, a form writing an email to
   buffterrieraudio@gmail.com in the tester's own email program, with the setup. 1c done (D-159):
   scripts\package-beta.ps1 makes dist\Parallux-0.9.0-beta-1-windows.zip (tests first; symbols kept
-  in dist\symbols). Next: John finds 3-5 testers and hands it out; 2, the host matrix.
+  in dist\symbols). 2 started (D-160): docs\HOST_MATRIX.md (eleven checks per host, the matrix,
+  what the tests already prove) and scripts\host-matrix.ps1 (pluginval, strictness 10, editor open,
+  4 rates, blocks 32-1,024). Its first run found the preset number missing from saved projects;
+  fixed, passes, beta 1 re-packaged. Next: John runs the FL row; trial hosts after; testers.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

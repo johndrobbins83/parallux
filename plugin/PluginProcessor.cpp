@@ -1209,6 +1209,9 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
     tree.setProperty ("slot", lastSlot, nullptr);
     tree.setProperty ("tips", tipsShown(), nullptr);
     tree.setProperty ("userPreset", userPreset, nullptr);
+    // The factory preset's number, so the host's program and the preset field come back with
+    // the project (D-160; pluginval's state restoration found it missing).
+    tree.setProperty ("program", program, nullptr);
     // A and B travel inside, each as the same kind of tree under its own name.
     for (int k = 0; k < 2; ++k)
         if (slots[k].isValid())
@@ -1268,6 +1271,9 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             showTips (bool (tree.getProperty ("tips", true)));
             userPreset = tree.getProperty ("userPreset", juce::String()).toString();
             tree.removeProperty ("userPreset", nullptr);
+            // Projects saved before D-160 have no number: Init, as a new instance shows.
+            program = juce::jlimit (0, px::presets::kCount - 1, int (tree.getProperty ("program", 0)));
+            tree.removeProperty ("program", nullptr);
             complete (tree);
             params.replaceState (tree);
         }

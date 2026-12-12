@@ -2874,3 +2874,26 @@ zip; keep them while testers have that build. My calls:
   "available on request at buffterrieraudio@gmail.com", which holds whether the repo is public or
   private (it is public for now).
 Not published anywhere: the zip is for John to hand to testers himself.
+
+**D-160 · Stage G, step 2: the host matrix begins (2026-12-11).** John: "start the host matrix".
+Only FL Studio is installed here, so this step is the matrix itself and the part a script can run:
+- `docs/HOST_MATRIX.md`: what the wrapper tests and CI already prove (layouts, latency 0, OUT 2 and
+  3, exports alike, old projects, robustness), eleven checks to run in each host (load, track
+  kinds, a send at Axis 0 for latency, automation, export against live, project reopened, rates
+  and buffers, buses or Field Select, two instances, feedback and crash log, CLAP), the matrix
+  (FL, Live, Reaper, Bitwig, Cubase or Studio One, a Windows 10 machine) and a "Found" list.
+- `scripts\host-matrix.ps1`: pluginval at strictness 10 with the editor opened (CI skips it),
+  44.1, 48, 88.2 and 96 kHz, blocks 32, 64, 100, 128, 256, 441, 512, 1000 and 1,024 (odd sizes as
+  FL hands over), twice in random order, seed 1211; log in out\host-matrix. Run before each beta.
+- Its first run failed: "Program not restored on setStateInformation". The factory preset's
+  number was never saved, so a reopened project sounded right but its preset field and the host's
+  program number showed Init or the instance's previous preset. Now `program` is saved in the
+  state and restored (clamped; a project from before has none and shows Init, as before), and
+  taken out of the parameters' tree as `userPreset` is. Test in `userPresets()`: a project saved on
+  preset 24 opened in an instance on preset 8 comes back as 24, and saves again byte for byte the
+  same. No state version change: older builds ignore the property.
+- Beta 1 had not been handed out, so it is re-packaged from this commit under the same name.
+- Beta 1 stays VST3 only. The CLAP is built but untested in any host here; it joins the package
+  when a host in the matrix has passed check 11.
+- Binaural is 1.1 (D-82), so the plan's "latency with Binaural on" is check 3 at latency 0 for now,
+  and runs again when Binaural lands.
