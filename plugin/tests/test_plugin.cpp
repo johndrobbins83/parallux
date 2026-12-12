@@ -3269,6 +3269,27 @@ void takesOver()
             check (! p.owns (Own::grainMix), "and the next preset frees them");
         }
         check (drums == 2, "two drum presets");
+        // And the vocal ones (D-167), each as John's take.
+        auto find = [] (const char* name) { for (int k = 0; k < px::presets::kCount; ++k) if (juce::String (px::presets::kAll[k].name) == name) return k; return -1; };
+        const int vh = find ("Above: Heaven for Vocals"), vs = find ("Above: Space for Vocals"), vu = find ("Below: Underwater for Vocals"), vd = find ("Below: Deep Sea for Vocals");
+        check (vh > 0 && vs > 0 && vu > 0 && vd > 0, "four vocal presets");
+        if (vh > 0 && vs > 0 && vu > 0 && vd > 0)
+        {
+            p.setCurrentProgram (vh);
+            auto h = p.settings().onAxis();
+            check (p.owns (Own::grainMix) && h.grain.mix == 0.0f && std::abs (h.shimmer.amount - 0.8f) < 1e-4f && h.shaper.duck == 1.0f, "Heaven for Vocals: no grains, the choir, ducked");
+            p.setCurrentProgram (vs);
+            h = p.settings().onAxis();
+            check (! p.owns (Own::grainMix) && h.shaper.duck == 1.0f && std::abs (p.settings().axis - 0.667f) < 1e-4f, "Space for Vocals: Space, ducked");
+            p.setCurrentProgram (vu);
+            h = p.settings().onAxis();
+            check (h.below.place == px::Place::Underwater && std::abs (h.below.chorusRate - 1.4f) < 1e-3f && std::abs (h.below.cutoff - 0.5f) < 1e-3f, "Underwater for Vocals: brighter, a fast chorus");
+            p.setCurrentProgram (vd);
+            h = p.settings().onAxis();
+            check (p.owns (Own::reso) && std::abs (h.below.reso + 0.15f) < 1e-4f
+                   && std::abs (px::SubterraneanParams::underwater().reso + h.below.reso) < 1e-4f, "Deep Sea for Vocals: no resonance at all, Deep Sea's taken over");
+            p.setCurrentProgram (1);
+        }
         p.loadPreset (file);
         check (p.owns (Own::grainMix), "a user preset brings it back taken over");
         p.land();

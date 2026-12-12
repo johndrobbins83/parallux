@@ -1,6 +1,6 @@
 # Parallux factory presets
 
-40 presets in three groups, built around the front panel. Each one's description is shown in the plugin when you point at the preset bar.
+44 presets in three groups, built around the front panel. Each one's description is shown in the plugin when you point at the preset bar.
 
 ## Start
 
@@ -51,6 +51,8 @@ From Sky up to Heaven, from wide pads to full soundscapes, getting more experime
 | Huge Shimmer Hall | Heaven in a huge hall with heavy shimmer: the most of everything. |
 | Heaven for Drums | Heaven for drums: as wide and high as it goes, without the grains and shimmer that smear hits. |
 | Heaven for Drums, Tight | Heaven for a drum loop with a shorter room that ducks out of the way of every hit. |
+| Heaven for Vocals | Heaven for a vocal: no grains, and a warm choir of shimmer that swells between the lines. |
+| Space for Vocals | Space for a vocal: the room ducks while you sing and opens up between the words. |
 
 ## Below
 
@@ -69,3 +71,5 @@ The mirror of Above: from just under the floor to the Underworld and the Deep Se
 | Broken Radio | Mono and driven, like a cheap radio heard from underground. |
 | Underworld Shimmer | The Underworld, with a dark shimmer climbing in minor thirds and a cloud of grains. |
 | Sunken Cathedral | The deep sea with shimmer and grains: a vast, sunken space. |
+| Underwater for Vocals | A vocal under water but still clear: brighter, wetter, with a fast chorus. |
+| Deep Sea for Vocals | The deep sea for a vocal: opened up, with no resonance to ring or distort. |

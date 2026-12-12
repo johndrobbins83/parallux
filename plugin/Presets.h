@@ -187,6 +187,31 @@ inline const Preset kAll[] {
       { { "macro.axis", 100 }, { "grain.mix", 0 }, { "shimmer.amount", 0 }, { "duck.amount", 100 },
         { "space.decay.a", 0.72 }, { "space.decay.b", 0.72 } },
       { "grain.mix" } },
+
+    // Vocals (D-167), John's picks of two rounds of A/B on his vocal loop, 2026-12-12: "vocal heaven 2,
+    // but i want the shimmer to sound like a choir behind the vocal", then Heaven 5; "Vocal space 2";
+    // "vocal underwater 2, but it needs to sound wetter, fast chorus", then Underwater 4; "DEep Sea
+    // Brighter, watch the resonance causing distortion", then Deep Sea 3.
+    { "Above: Heaven for Vocals",
+      "Heaven for a vocal: no grains, and a warm choir of shimmer that swells between the lines.",
+      { { "macro.axis", 100 }, { "grain.mix", 0 }, { "shimmer.amount", 80 }, { "shimmer.feedback", 60 },
+        { "shimmer.tone", 3500 }, { "duck.amount", 100 } },
+      { "grain.mix" } },
+    { "Above: Space for Vocals",
+      "Space for a vocal: the room ducks while you sing and opens up between the words.",
+      { { "macro.axis", 66.7 }, { "duck.amount", 100 } } },
+    // Chorus speed +1.4 octaves, the control's top: John's take had +1.5, a tenth of a semitone faster.
+    { "Below: Underwater for Vocals",
+      "A vocal under water but still clear: brighter, wetter, with a fast chorus.",
+      { { "macro.axis", -45 }, { "below.mode", 1 }, { "below.cutoff", 0.5 }, { "below.chorus", 50 },
+        { "below.chorusRate", 1.4 }, { "below.room", 30 }, { "below.vast", 30 } } },
+    // Resonance taken over at -15%: none at all, as John's take (Deep Sea's own resonance, added
+    // by the depths, would otherwise ring at the opened cutoff).
+    { "Below: Deep Sea for Vocals",
+      "The deep sea for a vocal: opened up, with no resonance to ring or distort.",
+      { { "macro.axis", -100 }, { "below.mode", 1 }, { "below.vast", 30 }, { "below.vastTime", 1 },
+        { "below.chorusRate", -1.5 }, { "below.breathe", 20 }, { "below.reso", -15 } },
+      { "below.reso" } },
 };
 
 inline constexpr int kCount = int (sizeof (kAll) / sizeof (kAll[0]));

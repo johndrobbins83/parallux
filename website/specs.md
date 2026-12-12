@@ -19,7 +19,7 @@
 | Mono safety | Width on the sides only, so the mono fold keeps the original's level; bass mono (Axis-driven at 120 Hz, or by hand up to 300 Hz); correlation guard Off, Soft or Hard |
 | Metering | Correlation meter (hold to hear the mono fold), goniometer, measured width per band, mono loss in dB, a guard light |
 | Effects inside | Two-room space engine, ping-pong delay, shimmer, granular cloud, texture bed, envelopes, transient shaper, ducker, Brightness shelf, Underground and Underwater stages |
-| Presets | 40 factory presets (Studio, Above, Below); your own saved to Documents, Parallux, Presets |
+| Presets | 44 factory presets (Studio, Above, Below); your own saved to Documents, Parallux, Presets |
 | Parameters | Over 150, all automatable |
 | Window | 1240 x 820 at 100%, resizable from 75% to 200% |
 | Accessibility | Full keyboard control, screen-reader support, High Contrast, Reduce Motion, Readable Text, hover descriptions |
