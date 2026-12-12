@@ -2850,3 +2850,27 @@ Each control has its title, description and handler (rule 17); Escape or Close s
 opens over the screen, every control named and inside it, the email's contents, the address and
 subject, the body escaped whole with CR LF lines, a long one cut, Close brings the screen back.
 Write Email is not pressed by the tests (it would open the email program).
+
+**D-159 · Stage G, step 1c: the beta package (2026-12-11).** `scripts\package-beta.ps1` makes
+dist\Parallux-0.9.0-beta-1-windows.zip (4 MB) from a committed tree only (it stops on uncommitted
+changes, so every package matches a commit): it builds Release, runs the plugin tests (stops on a
+failure), and zips Parallux.vst3, "Read me first.txt" (the version, build date and commit filled
+in), "Install Parallux.cmd", "Uninstall Parallux.cmd", LICENSE.txt and THIRD_PARTY.txt, CR LF
+throughout. The .pdb and the DLL it matches go to dist\symbols\<name>\ with BUILD.txt, never in the
+zip; keep them while testers have that build. My calls:
+- A zip and two scripts, not an installer: an installer (and signing) is Stage H's. Install copies
+  the bundle into Common Files\VST3, asking Windows for permission only if it cannot write there
+  (UAC via Start-Process -Verb RunAs), refuses while a host has Parallux open, and checks the copy
+  byte for byte; Uninstall removes it and leaves %APPDATA%\Parallux. PX_VST3_DIR and PX_NOPAUSE are
+  for testing them: unzipped and run against a scratch folder, both work. The permission prompt
+  itself is untested here (it needs a person to click).
+- The tester notes, in plain words: what the Axis does; installing (and Unblock if Windows blocks a
+  downloaded zip); what to try, from the plan's Stage G (their own material, three presets one from
+  each group, on monitors, headphones, a phone or laptop speaker and a Bluetooth speaker, mono by
+  holding the meter, automation and an export, a project saved and opened again); how to send
+  feedback (the form, or buffterrieraudio@gmail.com, crash reports attached); privacy (nothing sent;
+  what is kept in %APPDATA%\Parallux); and the licence.
+- AGPL: handing testers the binary means offering them the source. The notes make a written offer,
+  "available on request at buffterrieraudio@gmail.com", which holds whether the repo is public or
+  private (it is public for now).
+Not published anywhere: the zip is for John to hand to testers himself.
