@@ -3253,6 +3253,22 @@ void takesOver()
         const auto file = p.savePreset ("Drums", folder);
         p.setCurrentProgram (1);
         check (! p.owns (Own::grainMix), "a factory preset owns nothing");
+        // But the drum presets (D-166) take Heaven's grains over at 0, and own nothing else.
+        int drums = 0;
+        for (int k = 0; k < px::presets::kCount; ++k)
+        {
+            if (! juce::String (px::presets::kAll[k].name).contains ("for Drums")) continue;
+            ++drums;
+            p.setCurrentProgram (k);
+            const auto heard = p.settings().onAxis();
+            int ownedCount = 0;
+            for (const auto& e : px::owned::table()) ownedCount += p.owns (e.own);
+            check (p.owns (Own::grainMix) && ownedCount == 1 && heard.grain.mix == 0.0f && heard.shimmer.amount == 0.0f && heard.width > 1.5f,
+                   juce::String (px::presets::kAll[k].name).toStdString() + ": Heaven, without its grains or shimmer");
+            p.setCurrentProgram (1);
+            check (! p.owns (Own::grainMix), "and the next preset frees them");
+        }
+        check (drums == 2, "two drum presets");
         p.loadPreset (file);
         check (p.owns (Own::grainMix), "a user preset brings it back taken over");
         p.land();
@@ -4280,7 +4296,8 @@ void frontPanel (const char* picture)
             set (p, "delay.pingpong", 0.0f);
             check (std::fabs (echoes->echoList()[0].side) < 1e-4f, "with no ping-pong, they stay in the middle");
         }
-        set (p, { { "delay.sync", 1.0f }, { "delay.ms", 250.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f } });
+        // The shimmer at its default, whatever preset an earlier test left it on (the last is a drum one, without shimmer).
+        set (p, { { "delay.sync", 1.0f }, { "delay.ms", 250.0f }, { "delay.feedback", 25.0f }, { "delay.pingpong", 100.0f }, { "shimmer.amount", 50.0f } });
         if (climb != nullptr)
         {
             const auto passes = climb->passes();

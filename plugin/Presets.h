@@ -16,6 +16,9 @@ struct Preset
     const char* name;
     const char* description;    // one line, what is heard: the dialogue box shows it (D-140)
     std::initializer_list<std::pair<const char*, double>> values;
+    // Controls it takes over (D-165): heard exactly as listed, wherever the Axis is. Only where a
+    // place would otherwise bring something the preset must not have, as Heaven's grains on drums.
+    std::initializer_list<const char*> owned;   // empty where a preset lists none
 };
 
 // Menus: delay.time 5 = 1/8, 7 = 1/8 dotted, 8 = 1/4; pan.lfoRate 3 = 1/2 bar, 4 = 1 bar,
@@ -171,6 +174,19 @@ inline const Preset kAll[] {
       "The deep sea with shimmer and grains: a vast, sunken space.",
       { { "macro.axis", -100 }, { "below.mode", 1 }, { "macro.shine", 60 }, { "grain.mix", 50 },
         { "macro.depth", 40 } } },
+
+    // Drums (D-166), John's picks of the Heaven A/B on his drum loop, 2026-12-12: "I like drum loop 4
+    // alot, as well as 3". Heaven's width, height and room, without the grains and the shimmer that
+    // smear the hits; the grains taken over at 0, since Heaven would bring them whatever is set.
+    { "Above: Heaven for Drums",
+      "Heaven for drums: as wide and high as it goes, without the grains and shimmer that smear hits.",
+      { { "macro.axis", 100 }, { "grain.mix", 0 }, { "shimmer.amount", 0 } },
+      { "grain.mix" } },
+    { "Above: Heaven for Drums, Tight",
+      "Heaven for a drum loop with a shorter room that ducks out of the way of every hit.",
+      { { "macro.axis", 100 }, { "grain.mix", 0 }, { "shimmer.amount", 0 }, { "duck.amount", 100 },
+        { "space.decay.a", 0.72 }, { "space.decay.b", 0.72 } },
+      { "grain.mix" } },
 };
 
 inline constexpr int kCount = int (sizeof (kAll) / sizeof (kAll[0]));

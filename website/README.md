@@ -6,7 +6,7 @@ Everything for the Parallux product page, ready to upload.
 |---|---|
 | Taglines, descriptions (one line, short, long), the feature list, captions | `copy.md` |
 | Specifications table | `specs.md` |
-| All 38 factory presets with their descriptions | `presets.md`, and `presets.csv` for a site that imports tables |
+| All 40 factory presets with their descriptions | `presets.md`, and `presets.csv` for a site that imports tables |
 | Screenshots, 2480 x 1640 (the window at 200%) | `screenshots/` |
 | Logo | `logo/` |
 

@@ -1033,6 +1033,8 @@ void ParalluxProcessor::setCurrentProgram (int index)
     for (const auto& [id, value] : px::presets::kAll[index].values)
         if (auto* r = params.getParameter (id))
             r->setValueNotifyingHost (r->convertTo0to1 (float (value)));
+    for (const char* id : px::presets::kAll[index].owned)
+        if (const auto* o = px::owned::find (id)) setOwned (o->own, true);
 }
 
 void ParalluxProcessor::randomise (juce::Random& random)

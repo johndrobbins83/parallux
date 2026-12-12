@@ -2995,3 +2995,16 @@ so a project's automation sounds as it did.
   default and frees it. The hover help and screen-reader description say which (rule 17). On the
   Below page a free dial's total includes what Deep Sea or Hell add. Not taken over: a value set by
   automation or by a screen reader's own value change, which moves the control as before.
+- Signed off by John, 2026-12-12: "real values are showing. sign off on that one".
+
+**D-166 · Heaven for drums: two presets from John's picks (2026-12-12).** John: "go ahead and build
+the drum presets", from Drums Heaven 3 and 4 (D-164). A factory preset can now take controls over
+(Preset::owned, D-165): setCurrentProgram owns what it lists, after owning none. Two presets, added at
+the end (their order is permanent):
+- "Above: Heaven for Drums" (take 3): Axis 100, grain.mix 0 taken over, shimmer.amount 0.
+- "Above: Heaven for Drums, Tight" (take 4): the same, duck.amount 100, both rooms' decay 0.72 s.
+Rendered on John's drum loop, each is his take bit for bit (the difference 340 dB down). They sit in
+the Above group, not a group of their own, to keep John's three groups (D-138); the test of each
+group's end of the Axis is unchanged. The L C R test now sets the shimmer it draws rather than
+assuming the preset an earlier test left (the last preset, now a drum one, has none); the check
+itself is as it was. website: presets.md, presets.csv and the counts, 38 to 40.

@@ -1,6 +1,6 @@
 # Parallux factory presets
 
-38 presets in three groups, built around the front panel. Each one's description is shown in the plugin when you point at the preset bar.
+40 presets in three groups, built around the front panel. Each one's description is shown in the plugin when you point at the preset bar.
 
 ## Start
 
@@ -49,6 +49,8 @@ From Sky up to Heaven, from wide pads to full soundscapes, getting more experime
 | Distant Soundscape | Heaven pushed back, with shimmer and grains: a whole soundscape from one sound. |
 | Scattered Grains | Near the top, with long grains thrown across the whole stereo field. |
 | Huge Shimmer Hall | Heaven in a huge hall with heavy shimmer: the most of everything. |
+| Heaven for Drums | Heaven for drums: as wide and high as it goes, without the grains and shimmer that smear hits. |
+| Heaven for Drums, Tight | Heaven for a drum loop with a shorter room that ducks out of the way of every hit. |
 
 ## Below
 

@@ -107,7 +107,7 @@ factory presets are all you need.
 - Drive is gain-compensated, so turning it up never just makes things louder.
 
 **Presets**
-- 38 factory presets in three groups: Studio, Above and Below, each with a one-line description.
+- 40 factory presets in three groups: Studio, Above and Below, each with a one-line description.
 - Save your own; they are kept in Documents, Parallux, Presets.
 
 **Comfort and accessibility**
