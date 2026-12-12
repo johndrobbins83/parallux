@@ -2,8 +2,8 @@
 #
 # Runs the Release VST3 through pluginval at strictness 10, with the editor
 # opened (this machine has a screen, unlike CI), at every sample rate and a
-# spread of block sizes from 32 to 1,024 that includes odd sizes like the ones
-# FL Studio hands over, twice in a random order. The wrapper tests already
+# spread of block sizes from 32 to 1,024 that includes odd sizes, as some
+# hosts hand over, twice in a random order. The wrapper tests already
 # cover layouts, latency, state and export-against-live; this adds a host's
 # view of the finished binary.
 #

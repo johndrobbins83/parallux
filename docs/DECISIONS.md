@@ -2883,8 +2883,8 @@ Only FL Studio is installed here, so this step is the matrix itself and the part
   and buffers, buses or Field Select, two instances, feedback and crash log, CLAP), the matrix
   (FL, Live, Reaper, Bitwig, Cubase or Studio One, a Windows 10 machine) and a "Found" list.
 - `scripts\host-matrix.ps1`: pluginval at strictness 10 with the editor opened (CI skips it),
-  44.1, 48, 88.2 and 96 kHz, blocks 32, 64, 100, 128, 256, 441, 512, 1000 and 1,024 (odd sizes as
-  FL hands over), twice in random order, seed 1211; log in out\host-matrix. Run before each beta.
+  44.1, 48, 88.2 and 96 kHz, blocks 32, 64, 100, 128, 256, 441, 512, 1000 and 1,024 (odd sizes, as
+  some hosts hand over), twice in random order, seed 1211; log in out\host-matrix. Run before each beta.
 - Its first run failed: "Program not restored on setStateInformation". The factory preset's
   number was never saved, so a reopened project sounded right but its preset field and the host's
   program number showed Init or the instance's previous preset. Now `program` is saved in the
