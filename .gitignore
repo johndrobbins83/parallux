@@ -30,3 +30,6 @@ desktop.ini
 *.pdb
 
 node_modules/
+
+# Beta and release packages (scripts/package-beta.ps1)
+dist/

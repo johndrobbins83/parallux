@@ -1,0 +1,96 @@
+PARALLUX {VERSION}
+A spatial plugin by Buff Terrier Audio. Built {BUILT} ({COMMIT}).
+
+Thank you for testing it. This is a beta: it is finished enough to use on real
+work, and not finished enough to trust blindly. What you find in your room, on
+your speakers and in your ears is the point of the test, because width sounds
+different on every system.
+
+
+WHAT IT DOES
+------------
+One control matters most: the Axis. At Land, in the middle, the sound is
+untouched. Up, through Sky, Space and Heaven, it gets wider, farther away and
+brighter. Down, it goes Underground (or Underwater, with the switch on the right),
+muffled and narrow, and at the bottom into the Underworld or the Deep Sea.
+Everything else shapes it on the way; ADVANCED opens every control underneath.
+
+
+INSTALL
+-------
+You need Windows 10 or 11 (64-bit) and a host that loads VST3 plugins.
+
+1. Unzip this whole folder somewhere (not just this file).
+2. Double-click "Install Parallux.cmd". Windows asks once for permission, as the
+   plugin goes into C:\Program Files\Common Files\VST3.
+3. In FL Studio: Options > Manage plugins > Find installed plugins. In other
+   hosts, rescan plugins. Parallux is an effect: put it on a mixer insert.
+
+Or by hand: copy the Parallux.vst3 folder into C:\Program Files\Common Files\VST3.
+If Windows says the files came from the internet and blocks them, right-click
+the zip, Properties, tick Unblock, and unzip again.
+
+To remove it: "Uninstall Parallux.cmd".
+
+
+WHAT TO TRY (about an hour, spread over a few days is better)
+-----------
+1. Your own material. Put it on a mono vocal, a mono synth or bass, a drum bus,
+   a pad and a full mix. Move the Axis slowly from the top to the bottom.
+2. Three presets, one from each group, on your own sounds:
+     Studio (practical: Studio: Mono to Stereo, Studio: Wide Mix, Studio: Push Back)
+     Above  (Above: Sky, Above: Wide Pad, Above: Heaven ...)
+     Below  (Below: Under the Floor, Below: Submerged, Below: Deep Sea ...)
+3. The same three on everything you can listen on:
+     monitors or hi-fi speakers / headphones / a phone or laptop speaker /
+     a Bluetooth speaker.
+   What we most want to hear about: a preset that sounds great on one of these
+   and bad on another.
+4. Mono. Hold the CORRELATION meter (top left) to hear the mono fold while you
+   hold it. If something disappears or goes thin in mono, tell us where.
+5. Automation. Record the Axis moving, play it back, and listen for clicks.
+   Export the song and check the export sounds like what you heard.
+6. Save the project, close the host, open it again: it should sound the same.
+
+Anything else you do with it is welcome too.
+
+
+HOW TO SEND FEEDBACK
+--------------------
+In Parallux: click the preset name, then "Send Feedback...". Say what kind it
+is, what you were listening on and what happened, then Write Email: your own
+email program opens with it all written out, to buffterrieraudio@gmail.com,
+for you to read and send. If no email program opens, it is copied: paste it
+into an email to buffterrieraudio@gmail.com.
+
+Most useful in a bug report: what you did, what you heard or saw, what you
+expected, and whether it happens again if you do the same thing.
+
+If Parallux ever crashes, it writes a report on your computer. "Show Crash
+Reports" in the same menu opens the folder; attach the newest .txt and .dmp
+files to your email.
+
+
+PRIVACY
+-------
+Parallux sends nothing, ever. The feedback form only writes an email for you to
+send yourself, and crash reports stay on your computer until you attach them.
+What it keeps, all in %APPDATA%\Parallux: your own presets, your settings
+(window size, Reduce Motion and so on), crash reports and a copy of each
+feedback email.
+
+
+GOOD TO KNOW
+------------
+- Projects saved with this beta open in later versions, as they sounded.
+- The window can be resized from its corner, or with Window Size in the preset
+  menu. High Contrast, Readable Text and Reduce Motion are there too.
+- Which build you have is at the bottom of the preset menu's settings.
+
+
+LICENCE
+-------
+Parallux is free software under the GNU Affero General Public License, version 3
+(LICENSE.txt). Its source code is available on request at
+buffterrieraudio@gmail.com. It contains IBM Plex Sans (SIL Open Font License
+1.1) and JUCE; see THIRD_PARTY.txt.
