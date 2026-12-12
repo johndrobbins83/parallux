@@ -19,6 +19,7 @@
 #include "Presets.h"
 #include "Rand.h"
 #include "UserSettings.h"
+#include "CrashLog.h"
 
 #include <algorithm>
 #include <chrono>
@@ -4619,6 +4620,60 @@ void grain()
 // kept, and what it lacked takes the value that sounds as it did (the table below, written out
 // here rather than read from migrate()) or else its default. Saved again it is version 19 and
 // reopens the same. Then each damaged: values not numbers, missing, out of range or doubled.
+
+#if JUCE_WINDOWS && ! defined (__SANITIZE_ADDRESS__)
+// A fault in our own code, caught as FL Studio catches a plugin's (D-157). Kept apart: a function
+// with __try may hold nothing that needs unwinding.
+__declspec (noinline) void faultInOurCode() { volatile int* nowhere = nullptr; *nowhere = 1; }
+bool faultCaught()
+{
+    __try { faultInOurCode(); }
+    __except (1 /* EXCEPTION_EXECUTE_HANDLER */) { return true; }
+    return false;
+}
+#endif
+
+void crashLog()
+{
+    // The beta's crash log (Stage G, D-157): a fault in Parallux's own code leaves a report on this
+    // computer, even when the host catches the fault and carries on; a C++ exception thrown and
+    // caught does not; with no Parallux open, nothing is watched.
+    namespace cl = px::crashlog;
+    check (cl::label().startsWith (JucePlugin_VersionString) && cl::label().contains ("beta"), "the version testers see: Parallux " + cl::label().toStdString());
+   #if JUCE_WINDOWS && ! defined (__SANITIZE_ADDRESS__)
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("px-crash-test");
+    dir.deleteRecursively();
+    dir.createDirectory();
+    cl::useFolderForTests (dir);
+    const int before = cl::written();
+    {
+        ParalluxProcessor p;
+        p.prepareToPlay (48000.0, 256);
+        cl::note ("the test's own step");
+        try { throw std::runtime_error ("caught"); } catch (const std::exception&) {}
+        check (cl::written() == before, "a C++ exception thrown and caught writes no report");
+        const bool caught = faultCaught();
+        const auto reports = dir.findChildFiles (juce::File::findFiles, false, "Crash *.txt");
+        check (caught && cl::written() == before + 1 && reports.size() == 1, "a fault in its code, caught by the host, writes one report");
+        const auto said = reports.isEmpty() ? juce::String() : reports[0].loadFileAsString();
+        check (said.contains ("access violation (0xC0000005)") && said.contains ("writing address 0x0"), "the report says what the fault was");
+        check (said.contains ("test_plugin.exe+0x") && said.contains ("Where it was"), "and where, as module and offset");
+        check (said.contains ("playing at 48000 Hz, blocks up to 256") && said.contains ("the test's own step"), "and the last things Parallux did");
+        check (said.contains ("sent nowhere"), "and that it was sent nowhere");
+        check (reports.size() == 1 && reports[0].withFileExtension ("dmp").getSize() > 1000, "a minidump beside it");
+    }
+    faultCaught();
+    check (cl::written() == before + 1, "with every Parallux closed, nothing is watched");
+    for (int i = 0; i < 24; ++i)
+        dir.getChildFile ("Crash 2000-01-01 00.00." + juce::String (i).paddedLeft ('0', 2) + ".000.txt").replaceWithText ("old");
+    {
+        ParalluxProcessor p;
+    }
+    check (dir.findChildFiles (juce::File::findFiles, false, "Crash *.txt").size() == 20, "the newest twenty reports are kept");
+    cl::useFolderForTests ({});
+    dir.deleteRecursively();
+   #endif
+}
 void everyVersion()
 {
     // One value at a time first: what is not a number a float holds is the default; a number too
@@ -4862,6 +4917,7 @@ int main (int argc, char** argv)
     robustness();
     axisSlam();
     everyVersion();
+    crashLog();
     macros();
     heardFromInit();
     metersPage();

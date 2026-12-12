@@ -2806,3 +2806,30 @@ clips the whole frame through a geometry layer; drawing the whole window at once
 (10%), and drawing the backdrop in tiles changes nothing. ui_cpu gains "front, sweeping, world
 hidden" (the world is not what the sweep costs: 6.8% without it). Part 2, after the day run ends:
 measure again on a quiet machine, and Grains (4.2%) and Meters (5.4%, was 3.5%).
+
+**D-157 · Stage G, step 1a: the beta's crash log and version (2026-12-11).** John: "start the beta
+build", ahead of the Stage F sign-off (the day run and the window CPU part 2 still open), so beta
+work runs beside them. My calls, per session rule 12:
+- The version is 0.9.0, shown as "0.9.0 beta 1" (`PX_RELEASE_LABEL`, a CMake cache string, empty
+  for a release), greyed at the foot of the presets menu's settings, so feedback names its build.
+- The crash log watches with a vectored exception handler, not SetUnhandledExceptionFilter: FL
+  Studio catches a plugin's fault and carries on, so a last-chance filter would never run, and
+  replacing the host's own filter is not ours to do. It writes only for a fatal fault (access
+  violation, illegal instruction, divide by zero, stack overflow, heap corruption and the like)
+  whose stack passes through Parallux, and always passes the fault on as it was. Installed while
+  any Parallux is open, removed when the last closes, so it never points into an unloaded plugin.
+- A report is a text file, `%APPDATA%\Parallux\Crash Reports\Crash <date time>.txt`: version and
+  link date, host, the fault and its address, the frames as module+offset (unwound from the
+  faulting thread's registers), and the last 32 things Parallux did (opened, rate and block size,
+  presets, project state loads, the window opening; none from the audio thread). Beside it a small
+  minidump (MiniDumpNormal with thread info, ~100 KB), not after a stack overflow. Everything is
+  made ready when the first Parallux opens, so the handler only formats into fixed buffers and
+  writes. The newest 20 are kept. Nothing is sent anywhere; the report says so.
+- "Show Crash Reports" in the presets menu opens the folder (with a description, rule 17).
+- Release builds now make a .pdb (/Zi, /DEBUG /OPT:REF /OPT:ICF): build/plugin/Parallux_artefacts/
+  Release/VST3/Parallux.pdb, kept with the build, not shipped; the one matching a beta handed out
+  must be kept to read its reports.
+Tested (test_plugin "crashLog", not under AddressSanitizer, which takes faults itself): a fault in
+our code caught as FL catches it writes one report naming it, its address and the last steps, with
+a dump; a C++ exception thrown and caught writes nothing; with no Parallux open nothing is watched;
+twenty kept. Next, 1b: the feedback form.

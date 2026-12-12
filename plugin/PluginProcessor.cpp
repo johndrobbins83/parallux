@@ -3,6 +3,7 @@
 #include "ParamInfo.h"
 #include "Presets.h"
 #include "Rand.h"
+#include "CrashLog.h"
 
 #include <algorithm>
 #include <cmath>
@@ -408,6 +409,7 @@ ParalluxProcessor::ParalluxProcessor()
                           .withOutput ("Right Field", juce::AudioChannelSet::stereo(), false)),
       params (*this, nullptr, "PARALLUX", layout())
 {
+    px::crashlog::attach();
     // Looked up once here, so processBlock never builds a String or searches.
     namespace P = px::param;
     auto raw = [this] (const P::Info& i) { return params.getRawParameterValue (i.id); };
@@ -464,8 +466,11 @@ ParalluxProcessor::ParalluxProcessor()
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
 }
 
+ParalluxProcessor::~ParalluxProcessor() { px::crashlog::detach(); }
+
 void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
+    px::crashlog::note ("playing at " + juce::String (sampleRate, 0) + " Hz, blocks up to " + juce::String (maxBlockSize));
     chain.prepare (sampleRate, maxBlockSize);
 
     // Start on the settings. Left to processBlock they would be ramped to from
@@ -1013,6 +1018,7 @@ const juce::String ParalluxProcessor::getProgramName (int index)
 // Every control to its default, and then what the preset sets.
 void ParalluxProcessor::setCurrentProgram (int index)
 {
+    px::crashlog::note ("preset " + juce::String (index + 1) + ": " + getProgramName (index));
     if (index < 0 || index >= px::presets::kCount) return;
     program = index;
     userPreset = {};
@@ -1097,6 +1103,7 @@ juce::File ParalluxProcessor::savePreset (const juce::String& name, const juce::
 
 bool ParalluxProcessor::loadPreset (const juce::File& file)
 {
+    px::crashlog::note ("preset file: " + file.getFileName());
     auto xml = juce::XmlDocument::parse (file);
     if (xml == nullptr) return false;
     auto tree = juce::ValueTree::fromXml (*xml);
@@ -1173,6 +1180,7 @@ void ParalluxProcessor::apply (const juce::ValueTree& tree)
 
 juce::AudioProcessorEditor* ParalluxProcessor::createEditor()
 {
+    px::crashlog::note ("window opened");
     return new ParalluxEditor (*this);
 }
 
@@ -1216,6 +1224,7 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
 
 void ParalluxProcessor::setStateInformation (const void* data, int size)
 {
+    px::crashlog::note ("project state: " + juce::String (size) + " bytes");
     if (auto xml = getXmlFromBinary (data, size))
     {
         auto tree = juce::ValueTree::fromXml (*xml);

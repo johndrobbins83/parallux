@@ -3,6 +3,7 @@
 #include "PluginEditor.h"
 #include "Drawer.h"
 #include "Presets.h"
+#include "CrashLog.h"
 #include "BinaryData.h"
 
 #include <cmath>
@@ -1076,7 +1077,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kCrashes = 100006, kVersion = 100007, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -1098,6 +1099,8 @@ void Console::showPresets()
     menu.addItem (juce::PopupMenu::Item (P::highContrast.name).setID (kContrast).setTicked (highContrast()));
     menu.addItem (juce::PopupMenu::Item (P::readableText.name).setID (kReadable).setTicked (readableText()));
     menu.addItem (kWelcome, P::showWelcome.name);
+    menu.addItem (kCrashes, P::crashReports.name);
+    menu.addItem (kVersion, "Parallux " + px::crashlog::label(), false);     // which build, for feedback (D-157)
     menu.addSeparator();
     std::vector<std::pair<String, juce::PopupMenu>> groups;
     const int now = proc.getCurrentProgram();
@@ -1122,6 +1125,13 @@ void Console::showPresets()
             return;
         }
         if (chosen == kWelcome) { self->showWelcome (true); return; }
+        if (chosen == kCrashes)
+        {
+            auto folder = px::crashlog::folder();
+            folder.createDirectory();
+            folder.startAsProcess();
+            return;
+        }
         if (chosen == kReadable)
         {
             setReadableText (! readableText());

@@ -93,6 +93,10 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   started 2026-12-11 15:15, result to come. Then the window's CPU (LATER.md, John: "at some point").
   Window CPU part 1 (D-156): the sweep's slider and Axis number cut to a fiftieth and a seventh a
   frame; still over (6.3-7.4%), measured beside the day run. Part 2 after it: quiet re-measure, Grains, Meters.
+Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a done: version 0.9.0 "beta 1",
+  a local crash log (vectored handler, only faults in our code, %APPDATA%ParalluxCrash Reports,
+  nothing sent), "Show Crash Reports" in the menu, a .pdb with each Release build (keep the one for
+  each beta handed out). Next: 1b, the feedback form.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

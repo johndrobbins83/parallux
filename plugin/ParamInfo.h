@@ -398,6 +398,8 @@ inline constexpr Info welcomeClose { "", "Got It",
     "Closes the welcome. It does not open by itself again; Show the Welcome, in the presets menu, brings it back." };
 inline constexpr Info showWelcome { "", "Show the Welcome",
     "Opens the welcome again: what the Axis does, in three sentences, and how to check width." };
+inline constexpr Info crashReports { "", "Show Crash Reports",
+    "Opens the folder where Parallux writes a report if it ever crashes. Nothing is sent anywhere: attach a report to your feedback if you like." };
 inline constexpr Info presetPrev  { "", "Previous Preset",
     "Steps to the preset before this one." };
 inline constexpr Info presetNext  { "", "Next Preset",

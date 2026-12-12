@@ -14,7 +14,7 @@ class ParalluxProcessor final : public juce::AudioProcessor
 {
 public:
     ParalluxProcessor();
-    ~ParalluxProcessor() override = default;
+    ~ParalluxProcessor() override;
 
     void prepareToPlay (double sampleRate, int maxBlockSize) override;
     void releaseResources() override {}

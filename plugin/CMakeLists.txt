@@ -49,6 +49,7 @@ target_sources(Parallux PRIVATE
     GrainsPage.cpp
     MetersPage.cpp
     UserSettings.cpp
+    CrashLog.cpp
     World.cpp)
 
 # The front panel's font (IBM Plex Sans, SIL OFL 1.1, its licence beside it), the wordmark, and the
@@ -100,6 +101,19 @@ target_compile_definitions(Parallux PUBLIC
     JUCE_USE_OGGVORBIS=0
     JUCE_USE_MP3AUDIOFORMAT=0
     JUCE_USE_WINDOWS_MEDIA_FORMAT=0)
+
+# What testers see after the version number (Stage G, D-157); empty for a release.
+set(PX_RELEASE_LABEL "beta 1" CACHE STRING "Shown after the version, e.g. \"beta 1\"; empty for a release")
+target_compile_definitions(Parallux PUBLIC PX_RELEASE_LABEL="${PX_RELEASE_LABEL}")
+
+# A .pdb beside every Release build, so a crash report's "Parallux.vst3+0x..." can be read as a
+# file and line. It is kept with the build, not shipped (D-157).
+if(MSVC)
+    target_compile_options(Parallux PRIVATE $<$<CONFIG:Release>:/Zi>)
+    if(TARGET Parallux_VST3)
+        target_link_options(Parallux_VST3 PRIVATE "$<$<CONFIG:Release>:/DEBUG>" "$<$<CONFIG:Release>:/OPT:REF>" "$<$<CONFIG:Release>:/OPT:ICF>")
+    endif()
+endif()
 
 # Only what is used. The DSP here is framework-free by design, so juce_dsp is
 # deliberately absent; juce_audio_utils is only needed by the standalone.
