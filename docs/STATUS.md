@@ -112,6 +112,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Item 1, "Takes over" (D-165): steps 1 and 2 of 3 done: the core (Params::Own, test_own) and the plugin
   (owned saved with the state, the drawer shows what is heard, takesOver test); signed off by John.
   Drum presets (D-166): Above: Heaven for Drums, and its Tight one, from his picks; 40 presets now.
+  Vocal presets: A/B takes in parallux-renders\_auditions\vocal presets (Heaven 1-5, Space 1-4,
+  Underwater 1-4, Deep Sea 1-4), waiting on John's picks; then presets as D-166.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
