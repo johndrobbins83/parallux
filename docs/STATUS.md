@@ -94,7 +94,7 @@ Stage C - design and wireframes: DONE 2026-12-06. Wireframes (design/wireframes/
   Window CPU part 1 (D-156): the sweep's slider and Axis number cut to a fiftieth and a seventh a
   frame; still over (6.3-7.4%), measured beside the day run. Part 2 after it: quiet re-measure, Grains, Meters.
 Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a done: version 0.9.0 "beta 1",
-  a local crash log (vectored handler, only faults in our code, %APPDATA%ParalluxCrash Reports,
+  a local crash log (vectored handler, only faults in our code, %APPDATA%\Parallux\Crash Reports,
   nothing sent), "Show Crash Reports" in the menu, a .pdb with each Release build (keep the one for
   each beta handed out). Next: 1b, the feedback form.
 Stage: B - workshop and repo setup: DONE 2026-11-28
