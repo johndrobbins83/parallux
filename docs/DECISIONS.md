@@ -2929,3 +2929,30 @@ all the up to date stuff and ... grab screenshots of the plugin for the website"
 - Presets unchanged since D-144, so presets.md and presets.csv stay. website.zip in the repo's
   root (untracked, from 12-08) is remade from the folder.
 
+**D-163 · John's play-through: presets in the drawer, the vocal below, drums in Heaven (2026-12-12).**
+John put example renders in parallux-renders/ (his own audio: ignored by git like test-audio, rule
+14). Three notes; this session measured and made A/B files, nothing in the plugin changed yet.
+- "The presets need their controls to be reflected in the advanced settings so that they can be
+  minimally altered. Right now all the settings are just off." Cause: a preset is mostly the Axis,
+  and the Axis moves what each control does (above, placeAt: the control's default lands on the
+  place, D-136; below, the controls are distances from the place and its depths, D-69, D-99), so
+  the drawer shows the controls as set, at their defaults, not what is heard. Proposed: the drawer
+  shows each control where it really is (the Axis, the preset and the control together) and moves
+  with the Axis; turning it sets the control so that it lands where it is turned to. No ID or saved
+  value changes (rule 4), presets stay as they are. Waiting on John's go.
+- The vocal in Underwater (his render matches the Axis at -45 within 0.1 dB of top-end median) and
+  Deep Sea "catching a little distortion": no output clip (peaks -11 dBFS). Turning off soften,
+  press or drive moves the top end by tenths of a dB, so the gain stages are not it. At Deep Sea
+  the top end that is not the source's own (a window at 0.6-0.9 s where the dry is dark and the
+  render 13 dB bright) is the Leak, 20 dB of it (Deep Sea adds leak 0.49; the leak passes 2-4 kHz
+  of the source, its consonants and breaths, and up to 6 dB hotter after a quiet stretch). At -45
+  there is no leak; the suspects are the ring (a 300 Hz comb), the chorus and the warble, which can
+  read as buzz on a voice. A/B files for John's ears: parallux-renders/_auditions/Vocal Underwater
+  1-5 and Vocal Deep Sea 1-4, level-matched in each group.
+- The drum loop in Heaven: Heaven brings the full grain cloud, shimmer, a room three times as long,
+  200% width and -9 dB of trim, which on drums smears the hits. A/B files Drums Heaven 1-5: no
+  grains; no shimmer; a shorter room and the wet ducked on hits; then narrower with the bass in the
+  middle. Ideas for John: a "Heaven for drums" preset from the one he likes, or the Axis's cloud and
+  shimmer following the transients (later).
+
+

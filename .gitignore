@@ -1,6 +1,7 @@
 # Private material - never leaves this machine
 test-audio/
 reference/
+parallux-renders/
 
 # Build output
 build/

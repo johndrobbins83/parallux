@@ -106,6 +106,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Mac (D-161): docs\MAC_AU.md, the steps for an AU on a Mac (build with -DPX_AU=ON, auval, Logic,
   signing); not yet built on a Mac; due at launch (D-145).
   Website packet brought up to date (D-162): screenshots redrawn, three from FL, copy and specs.
+  John's play-through (D-163): presets to show in the drawer (proposal, waiting on his go); vocal
+  below and drums in Heaven measured, A/B files in parallux-renders\_auditions for his ears.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
