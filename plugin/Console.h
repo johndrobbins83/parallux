@@ -7,6 +7,7 @@
 
 #include "PluginProcessor.h"
 #include "ParamInfo.h"
+#include "Owned.h"
 #include "World.h"
 #include <map>
 
@@ -65,13 +66,32 @@ public:
     // Smaller still, for the drawer's crowded pages (wireframe 2's mini dials): 58 px high, the
     // ring centred 30 px down, the value at the foot; its name is printed by the page.
     void setCompact (bool);
-    bool keyPressed (const juce::KeyPress& k) override { return stepByKeys (*this, k); }
+    bool keyPressed (const juce::KeyPress& k) override;
     // For a control that adds to what a place does (the Below page, wireframe 3): the place's own
     // share, 0 to 1. Set, the dial shows the total, 0-200%, with a white dot at the place's own,
     // while it still turns what is added.
     std::function<float()> own;
 
+    // A control the Axis moves (D-165, John's "Takes over"). Free, it shows where the Axis has it
+    // (handed in by the drawer's tick) and the first touch takes it over from there, so nothing
+    // jumps; owned, it shows as set, with a mark, and stays put whatever the Axis does. A
+    // double-click gives it back to the Axis, at its default.
+    void setHeard (const px::Params& free);
+    bool follows() const noexcept { return entry != nullptr; }
+    bool isOwned() const noexcept;
+    double shownValue() const noexcept;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void takeOver();
+
 private:
+    void describe();
+    ParalluxProcessor& proc;
+    const px::param::Info& info;
+    const px::owned::Entry* entry = nullptr;
+    float heard = 0.0f;
+    bool heardSet = false, ownedShown = false;
     juce::String label;
     bool big, compact = false;
     juce::AudioProcessorValueTreeState::SliderAttachment attachment;

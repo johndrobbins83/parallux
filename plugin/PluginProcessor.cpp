@@ -3,6 +3,7 @@
 #include "ParamInfo.h"
 #include "Presets.h"
 #include "Rand.h"
+#include "Owned.h"
 #include "CrashLog.h"
 
 #include <algorithm>
@@ -525,9 +526,11 @@ bool ParalluxProcessor::isBusesLayoutSupported (const BusesLayout& l) const
     return l.inputBuses.size() == 1;
 }
 
-px::Params ParalluxProcessor::readParams() const noexcept
+px::Params ParalluxProcessor::readParams (bool macros) const noexcept
 {
     px::Params p;
+    p.own[0] = ownBits[0].load (std::memory_order_relaxed);
+    p.own[1] = ownBits[1].load (std::memory_order_relaxed);
     p.axis    = pAxis->load() / 100.0f;
     p.mix     = pMix->load() / 100.0f;
     p.trimIn  = juce::Decibels::decibelsToGain (pInTrim->load());
@@ -669,6 +672,7 @@ px::Params ParalluxProcessor::readParams() const noexcept
     p.below.breathe    = below (27) / 100.0f;
     p.below.breatheRate = below (28);
 
+    if (! macros) return p;
     // The front panel's macros (Stage F-1), on top of what the Advanced pages set. Each is left
     // alone at its default, so the values above pass through bit for bit and the plugin nulls.
     const float w = pMacroWidth->load() / 100.0f, d = pMacroDepth->load() / 100.0f, st = pMacroShimTex->load() / 100.0f;
@@ -1022,6 +1026,7 @@ void ParalluxProcessor::setCurrentProgram (int index)
     if (index < 0 || index >= px::presets::kCount) return;
     program = index;
     userPreset = {};
+    ownNone();
     for (auto* q : getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
             r->setValueNotifyingHost (r->getDefaultValue());
@@ -1039,6 +1044,7 @@ void ParalluxProcessor::randomise (juce::Random& random)
         r->endChangeGesture();
     };
     // From Init, but levels, safety and routing stay as they are.
+    ownNone();
     for (auto* q : getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
         {
@@ -1072,6 +1078,42 @@ void ParalluxProcessor::land()
         }
     program = 0;
     userPreset = {};
+    ownNone();
+}
+
+bool ParalluxProcessor::owns (px::Params::Own c) const noexcept
+{
+    const int k = int (c);
+    return k >= 0 && k < px::Params::kOwnCount && ((ownBits[size_t (k >> 6)].load (std::memory_order_relaxed) >> (k & 63)) & 1u);
+}
+
+void ParalluxProcessor::setOwned (px::Params::Own c, bool on) noexcept
+{
+    const int k = int (c);
+    if (k < 0 || k >= px::Params::kOwnCount) return;
+    const std::uint64_t bit = std::uint64_t (1) << (k & 63);
+    if (on) ownBits[size_t (k >> 6)].fetch_or (bit, std::memory_order_relaxed);
+    else ownBits[size_t (k >> 6)].fetch_and (~bit, std::memory_order_relaxed);
+}
+
+void ParalluxProcessor::ownNone() noexcept
+{
+    for (auto& b : ownBits) b.store (0, std::memory_order_relaxed);
+}
+
+juce::String ParalluxProcessor::ownedText() const
+{
+    juce::StringArray ids;
+    for (const auto& e : px::owned::table())
+        if (owns (e.own)) ids.add (e.info->id);
+    return ids.joinIntoString (",");
+}
+
+void ParalluxProcessor::ownFrom (const juce::ValueTree& tree) noexcept
+{
+    ownNone();
+    for (const auto& id : juce::StringArray::fromTokens (tree.getProperty ("owned").toString(), ",", {}))
+        if (const auto* e = px::owned::find (id.trim().toRawUTF8())) setOwned (e->own, true);
 }
 
 juce::File ParalluxProcessor::presetFolder()
@@ -1094,6 +1136,7 @@ juce::File ParalluxProcessor::savePreset (const juce::String& name, const juce::
     auto tree = params.copyState();
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
     tree.setProperty ("presetName", name.trim(), nullptr);
+    tree.setProperty ("owned", ownedText(), nullptr);
     const auto file = folder.getChildFile (clean + ".pxpreset");
     auto xml = tree.createXml();
     if (xml == nullptr || ! xml->writeTo (file)) return {};
@@ -1109,6 +1152,7 @@ bool ParalluxProcessor::loadPreset (const juce::File& file)
     auto tree = juce::ValueTree::fromXml (*xml);
     if (! tree.hasType (params.state.getType())) return false;
     complete (tree);    // anything the file does not name goes back to where Init has it
+    ownFrom (tree);     // a file from before D-165 owns none, as it sounded
     apply (tree);
     userPreset = tree.getProperty ("presetName", file.getFileNameWithoutExtension()).toString();
     return true;
@@ -1189,6 +1233,7 @@ void ParalluxProcessor::storeSlot (int k)
     if (k < 0 || k > 1) return;
     slots[k] = params.copyState();
     slots[k].setProperty ("stateVersion", kStateVersion, nullptr);
+    slots[k].setProperty ("owned", ownedText(), nullptr);
     lastSlot = k;
 }
 
@@ -1197,6 +1242,7 @@ bool ParalluxProcessor::recallSlot (int k)
     if (! slotFilled (k)) return false;
     auto t = slots[k].createCopy();
     complete (t);
+    ownFrom (t);
     apply (t);
     lastSlot = k;
     return true;
@@ -1212,11 +1258,13 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
     // The factory preset's number, so the host's program and the preset field come back with
     // the project (D-160; pluginval's state restoration found it missing).
     tree.setProperty ("program", program, nullptr);
+    tree.setProperty ("owned", ownedText(), nullptr);
     // A and B travel inside, each as the same kind of tree under its own name.
     for (int k = 0; k < 2; ++k)
         if (slots[k].isValid())
         {
             juce::ValueTree s { k == 0 ? "SLOT_A" : "SLOT_B" };
+            s.setProperty ("owned", slots[k].getProperty ("owned"), nullptr);
             for (const auto& v : slots[k]) s.appendChild (v.createCopy(), nullptr);
             tree.appendChild (s, nullptr);
         }
@@ -1240,6 +1288,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
                 juce::ValueTree t { params.state.getType() };
                 for (const auto& v : child) t.appendChild (v.createCopy(), nullptr);
                 t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
+                t.setProperty ("owned", child.getProperty ("owned"), nullptr);
                 complete (t);
                 return t;
             };
@@ -1274,6 +1323,9 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             // Projects saved before D-160 have no number: Init, as a new instance shows.
             program = juce::jlimit (0, px::presets::kCount - 1, int (tree.getProperty ("program", 0)));
             tree.removeProperty ("program", nullptr);
+            // Projects saved before D-165 own none, and sound as they did.
+            ownFrom (tree);
+            tree.removeProperty ("owned", nullptr);
             complete (tree);
             params.replaceState (tree);
         }

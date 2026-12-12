@@ -109,8 +109,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   John's play-through (D-163): presets to show in the drawer (proposal, waiting on his go); vocal
   below and drums in Heaven measured, A/B files in parallux-renders\_auditions for his ears.
   His picks built (D-164): no Leak at Deep Sea, no warble of Underwater's own.
-  Item 1, "Takes over" (D-165): step 1 of 3 done, the core (Params::Own, test_own). Next: step 2,
-  the plugin (owned saved with the state, the drawer shows what is heard), then drum presets.
+  Item 1, "Takes over" (D-165): steps 1 and 2 of 3 done: the core (Params::Own, test_own) and the plugin
+  (owned saved with the state, the drawer shows what is heard, takesOver test). Next: drum presets.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

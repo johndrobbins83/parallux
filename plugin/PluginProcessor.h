@@ -82,6 +82,16 @@ public:
     // Whether the settings make the chain split the signal, for the display.
     bool splits() const noexcept { return readParams().splits(); }
     px::Params settings() const noexcept { return readParams(); }
+
+    // A control taken over (D-165): owned, it is heard as set wherever the Axis is; free, it
+    // follows the Axis. Saved with the state, A and B and user presets; a factory preset, Land and
+    // Rand own none. For the window's thread, read on the audio thread with each block's settings.
+    bool owns (px::Params::Own c) const noexcept;
+    void setOwned (px::Params::Own c, bool on) noexcept;
+    void ownNone() noexcept;
+    // What the drawer shows a free control at: the Advanced pages and the Axis, nothing owned,
+    // without the front panel's macros (they are the panel's, on top).
+    px::Params heardFree() const noexcept { return readParams (false).onAxisFree(); }
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
     // How many hits or notes have started the envelopes, for the light (D-95).
@@ -118,7 +128,7 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-    px::Params readParams() const noexcept;
+    px::Params readParams (bool macros = true) const noexcept;
     void readTransport() noexcept;
     bool beginMetering (const px::Params&) noexcept;
     void publish (const px::Meter::Reading&) noexcept;
@@ -131,6 +141,9 @@ private:
     void complete (juce::ValueTree&) const; // migrated, then every parameter given a value (D-149)
     int lastSlot = -1;
     int program = 0;
+    std::array<std::atomic<std::uint64_t>, 2> ownBits {};
+    juce::String ownedText() const;                 // the owned controls' IDs, for a saved tree
+    void ownFrom (const juce::ValueTree&) noexcept;  // and back: none, if the tree names none
     px::Chain chain;
     px::Meter meter;                    // the audio thread's, as is metering
     px::Presence inThere, outThere;

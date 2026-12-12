@@ -177,13 +177,13 @@ bool stepByKeys (juce::Slider& s, const juce::KeyPress& k)
 }
 
 Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
-    : juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox), label (std::move (l)), big (b),
+    : juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox), proc (p), info (info),
+      entry (px::owned::find (info.id)), label (std::move (l)), big (b),
       attachment (p.state(), info.id, *this)
 {
     setTitle (info.name);
-    setDescription (info.description);
-    setHelpText (info.description);
     setComponentID (info.id);
+    describe();
     setMouseDragSensitivity (big ? 220 : 180);
     setWantsKeyboardFocus (true);
     if (auto* q = p.state().getParameter (info.id))
@@ -191,6 +191,79 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
 }
 
 void Dial::setCompact (bool c) { compact = c; repaint(); }
+
+// Taken over or following, in what a screen reader and the hover help say (rule 17).
+void Dial::describe()
+{
+    juce::String d (info.description);
+    if (entry != nullptr)
+        d << (ownedShown ? " Taken over: it stays where it is set, wherever the Axis is. Double-click or Delete gives it back to the Axis."
+                         : " Follows the Axis, and shows where the Axis has it. Turning it takes it over from there.");
+    setDescription (d);
+    setHelpText (d);
+}
+
+bool Dial::isOwned() const noexcept { return entry != nullptr && proc.owns (entry->own); }
+
+double Dial::shownValue() const noexcept
+{
+    return entry != nullptr && heardSet && ! isOwned() ? double (heard) : getValue();
+}
+
+void Dial::setHeard (const px::Params& free)
+{
+    if (entry == nullptr) return;
+    const float v = px::Params::field (free, entry->own) * entry->scale;
+    const bool o = isOwned();
+    const bool moved = ! heardSet || v != heard;
+    heard = v;
+    heardSet = true;
+    if (o != ownedShown) { ownedShown = o; describe(); repaint(); }
+    else if (moved && ! o) repaint();
+}
+
+// From where it showed: the parameter is set to what the Axis had it at, then owned.
+void Dial::takeOver()
+{
+    if (entry == nullptr || isOwned()) return;
+    const double from = shownValue();
+    proc.setOwned (entry->own, true);
+    setValue (from, juce::sendNotificationSync);    // through the attachment, as one gesture
+    ownedShown = true;
+    describe();
+    repaint();
+}
+
+void Dial::mouseDown (const juce::MouseEvent& e)
+{
+    if (e.mods.isLeftButtonDown() && e.getNumberOfClicks() < 2) takeOver();
+    juce::Slider::mouseDown (e);
+}
+
+void Dial::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    juce::Slider::mouseDoubleClick (e);      // to the default, where the place lands as tuned
+    if (entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; describe(); repaint(); }
+}
+
+void Dial::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    takeOver();
+    juce::Slider::mouseWheelMove (e, w);
+}
+
+bool Dial::keyPressed (const juce::KeyPress& k)
+{
+    using K = juce::KeyPress;
+    const int code = k.getKeyCode();
+    const bool back = code == K::deleteKey || code == K::backspaceKey;
+    const bool step = code == K::upKey || code == K::downKey || code == K::leftKey || code == K::rightKey
+                   || code == K::pageUpKey || code == K::pageDownKey || code == K::homeKey || code == K::endKey;
+    if (step && ! (k.getModifiers().isCtrlDown() || k.getModifiers().isAltDown() || k.getModifiers().isCommandDown())) takeOver();
+    const bool used = stepByKeys (*this, k);
+    if (used && back && entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; describe(); repaint(); }
+    return used;
+}
 
 void Dial::paint (Graphics& g)
 {
@@ -203,8 +276,9 @@ void Dial::paint (Graphics& g)
 
     const auto range = getNormalisableRange();
     const float placeOwn = own ? juce::jlimit (0.0f, 2.0f, own()) : 0.0f;
-    const float total = juce::jlimit (0.0f, 200.0f, placeOwn * 100.0f + float (getValue()));
-    const float f = own ? total / 200.0f : float (range.convertTo0to1 (getValue()));
+    const double value = shownValue();     // where the Axis has it, while it follows (D-165)
+    const float total = juce::jlimit (0.0f, 200.0f, placeOwn * 100.0f + float (value));
+    const float f = own ? total / 200.0f : float (range.convertTo0to1 (juce::jlimit (range.start, range.end, value)));
     const bool bipolar = ! own && range.start < 0.0 && range.end > 0.0;
     const float a0 = 0.75f * pi, span = 1.5f * pi, turn = a0 + span * f;
     for (int i = 0; i <= 20; ++i)
@@ -247,8 +321,15 @@ void Dial::paint (Graphics& g)
         g.setColour (juce::Colours::white);
         g.fillEllipse (cx + std::cos (an) * rd - 2.2f, cy + std::sin (an) * rd - 2.2f, 4.4f, 4.4f);
     }
-    auto shown = own ? percent (total) : getTextFromValue (getValue());
-    if (shown.endsWith (" %")) shown = percent (getValue());
+    if (ownedShown)
+    {
+        // Taken over: a small mark at the top right, as the hover help says.
+        const float mx = cx + r + (compact ? 9.0f : 14.0f), my = cy - r - (compact ? 4.0f : 6.0f);
+        g.setColour (C::accent);
+        g.fillEllipse (mx - 2.5f, my - 2.5f, 5.0f, 5.0f);
+    }
+    auto shown = own ? percent (total) : getTextFromValue (value);
+    if (shown.endsWith (" %")) shown = percent (value);
     text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : compact ? 10.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
 }
 

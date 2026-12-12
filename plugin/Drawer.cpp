@@ -630,6 +630,10 @@ void Drawer::timerCallback()
 {
     if (! isShowing()) return;
     refresh();
+    // Every control the Axis moves shows where the Axis has it, until it is taken over (D-165).
+    const auto free = proc.heardFree();
+    for (auto& c : owned)
+        if (auto* d = dynamic_cast<Dial*> (c.get()); d != nullptr && d->follows()) d->setHeard (free);
     // The band's range follows its crossovers.
     const float split[2] { value (P::lowMid.id), value (P::midHigh.id) };
     if (shown == Field && (split[0] != splitShown[0] || split[1] != splitShown[1]))

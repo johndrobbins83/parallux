@@ -3195,6 +3195,102 @@ void userPresets()
     folder.deleteRecursively();
 }
 
+// A control taken over (D-165, John's "Takes over"): the table is whole, owned is saved and comes
+// back wherever a state goes, a factory preset owns nothing, and a dial takes over from where it
+// showed, without a jump, and gives it back on Delete.
+void takesOver()
+{
+    using Own = px::Params::Own;
+    // Every one of the core's controls once, each a parameter, each read in its own units.
+    {
+        ParalluxProcessor p;
+        int seen[px::Params::kOwnCount] {};
+        bool units = true;
+        for (const auto& e : px::owned::table())
+        {
+            ++seen[int (e.own)];
+            auto* q = p.state().getParameter (e.info->id);
+            if (q == nullptr) { units = false; continue; }
+            const auto& r = q->getNormalisableRange();
+            const float v = r.snapToLegalValue (r.start + 0.37f * (r.end - r.start));
+            set (p, e.info->id, v);
+            const float got = px::Params::field (p.settings(), e.own) * e.scale;
+            if (std::abs (got - v) > 1e-3f * std::max (1.0f, std::abs (v))) { units = false; std::printf ("    %s: %g read as %g\n", e.info->id, v, got); }
+            set (p, e.info->id, r.convertFrom0to1 (q->getDefaultValue()));
+        }
+        bool once = true;
+        for (int n : seen) once = once && n == 1;
+        check (once, "every control the Axis moves is one parameter, once");
+        check (units, "and each reads as the core has it");
+    }
+    // Owned at Heaven: no grains; saved, it comes back owned and still has none.
+    {
+        ParalluxProcessor p;
+        set (p, { { "macro.axis", 100.0f } });
+        check (p.settings().onAxis().grain.mix > 0.5f, "Heaven brings its grains");
+        p.setOwned (Own::grainMix, true);
+        set (p, "grain.mix", 0.0f);
+        check (p.settings().onAxis().grain.mix == 0.0f, "taken over at 0, Heaven has none");
+        juce::MemoryBlock m; p.getStateInformation (m);
+        ParalluxProcessor q; q.setStateInformation (m.getData(), int (m.getSize()));
+        check (q.owns (Own::grainMix) && ! q.owns (Own::grainSize) && q.settings().onAxis().grain.mix == 0.0f, "a project brings it back taken over");
+        check (! q.state().state.hasProperty ("owned"), "and owned is not left in the parameters' state");
+        // A and B each keep their own.
+        p.storeSlot (0);
+        p.ownNone();
+        check (! p.owns (Own::grainMix), "owning none frees it");
+        p.recallSlot (0);
+        check (p.owns (Own::grainMix), "A brings it back taken over");
+        p.storeSlot (1);
+        p.getStateInformation (m);
+        ParalluxProcessor s; s.setStateInformation (m.getData(), int (m.getSize()));
+        s.ownNone();
+        s.recallSlot (1);
+        check (s.owns (Own::grainMix), "a slot saved with the project keeps it");
+        // A user preset too.
+        const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("parallux-test-owned");
+        folder.deleteRecursively();
+        const auto file = p.savePreset ("Drums", folder);
+        p.setCurrentProgram (1);
+        check (! p.owns (Own::grainMix), "a factory preset owns nothing");
+        p.loadPreset (file);
+        check (p.owns (Own::grainMix), "a user preset brings it back taken over");
+        p.land();
+        check (! p.owns (Own::grainMix), "Land owns nothing");
+        folder.deleteRecursively();
+        // A project from before D-165 has no word for it: nothing owned, as it sounded.
+        ParalluxProcessor old;
+        old.setOwned (Own::send, true);
+        auto tree = q.state().copyState();
+        tree.setProperty ("stateVersion", 1, nullptr);
+        juce::MemoryBlock o; old.copyXmlToBinary (*tree.createXml(), o);
+        old.setStateInformation (o.getData(), int (o.getSize()));
+        check (! old.owns (Own::send) && ! old.owns (Own::grainMix), "an older project owns nothing");
+    }
+    // The dial: it shows where the Axis has it, takes over from there, and Delete gives it back.
+    {
+        ParalluxProcessor p;
+        set (p, { { "macro.axis", 100.0f } });
+        px::ui::Dial d (p, px::param::grainMix, {}, false);
+        d.setHeard (p.heardFree());
+        const float heaven = p.settings().onAxis().grain.mix * 100.0f;
+        check (d.follows() && ! d.isOwned() && std::abs (d.shownValue() - heaven) < 1e-3, "a free dial shows Heaven's grains (" + std::to_string (d.shownValue()) + "%)");
+        check (d.getDescription().contains ("Follows the Axis"), "and says it follows the Axis");
+        d.takeOver();
+        check (d.isOwned() && std::abs (get (p, "grain.mix") - heaven) < 0.5f, "taken over, the control is set to where it showed");
+        check (std::abs (p.settings().onAxis().grain.mix * 100.0f - heaven) < 0.5f, "so what is heard does not jump");
+        check (d.getDescription().contains ("Taken over"), "and it says so");
+        set (p, "macro.axis", 33.0f);
+        check (std::abs (p.settings().onAxis().grain.mix * 100.0f - heaven) < 0.5f, "moving the Axis leaves it where it is");
+        d.keyPressed (juce::KeyPress (juce::KeyPress::deleteKey));
+        d.setHeard (p.heardFree());
+        check (! d.isOwned() && get (p, "grain.mix") == 0.0f, "Delete gives it back to the Axis, at its default");
+        check (p.settings().onAxis().grain.mix == p.heardFree().grain.mix, "and it follows the Axis again");
+        px::ui::Dial w (p, px::param::macroWidth, {}, false);
+        check (! w.follows(), "a front panel macro is not one of them");
+    }
+}
+
 // The duck and the shaper (D-81): each reaches the chain, and is held to its range.
 void shaper()
 {
@@ -4980,6 +5076,7 @@ int main (int argc, char** argv)
     welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png
     landButton();
     userPresets();
+    takesOver();
     shaper();
     texture();
     keep();

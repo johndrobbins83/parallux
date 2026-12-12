@@ -2985,3 +2985,13 @@ steps, each its own commit:
 3. Drum presets on top (D-164), for John's ears.
 Automation of a control that is not owned still moves it as before (from where the Axis puts it),
 so a project's automation sounds as it did.
+- Step 2 built (2026-12-12): plugin/Owned.h maps each Own to its parameter and units. Owned is the
+  state property "owned" (a list of IDs) in projects, A/B and .pxpreset files, read and removed on
+  load; a factory preset, Land and Rand own none; a file without it owns none. Every drawer dial
+  the Axis moves shows heardFree() (the Advanced pages and the Axis, none owned, without the front
+  panel's macros, which are the panel's on top) from the drawer's 10 Hz tick. The first click, drag,
+  wheel or arrow key sets the parameter to where it showed and owns it, so nothing jumps; an owned
+  dial has a small accent dot at its top right and stays put. Double-click or Delete sets the
+  default and frees it. The hover help and screen-reader description say which (rule 17). On the
+  Below page a free dial's total includes what Deep Sea or Hell add. Not taken over: a value set by
+  automation or by a screen reader's own value change, which moves the control as before.
