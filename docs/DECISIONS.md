@@ -2967,4 +2967,21 @@ weird effect", and "yes start building item 1".
   limit stands in item 1's way (turning a preset's value down in the drawer), so the two are built
   together, once John has chosen how a control set in the drawer meets the Axis.
 
-
+**D-165 · A control taken over: the drawer shows what is heard (2026-12-12).** John asked that a
+preset's controls show in the Advanced pages "so that they can be minimally altered", and chose
+"Takes over" of three ways: every control in the drawer shows where it really is and moves with the
+Axis; once turned (in the drawer), it stays exactly where it is put and stops following the Axis,
+and the others keep following; a mark shows which; a double-click gives it back. Built in three
+steps, each its own commit:
+1. The core (this commit): Params::Own lists the 62 controls the Axis moves, own[] says which are
+   owned, and onAxis() puts each owned one back as set after the place (onAxisFree() is the place
+   alone). Nothing owned is bit for bit as before, so the null, every place and every saved project
+   are as they were. The one exception kept: an owned below Amount is still gone above the centre
+   (D-85). test_own: owned as set, the rest untouched, Heaven without grains and room, the null with
+   every control owned, finite and under the ceiling at the ends of every travel.
+2. The plugin: which controls are owned is saved with the state (a property, not a parameter, so no
+   ID changes, rule 4); a factory preset owns nothing; the drawer's knobs show onAxisFree() for the
+   free ones and take over on the first touch, starting from where they showed.
+3. Drum presets on top (D-164), for John's ears.
+Automation of a control that is not owned still moves it as before (from where the Axis puts it),
+so a project's automation sounds as it did.

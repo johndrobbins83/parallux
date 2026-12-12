@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cmath>
 
 namespace px {
@@ -122,9 +123,91 @@ struct Params
     // Where on the way up an Amount set below is gone by (D-85).
     static constexpr float kBelowGone = 0.05f;
 
+    // The controls the Axis moves, each of which can be taken over (D-165, John: "Takes over").
+    // One that is owned is heard exactly as set, wherever the Axis is; the rest follow the Axis as
+    // they always have. Nothing is owned by default, so the null and every place are as they were.
+    enum class Own : int
+    {
+        width, widthLow, widthHigh, dist, distLow, distHigh, send, sendLow, sendHigh,
+        sizeA, decayA, dampA, sizeB, decayB, dampB,
+        echoL, echoC, echoR, haloL, haloC, haloR, feedback,
+        attack, sustain, duck, release,
+        grainMix, grainSize, grainDensity, grainPitch, grainSpread, grainPosition, grainPanSpread,
+        grainReverse, grainTiming, grainRoom,
+        belowAmount, cutoff, reso, weight, weightAt, narrow, ring, ringAt, warble, warbleRate, smear,
+        belowRoom, drive, tone, press, wide, chorus, chorusRate, vast, vastTime, drift, driftRate,
+        soft, leak, breathe, breatheRate,
+        count
+    };
+    static constexpr int kOwnCount = int (Own::count);
+    std::uint64_t own[2] {};    // which controls are owned, a bit each
+
+    bool owns (Own c) const noexcept { const int k = int (c); return (own[k >> 6] >> (k & 63)) & 1u; }
+    void setOwned (Own c, bool on) noexcept
+    {
+        const int k = int (c);
+        const std::uint64_t bit = std::uint64_t (1) << (k & 63);
+        own[k >> 6] = on ? (own[k >> 6] | bit) : (own[k >> 6] & ~bit);
+    }
+
+    // The field behind each one, so that the window can show what is heard (onAxis's) and the
+    // owned ones can be put back as set.
+    static float& field (Params& p, Own c) noexcept
+    {
+        switch (c)
+        {
+            case Own::width: return p.width;            case Own::widthLow: return p.widthLow;
+            case Own::widthHigh: return p.widthHigh;    case Own::dist: return p.dist;
+            case Own::distLow: return p.distLow;        case Own::distHigh: return p.distHigh;
+            case Own::send: return p.send;              case Own::sendLow: return p.sendLow;
+            case Own::sendHigh: return p.sendHigh;
+            case Own::sizeA: return p.space.a.size;     case Own::decayA: return p.space.a.decay;
+            case Own::dampA: return p.space.a.damp;     case Own::sizeB: return p.space.b.size;
+            case Own::decayB: return p.space.b.decay;   case Own::dampB: return p.space.b.damp;
+            case Own::echoL: return p.echo.left;        case Own::echoC: return p.echo.centre;
+            case Own::echoR: return p.echo.right;       case Own::haloL: return p.halo.left;
+            case Own::haloC: return p.halo.centre;      case Own::haloR: return p.halo.right;
+            case Own::feedback: return p.delay.feedback;
+            case Own::attack: return p.shaper.attack;   case Own::sustain: return p.shaper.sustain;
+            case Own::duck: return p.shaper.duck;       case Own::release: return p.shaper.releaseMs;
+            case Own::grainMix: return p.grain.mix;     case Own::grainSize: return p.grain.sizeMs;
+            case Own::grainDensity: return p.grain.density;   case Own::grainPitch: return p.grain.pitch;
+            case Own::grainSpread: return p.grain.spread;     case Own::grainPosition: return p.grain.position;
+            case Own::grainPanSpread: return p.grain.panSpread; case Own::grainReverse: return p.grain.reverse;
+            case Own::grainTiming: return p.grain.timing;     case Own::grainRoom: return p.grain.room;
+            case Own::belowAmount: return p.below.amount; case Own::cutoff: return p.below.cutoff;
+            case Own::reso: return p.below.reso;        case Own::weight: return p.below.weight;
+            case Own::weightAt: return p.below.weightAt; case Own::narrow: return p.below.narrow;
+            case Own::ring: return p.below.ring;        case Own::ringAt: return p.below.ringAt;
+            case Own::warble: return p.below.warble;    case Own::warbleRate: return p.below.warbleRate;
+            case Own::smear: return p.below.smear;      case Own::belowRoom: return p.below.room;
+            case Own::drive: return p.below.drive;      case Own::tone: return p.below.tone;
+            case Own::press: return p.below.press;      case Own::wide: return p.below.wide;
+            case Own::chorus: return p.below.chorus;    case Own::chorusRate: return p.below.chorusRate;
+            case Own::vast: return p.below.vast;        case Own::vastTime: return p.below.vastTime;
+            case Own::drift: return p.below.drift;      case Own::driftRate: return p.below.driftRate;
+            case Own::soft: return p.below.soft;        case Own::leak: return p.below.leak;
+            case Own::breathe: return p.below.breathe;  case Own::breatheRate: return p.below.breatheRate;
+            case Own::count: break;
+        }
+        return p.width;
+    }
+    static float field (const Params& p, Own c) noexcept { return field (const_cast<Params&> (p), c); }
+
     // The Axis, put into the controls (D-76). At 0, these settings exactly. Above, the place is
-    // added to them; below, the Amount is.
+    // added to them; below, the Amount is. A control that is owned is then put back as set (D-165).
     Params onAxis() const noexcept
+    {
+        Params p = onAxisFree();
+        if (own[0] | own[1])
+            for (int k = 0; k < kOwnCount; ++k)
+                // Above, what is below is gone (D-85), owned or not.
+                if (owns (Own (k)) && ! (Own (k) == Own::belowAmount && axis > 0.0f)) field (p, Own (k)) = field (*this, Own (k));
+        return p;
+    }
+
+    // The Axis alone, with nothing owned: what the window shows a control taking over from.
+    Params onAxisFree() const noexcept
     {
         Params p = *this;
         if (! isFinite (axis) || axis == 0.0f) return p;
