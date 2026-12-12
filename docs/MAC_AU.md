@@ -184,5 +184,5 @@ Fine for a few testers you know, not for a public release.
 ## Before shipping the AU
 
 Record in `docs/DECISIONS.md` when the Mac build has passed part A and the Logic row of the host
-matrix, and whether the Mac release is in 1.0 (it is deferred today, item 12). The plan's Stage H
-item 7 and its master checklist ("AU signed and notarized, auval passed") apply from then on.
+matrix. The Mac release is due at launch (John, D-145: "I will get mac sorted before we launch"),
+so part B is release work for 1.0: the plan's Stage H item 7 is not optional.

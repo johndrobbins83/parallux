@@ -2899,7 +2899,7 @@ Only FL Studio is installed here, so this step is the matrix itself and the part
   and runs again when Binaural lands.
 
 **D-161 · The Audio Unit, written down for a Mac (2026-12-11).** John: "add the steps to create the
-AU file when i can get on a mac". Item 12 (Mac deferred) stands; this only makes it ready.
+AU file when i can get on a mac". The Mac is due at launch (D-145, which changed item 12); this makes it ready.
 - `docs/MAC_AU.md`: part A, on John's own Mac (Xcode and Homebrew; clone; a universal build with
   `-DPX_AU=ON`; the plugin tests; install to ~/Library/Audio/Plug-Ins; `auval -v aumf Prlx Btra`;
   pluginval; Logic's Plug-in Manager; a Logic row in the host matrix). Part B, other Macs: the
@@ -2912,3 +2912,20 @@ AU file when i can get on a mac". Item 12 (Mac deferred) stands; this only makes
   `auval -a` shows, as this is untested.
 - On a Mac the crash log is off (Windows only); macOS's own reports in ~/Library/Logs/
   DiagnosticReports stand in. The doc says so.
+
+**D-162 · The website packet brought up to date (2026-12-11).** John: "update the web packet with
+all the up to date stuff and ... grab screenshots of the plugin for the website" from FL.
+- Screenshots redrawn with `test_plugin --shots website/screenshots`: the 18 as before, now with
+  the travelling figure (D-151), the critters (D-154) and the sea god on legs (D-155), plus the
+  close-ups front-burrow and front-crust that --shots now also draws.
+- From FL: no desktop control in this session, so nothing was clicked. Parallux was already open
+  on FL's master at Init (Land), so the screen was captured as it stood (read only) into
+  screenshots/in-fl-studio/: the whole screen, the plugin window with FL's title bar, the panel
+  alone. FL's registered user name and its update notice painted out, the taskbar cropped.
+- copy.md: the world paragraph names the figure's forms and the crust, the critters; Readable
+  Text (D-146); CPU from D-147 (Studio presets under 1.5% of a core, everything under 8%); new
+  captions. specs.md: CPU, Readable Text, and macOS formats as AU, VST3 and CLAP (D-145, D-161;
+  not yet built, so this line waits on the Mac build). README: what was redone and how.
+- Presets unchanged since D-144, so presets.md and presets.csv stay. website.zip in the repo's
+  root (untracked, from 12-08) is remade from the folder.
+

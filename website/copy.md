@@ -42,7 +42,11 @@ swimming and dark, down to the **Deep Sea**.
 Everything else follows the Axis. Width, distance, rooms, echoes, shimmer, granular clouds and
 texture all come in as it moves, tuned so that halfway is a setting you would actually use and the
 ends are the edge of taste, not the edge of the parameter. A pixel-art world on the screen climbs
-and dives with it, so you can see where the sound is.
+and dives with it, so you can see where the sound is, and a little traveller goes along, changing
+with a flash and a burst of sparks as he arrives somewhere new: a caped flyer in the Sky, a wizard
+in Space, a robed figure at Heaven's gates; bones Underground, until he breaks through the crust
+to the devil's Underworld; a merman Underwater, and a winged sea god standing on the floor of the
+Deep Sea. Worms, a rabbit's burrow and drifting jellyfish keep the world alive along the way.
 
 Width is only useful if it survives mono, so Parallux is built to keep it. Its width works on the
 sides of the sound without touching the middle, so folding to mono keeps the level of the
@@ -64,7 +68,8 @@ factory presets are all you need.
 - Land is a true bypass: at 0, with everything at its default, the output equals the input bit
   for bit.
 - Five places above and below, each tuned by ear, with a smooth sweep through every one of them.
-- A pixel-art world on the screen follows the Axis, from the clouds to the sea floor.
+- A pixel-art world on the screen follows the Axis, from the clouds to the sea floor, with a
+  traveller who changes form in every place and breaks through the crust into the Underworld.
 
 **The front panel**
 - Axis, a D-pad for width and distance, Shimmer/Texture, Grains, Brightness, Dry/Wet and Output.
@@ -110,10 +115,14 @@ factory presets are all you need.
 - Works from the keyboard alone: Tab to every control, arrows to turn them, Escape to close.
 - Screen readers read every control with its name, value and description.
 - High Contrast and Reduce Motion options. High Contrast follows Windows' own setting by default; Reduce Motion is off until you turn it on.
+- Readable Text: bolder, less tightly spaced labels with nothing tiny, on its own or with a larger
+  window. It starts on if Windows' text size is set above 100%.
 - A welcome panel the first time it opens.
 
 **For the mix**
 - Zero latency.
+- Light on the CPU: the Studio presets use under 1.5% of one core, and even everything switched on
+  at once stays under 8% (measured at 48 kHz with 64-sample buffers).
 - Mono or stereo in, stereo out.
 - Extra outputs carrying the left and right of the field separately, and a Field Select switch for
   hosts like FL Studio that do not route an effect's extra outputs.
@@ -151,6 +160,11 @@ factory presets are all you need.
 | 16-drawer-meters.png | Meters: goniometer, width per band, correlation and mono loss. |
 | 17-welcome.png | The welcome: the Axis in three sentences. |
 | 18-high-contrast.png | High Contrast, for a bright room or low vision. |
+| front-burrow.png | Just below Land: the rabbit's burrow, and the worms in the earth. |
+| front-crust.png | Underground: the crust cracks and glows as the Axis pushes toward the Underworld. |
+| in-fl-studio/fl-01-whole-screen.png | Parallux in FL Studio. |
+| in-fl-studio/fl-02-plugin-window.png | Parallux on FL Studio's master, at Land. |
+| in-fl-studio/fl-03-plugin-only.png | The front panel at Land, as it opens in a host. |
 
 ## Availability
 
