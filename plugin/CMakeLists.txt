@@ -14,9 +14,16 @@ option(PX_STANDALONE "Also build the standalone app" OFF)
 # To install it for real: cmake -B build -DPX_INSTALL=ON, with no host running.
 option(PX_INSTALL "Copy the built plugin into the system VST3 folder" OFF)
 
+# The Audio Unit, for Logic and other Mac hosts: macOS only, and opt-in until a Mac build has been
+# checked (DECISIONS item 12, D-161). Steps in docs/MAC_AU.md: cmake -B build -G Xcode -DPX_AU=ON ...
+option(PX_AU "Also build the Audio Unit (macOS only)" OFF)
+
 set(PX_FORMATS VST3)
 if(PX_STANDALONE)
     list(APPEND PX_FORMATS Standalone)
+endif()
+if(APPLE AND PX_AU)
+    list(APPEND PX_FORMATS AU)
 endif()
 
 juce_add_plugin(Parallux

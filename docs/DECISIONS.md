@@ -2897,3 +2897,18 @@ Only FL Studio is installed here, so this step is the matrix itself and the part
   when a host in the matrix has passed check 11.
 - Binaural is 1.1 (D-82), so the plan's "latency with Binaural on" is check 3 at latency 0 for now,
   and runs again when Binaural lands.
+
+**D-161 · The Audio Unit, written down for a Mac (2026-12-11).** John: "add the steps to create the
+AU file when i can get on a mac". Item 12 (Mac deferred) stands; this only makes it ready.
+- `docs/MAC_AU.md`: part A, on John's own Mac (Xcode and Homebrew; clone; a universal build with
+  `-DPX_AU=ON`; the plugin tests; install to ~/Library/Audio/Plug-Ins; `auval -v aumf Prlx Btra`;
+  pluginval; Logic's Plug-in Manager; a Logic row in the host matrix). Part B, other Macs: the
+  quarantine flag for trusted testers, then Developer ID signing, notarization and a .pkg for
+  Stage H.
+- `PX_AU`, a CMake option, off by default and only on Apple, so Windows, Linux and the tagged macOS
+  CI build are unchanged until a Mac build has been checked by hand. Turn it on in CI then.
+- The AU's type will be `aumf` (music effect), JUCE's choice for an effect with MIDI input
+  (D-96's envelopes). Logic lists it under Audio FX as usual. The doc says to check the type
+  `auval -a` shows, as this is untested.
+- On a Mac the crash log is off (Windows only); macOS's own reports in ~/Library/Logs/
+  DiagnosticReports stand in. The doc says so.

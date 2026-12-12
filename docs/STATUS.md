@@ -103,6 +103,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   what the tests already prove) and scripts\host-matrix.ps1 (pluginval, strictness 10, editor open,
   4 rates, blocks 32-1,024). Its first run found the preset number missing from saved projects;
   fixed, passes, beta 1 re-packaged. Next: John runs the FL row; trial hosts after; testers.
+  Mac (D-161): docs\MAC_AU.md, the steps for an AU on a Mac (build with -DPX_AU=ON, auval, Logic,
+  signing); not yet built on a Mac, still deferred (item 12).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

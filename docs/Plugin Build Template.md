@@ -441,6 +441,31 @@ a release page with honest claims, demos and a Trust section (signing, checksums
 test results, and that it was built with Claude Code and tuned by ear). Tested on a clean Windows
 machine with no build tools.
 
+## Mac and the Audio Unit
+
+Decide in Stage A whether a Mac release is in 1.0. Either way, set it up so it costs nothing until
+someone is at a Mac:
+
+- In the plugin's CMake, an opt-in switch: `option(PX_AU ... OFF)` and
+  `if(APPLE AND PX_AU) list(APPEND PX_FORMATS AU)`. Keep platform code behind `#if JUCE_WINDOWS`
+  (and the like) from the start, and let CI build macOS on version tags as a portability check.
+- On the Mac: Xcode, Homebrew (`cmake git git-lfs`), clone with `--recursive`, then
+  `cmake -B build-mac -G Xcode -DPX_BUILD_PLUGIN=ON -DPX_AU=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"`
+  and `cmake --build build-mac --config Release`. Run the plugin tests there.
+- Install into `~/Library/Audio/Plug-Ins/Components` (and `VST3`, `CLAP`), then
+  `killall -9 AudioComponentRegistrar` so macOS sees the new build.
+- `auval -a` shows the AU's type and codes; `auval -v <type> <plugin code> <maker code>` must
+  end with AU VALIDATION SUCCEEDED, or Logic refuses it. The type is `aufx` for an effect,
+  `aumf` for an effect that takes MIDI, `aumu` for an instrument. pluginval on the `.component`
+  too.
+- Logic: Settings > Plug-in Manager, Reset & Rescan; then a Logic row in the host matrix. Logic
+  gives an effect no extra outputs, so plan a fallback for any extra-bus feature.
+- To share: unsigned builds need `xattr -dr com.apple.quarantine <file>` on each tester's Mac.
+  For release: Apple Developer Program, a Developer ID certificate, `codesign --options runtime
+  --timestamp`, `xcrun notarytool submit --wait`, `xcrun stapler staple`, a signed `.pkg`.
+
+Parallux's full step-by-step version is `docs/MAC_AU.md` in its repo.
+
 ## Stage I · Later
 
 Everything in `LATER.md` that survived review, each priced, with its dependency and a "worth it
