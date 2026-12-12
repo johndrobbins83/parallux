@@ -3053,3 +3053,13 @@ In beside Dry/Wet (D-168) and the drawer showing what is heard (D-165). The thre
 FL. website.zip in the repo's root (untracked) remade. Seen while checking: the Below page's line
 under the curve (CUTOFF, RES, WEIGHT) reads the place's own values, not Deep Sea's or the controls',
 unlike its dials since D-165.
+
+**D-171 · The Below page's figures read what is heard (2026-12-12).** John: "fix the below page
+readout". The line under the curve (CUTOFF, RES, WEIGHT) read the place and the controls as set,
+without what the Axis's depth adds, so at Deep Sea it said weight 0 dB where 12 is heard (seen in
+D-170). Now Drawer::belowReadout(): onAxis(), so the place, Deep Sea's or Hell's depth, the
+controls and what is owned (D-165), each held to the stage's own range (cutoff 120 Hz-20 kHz,
+resonance 0-100%, weight 0-12 dB). It is repainted from the drawer's tick when it changes, so it
+follows the Axis. Tested: Underwater at -50 reads 245 Hz, 15%, 0 dB; at -100, 332 Hz, 100%,
++12 dB; Deep Sea for Vocals 0% and +6 dB. The curve itself is as it was: solid the place, dashed
+the bottom of the Axis, as their labels say. website screenshots redrawn.

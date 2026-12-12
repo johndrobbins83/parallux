@@ -40,6 +40,8 @@ public:
     // Dims what does nothing as things are set (its timer calls it; so can a test).
     void refresh();
 
+    juce::String belowReadout() const;      // the line under the Below curve: what is heard there (D-171)
+
 private:
     struct Placed
     {
@@ -64,6 +66,7 @@ private:
     void buildMeters();
     static juce::Rectangle<int> envCardAt (int);
     float placeOwn (const juce::String& id) const;
+    juce::String belowRead;                 // as last painted
     Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
     Dial& addDial (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, bool small, int band = -1, int only = 0);
     void addChoice (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt);

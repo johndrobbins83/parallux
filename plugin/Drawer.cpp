@@ -405,6 +405,13 @@ Rectangle<int> Drawer::envCardAt (int i)
 // Wireframe 3: the place, picked from two cards; Amount; the curve drawn inside the place; the
 // slope; then the place's character in four groups, each dial showing what the place does in all
 // with a white dot at its own. What this place barely uses is dimmed, never hidden.
+String Drawer::belowReadout() const
+{
+    const auto s = proc.settings().onAxis().below.settings();
+    const float cut = juce::jlimit (120.0f, 20000.0f, s.cutoff), res = juce::jlimit (0.0f, 1.0f, s.reso), wt = juce::jlimit (0.0f, 12.0f, s.weight);
+    return "CUTOFF " + hz (cut) + "   RES " + String (juce::roundToInt (res * 100.0f)) + "%   WEIGHT " + (wt > 0.0f ? "+" : "") + String (wt, 1) + " dB";
+}
+
 float Drawer::placeOwn (const String& id) const
 {
     px::Below b;
@@ -630,6 +637,8 @@ void Drawer::timerCallback()
 {
     if (! isShowing()) return;
     refresh();
+    // The Below page's line of figures follows the Axis too (D-171).
+    if (shown == Below && belowReadout() != belowRead) repaint (kPad, 300, getWidth() - 2 * kPad, 24);
     // Every control the Axis moves shows where the Axis has it, until it is taken over (D-165).
     const auto free = proc.heardFree();
     for (auto& c : owned)
@@ -759,9 +768,11 @@ void Drawer::paint (Graphics& g)
         g.setFont (plex (9.5f, 600));
         g.setColour (px::ui::colour::muted);
         g.drawFittedText ("Or the Axis below 0. The rest of this page is what the place sounds like when you get there.", Rectangle<int> (106, 284, 104, 64), juce::Justification::topLeft, 5, 1.0f);
-        // What the cutoff dot says.
-        const auto s = belowCurve->now();
-        text (g, "CUTOFF " + hz (s.cutoff) + "   RES " + String (juce::roundToInt (s.reso * 100.0f)) + "%   WEIGHT " + (s.weight > 0.0f ? "+" : "") + String (s.weight, 1) + " dB",
+        // What is heard at the bottom of where the Axis is (D-171): the place, what the Axis's depth
+        // adds (Deep Sea, Hell) and the controls, owned or not, as the dials show; each held to the
+        // range the stage holds it to.
+        belowRead = belowReadout();
+        text (g, belowRead,
               float (getWidth() - kPad), 312, 9, px::ui::colour::label, juce::Justification::centredRight, 700, 0.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad, 352, getWidth() - 2 * kPad, 1);

@@ -3326,6 +3326,21 @@ void takesOver()
         check (p.settings().onAxis().grain.mix == p.heardFree().grain.mix, "and it follows the Axis again");
         px::ui::Dial w (p, px::param::macroWidth, {}, false);
         check (! w.follows(), "a front panel macro is not one of them");
+        // The Below page's line of figures is what is heard too (D-171).
+        ParalluxProcessor q;
+        set (q, { { "below.mode", 1.0f }, { "macro.axis", -50.0f } });
+        px::ui::Drawer dr (q);
+        const auto at50 = dr.belowReadout();
+        set (q, "macro.axis", -100.0f);
+        const auto at100 = dr.belowReadout();
+        check (at50.contains ("WEIGHT 0.0 dB") && at100.contains ("WEIGHT +12.0 dB") && at50 != at100,
+               "the Below page reads Underwater's weight at -50 and Deep Sea's at -100 (" + at50.toStdString() + " | " + at100.toStdString() + ")");
+        for (int k = 0; k < px::presets::kCount; ++k)
+            if (juce::String (px::presets::kAll[k].name) == "Below: Deep Sea for Vocals")
+            {
+                q.setCurrentProgram (k);
+                check (dr.belowReadout().contains ("RES 0%") && dr.belowReadout().contains ("WEIGHT +6.0 dB"), "and Deep Sea for Vocals as it is heard: " + dr.belowReadout().toStdString());
+            }
     }
 }
 
