@@ -206,12 +206,13 @@ inline const Preset kAll[] {
       { { "macro.axis", -45 }, { "below.mode", 1 }, { "below.cutoff", 0.5 }, { "below.chorus", 50 },
         { "below.chorusRate", 1.4 }, { "below.room", 30 }, { "below.vast", 30 } } },
     // Resonance taken over at -15%: none at all, as John's take (Deep Sea's own resonance, added
-    // by the depths, would otherwise ring at the opened cutoff).
+    // by the depths, would otherwise ring at the opened cutoff). Weight taken over at 6 dB, half
+    // of Deep Sea's 12, which drove the vocal hot (John's pick of 12, 6, 0, D-169).
     { "Below: Deep Sea for Vocals",
       "The deep sea for a vocal: opened up, with no resonance to ring or distort.",
       { { "macro.axis", -100 }, { "below.mode", 1 }, { "below.vast", 30 }, { "below.vastTime", 1 },
-        { "below.chorusRate", -1.5 }, { "below.breathe", 20 }, { "below.reso", -15 } },
-      { "below.reso" } },
+        { "below.chorusRate", -1.5 }, { "below.breathe", 20 }, { "below.reso", -15 }, { "below.weight", 6 } },
+      { "below.reso", "below.weight" } },
 };
 
 inline constexpr int kCount = int (sizeof (kAll) / sizeof (kAll[0]));

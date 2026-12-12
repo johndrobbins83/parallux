@@ -3288,6 +3288,7 @@ void takesOver()
             h = p.settings().onAxis();
             check (p.owns (Own::reso) && std::abs (h.below.reso + 0.15f) < 1e-4f
                    && std::abs (px::SubterraneanParams::underwater().reso + h.below.reso) < 1e-4f, "Deep Sea for Vocals: no resonance at all, Deep Sea's taken over");
+            check (p.owns (Own::weight) && h.below.weight == 6.0f, "and 6 dB of weight, not Deep Sea's 12 (D-169)");
             p.setCurrentProgram (1);
         }
         p.loadPreset (file);

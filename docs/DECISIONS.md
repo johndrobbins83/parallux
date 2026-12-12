@@ -3040,3 +3040,8 @@ clear of the right column at 1035). The same Dial as Out, so its title, descript
 there (rule 17); in the keyboard order before Dry/Wet. The test of the panel's count is now 26.
 Not changed: Deep Sea's weight, waiting on John's ears (an A/B of weight 12, 6 and 0 on the vocal).
 website screenshots of the front panel predate In.
+
+**D-169 · Deep Sea for Vocals at 6 dB of weight (2026-12-12).** John, of the R3 A/B (weight 12, 6
+and 0 on his vocal, as it is and 6 dB hot): "weight 6 dB on deep sea". The preset takes the weight
+over at +6 dB (Underwater's own is 0, so 6 dB in all, where Deep Sea brings 12). Deep Sea's own
+weight, for every other sound, is as it was: the A/B was on the vocal preset.
