@@ -3008,3 +3008,19 @@ the Above group, not a group of their own, to keep John's three groups (D-138); 
 group's end of the Axis is unchanged. The L C R test now sets the shimmer it draws rather than
 assuming the preset an earlier test left (the last preset, now a drum one, has none); the check
 itself is as it was. website: presets.md, presets.csv and the counts, 38 to 40.
+
+**D-167 · Four vocal presets from John's picks (2026-12-12).** Two rounds of A/B on his vocal loop
+(parallux-renders\_auditions\vocal presets). Round 1 picks: "DEep Sea Brighter, watch the resonance
+causing distortion, vocal heaven 2, but i want the shimmer to sound like a choir behind the cvocal.
+Vocal space 2. vocal underwater 2, but it needs to sound wetter, fast chorus". Round 2: "Deep Sea 3.
+Heaven 5, UNderwater 4". Added at the end:
+- "Above: Heaven for Vocals": Axis 100, grain.mix 0 taken over, shimmer amount 80, feedback 60, tone
+  3500 Hz (a warm choir an octave up), duck 100 (it swells between the lines). His take bit for bit.
+- "Above: Space for Vocals": Axis 66.7, duck 100. Bit for bit.
+- "Below: Underwater for Vocals": Axis -45 Underwater, cutoff +0.5 oct, chorus +50, chorus speed +1.4
+  oct, room +30, vast +30. His take had +1.5 oct, past the control's top (1.4); 7% slower, kept
+  rather than change a shipped control's range.
+- "Below: Deep Sea for Vocals": Axis -100 Underwater, vast +30, vast time +1 oct, chorus speed -1.5,
+  breathe +20, resonance taken over at -15%: no resonance at all, as his take (which needed -115%,
+  past the control's -100%; owned, Deep Sea's own +100% is not added). Bit for bit.
+In the Above and Below groups (D-138). website lists and counts, 40 to 44.
