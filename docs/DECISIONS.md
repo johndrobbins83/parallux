@@ -2890,8 +2890,8 @@ Only FL Studio is installed here, so this step is the matrix itself and the part
   program number showed Init or the instance's previous preset. Now `program` is saved in the
   state and restored (clamped; a project from before has none and shows Init, as before), and
   taken out of the parameters' tree as `userPreset` is. Test in `userPresets()`: a project saved on
-  preset 24 opened in an instance on preset 8 comes back as 24, and saves again byte for byte the
-  same. No state version change: older builds ignore the property.
+  preset 24 opened in an instance on preset 8 comes back as 24, and saved again and reopened
+  is 24 still (not byte for byte: kept properties change order on a reload, as they always have). No state version change: older builds ignore the property.
 - Beta 1 had not been handed out, so it is re-packaged from this commit under the same name.
 - Beta 1 stays VST3 only. The CLAP is built but untested in any host here; it joins the package
   when a host in the matrix has passed check 11.
