@@ -37,7 +37,8 @@ const Rectangle<int> kGrille { 1047, 700, 150, 88 };
 // Under the bezel: Advanced, bigger, with A and B under it (small Land and Rand buttons); the
 // wordmark in the middle of the window; Dry/Wet and Out clear of the box.
 const Rectangle<int> kAdv { 266, 694, 196, 46 }, kSlotA { 317, 752, 34, 34 }, kSlotB { 377, 752, 34, 34 };
-const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kMix { 790, 705, 84, 96 }, kOut { 884, 705, 84, 96 };
+// In, Dry/Wet and Out, a row of three at the same spacing (John, 2026-12-12: "add an input gain knob to the left of dry wet").
+const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kIn { 742, 705, 84, 96 }, kMix { 836, 705, 84, 96 }, kOut { 930, 705, 84, 96 };
 constexpr float kArm = 20.0f, kLen = 58.0f;     // a hair bigger (John, 2026-12-07)
 
 juce::Typeface::Ptr typeface (const char* file)
@@ -767,7 +768,7 @@ void SlotBall::paintButton (Graphics& g, bool over, bool down)
 Console::Console (ParalluxProcessor& p)
     : proc (p),
       shimtex (p, P::shine, juce::String (juce::CharPointer_UTF8 ("SHIMMER \xc2\xb7 TEXTURE")), true), grains (p, P::grainMix, "GRAINS", true), air (p, P::bright, "BRIGHTNESS", true),
-      mix (p, P::mix, "DRY/WET", false), out (p, P::outTrim, "OUT", false), axis (p),
+      in (p, P::inTrim, "IN", false), mix (p, P::mix, "DRY/WET", false), out (p, P::outTrim, "OUT", false), axis (p),
       wider (P::wider, arrow ('r')), narrower (P::narrower, arrow ('l')), farther (P::farther, arrow ('u')), nearer (P::nearer, arrow ('d')),
       land (P::land, round()), rand (P::rand, round()),
       advanced (P::advanced, [] (Graphics& g, Rectangle<float> r, bool over, bool down, bool open)
@@ -850,7 +851,7 @@ Console::Console (ParalluxProcessor& p)
     // In the order the keyboard and a screen reader go through them: down the left, the screen's
     // bar, the right column, the bottom row.
     for (juce::Component* c : std::initializer_list<juce::Component*> { &guardLight, &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world, &tipsButton,
-                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &slotA, &slotB, &mix, &out, &grille })
+                                                                        &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &slotA, &slotB, &in, &mix, &out, &grille })
         addAndMakeVisible (c);
 
     for (auto* b : { &wider, &narrower, &farther, &nearer })
@@ -1070,7 +1071,7 @@ void Console::showFeedback (bool on)
 void Console::resized()
 {
     shimtex.setBounds (kShimtex); grains.setBounds (kGrains); air.setBounds (kAir);
-    mix.setBounds (kMix); out.setBounds (kOut);
+    in.setBounds (kIn); mix.setBounds (kMix); out.setBounds (kOut);
     axis.setBounds (kAxis.getX() + 96, kAxis.getY(), 52, kAxis.getHeight());
     const int cx = kDpad.getCentreX(), cy = kDpad.getCentreY(), arm = int (kArm), len = int (kLen);
     farther.setBounds (cx - arm, cy - len, 2 * arm, len - arm);

@@ -328,7 +328,7 @@ private:
     void paintSlotLabels (juce::Graphics&);
 
     ParalluxProcessor& proc;
-    Dial shimtex, grains, air, mix, out;
+    Dial shimtex, grains, air, in, mix, out;
     AxisSlider axis;
     PanelButton wider, narrower, farther, nearer, land, rand, advanced, below, keep, prev, next, presets, tipsButton;
     SlotBall slotA, slotB;

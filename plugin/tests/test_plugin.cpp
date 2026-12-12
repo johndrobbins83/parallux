@@ -3750,7 +3750,7 @@ void frontPanel (const char* picture)
 
     std::vector<juce::Component*> controls;
     for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
-    check (controls.size() == 25, "the front panel has its twenty-two controls, the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
+    check (controls.size() == 26, "the front panel has its twenty-three controls (In since D-168), the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
     {

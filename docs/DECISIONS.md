@@ -3024,3 +3024,19 @@ Heaven 5, UNderwater 4". Added at the end:
   breathe +20, resonance taken over at -15%: no resonance at all, as his take (which needed -115%,
   past the control's -100%; owned, Deep Sea's own +100% is not added). Bit for bit.
 In the Above and Below groups (D-138). website lists and counts, 40 to 44.
+
+**D-168 · Input on the front panel; what "hot" below is (2026-12-12).** John: "Its still coming in
+hot on the underwater and deep sea. Maybe should we add an input gain knob to the left of dry wet?"
+Measured on his vocal (peak -5 dBFS) through the two vocal presets: neither reaches the ceiling
+(peaks -7.5 and -10.2 dBFS before it) and the level is within 2 dB of the dry. Underwater for Vocals
+is linear: the vocal 12 dB hotter is the same sound 12 dB louder, so its heat is not the level in.
+Deep Sea for Vocals is not: 6 dB hotter, what changes is 46 dB under the sound; 12 dB hotter, 26 dB.
+Most of it is Deep Sea's own +12 dB of weight (without it, 57 and 36 dB under) feeding the
+place's level-riding (Soften, Press, the resonance's calm), which do more on a louder sound by
+design; drive, press, soften and the ring each by themselves change it by 1-2 dB at most.
+Built: In, the existing in.trim (no new ID, rule 4), on the front panel to the left of Dry/Wet,
+In, Dry/Wet and Out a row of three at one spacing (kIn 742, kMix 836, kOut 930; Out ends at 1014,
+clear of the right column at 1035). The same Dial as Out, so its title, description and keys are
+there (rule 17); in the keyboard order before Dry/Wet. The test of the panel's count is now 26.
+Not changed: Deep Sea's weight, waiting on John's ears (an A/B of weight 12, 6 and 0 on the vocal).
+website screenshots of the front panel predate In.
