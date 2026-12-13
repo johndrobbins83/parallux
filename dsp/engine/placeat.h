@@ -19,6 +19,9 @@ inline float placeAt (float set, float by, float def, float lo, float hi) noexce
     const float p = std::clamp (def + by, lo, hi);
     if (set == def) return p;
     set = std::clamp (set, lo, hi);
+    // The ends are the ends to the bit: the sums below can round to a hair inside them.
+    if (set <= lo && def > lo) return lo;
+    if (set >= hi && hi > def) return hi;
     if (set < def) return def > lo ? lo + (set - lo) * ((p - lo) / (def - lo)) : p;
     return hi > def ? p + (set - def) * ((hi - p) / (hi - def)) : p;
 }

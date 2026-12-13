@@ -3063,3 +3063,21 @@ resonance 0-100%, weight 0-12 dB). It is repainted from the drawer's tick when i
 follows the Axis. Tested: Underwater at -50 reads 245 Hz, 15%, 0 dB; at -100, 332 Hz, 100%,
 +12 dB; Deep Sea for Vocals 0% and +6 dB. The curve itself is as it was: solid the place, dashed
 the bottom of the Axis, as their labels say. website screenshots redrawn.
+
+**D-172 · A Mac beta, built by GitHub (2026-12-13).** John: "I will need to get mac up and running
+for testers". No version tag had ever been pushed, so Parallux had never been compiled for a Mac.
+- CI's macOS job now runs when asked ([mac] in the commit message, or Run workflow) as well as on a
+  version tag: universal build with the AU on, the core and plugin tests, the plugin tests again as
+  Intel if the runner has Rosetta, the testers' zip, its own install script run on it, auval, and
+  pluginval at strictness 10 on the AU and the VST3. The zip is uploaded only if all that passes.
+- `scripts/package-mac.sh` and `packaging/beta-mac/`: AU, VST3, CLAP, a read-me, install and
+  uninstall scripts. Signed ad hoc, not by an Apple account, so macOS blocks a double-click; testers
+  run the script with `bash` in Terminal, which installs for their user and clears the download mark
+  from the three plugins only. For testers John knows. A public release still needs MAC_AU.md part B.
+- Oldest macOS: 11.0 (Big Sur), the first for Apple Silicon.
+- Found on the way: CI had been failing everywhere but Windows, unnoticed. (1) ui_cpu needs
+  windows.h and was built on every system: Windows only now. (2) A test bound a temporary mouse
+  source to a reference, which only MSVC allows. (3) test_texture worked its input out a second time
+  to compare "to the bit", and -ffast-math rounds the two differently: it now keeps what it sent; the
+  check is as strict. (4) placeAt could round a control at its end to a hair inside it; its ends are
+  now returned as they are. That is the last bit of a float, not a change to hear.

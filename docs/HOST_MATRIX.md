@@ -61,8 +61,10 @@ cannot do it.
 | Bitwig | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Cubase or Studio One | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Any host on Windows 10 | | a tester | - | - | - | - | - | - | - | - | - | - | - |
+| Logic Pro (Mac, AU) | | a tester | - | - | - | - | - | - | - | - | - | - | - |
+| Any VST3 host on a Mac | | a tester | - | - | - | - | - | - | - | - | - | - | - |
 
-Logic is not in the matrix: there is no AU release (Stage A).
+The Mac rows are for the Mac beta (D-172): its zip and how to install it are in MAC_AU.md.
 
 ## Automated runs
 

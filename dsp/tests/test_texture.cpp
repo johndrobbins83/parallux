@@ -339,16 +339,19 @@ int main()
             return o; };
         auto tone = [&] (double hz, double till) { return [=] (std::size_t i) { return i < std::size_t (till * sr) ? float (0.002 * std::sin (kTwoPi * hz * double (i) / sr)) : 0.0f; }; };
         auto minus = [] (Run a, const Run& b) { for (std::size_t i = 0; i < a.l.size(); ++i) { a.l[i] -= b.l[i]; a.r[i] -= b.r[i]; } return a; };
-        px::Params off; const Run dry = chain (off, 3, tone (1000, 9));
-        bool same = true; for (std::size_t i = 0; i < dry.l.size(); ++i) same = same && dry.l[i] == tone (1000, 9) (i);
+        // What went in, kept: worked out again beside the comparison, -ffast-math may round it otherwise.
+        std::vector<float> sent (std::size_t (3 * sr)); { const std::function<float (std::size_t)> in = tone (1000, 9); for (std::size_t i = 0; i < sent.size(); ++i) sent[i] = in (i); }
+        auto fromSent = [&] (std::size_t i) { return sent[i]; };
+        px::Params off; const Run dry = chain (off, 3, fromSent);
+        bool same = true; for (std::size_t i = 0; i < dry.l.size(); ++i) same = same && dry.l[i] == sent[i] && dry.r[i] == sent[i];
         check (same, "in the chain, off: the sound to the bit");
         px::Params on; on.texture.levelDb = -20; on.texture.band = B::full; on.texture.width = 1.0f;
         const Run bed = minus (chain (on, 3, tone (1000, 9)), dry);
         const Stats s = stats (bed, 1, 3);
         check (std::fabs (s.l + 32) < 0.5 && std::fabs (s.r + 32) < 0.5 && std::fabs (s.corr) < 0.05, "on, at Land: the bed beside the sound at " + num (s.l) + "/" + num (s.r) + " dBFS, correlation " + num (s.corr));
         px::Params dryMix = on; dryMix.mix = 0;
-        const Run m = chain (dryMix, 2, tone (1000, 9));
-        bool exact = true; for (std::size_t i = 0; i < m.l.size(); ++i) exact = exact && m.l[i] == tone (1000, 9) (i) && m.r[i] == m.l[i];
+        const Run m = chain (dryMix, 2, fromSent);
+        bool exact = true; for (std::size_t i = 0; i < m.l.size(); ++i) exact = exact && m.l[i] == sent[i] && m.r[i] == m.l[i];
         check (exact, "Dry/Wet at 0: the bed gone with the rest of the wet, the sound to the bit");
         const Run stops = chain (on, 3, tone (1000, 0.5));
         double after = 0; for (std::size_t i = std::size_t (2.4 * sr); i < stops.l.size(); ++i) after = std::max ({ after, double (std::fabs (stops.l[i])), double (std::fabs (stops.r[i])) });

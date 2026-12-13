@@ -15,6 +15,10 @@ if(MSVC)
 endif()
 
 # What the window costs (step 5b): run by hand, not by ctest, since it depends on the machine.
+# Windows only: it reads Windows' thread cycle counts.
+if(NOT WIN32)
+    return()
+endif()
 add_executable(ui_cpu ui_cpu.cpp)
 target_include_directories(ui_cpu PRIVATE
     $<TARGET_PROPERTY:Parallux,INCLUDE_DIRECTORIES>)

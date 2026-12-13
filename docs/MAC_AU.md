@@ -1,8 +1,12 @@
 # Building the Audio Unit on a Mac
 
-For Logic Pro, GarageBand and other Mac hosts. Parallux has never been built on a Mac by hand;
-CI builds the macOS VST3 and CLAP on version tags only, as a portability check (DECISIONS item 12,
-D-161). The AU is switched off until you turn it on with `-DPX_AU=ON` below.
+For Logic Pro, GarageBand and other Mac hosts. No Mac is needed to make the testers' zip (D-172):
+GitHub builds it, tests it and packages it. Either push a commit with `[mac]` in its message, or on
+github.com open the repo's **Actions > CI > Run workflow**. When the job "Plugin (macOS) + AU +
+pluginval" is green, open that run and download **Parallux-macos** at the bottom (signed in to
+GitHub). Inside is `Parallux-<version>-mac.zip`: that inner zip is what testers get, with its own
+"Read me first.txt". The rest of this page is for building on a Mac by hand, and for the signed
+release. The AU is off by default; `-DPX_AU=ON` below turns it on.
 
 Two levels, do the first before the second:
 
@@ -137,7 +141,9 @@ because Apple cannot check it") unless it is signed and notarized.
 
 ### For a tester who trusts you (no Apple account)
 
-They install the files as in step 5, then run once in Terminal:
+Send them `Parallux-<version>-mac.zip` (top of this page). Its install script, run with `bash` from
+Terminal as its read-me says, does this part for them. By hand instead: install the files as in
+step 5, then run once in Terminal:
 
 ```
 xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Parallux.component
@@ -176,8 +182,8 @@ Fine for a few testers you know, not for a public release.
    `xcrun notarytool log <submission id> --keychain-profile notary` to see why.
 6. Package: a `.pkg` installer (`pkgbuild` and `productbuild`, signed with the Developer ID
    Installer certificate, then notarized and stapled the same way) that puts each file in
-   `/Library/Audio/Plug-Ins/<Components|VST3|CLAP>/`. Ask Claude to write `scripts/package-mac.sh`
-   for it then, alongside the Windows package, with the same tester notes.
+   `/Library/Audio/Plug-Ins/<Components|VST3|CLAP>/`. Ask Claude to write it
+   for it then. `scripts/package-mac.sh` makes the testers' zip and is the place to start.
 7. Test on a Mac that has never had Parallux or Xcode: download, install, open in Logic, and run
    `auval -v aumf Prlx Btra` there too.
 

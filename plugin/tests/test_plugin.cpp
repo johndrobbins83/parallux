@@ -3834,7 +3834,7 @@ void frontPanel (const char* picture)
     auto click = [] (px::ui::SlotBall* b, int clicks)
     {
         // A real mouse: down and up, the second as a double-click, then the waiting out.
-        auto& src = juce::Desktop::getInstance().getMainMouseSource();
+        const auto src = juce::Desktop::getInstance().getMainMouseSource();
         const juce::Point<float> at (10, 10);
         const auto t = juce::Time::getCurrentTime();
         for (int i = 1; i <= clicks; ++i)

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
+# The oldest macOS a Mac build runs on: Big Sur, the first for Apple Silicon (D-172).
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the Mac build runs on")
+
 project(Parallux
     VERSION 0.9.0
     DESCRIPTION "Parallux: As Above So Below - spatial expander by Buff Terrier Audio"

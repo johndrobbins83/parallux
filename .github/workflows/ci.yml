@@ -3,6 +3,7 @@
 # Every push:  core tests on Windows and Linux, the plugin built and run
 #              through pluginval at strictness 10 on Windows and Linux, and
 #              three clang (20+) sanitizer jobs (ASan, TSan, RTSan) on the core.
+# When asked ([mac] in the commit message, or Run workflow): also macOS, with the testers' zip.
 # Version tags (v*): also macOS, and a release with the Windows build zipped.
 #
 # The sanitizer jobs build the DSP core and the render tool only, never JUCE,
@@ -196,23 +197,79 @@ jobs:
           path: pluginval-logs/
           if-no-files-found: ignore
 
+  # Slow, so only when asked: "Run workflow" on the Actions page, a commit whose message has [mac],
+  # or a version tag (D-172). Makes the testers' Mac zip, and only from a build that passed.
   plugin-macos:
-    name: Plugin (macOS, tags only)
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Plugin (macOS) + AU + pluginval
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+      || contains(github.event.head_commit.message, '[mac]')
     runs-on: macos-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:
           submodules: recursive
       - name: Configure
-        run: cmake -B build -G Xcode -DPX_BUILD_PLUGIN=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+        run: cmake -B build -G Xcode -DPX_BUILD_PLUGIN=ON -DPX_AU=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
       - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Upload
+        shell: bash
+        run: |
+          # Compiler errors become annotations, readable without signing in.
+          if ! cmake --build build --config Release --parallel > build.log 2>&1; then
+            tail -60 build.log
+            grep -E "error:|Undefined symbol|ld: " build.log | sort -u | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
+      - name: Tests, core and plugin (Apple Silicon)
+        shell: bash
+        run: |
+          if ! ctest --test-dir build -C Release --no-tests=error --output-on-failure 2>&1 | tee test.log; then
+            grep -E "FAIL|\(Failed\)|ERROR:|Exception|SEGFAULT|Timeout" test.log | head -25 | sed "s/^/::error::/"
+            exit 1
+          fi
+      - name: Plugin tests (Intel, under Rosetta)
+        shell: bash
+        run: |
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            echo "::warning::no Rosetta on this runner: the Intel half was built, not run"; exit 0
+          fi
+          if ! arch -x86_64 build/plugin/tests/Release/test_plugin > intel.log 2>&1; then
+            tail -40 intel.log; grep FAIL intel.log | head -25 | sed "s/^/::error::Intel: /"; exit 1
+          fi
+      - name: Package for testers
+        run: bash scripts/package-mac.sh build
+      - name: Install from the package, as a tester does
+        run: |
+          mkdir try && ditto -x -k dist/Parallux-*-mac.zip try
+          bash try/*/"Install Parallux.command"
+      - name: auval (the check Logic runs)
+        shell: bash
+        run: |
+          auval -a 2>/dev/null | grep -i parallux || { echo "::error::auval does not list Parallux"; exit 1; }
+          type=$(auval -a 2>/dev/null | grep -i parallux | awk '{print $1}' | head -1)
+          if ! auval -v "$type" Prlx Btra > auval.log 2>&1; then
+            tail -60 auval.log; grep -iE "error|fail" auval.log | head -15 | sed "s/^/::error::/"; exit 1
+          fi
+          tail -5 auval.log; echo "::notice::auval $type Prlx Btra: $(grep 'AU VALIDATION' auval.log)"
+      - name: pluginval, strictness 10 (AU and VST3)
+        shell: bash
+        run: |
+          curl -sSfL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          ditto -x -k pluginval.zip pluginval
+          for p in Components/Parallux.component VST3/Parallux.vst3; do
+            if ! pluginval/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process \
+                --output-dir pluginval-logs --validate "$HOME/Library/Audio/Plug-Ins/$p" > pv.log 2>&1; then
+              tail -60 pv.log; grep -E "!!!|FAILED" pv.log | head -15 | sed "s|^|::error::$p: |"; exit 1
+            fi
+            echo "::notice::pluginval passed: $p"
+          done
+      - name: Upload the testers' zip
         uses: actions/upload-artifact@v6
         with:
           name: Parallux-macos
-          path: build/plugin/Parallux_artefacts/Release/
+          path: dist/Parallux-*-mac.zip
+          if-no-files-found: error
 
   release:
     name: Release zip

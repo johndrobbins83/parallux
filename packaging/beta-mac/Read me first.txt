@@ -1,0 +1,105 @@
+PARALLUX {VERSION}
+A spatial plugin by Buff Terrier Audio. Built {BUILT} ({COMMIT}).
+
+Thank you for testing it. This is a beta: it is finished enough to use on real
+work, and not finished enough to trust blindly. What you find in your room, on
+your speakers and in your ears is the point of the test, because width sounds
+different on every system.
+
+
+WHAT IT DOES
+------------
+One control matters most: the Axis. At Land, in the middle, the sound is
+untouched. Up, through Sky, Space and Heaven, it gets wider, farther away and
+brighter. Down, it goes Underground (or Underwater, with the switch on the right),
+muffled and narrow, and at the bottom into the Underworld or the Deep Sea.
+Everything else shapes it on the way; ADVANCED opens every control underneath.
+
+
+INSTALL
+-------
+You need macOS 11 (Big Sur) or later, on Apple Silicon or Intel, and a host that
+loads Audio Units (Logic Pro, GarageBand), VST3 (Ableton Live, Cubase, Studio
+One, Reaper, FL Studio) or CLAP (Bitwig, Reaper).
+
+This beta is not yet registered with Apple, so a Mac will not open it by
+double-click. Installing it takes one line in Terminal:
+
+1. Unzip the download (double-click it). Close your music software.
+2. Open Terminal (Applications > Utilities > Terminal).
+3. Type   bash   and a space. Do not press Return yet.
+4. Drag the file "Install Parallux.command" from this folder onto the Terminal
+   window, then press Return. It says "Parallux is installed".
+5. Open your host. In Logic it is under Audio FX > Audio Units > Buff Terrier
+   Audio > Parallux. If it is missing: Logic Pro > Settings > Plug-in Manager,
+   find Parallux, Reset & Rescan Selection.
+
+What that file does: copies the three plugins into your own Library folder
+(~/Library/Audio/Plug-Ins), and takes off the mark macOS puts on downloads, for
+those three only. It asks for no password. You can read it in TextEdit first.
+
+To remove it: the same steps with "Uninstall Parallux.command".
+
+
+WHAT TO TRY (about an hour, spread over a few days is better)
+-----------
+1. Your own material. Put it on a mono vocal, a mono synth or bass, a drum bus,
+   a pad and a full mix. Move the Axis slowly from the top to the bottom.
+2. Three presets, one from each group, on your own sounds:
+     Studio (practical: Studio: Mono to Stereo, Studio: Wide Mix, Studio: Push Back)
+     Above  (Above: Sky, Above: Wide Pad, Above: Heaven ...)
+     Below  (Below: Under the Floor, Below: Submerged, Below: Deep Sea ...)
+3. The same three on everything you can listen on:
+     monitors or hi-fi speakers / headphones / a phone or laptop speaker /
+     a Bluetooth speaker.
+   What we most want to hear about: a preset that sounds great on one of these
+   and bad on another.
+4. Mono. Hold the CORRELATION meter (top left) to hear the mono fold while you
+   hold it. If something disappears or goes thin in mono, tell us where.
+5. Automation. Record the Axis moving, play it back, and listen for clicks.
+   Export the song and check the export sounds like what you heard.
+6. Save the project, close the host, open it again: it should sound the same.
+
+Anything else you do with it is welcome too.
+
+
+HOW TO SEND FEEDBACK
+--------------------
+In Parallux: click the preset name, then "Send Feedback...". Say what kind it
+is, what you were listening on and what happened, then Write Email: your own
+email program opens with it all written out, to buffterrieraudio@gmail.com,
+for you to read and send. If no email program opens, it is copied: paste it
+into an email to buffterrieraudio@gmail.com.
+
+Most useful in a bug report: what you did, what you heard or saw, what you
+expected, and whether it happens again if you do the same thing.
+
+If your host ever crashes, macOS writes a report. In Finder: Go > Go to Folder,
+~/Library/Logs/DiagnosticReports, and attach the newest .ips file with your
+host's name to your email. ("Show Crash Reports" in Parallux is for Windows; on
+a Mac that folder is empty.)
+
+
+PRIVACY
+-------
+Parallux sends nothing, ever. The feedback form only writes an email for you to
+send yourself, and crash reports stay on your computer until you attach them.
+What it keeps, in Parallux folders inside your own Library folder: your presets,
+your settings (window size, Reduce Motion and so on) and a copy of each feedback
+email.
+
+
+GOOD TO KNOW
+------------
+- Projects saved with this beta open in later versions, as they sounded.
+- The window can be resized from its corner, or with Window Size in the preset
+  menu. High Contrast, Readable Text and Reduce Motion are there too.
+- Which build you have is at the bottom of the preset menu's settings.
+
+
+LICENCE
+-------
+Parallux is free software under the GNU Affero General Public License, version 3
+(LICENSE.txt). Its source code is available on request at
+buffterrieraudio@gmail.com. It contains IBM Plex Sans (SIL Open Font License
+1.1) and JUCE; see THIRD_PARTY.txt.

@@ -4,6 +4,7 @@
 *.bat text eol=crlf
 *.ps1 text eol=crlf
 *.sh  text eol=lf
+*.command text eol=lf
 
 # Binary, never diffed
 *.png binary

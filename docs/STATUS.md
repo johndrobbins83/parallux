@@ -115,6 +115,11 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Vocal presets (D-167): Heaven, Space, Underwater and Deep Sea for Vocals, from his picks; 44 now.
   In on the front panel (D-168), left of Dry/Wet. Deep Sea for Vocals at 6 dB weight (D-169); website screenshots
   redrawn with In (D-170), but for the three from FL. Below page readout shows what is heard (D-171).
+  Mac beta (D-172, 2026-12-13): GitHub builds, checks and packages it on [mac] or Run workflow
+  (docs\MAC_AU.md). Not yet heard in any Mac host. CI had been red off Windows; fixed with it.
+  F-6d's 24 hours ended 2026-12-12 15:15: 17.3 million blocks, nothing not finite or over, no ASan
+  error, but FAILED its memory check (+211 MB against 64, about 5 MB an hour by the end). A
+  two-hour run without the sanitizer is to say whether that is the sanitizer's own or a leak.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
