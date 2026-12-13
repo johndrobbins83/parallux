@@ -36,7 +36,8 @@ void RoomView::timerCallback()
     if (now != seen) { seen = now; repaint(); }
 }
 
-float RoomView::apart() const { return 1.0f - value (P::link.id) / 100.0f; }
+// Link at its top is one room exactly: the division can round to a hair under it (D-172).
+float RoomView::apart() const { const float l = value (P::link.id); return l > 99.99f ? 0.0f : 1.0f - l / 100.0f; }
 
 juce::String RoomView::hearing() const
 {

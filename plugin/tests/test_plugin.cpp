@@ -3030,7 +3030,7 @@ void feedbackForm (const char* picture)
     f->words().setText ("The Axis jumped at -70 & the sound clicked.\nTwice, 50% of the time.");
     const auto m = f->message();
     check (m.contains ("Kind: A bug or crash") && m.contains ("Listening on: Headphones") && m.contains ("The Axis jumped at -70"), "the email says what the tester chose and wrote");
-    check (m.contains ("Parallux " + px::crashlog::label()) && m.contains ("Playing at 48000 Hz, blocks up to 256") && m.contains ("Preset: ") && m.contains ("System: Windows")
+    check (m.contains ("Parallux " + px::crashlog::label()) && m.contains ("Playing at 48000 Hz, blocks up to 256") && m.contains ("Preset: ") && m.contains ("System: " + juce::SystemStats::getOperatingSystemName())
                && m.contains ("Crash reports on this computer"), "and the build, rate, block, preset, system and crash reports");
     const auto link = ::Feedback::mailto (f->subject(), m);
     check (link.startsWith ("mailto:buffterrieraudio@gmail.com?subject=Parallux%200.9.0%20beta%201%3A%20A%20bug%20or%20crash&body=Kind%3A%20"),

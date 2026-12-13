@@ -118,8 +118,9 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Mac beta (D-172, 2026-12-13): GitHub builds, checks and packages it on [mac] or Run workflow
   (docs\MAC_AU.md). Not yet heard in any Mac host. CI had been red off Windows; fixed with it.
   F-6d's 24 hours ended 2026-12-12 15:15: 17.3 million blocks, nothing not finite or over, no ASan
-  error, but FAILED its memory check (+211 MB against 64, about 5 MB an hour by the end). A
-  two-hour run without the sanitizer is to say whether that is the sanitizer's own or a leak.
+  error, but FAILED its memory check (+211 MB against 64, about 5 MB an hour by the end). The same
+  session (seed 1000) two hours without the sanitizer, 2026-12-13: passed, 145.1 MB at ten minutes,
+  139.8 at the end. So the growth is the sanitizer's own (it keeps freed memory), not a leak. F-6d done.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

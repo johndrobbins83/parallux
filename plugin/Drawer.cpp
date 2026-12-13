@@ -274,7 +274,7 @@ void Drawer::buildRoom()
     dial (336, row1, P::link, "LINK");
     dial (398, row1, P::sizeB, "SIZE", 3); dial (466, row1, P::decayB, "DECAY", 3); dial (534, row1, P::dampB, "DAMPING", 3); dial (602, row1, P::preB, "PREDELAY", 3);
     dial (96, row2, P::morph, "MORPH");
-    placed[Room].back().idle = [this] { return value (P::link.id) >= 100.0f; };
+    placed[Room].back().idle = [this] { return value (P::link.id) > 99.99f; };
     dial (196, row2, P::spacePan, "PAN"); dial (296, row2, P::spaceWidth, "WIDTH"); dial (396, row2, P::spaceMix, "LEVEL");
     dial (516, row2, P::horizon, "HORIZON"); dial (596, row2, P::air, "AIR");
 }
@@ -610,7 +610,7 @@ float Drawer::value (const char* id) const
 void Drawer::refresh()
 {
     const bool ultra = juce::roundToInt (value (P::widthMode.id)) == int (px::WidthMode::Ultra);
-    const bool linked = value (P::link.id) >= 100.0f, delaySynced = value (P::delaySync.id) > 0.5f, lfoSynced = value (P::lfoSync.id) > 0.5f;
+    const bool linked = value (P::link.id) > 99.99f, delaySynced = value (P::delaySync.id) > 0.5f, lfoSynced = value (P::lfoSync.id) > 0.5f;
     for (int pg = 0; pg < pages; ++pg)
         for (auto& c : placed[pg])
         {
@@ -743,7 +743,7 @@ void Drawer::paint (Graphics& g)
     }
     if (shown == Room)
     {
-        const bool linked = value (P::link.id) >= 100.0f;
+        const bool linked = value (P::link.id) > 99.99f;
         g.setColour (juce::Colours::white.withAlpha (0.12f));
         g.fillRect (kPad + 2, 258, getWidth() - 2 * kPad - 4, 1);
         g.fillRect (kPad + 2, 378, getWidth() - 2 * kPad - 4, 1);

@@ -3088,3 +3088,6 @@ for testers". No version tag had ever been pushed, so Parallux had never been co
   (D-165) handing the chain a last block past the end of the test's own buffer: the test's fault, fixed.
 - The beta's read-me and installer cover Ableton Live: the first Mac tester uses it, and had been
   sent the Windows zip, which cannot run on a Mac.
+- Second run: off Windows, the Room page could miss that Link is at its top, by a rounding, and show
+  room B's controls: the window now takes over 99.99% as linked (99.9% is still two rooms). And the
+  feedback form's test asked for "System: Windows": it now asks for the system it runs on.
