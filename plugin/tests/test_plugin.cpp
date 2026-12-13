@@ -50,6 +50,11 @@ struct PxMemoryCounters { unsigned long cb, PageFaultCount; std::size_t PeakWork
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
 extern "C" __declspec(dllimport) int __stdcall K32GetProcessMemoryInfo (void*, PxMemoryCounters*, unsigned long);
 #endif
+#if JUCE_MAC
+// JUCE makes the Mac's application object only for its own apps. A host has one; so must this, or
+// the message loop returns at once and nothing queued is ever run (D-172).
+namespace juce { void initialiseNSApplication(); }
+#endif
 #include "../../render/wav.h"       // for --presets (F-4): the render tool's own reader
 
 namespace {
@@ -5077,6 +5082,9 @@ void everyVersion()
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+   #if JUCE_MAC
+    juce::initialiseNSApplication();
+   #endif
     // Whatever the person running the tests has chosen, the tests start with motion on and the
     // window at 100%, and never write either down (D-129, D-130).
     px::ui::keepSettingsInMemory();
