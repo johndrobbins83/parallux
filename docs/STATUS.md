@@ -116,7 +116,9 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   In on the front panel (D-168), left of Dry/Wet. Deep Sea for Vocals at 6 dB weight (D-169); website screenshots
   redrawn with In (D-170), but for the three from FL. Below page readout shows what is heard (D-171).
   Mac beta (D-172, 2026-12-13): GitHub builds, checks and packages it on [mac] or Run workflow
-  (docs\MAC_AU.md). Not yet heard in any Mac host. CI had been red off Windows; fixed with it.
+  (docs\MAC_AU.md). First one passed 2026-12-13 (run 49150529090, 58970ec): all tests on Apple
+  Silicon, the plugin's on Intel too, auval, pluginval 10 on AU and VST3. Not yet heard in any Mac
+  host: next, John's tester in Ableton Live. CI green on every job again (it had been red off Windows).
   F-6d's 24 hours ended 2026-12-12 15:15: 17.3 million blocks, nothing not finite or over, no ASan
   error, but FAILED its memory check (+211 MB against 64, about 5 MB an hour by the end). The same
   session (seed 1000) two hours without the sanitizer, 2026-12-13: passed, 145.1 MB at ten minutes,

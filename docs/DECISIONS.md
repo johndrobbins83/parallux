@@ -3091,3 +3091,5 @@ for testers". No version tag had ever been pushed, so Parallux had never been co
 - Second run: off Windows, the Room page could miss that Link is at its top, by a rounding, and show
   room B's controls: the window now takes over 99.99% as linked (99.9% is still two rooms). And the
   feedback form's test asked for "System: Windows": it now asks for the system it runs on.
+- Third run: everything passed and the zip was made. The last fault was the test's: JUCE makes the
+  Mac's application object only for its own apps, so test_plugin now makes one, as a host has.
