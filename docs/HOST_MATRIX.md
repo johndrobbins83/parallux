@@ -62,7 +62,7 @@ cannot do it.
 | Cubase or Studio One | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Any host on Windows 10 | | a tester | - | - | - | - | - | - | - | - | - | - | - |
 | Logic Pro (Mac, AU) | | a tester | - | - | - | - | - | - | - | - | - | - | - |
-| Any VST3 host on a Mac | | a tester | - | - | - | - | - | - | - | - | - | - | - |
+| Ableton Live (Mac, VST3) | | a tester | - | - | - | - | - | - | - | - | - | - | - |
 
 The Mac rows are for the Mac beta (D-172): its zip and how to install it are in MAC_AU.md.
 

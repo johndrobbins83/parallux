@@ -3081,3 +3081,10 @@ for testers". No version tag had ever been pushed, so Parallux had never been co
   to compare "to the bit", and -ffast-math rounds the two differently: it now keeps what it sent; the
   check is as strict. (4) placeAt could round a control at its end to a hair inside it; its ends are
   now returned as they are. That is the last bit of a float, not a change to hear.
+- First run: it compiled for both kinds of Mac at once. On Apple Silicon test_delay's "a bad setting is
+  ignored" failed for nearly every control alike: setParams, inlined in two places, rounded the same
+  settings two ways. The test now sets both delays through one compiled copy (PX_ONE_COPY, as its
+  process call already was), and still asks for no difference at all. CI's sanitizer found test_own
+  (D-165) handing the chain a last block past the end of the test's own buffer: the test's fault, fixed.
+- The beta's read-me and installer cover Ableton Live: the first Mac tester uses it, and had been
+  sent the Windows zip, which cannot run on a Mac.

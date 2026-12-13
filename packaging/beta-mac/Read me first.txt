@@ -30,9 +30,14 @@ double-click. Installing it takes one line in Terminal:
 3. Type   bash   and a space. Do not press Return yet.
 4. Drag the file "Install Parallux.command" from this folder onto the Terminal
    window, then press Return. It says "Parallux is installed".
-5. Open your host. In Logic it is under Audio FX > Audio Units > Buff Terrier
-   Audio > Parallux. If it is missing: Logic Pro > Settings > Plug-in Manager,
-   find Parallux, Reset & Rescan Selection.
+5. Open your host.
+   Ableton Live: Live > Settings (Preferences in older versions) > Plug-Ins.
+     Turn on "Use VST3 Plug-In System Folders" and click Rescan. Then in the
+     browser on the left: Plug-Ins > VST3 > Buff Terrier Audio > Parallux, and
+     drag it onto a track.
+   Logic: Audio FX > Audio Units > Buff Terrier Audio > Parallux. If it is
+     missing: Logic Pro > Settings > Plug-in Manager, find Parallux, Reset &
+     Rescan Selection.
 
 What that file does: copies the three plugins into your own Library folder
 (~/Library/Audio/Plug-Ins), and takes off the mark macOS puts on downloads, for

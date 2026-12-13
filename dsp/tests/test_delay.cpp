@@ -33,11 +33,13 @@ struct Noise
     float next() { s = s * 1664525u + 1013904223u; return float (s >> 8) / 8388608.0f - 1.0f; }
 };
 
+// One copy, as run is: inlined twice, the compiler may round the same settings two ways.
+PX_ONE_COPY static void give (D& d, const P& p) { d.setParams (p); }
 static D made (double rate, const P& p)
 {
     D d;
     d.prepare (rate);
-    d.setParams (p);
+    give (d, p);
     d.snap();
     return d;
 }
@@ -210,7 +212,7 @@ int main()
             Pair o;
             for (std::size_t i = 0; i < x.size(); ++i)
             {
-                if (i % std::size_t (rate * 0.37) == 0) d.setParams (set ((i / std::size_t (rate * 0.37)) % 2 == 1));
+                if (i % std::size_t (rate * 0.37) == 0) give (d, set ((i / std::size_t (rate * 0.37)) % 2 == 1));
                 const F y = run (d, x[i]);
                 o.l.push_back (y.left);
                 o.r.push_back (y.right);
@@ -222,18 +224,18 @@ int main()
         // is heard is the fade, 30 ms long, and one that arrives meanwhile waits.
         {
             D d = made (rate, with (0.1f, 0.0f, 0.0f, 20000.0f)), e = d, f = d;
-            e.setParams (with (0.05f, 0.0f, 0.0f, 20000.0f));
+            give (e, with (0.05f, 0.0f, 0.0f, 20000.0f));
             e.snap();
             const int len = int (0.030 * rate), n2 = int (rate * 0.07);
             const std::vector<F> in = noise (rate, 1.0);
             for (int i = 0; i < int (rate * 0.5); ++i) { (void) run (d, in[std::size_t (i)]); (void) run (e, in[std::size_t (i)]); (void) run (f, in[std::size_t (i)]); }
-            d.setParams (with (0.05f, 0.0f, 0.0f, 20000.0f));
+            give (d, with (0.05f, 0.0f, 0.0f, 20000.0f));
             double away = 0, half = 0;
             int settled = -1;
             for (int i = 0; i < n2; ++i)
             {
-                if (i == len / 3) d.setParams (with (0.1f, 0.0f, 0.0f, 20000.0f));
-                if (i == len / 2) d.setParams (with (0.05f, 0.0f, 0.0f, 20000.0f));
+                if (i == len / 3) give (d, with (0.1f, 0.0f, 0.0f, 20000.0f));
+                if (i == len / 2) give (d, with (0.05f, 0.0f, 0.0f, 20000.0f));
                 const F x = in[std::size_t (rate * 0.5) + std::size_t (i)];
                 const double a = run (d, x).left, b = run (e, x).left, c = run (f, x).left, k = double (len - i) / len;
                 if (i < len) away = std::max (away, std::fabs (a - (b + (c - b) * k)));
@@ -264,7 +266,7 @@ int main()
             for (int i = 0; i < int (rate * 0.6); ++i)
             {
                 const F x { n.next(), n.next() };
-                if (i == int (rate * 0.5)) moved.setParams (q);
+                if (i == int (rate * 0.5)) give (moved, q);
                 const F a = run (still, x), b = run (moved, x), c = run (there, x);
                 const double t = i / rate - 0.5 - wait;
                 if (t > 0.0190 && t < 0.0210)
@@ -291,7 +293,7 @@ int main()
         bool silent = true;
         for (int i = 0; i < 96000; ++i)
         {
-            if (i == 1000) d.setParams (with (0.7f, 0.9f, 0.3f, 2000.0f, 2.0f, -0.5f, 0.5f));
+            if (i == 1000) give (d, with (0.7f, 0.9f, 0.3f, 2000.0f, 2.0f, -0.5f, 0.5f));
             const F y = run (d, {});
             silent = silent && y.left == 0.0f && y.right == 0.0f;
         }
@@ -364,7 +366,7 @@ int main()
         double most = 0;
         for (int i = 0; i < 48000 * 8; ++i)
         {
-            if (i % 128 == 0) d.setParams (with (0.3f + 0.29f * n.next(), 0.9f + 0.05f * n.next(), 0.5f + 0.5f * n.next(), 10000.0f + 9000.0f * n.next(), 1.0f + n.next(), n.next()));
+            if (i % 128 == 0) give (d, with (0.3f + 0.29f * n.next(), 0.9f + 0.05f * n.next(), 0.5f + 0.5f * n.next(), 10000.0f + 9000.0f * n.next(), 1.0f + n.next(), n.next()));
             const float x = n.next();
             const F y = run (d, { x, x });
             most = std::max ({ most, double (std::fabs (y.left)), double (std::fabs (y.right)) });
@@ -386,7 +388,7 @@ int main()
         // A longer time asked for while there is something in the line.
         D e = made (48000.0, with (0.1f, 0.0f, 1.0f));
         (void) run (e, { 1.0f, 1.0f });
-        e.setParams (with (1.0f, 0.0f, 1.0f));
+        give (e, with (1.0f, 0.0f, 1.0f));
         bool held = true;
         double heard = 0;
         for (int i = 1; i < 47990; ++i) { (void) run (e, {}); held = held && e.ringing(); }
@@ -396,7 +398,7 @@ int main()
         D f = made (48000.0, with (1.0f, 0.0f, 1.0f));
         (void) run (f, { 1.0f, 1.0f });
         for (int i = 1; i < 47500; ++i) (void) run (f, {});
-        f.setParams (with (0.1f, 0.0f, 1.0f));
+        give (f, with (0.1f, 0.0f, 1.0f));
         (void) run (f, {});
         check (f.ringing(), "and of the one it is fading from");
     }
@@ -408,7 +410,7 @@ int main()
         (void) run (d, { -1.0f, -1.0f });
         check (d.ringing(), "something below zero rings");
         for (int i = 1; i < 4790; ++i) (void) run (d, {});
-        d.setParams (with (1.0f, 0.0f, 1.0f));
+        give (d, with (1.0f, 0.0f, 1.0f));
         bool all = true;
         for (int i = 0; i < 1000; ++i) { (void) run (d, {}); all = all && d.ringing(); }
         check (all, "and while it fades to a longer time");
@@ -419,13 +421,13 @@ int main()
         const auto in = noise (48000.0, 1.0);
         D a = made (48000.0, with (0.1f, 0.0f, 0.0f)), b = a;
         for (int i = 0; i < 24000; ++i) { (void) run (a, in[std::size_t (i)]); (void) run (b, in[std::size_t (i)]); }
-        a.setParams (with (0.05f, 0.0f, 0.0f));
+        give (a, with (0.05f, 0.0f, 0.0f));
         (void) run (a, in[24000]);
-        a.setParams (with (0.1f, 0.0f, 0.0f));
+        give (a, with (0.1f, 0.0f, 0.0f));
         (void) run (b, in[24000]);
         a.snap();
-        a.setParams (with (0.02f, 0.0f, 0.0f));
-        b.setParams (with (0.02f, 0.0f, 0.0f));
+        give (a, with (0.02f, 0.0f, 0.0f));
+        give (b, with (0.02f, 0.0f, 0.0f));
         double w = 0;
         for (int i = 24001; i < 40000; ++i) { const double x = run (a, in[std::size_t (i)]).left, y = run (b, in[std::size_t (i)]).left; if (i > 24300) w = std::max (w, std::fabs (x - y)); }
         check (w < 1e-3, "a snap ends the fade: " + num (w));
@@ -454,17 +456,17 @@ int main()
         check (power (quiet.l) + power (quiet.r) == 0.0, "with nothing left, " + std::to_string (k));
         // Nor of what was further back than it has come since.
         if (k == 0) d.restart(); else d.prepare (48000.0);
-        d.setParams (with (0.4f, 0.9f, 0.7f));
+        give (d, with (0.4f, 0.9f, 0.7f));
         const Pair far = play (d, std::vector<F> (96000));
         check (power (far.l) + power (far.r) == 0.0, "however far back it then looks, " + std::to_string (k));
     }
     {
         const P p = with (0.05f, 0.9f, 0.7f, 3000.0f, 1.4f, 0.3f, 0.8f);
         D a, b = made (48000.0, p), c = made (48000.0, P());
-        a.setParams (p);
+        give (a, p);
         a.prepare (192000.0);
         a.prepare (48000.0);
-        c.setParams (p);
+        give (c, p);
         c.restart();
         const auto in = noise (48000.0, 0.8);
         const Pair x = play (a, in), y = play (b, in), z = play (c, in);
@@ -478,7 +480,7 @@ int main()
         const float to[7] { 0.08f, 0.2f, 0.9f, 12000.0f, 0.5f, -0.4f, 0.2f };
         *f[which] = to[which];
         D a = made (48000.0, p), b = made (48000.0, q);
-        a.setParams (q);
+        give (a, q);
         for (int i = 0; i < 48000; ++i) { (void) run (a, {}); (void) run (b, {}); }
         const auto in = noise (48000.0, 0.6);
         check (worst (play (a, in), play (b, in)) < 1e-5, "setting " + std::to_string (which) + " arrives");
@@ -496,8 +498,8 @@ int main()
             D a = made (48000.0, *q[0]), b = made (48000.0, *q[1]);
             check (worst (play (a, in), play (b, in)) == 0.0, "held to the range");
             D c = made (48000.0, P()), e = made (48000.0, P());
-            c.setParams (*q[0]);
-            e.setParams (*q[1]);
+            give (c, *q[0]);
+            give (e, *q[1]);
             check (worst (play (c, in), play (e, in)) == 0.0, "and on the way there");
         }
         {
@@ -513,8 +515,8 @@ int main()
             D a = made (48000.0, with (0.05f, 0.7f, 1.0f)), b = a;
             (void) play (a, in);
             (void) play (b, in);
-            a.setParams (with (0.05f, 0.7f, -9.0f));
-            b.setParams (with (0.05f, 0.7f, 0.0f));
+            give (a, with (0.05f, 0.7f, -9.0f));
+            give (b, with (0.05f, 0.7f, 0.0f));
             check (worst (play (a, in), play (b, in)) == 0.0, "nor on the way there");
         }
         {
@@ -531,7 +533,7 @@ int main()
                 float* f[7] { &q.seconds, &q.feedback, &q.pingpong, &q.tone, &q.width, &q.pan, &q.level };
                 fill (*f[k], bits);
                 D a = made (48000.0, p), b = made (48000.0, p);
-                a.setParams (q);
+                give (a, q);
                 check (worst (play (a, in), play (b, in)) == 0.0, "a bad setting is ignored, " + std::to_string (k));
             }
             D a = made (48000.0, with (0.05f, 0.9f, 0.5f)), b = a;

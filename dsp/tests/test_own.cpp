@@ -98,7 +98,7 @@ int main()
         unsigned s = 11;
         for (std::size_t i = 0; i < l.size(); ++i) { s = s * 1664525u + 1013904223u; l[i] = float (int (s >> 9) % 20000 - 10000) / 12000.0f; r[i] = 0.7f * l[i] + 0.1f * std::sin (0.01f * float (i)); }
         l0 = l; r0 = r;
-        for (std::size_t i = 0; i < l.size(); i += 256) chain.process (l.data() + i, r.data() + i, 256);
+        for (std::size_t i = 0; i < l.size(); i += 256) chain.process (l.data() + i, r.data() + i, std::min<std::size_t> (256, l.size() - i));
         check (std::memcmp (l.data(), l0.data(), l.size() * sizeof (float)) == 0 && std::memcmp (r.data(), r0.data(), r.size() * sizeof (float)) == 0,
                "at the centre with every control owned at its default, the output is the input bit for bit");
     }
@@ -116,7 +116,7 @@ int main()
                 chain.setParams (p);
                 std::vector<float> l (96000), r (96000);
                 for (std::size_t i = 0; i < l.size(); ++i) { l[i] = 0.5f * std::sin (0.05f * float (i)); r[i] = i % 4800 < 10 ? 0.9f : 0.0f; }
-                for (std::size_t i = 0; i < l.size(); i += 256) chain.process (l.data() + i, r.data() + i, 256);
+                for (std::size_t i = 0; i < l.size(); i += 256) chain.process (l.data() + i, r.data() + i, std::min<std::size_t> (256, l.size() - i));
                 for (std::size_t i = 0; i < l.size(); ++i) { finite = finite && std::isfinite (l[i]) && std::isfinite (r[i]); most = std::fmax (most, std::fmax (std::fabs (l[i]), std::fabs (r[i]))); }
             }
         check (finite && most <= 1.0f, "owned at the ends of every travel, the output is finite and under the ceiling (" + std::to_string (most) + ")");

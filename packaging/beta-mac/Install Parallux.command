@@ -28,4 +28,5 @@ killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 echo
 echo "Parallux is installed in $to"
-echo "Open your host. In Logic: Audio FX, Audio Units, Buff Terrier Audio, Parallux."
+echo "Ableton Live: Settings, Plug-Ins, turn on Use VST3 Plug-In System Folders, then Rescan."
+echo "Logic: Audio FX, Audio Units, Buff Terrier Audio, Parallux."

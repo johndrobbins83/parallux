@@ -44,7 +44,7 @@ jobs:
         run: |
           # Failing checks become annotations, readable without signing in.
           if ! ctest --test-dir build-core -C Release --output-on-failure 2>&1 | tee test.log; then
-            grep -E -B1 "FAIL|\(Failed\)|ERROR:" test.log | head -25 | sed "s/^/::error::/"
+            grep -E -B1 "FAIL|\(Failed\)|ERROR:" test.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
 
@@ -93,7 +93,7 @@ jobs:
         run: |
           # Compiler errors become annotations, readable without signing in.
           if ! cmake --build build-san --parallel 2>&1 | tee build.log; then
-            grep -E "error:|Error [0-9]|undefined reference" build.log | head -25 | sed "s/^/::error::/"
+            grep -E "error:|Error [0-9]|undefined reference" build.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: Test
@@ -101,7 +101,7 @@ jobs:
         run: |
           # Failing checks become annotations too.
           if ! ctest --test-dir build-san --output-on-failure 2>&1 | tee test.log; then
-            grep -E -B1 "FAIL|ERROR:|runtime error" test.log | head -25 | sed "s/^/::error::/"
+            grep -E -B1 "FAIL|ERROR:|runtime error|^ *[0-9]*: *#[0-6] |^ *#[0-6] |SUMMARY|\(Failed\)|aborted" test.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
 
@@ -121,7 +121,7 @@ jobs:
         run: |
           # Failing checks become annotations, readable without signing in.
           if ! ctest --test-dir build -C Release -R "^plugin$" --no-tests=error --output-on-failure 2>&1 | tee test.log; then
-            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -25 | sed "s/^/::error::/"
+            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: pluginval, strictness 10
@@ -171,7 +171,7 @@ jobs:
         run: |
           # Compiler errors become annotations, readable without signing in.
           if ! cmake --build build --parallel 2>&1 | tee build.log; then
-            grep -E "error:|Error [0-9]|undefined reference" build.log | head -25 | sed "s/^/::error::/"
+            grep -E "error:|Error [0-9]|undefined reference" build.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: Plugin tests
@@ -179,7 +179,7 @@ jobs:
         run: |
           # Failing checks become annotations, readable without signing in.
           if ! xvfb-run -a ctest --test-dir build -C Release -R "^plugin$" --no-tests=error --output-on-failure 2>&1 | tee test.log; then
-            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -25 | sed "s/^/::error::/"
+            grep -E "FAIL|ERROR:|Exception|SEGFAULT" test.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: pluginval, strictness 10
@@ -218,14 +218,14 @@ jobs:
           # Compiler errors become annotations, readable without signing in.
           if ! cmake --build build --config Release --parallel > build.log 2>&1; then
             tail -60 build.log
-            grep -E "error:|Undefined symbol|ld: " build.log | sort -u | head -25 | sed "s/^/::error::/"
+            grep -E "error:|Undefined symbol|ld: " build.log | sort -u | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: Tests, core and plugin (Apple Silicon)
         shell: bash
         run: |
           if ! ctest --test-dir build -C Release --no-tests=error --output-on-failure 2>&1 | tee test.log; then
-            grep -E "FAIL|\(Failed\)|ERROR:|Exception|SEGFAULT|Timeout" test.log | head -25 | sed "s/^/::error::/"
+            grep -E "FAIL|\(Failed\)|ERROR:|Exception|SEGFAULT|Timeout" test.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"
             exit 1
           fi
       - name: Plugin tests (Intel, under Rosetta)
@@ -235,7 +235,7 @@ jobs:
             echo "::warning::no Rosetta on this runner: the Intel half was built, not run"; exit 0
           fi
           if ! arch -x86_64 build/plugin/tests/Release/test_plugin > intel.log 2>&1; then
-            tail -40 intel.log; grep FAIL intel.log | head -25 | sed "s/^/::error::Intel: /"; exit 1
+            tail -40 intel.log; grep FAIL intel.log | head -60 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::Intel: /"; exit 1
           fi
       - name: Package for testers
         run: bash scripts/package-mac.sh build
@@ -249,7 +249,7 @@ jobs:
           auval -a 2>/dev/null | grep -i parallux || { echo "::error::auval does not list Parallux"; exit 1; }
           type=$(auval -a 2>/dev/null | grep -i parallux | awk '{print $1}' | head -1)
           if ! auval -v "$type" Prlx Btra > auval.log 2>&1; then
-            tail -60 auval.log; grep -iE "error|fail" auval.log | head -15 | sed "s/^/::error::/"; exit 1
+            tail -60 auval.log; grep -iE "error|fail" auval.log | head -15 | paste -sd "~" - | sed "s/%/%25/g; s/~/%0A/g; s/^/::error::/"; exit 1
           fi
           tail -5 auval.log; echo "::notice::auval $type Prlx Btra: $(grep 'AU VALIDATION' auval.log)"
       - name: pluginval, strictness 10 (AU and VST3)
