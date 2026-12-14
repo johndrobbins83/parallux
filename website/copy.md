@@ -58,7 +58,7 @@ exactly how much mono loses.
 When you want more, **Advanced** opens a drawer with every control: three bands with their own
 width, pan, distance and auto-pan; a two-room space engine; reverb, delay and shimmer sent left,
 centre and right; a texture bed; a granular cloud; envelopes that move the field with your
-playing; and every control of the two places below. When you do not, the front panel and 38
+playing; and every control of the two places below. When you do not, the front panel and 44
 factory presets are all you need.
 
 ## Feature list
