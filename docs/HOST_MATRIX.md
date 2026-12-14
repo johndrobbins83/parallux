@@ -48,6 +48,7 @@ ear on headphones, and where the host can do it, a null against the live recordi
     folder.
 11. **CLAP**, where the host loads CLAP: checks 1 to 6 again with `Parallux.clap`. Beta 1 is
     VST3 only (D-160); the CLAP joins the package once one host here has passed it.
+    `scripts\install-clap.cmd` puts the last one built where hosts look (it asks for permission).
 
 ## The matrix
 
@@ -56,7 +57,7 @@ cannot do it.
 
 | Host | Version | Who | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FL Studio | 2025 | John | - | - | - | - | - | - | - | - | - | - | - |
+| FL Studio | 2025 (25.2.5) | John, 2026-12-14, build 3613a6f | P | P | P | P | P | P | P | P | P | P | - |
 | Ableton Live | trial | - | - | - | - | - | - | - | - | - | - | - | n/a |
 | Reaper | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Bitwig | trial | - | - | - | - | - | - | - | - | - | - | - | - |

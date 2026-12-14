@@ -129,7 +129,9 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   there stays put. "Feels right now" (John, 2026-12-14). Below page dials (D-175, 2026-12-14): 0 to 100%, all
   live; sound unchanged. The Axis by hand to or through Land puts
   Shimmer/Texture, Grains and Brightness back (D-176). Signed off by John, 2026-12-14
-  ("sounds good you can package this"): both beta 1 zips made from the commit that added this line. A long soak of this build is still to
+  ("sounds good you can package this"): both beta 1 zips made from the commit that added this line.
+  Both are in dist, every CI job passed. FL 2025 row of HOST_MATRIX: 1 to 10 passed (John, 2026-12-14); the CLAP
+  not yet, it was not installed (scripts\install-clap.cmd). Next: testers, the Mac in Live first. A long soak of this build is still to
   run, when John says the PC is free (the 24 hours were on the 2026-12-11 build).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
