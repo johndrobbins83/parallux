@@ -920,7 +920,7 @@ void Console::keyboardUsed()
 bool Console::escape()
 {
     if (welcome != nullptr) { setWelcomeSeen (true); showWelcome (false); return true; }
-    if (feedback != nullptr) { showFeedback (false); return true; }
+    if (feedbackOpen()) { showFeedback (false); return true; }
     if (drawerOpen()) { openDrawer (false); advanced.grabKeyboardFocus(); return true; }
     return false;
 }
@@ -1039,30 +1039,37 @@ void Console::showWelcome (bool on)
         welcome->toFront (false);
         }
     else welcome.reset();
-    world.setVisible (! on && feedback == nullptr && ! drawerOpen());
+    world.setVisible (! on && ! feedbackOpen() && ! drawerOpen());
     pointedAt = nullptr;
     repaint();
 }
 
+bool Console::feedbackOpen() const noexcept { return feedback != nullptr && feedback->isVisible(); }
+
 void Console::showFeedback (bool on)
 {
-    if (on == (feedback != nullptr)) return;
+    if (on == feedbackOpen()) return;
     if (on)
     {
         openDrawer (false);
         showWelcome (false);
-        feedback = std::make_unique<::Feedback> (proc);
-        feedback->onClose = [this]
+        if (feedback == nullptr)
         {
-            // Closed after its button's click has finished with it.
-            juce::Component::SafePointer<Console> self (this);
-            juce::MessageManager::callAsync ([self] { if (self != nullptr) self->showFeedback (false); });
-        };
-        feedback->setBounds (kScreen);
-        addAndMakeVisible (*feedback);
+            feedback = std::make_unique<::Feedback> (proc);
+            feedback->onClose = [this]
+            {
+                // Closed after its button's click has finished with it.
+                juce::Component::SafePointer<Console> self (this);
+                juce::MessageManager::callAsync ([self] { if (self != nullptr) self->showFeedback (false); });
+            };
+            feedback->setBounds (kScreen);
+            addChildComponent (*feedback);
+        }
+        feedback->reopened();
+        feedback->setVisible (true);
         feedback->toFront (true);
     }
-    else feedback.reset();
+    else feedback->setVisible (false);
     world.setVisible (! on && welcome == nullptr && ! drawerOpen());
     pointedAt = nullptr;
     repaint();

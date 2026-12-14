@@ -260,7 +260,8 @@ public:
     // The welcome (D-141): opened by itself the first time, or from the presets menu; Got It closes
     // it for good. Null while it is closed.
     void showWelcome (bool);
-    // The beta's feedback form over the screen (Stage G, D-158).
+    // The beta's feedback form over the screen (Stage G, D-158). Closed, it is only hidden, so what
+    // was typed is kept until the window closes (D-173). feedbackPanel() is null while it is closed.
     void showFeedback (bool);
 
     // The keyboard (D-142). Tab shows a ring around what has the keyboard, until the mouse is used;
@@ -272,7 +273,8 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void paintOverChildren (juce::Graphics&) override;
     Welcome* welcomePanel() noexcept { return welcome.get(); }
-    ::Feedback* feedbackPanel() noexcept { return feedback.get(); }
+    ::Feedback* feedbackPanel() noexcept { return feedbackOpen() ? feedback.get() : nullptr; }
+    bool feedbackOpen() const noexcept;
 
     // The dialogue box, open (86 px) or folded to one line, which gives the world 64 px more.
     juce::Rectangle<int> box() const;

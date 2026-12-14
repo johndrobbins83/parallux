@@ -3147,3 +3147,20 @@ for testers". No version tag had ever been pushed, so Parallux had never been co
   feedback form's test asked for "System: Windows": it now asks for the system it runs on.
 - Third run: everything passed and the zip was made. The last fault was the test's: JUCE makes the
   Mac's application object only for its own apps, so test_plugin now makes one, as a host has.
+
+**D-173 · The feedback form opens Gmail where email links go to a browser (2026-12-14).** John: "the
+contact form isnt auto loading the email properly for feedback", with the guide written from Fuzzy
+Gherkin's form (pickle-dick, docs/feedback-form.md). The cause: on his PC email links go to Chrome,
+which was handed the mailto link, showed an empty tab, and Windows reported success. From the guide:
+- Write Email asks Windows which program takes email links (AssocQueryStringW). A known web browser
+  gets a Gmail compose link, anything else the mailto link, and Gmail if that does not open.
+- Open Gmail, a fifth button, always uses Gmail. Title, description and handler (rule 17).
+- The link is kept under 2,000 characters as escaped (it was 1,500 before escaping, so a long story
+  could run past it), and only the tester's words are cut: the old cut took the setup off the end.
+- The form never says an email opened, only that it should, and what to do if not; screen readers
+  are told too.
+Found on the way: closing the form lost what was typed, though Close's description says it is kept.
+It is now hidden, not deleted, until the window closes.
+Tested: both links, escaping, the cut in plain, spaced and accented words, a browser told from an
+email program, what was typed kept. The buttons themselves are not pressed by the tests. Not tested:
+a PC with Outlook or the like, or a Mac, where Write Email opens the default email program.

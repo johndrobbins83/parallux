@@ -43,7 +43,8 @@ ear on headphones, and where the host can do it, a null against the live recordi
    gives the same result.
 9. **Two at once.** Two instances on two tracks, different presets: they do not affect each
    other, and both windows can be open.
-10. **Feedback and crash log.** Send Feedback opens the email; Show Crash Reports opens the
+10. **Feedback and crash log.** In Send Feedback, Write Email and Open Gmail each open the
+    email filled in (typing does not start the host playing); Show Crash Reports opens the
     folder.
 11. **CLAP**, where the host loads CLAP: checks 1 to 6 again with `Parallux.clap`. Beta 1 is
     VST3 only (D-160); the CLAP joins the package once one host here has passed it.

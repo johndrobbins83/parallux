@@ -3007,7 +3007,7 @@ void feedbackForm (const char* picture)
 {
     // The beta's feedback form (Stage G, D-158): it opens over the screen, each control named and
     // described, and writes an email to Buff Terrier Audio with what the tester said and the setup.
-    // Write Email is not pressed here: it would open the email program.
+    // Write Email and Open Gmail are not pressed here: they would open the email program or browser.
     ParalluxProcessor p;
     p.setRateAndBufferSizeDetails (48000.0, 256);     // as a host does before it prepares
     p.prepareToPlay (48000.0, 256);
@@ -3023,7 +3023,7 @@ void feedbackForm (const char* picture)
         check (h != nullptr && h->getRole() == juce::AccessibilityRole::dialogWindow && f->getTitle() == "Send Feedback", "a screen reader reads it as a dialogue");
     }
     bool named = true;
-    for (juce::Component* k : std::initializer_list<juce::Component*> { &f->kindBox(), &f->setupBox(), &f->words(), &f->emailButton(), &f->copyButton(), &f->reportsButton(), &f->closeButton() })
+    for (juce::Component* k : std::initializer_list<juce::Component*> { &f->kindBox(), &f->setupBox(), &f->words(), &f->emailButton(), &f->gmailButton(), &f->copyButton(), &f->reportsButton(), &f->closeButton() })
     {
         const auto h = k->createAccessibilityHandler();
         named = named && k->getTitle().isNotEmpty() && k->getDescription().isNotEmpty() && h != nullptr && k->isVisible() && ! k->getBounds().isEmpty()
@@ -3037,14 +3037,33 @@ void feedbackForm (const char* picture)
     check (m.contains ("Kind: A bug or crash") && m.contains ("Listening on: Headphones") && m.contains ("The Axis jumped at -70"), "the email says what the tester chose and wrote");
     check (m.contains ("Parallux " + px::crashlog::label()) && m.contains ("Playing at 48000 Hz, blocks up to 256") && m.contains ("Preset: ") && m.contains ("System: " + juce::SystemStats::getOperatingSystemName())
                && m.contains ("Crash reports on this computer"), "and the build, rate, block, preset, system and crash reports");
-    const auto link = ::Feedback::mailto (f->subject(), m);
+    const auto link = f->link();
     check (link.startsWith ("mailto:buffterrieraudio@gmail.com?subject=Parallux%200.9.0%20beta%201%3A%20A%20bug%20or%20crash&body=Kind%3A%20"),
            "Write Email addresses it to buffterrieraudio@gmail.com, with a subject");
     const auto body = link.fromFirstOccurrenceOf ("&body=", false, false);
     check (body.contains ("-70%20%26%20the%20sound%20clicked.%0D%0ATwice%2C%2050%25") && ! body.containsAnyOf (" \n\r&#?"),
            "the body is escaped whole, lines CR LF");
-    const auto longLink = ::Feedback::mailto ("x", juce::String::repeatedString ("a", 5000));
-    check (longLink.length() < 2000 && longLink.contains ("Cut%20short"), "a long one is cut short in the link (the copy is whole)");
+    check (juce::URL::removeEscapeChars (body).replace ("\r\n", "\n") == m, "and reads back as written");
+    const auto gmail = f->gmailLink();
+    check (gmail.startsWith ("https://mail.google.com/mail/?view=cm&fs=1&to=buffterrieraudio@gmail.com&su=Parallux%200.9.0%20beta%201%3A%20A%20bug%20or%20crash&body=")
+               && gmail.fromFirstOccurrenceOf ("&body=", false, false) == body, "Open Gmail gets the same subject and words (D-173)");
+    std::printf ("  (email links here go to: %s)\n", ::Feedback::emailProgram().toRawUTF8());
+    check (::Feedback::isBrowser ("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe") && ::Feedback::isBrowser ("C:\\x\\MSEdge.EXE")
+               && ! ::Feedback::isBrowser ("C:\\x\\OUTLOOK.EXE") && ! ::Feedback::isBrowser ("C:\\Chrome\\thunderbird.exe") && ! ::Feedback::isBrowser ({}),
+           "a web browser is told from an email program");
+    const auto typed = f->words().getText();
+    for (const auto& word : { juce::String ("a"), juce::String ("it clicked, then "), juce::String (juce::CharPointer_UTF8 ("\xc3\xa9\xe2\x80\x99 ")) })
+    {
+        f->words().setText (juce::String::repeatedString (word, 5000 / word.length()));
+        bool cut = true;
+        for (const auto& l : { f->link(), f->gmailLink() })
+        {
+            const auto t = juce::URL::removeEscapeChars (l.fromFirstOccurrenceOf ("&body=", false, false));
+            cut = cut && l.length() < 2000 && l.length() > 1800 && t.contains ("Cut short here") && t.contains ("Playing at 48000 Hz") && t.contains ("Crash reports");
+        }
+        check (cut && f->message().contains (f->words().getText().trim()), "a long story is cut short in the links, the setup is not, and the copy is whole");
+    }
+    f->words().setText (typed);
     if (picture != nullptr)
     {
         auto shot = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f);
@@ -3056,6 +3075,9 @@ void feedbackForm (const char* picture)
     juce::MessageManager::callAsync ([] { juce::MessageManager::getInstance()->stopDispatchLoop(); });     // after the close it queued
     juce::MessageManager::getInstance()->runDispatchLoop();
     check (c->feedbackPanel() == nullptr && c->screen().isVisible(), "Close shuts it and the screen is back");
+    c->showFeedback (true);
+    check (c->feedbackPanel() != nullptr && c->feedbackPanel()->words().getText() == typed && ! c->screen().isVisible(), "opened again, what was typed is still there (D-173)");
+    check (c->escape() && c->feedbackPanel() == nullptr && c->screen().isVisible(), "and Escape closes it");
 }
 void welcome (const char* picture)
 {

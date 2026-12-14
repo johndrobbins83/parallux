@@ -408,9 +408,11 @@ inline constexpr Info feedbackSetup { "", "Listening On",
 inline constexpr Info feedbackText { "", "What Happened",
     "What you did, what you heard or saw, and what you expected. For a bug, the steps that bring it back help most." };
 inline constexpr Info feedbackEmail { "", "Write Email",
-    "Opens your email program with all of this filled in, to buffterrieraudio@gmail.com, for you to read and send. It is also copied, and a copy kept on this computer." };
+    "Opens your email program, or Gmail if your email links go to a web browser, with all of this filled in for you to read and send. It is also copied, and a copy kept on this computer." };
+inline constexpr Info feedbackGmail { "", "Open Gmail",
+    "Opens Gmail in your web browser with all of this filled in, for you to read and send. It is also copied, and a copy kept on this computer." };
 inline constexpr Info feedbackCopy { "", "Copy",
-    "Copies all of it, to paste into an email to buffterrieraudio@gmail.com if your email program did not open." };
+    "Copies all of it, to paste into an email to buffterrieraudio@gmail.com if nothing opened." };
 inline constexpr Info feedbackClose { "", "Close",
     "Closes the form. What you typed is kept until the window closes." };
 inline constexpr Info crashReports { "", "Show Crash Reports",

@@ -60,8 +60,9 @@ HOW TO SEND FEEDBACK
 In Parallux: click the preset name, then "Send Feedback...". Say what kind it
 is, what you were listening on and what happened, then Write Email: your own
 email program opens with it all written out, to buffterrieraudio@gmail.com,
-for you to read and send. If no email program opens, it is copied: paste it
-into an email to buffterrieraudio@gmail.com.
+for you to read and send. If you use Gmail in a web browser, press Open Gmail.
+If nothing opens, it is copied: paste it into an email to
+buffterrieraudio@gmail.com.
 
 Most useful in a bug report: what you did, what you heard or saw, what you
 expected, and whether it happens again if you do the same thing.

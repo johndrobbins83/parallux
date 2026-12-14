@@ -14,6 +14,8 @@ namespace C = px::ui::colour;
 using px::ui::plex;
 using px::ui::text;
 
+constexpr int kMaxLink = 2000;      // of the link as escaped, where a space counts as three
+
 const char* const kinds[] { "A bug or crash", "How it sounds", "An idea", "Something else" };
 const char* const setups[] { "Monitors", "Headphones", "A laptop or phone speaker", "A Bluetooth speaker", "More than one of these" };
 
@@ -81,16 +83,17 @@ Feedback::Feedback (ParalluxProcessor& p) : proc (p)
     what.setColour (juce::TextEditor::focusedOutlineColourId, C::accent);
     what.onEscapeKey = [this] { if (onClose) onClose(); };
     style (email, P::feedbackEmail, true);
+    style (gmail, P::feedbackGmail, false);
     style (copy, P::feedbackCopy, false);
     style (reports, P::crashReports, false);
     reports.setButtonText ("CRASH REPORTS");
     style (close, P::feedbackClose, false);
-    email.onClick = [this] { send(); };
+    email.onClick = [this] { send (false); };
+    gmail.onClick = [this] { send (true); };
     copy.onClick = [this]
     {
         juce::SystemClipboard::copyTextToClipboard (message());
-        said = "Copied: paste it into an email to " + juce::String (address) + ".";
-        repaint();
+        say ("Copied: paste it into an email to " + juce::String (address) + ".");
     };
     reports.onClick = []
     {
@@ -99,7 +102,7 @@ Feedback::Feedback (ParalluxProcessor& p) : proc (p)
         folder.startAsProcess();
     };
     close.onClick = [this] { if (onClose) onClose(); };
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &kind, &setup, &what, &email, &copy, &reports, &close })
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &kind, &setup, &what, &email, &gmail, &copy, &reports, &close })
         addAndMakeVisible (c);
 }
 
@@ -135,28 +138,73 @@ juce::String Feedback::subject() const
     return "Parallux " + px::crashlog::label() + ": " + (kind.getSelectedId() > 0 ? kind.getText() : juce::String ("Feedback"));
 }
 
-juce::String Feedback::message() const
+juce::String Feedback::message() const { return messageWith (what.getText().trim()); }
+
+juce::String Feedback::messageWith (const juce::String& words) const
 {
     return "Kind: " + chosen (kind) + "\nListening on: " + chosen (setup)
-         + "\n\nWhat happened:\n" + what.getText().trim()
+         + "\n\nWhat happened:\n" + words
          + "\n\nAbout the setup:\n" + setupLines() + "\n";
 }
 
-juce::String Feedback::mailto (const juce::String& subj, const juce::String& body)
+juce::String Feedback::link() const      { return linkFrom ("mailto:" + juce::String (address) + "?subject="); }
+juce::String Feedback::gmailLink() const { return linkFrom ("https://mail.google.com/mail/?view=cm&fs=1&to=" + juce::String (address) + "&su="); }
+
+juce::String Feedback::linkFrom (const juce::String& upToSubject) const
 {
-    // Some email programs take no more than about 2,000 characters from a link.
-    auto shown = body;
-    if (shown.length() > 1500) shown = shown.substring (0, 1500) + "\n\n(Cut short here. The whole of it was copied: paste it in.)";
-    return "mailto:" + juce::String (address) + "?subject=" + escaped (subj) + "&body=" + escaped (shown);
+    const auto head = upToSubject + escaped (subject()) + "&body=";
+    const auto words = what.getText().trim();
+    auto out = head + escaped (messageWith (words));
+    for (int keep = words.length(); out.length() >= kMaxLink && keep > 0;)
+    {
+        keep = juce::jmax (0, keep - juce::jmax (1, (out.length() - kMaxLink) / 9));      // a letter is 9 characters at most, bar an emoji's 12
+        out = head + escaped (messageWith (words.substring (0, keep).trimEnd() + "...\n(Cut short here. The whole of it was copied: paste it in.)"));
+    }
+    return out;
 }
 
-void Feedback::send()
+juce::String Feedback::emailProgram()
+{
+   #if JUCE_WINDOWS
+    // AssocQueryStringW, loaded by hand: the names in windows.h clash with JUCE's.
+    using Query = long (__stdcall*) (int, int, const wchar_t*, const wchar_t*, wchar_t*, unsigned long*);
+    constexpr int isProtocol = 0x1000, executable = 2;
+    juce::DynamicLibrary dll ("shlwapi.dll");
+    if (auto query = reinterpret_cast<Query> (dll.getFunction ("AssocQueryStringW")))
+    {
+        wchar_t path[1024] = {};
+        unsigned long size = 1024;
+        if (query (isProtocol, executable, L"mailto", nullptr, path, &size) == 0) return juce::String (path);
+    }
+   #endif
+    return {};
+}
+
+bool Feedback::isBrowser (const juce::String& program)
+{
+    const auto name = program.replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false).upToLastOccurrenceOf (".", false, false).toLowerCase();
+    return juce::StringArray { "chrome", "msedge", "firefox", "brave", "opera", "launcher", "vivaldi", "iexplore", "chromium", "arc" }.contains (name);
+}
+
+void Feedback::reopened()
+{
+    said.clear();
+    repaint();
+}
+
+void Feedback::say (const juce::String& s)
+{
+    said = s;
+    repaint();
+    juce::AccessibilityHandler::postAnnouncement (s, juce::AccessibilityHandler::AnnouncementPriority::medium);
+}
+
+void Feedback::send (bool toGmail)
 {
     if (what.getText().trim().isEmpty())
     {
-        said = "Say what happened first.";
+        say ("Say what happened first.");
         what.grabKeyboardFocus();
-        repaint();
         return;
     }
     const auto body = message();
@@ -165,10 +213,19 @@ void Feedback::send()
     folder.createDirectory();
     folder.getChildFile ("Feedback " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H.%M.%S") + ".txt")
           .replaceWithText ("To: " + juce::String (address) + "\nSubject: " + subject() + "\n\n" + body);
-    const bool opened = juce::Process::openDocument (mailto (subject(), body), {});
-    said = opened ? "Your email program should open with it written out, for you to send. It is also copied."
-                  : "No email program opened. It is copied: paste it into an email to " + juce::String (address) + ".";
-    repaint();
+    // "Opened" means only that Windows passed the link on, so the form never promises. An email link
+    // bound for a browser mostly shows an empty tab: Gmail's goes instead (D-173).
+    toGmail = toGmail || isBrowser (emailProgram());
+    bool opened = juce::Process::openDocument (toGmail ? gmailLink() : link(), {});
+    if (! opened && ! toGmail)
+    {
+        toGmail = true;
+        opened = juce::Process::openDocument (gmailLink(), {});
+    }
+    const auto paste = "paste it into an email to " + juce::String (address) + ".";
+    say (! opened ? "Nothing opened.\nIt is copied: " + paste
+         : toGmail ? "Gmail should open in your browser with it written out, for you to send.\nNothing there? It is copied: " + paste
+                   : "Your email program should open with it written out, for you to send.\nNothing there? Press Open Gmail. It is also copied.");
 }
 
 void Feedback::resized()
@@ -178,11 +235,12 @@ void Feedback::resized()
     kind.setBounds (x, card.getY() + 84, half, 30);
     setup.setBounds (x + half + 20, card.getY() + 84, half, 30);
     what.setBounds (x, card.getY() + 146, w, 120);
-    const int by = card.getBottom() - 52, bw = (w - 30) / 4;
+    const int by = card.getBottom() - 52, bw = (w - 40) / 5;
     email.setBounds (x, by, bw, 34);
-    copy.setBounds (x + (bw + 10), by, bw, 34);
-    reports.setBounds (x + 2 * (bw + 10), by, bw, 34);
-    close.setBounds (x + 3 * (bw + 10), by, bw, 34);
+    gmail.setBounds (x + (bw + 10), by, bw, 34);
+    copy.setBounds (x + 2 * (bw + 10), by, bw, 34);
+    reports.setBounds (x + 3 * (bw + 10), by, bw, 34);
+    close.setBounds (x + 4 * (bw + 10), by, bw, 34);
 }
 
 void Feedback::paint (juce::Graphics& g)
@@ -207,6 +265,7 @@ void Feedback::paint (juce::Graphics& g)
     text (g, "Sent with it: " + lines[0] + ", " + lines[1].fromFirstOccurrenceOf (": ", false, false) + ", " + lines[2].fromFirstOccurrenceOf (": ", false, false)
              + ". " + lines[5].upToFirstOccurrenceOf (" (", false, false) + ".",
           x, card.getY() + 282, 11, C::inkSoft, juce::Justification::centredLeft, 500, 0.2f);
-    if (said.isNotEmpty())
-        text (g, said, x, card.getY() + 304, 12, C::warn, juce::Justification::centredLeft, 600, 0.2f);
+    const auto told = juce::StringArray::fromLines (said);
+    for (int i = 0; i < told.size(); ++i)
+        text (g, told[i], x, card.getY() + 308 + 18 * float (i), 12, C::warn, juce::Justification::centredLeft, 600, 0.2f);
 }
