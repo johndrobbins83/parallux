@@ -124,10 +124,11 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   session (seed 1000) two hours without the sanitizer, 2026-12-13: passed, 145.1 MB at ten minutes,
   139.8 at the end. So the growth is the sanitizer's own (it keeps freed memory), not a leak. F-6d done.
   Feedback form (D-173, 2026-12-14): Write Email opens Gmail where email links go to a browser, an Open
-  Gmail button, and closing keeps what was typed. Next: John presses both in FL. Both beta 1
-  zips made again with it, from the commit that added this line (nobody had the old ones).
+  Gmail button, and closing keeps what was typed. Works in FL (John, 2026-12-14).
   Shimmer/Texture (D-174, 2026-12-14): the Advanced dials it moves show what it brings, and one turned
-  there stays put. Next: John tries it in FL, then both beta 1 zips are made once more.
+  there stays put. "Feels right now" (John, 2026-12-14). Both beta 1 zips made again from the commit that
+  added this line, with D-173 and D-174; nobody had the old ones. A long soak of this build is still to
+  run, when John says the PC is free (the 24 hours were on the 2026-12-11 build).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
