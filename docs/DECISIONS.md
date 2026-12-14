@@ -58,6 +58,19 @@ Decided by: Claude, from the playbook
   Buff Terrier Audio selling it under its own closed licence.
 - If closed: the repo goes private first, and a JUCE commercial licence replaces
   JUCE's AGPL option (check the current tiers on juce.com).
+  JUCE 9 prices, read 2026-12-13 at juce.com/get-juce and juce.com/legal/juce-9-licence (check again
+  before buying); none is needed while everything stays AGPL:
+
+  | Tier | Revenue limit, last 12 months | Price per developer |
+  |---|---|---|
+  | Starter | $20,000 | Free |
+  | Indie | $300,000 | $40 a month, or $800 once |
+  | Pro | None | $175 a month (12 months at least), or $3,500 once |
+
+  The limit is total revenue before costs; for an individual, "from all sources". Ask JUCE whether
+  income from outside plugins counts. When a subscription stops, distribution must stop too; copies
+  already out keep working. Paid once covers JUCE 9 and its updates, not later major versions.
+  Suggested: Starter if it fits, then Indie paid once near the limit.
 - Membership vs store, and the licence-key / activation that follows from it.
 - **John, 2026-12-13: the sound engine (`dsp/`) stays open**, under the AGPL, in the paid release too.
   What is sold is the finished plugin: installers, presets, updates, support. Still to choose: whether
