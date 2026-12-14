@@ -81,6 +81,33 @@ Decided by: Claude, from the playbook
   asked for, and a project saved in it keeps its settings after the trial ends and when the plugin is
   bought. The trial and the licence check are still to be designed and built. A membership waits until
   there are three or more paid plugins.
+- **The company: a Rhode Island LLC, before the Apple account** (noted for John, 2026-12-13; not legal or
+  tax advice). Apple takes only a registered legal entity as an organization, no trade names or DBAs.
+  Allow 1 to 2 months before launch.
+
+  | Item | Cost | When |
+  |---|---|---|
+  | Articles of Organization (RI Form 400) | $150, about $156 online | Once |
+  | State minimum tax | $400 | Every year, even with no income |
+  | Annual report | $50 | Yearly, Feb 1 to May 1, normally from the year after forming |
+  | EIN (irs.gov), D-U-N-S number | Free | Once |
+  | Apple Developer Program | $99 | Every year |
+
+  The $150 is from the state's form and law; the $400, the online fee and the report dates are from
+  business guides: confirm them with the state.
+  1. Name: no match in the RI business search (John, 2026-12-13). Still to do: the trademark search
+     at uspto.gov.
+  2. File the Articles of Organization, with a registered agent (John can be their own; the address is
+     public). Not before January 1, 2027: an LLC that exists in December may owe the $400 for 2026
+     too. Confirm with the RI Division of Taxation.
+  3. Get the EIN, write a short operating agreement, open a business bank account.
+  4. Sign the copyright in the plugins over to the LLC.
+  5. Request the D-U-N-S number as an Apple Developer (free at developer.apple.com/enroll/duns-lookup),
+     with the legal name and address exactly as filed.
+  6. Have a working website and an email address, both on the company's own domain. Then join Apple.
+  7. Sales tax: Rhode Island taxes downloaded software. A store that is the merchant of record (Paddle,
+     Lemon Squeezy) handles it, for roughly 5% plus 50 cents a sale (from memory; check). Selling
+     directly needs a state sales permit.
 - **John, 2026-12-13: the sound engine (`dsp/`) stays open**, under the AGPL, in the paid release too.
   What is sold is the finished plugin: installers, presets, updates, support. Still to choose: whether
   the rest (window, wrapper) stays open as well or ships under a closed licence. If closed, the
