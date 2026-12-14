@@ -413,12 +413,17 @@ AxisSlider::AxisSlider (ParalluxProcessor& p)
     // What the hand or the keys do goes to the parameter at once, as one gesture a drag.
     onDragStart = [this] { attachment.beginGesture(); };
     onDragEnd = [this] { attachment.endGesture(); };
-    onValueChange = [this]
+    onValueChange = [this, &p]
     {
         if (setting) return;
+        const double was = pending;
         pending = getValue();
         if (isMouseButtonDown()) attachment.setValueAsPartOfGesture (float (getValue()));
         else attachment.setValueAsCompleteGesture (float (getValue()));
+        // To Land or through it, from either side; leaving Land is neither (D-176).
+        constexpr double land = 0.05;      // half the Axis's own step
+        const double now = getValue();
+        if (std::abs (was) > land && (std::abs (now) <= land || (was < 0.0) != (now < 0.0))) p.passedLand();
     };
     attachment.sendInitialUpdate();
     sync();

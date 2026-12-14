@@ -1097,6 +1097,18 @@ void ParalluxProcessor::land()
     ownNone();
 }
 
+void ParalluxProcessor::passedLand()
+{
+    for (const auto* i : { &px::param::shine, &px::param::grainMix, &px::param::bright })
+        if (auto* q = params.getParameter (i->id); q != nullptr && q->getValue() != q->getDefaultValue())
+        {
+            q->beginChangeGesture();
+            q->setValueNotifyingHost (q->getDefaultValue());
+            q->endChangeGesture();
+        }
+    setOwned (px::Params::Own::grainMix, false);
+}
+
 bool ParalluxProcessor::owns (px::Params::Own c) const noexcept
 {
     const int k = int (c);

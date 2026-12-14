@@ -10,7 +10,7 @@ namespace px::param {
 struct Info { const char* id; const char* name; const char* description; };
 
 inline constexpr Info axis      { "macro.axis",    "Axis",
-    "Where the sound is. Below 0 it goes under, into the Below Place. 0 is Land, as set. Above, Sky at +33, Space at +66 and Heaven at +100. The other controls add to it." };
+    "Where the sound is. Below 0 it goes under, into the Below Place. 0 is Land, as set. Above, Sky at +33, Space at +66 and Heaven at +100. Moved to or past Land by hand, it puts Shimmer/Texture, Grains and Brightness back." };
 // The front panel's macros (Stage F-1, from wireframe 1). Each scales what the Advanced pages set,
 // so at its default the plugin sounds exactly as those pages say.
 inline constexpr Info macroWidth   { "macro.width",   "Width",

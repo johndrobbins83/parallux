@@ -3228,6 +3228,36 @@ void userPresets()
 void takesOver()
 {
     using Own = px::Params::Own;
+    // The Axis to Land or through it by hand puts Shimmer/Texture, Grains and Brightness back (D-176).
+    {
+        ParalluxProcessor p;
+        px::ui::AxisSlider axis (p);
+        auto up = [&] { set (p, { { "macro.shine", 60.0f }, { "grain.mix", 40.0f }, { "tone.bright", -50.0f }, { "macro.width", 150.0f }, { "tex.level", -30.0f } }); p.setOwned (Own::grainMix, true); };
+        auto kept = [&] { return std::abs (get (p, "macro.shine") - 60.0f) < 0.1f && std::abs (get (p, "grain.mix") - 40.0f) < 0.1f && std::abs (get (p, "tone.bright") + 50.0f) < 0.1f && p.owns (Own::grainMix); };
+        auto back = [&] { return get (p, "macro.shine") == 0.0f && get (p, "grain.mix") == 0.0f && std::abs (get (p, "tone.bright")) < 1e-4f && ! p.owns (Own::grainMix)
+                                 && std::abs (get (p, "macro.width") - 150.0f) < 0.1f && std::abs (get (p, "tex.level") + 30.0f) < 0.1f; };
+        auto hand = [&] (double v) { axis.setValue (v, juce::sendNotificationSync); };
+        up(); hand (40.0); hand (80.0); hand (5.0);
+        check (kept(), "leaving Land and moving above it leaves Shimmer/Texture, Grains and Brightness as set");
+        hand (-5.0);
+        check (back() && std::abs (get (p, "macro.axis") + 5.0f) < 0.01f, "down through Land puts the three back, and nothing else");
+        up(); hand (-60.0);
+        check (kept(), "set again below, they stay");
+        hand (0.0);
+        check (back(), "up to Land puts them back");
+        up(); hand (30.0); hand (-30.0); up(); hand (30.0);
+        check (back(), "and so does up through it");
+        up(); axis.keyPressed (juce::KeyPress (juce::KeyPress::deleteKey));
+        check (back() && get (p, "macro.axis") == 0.0f, "and Delete or a double-click, which is to Land");
+        // The parameter moved by anything else: automation, a host's own slider.
+        set (p, "macro.axis", 50.0f); up(); set (p, "macro.axis", -50.0f); set (p, "macro.axis", 0.0f);
+        check (kept(), "automation through Land leaves them");
+        // A preset at Land that sets them, after one in Heaven.
+        hand (90.0); up();
+        juce::MemoryBlock m; set (p, "macro.axis", 0.0f); p.getStateInformation (m);
+        set (p, "macro.axis", -90.0f); p.setStateInformation (m.getData(), int (m.getSize()));
+        check (kept(), "and so does opening a project at Land");
+    }
     // Every one of the core's controls once, each a parameter, each read in its own units.
     {
         ParalluxProcessor p;

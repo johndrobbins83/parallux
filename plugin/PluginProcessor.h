@@ -89,6 +89,10 @@ public:
     bool owns (px::Params::Own c) const noexcept;
     void setOwned (px::Params::Own c, bool on) noexcept;
     void ownNone() noexcept;
+    // The Axis brought to Land, or across it, by hand (D-176): Shimmer/Texture, Grains and Brightness
+    // go back to their defaults, the grains following the Axis again. Never from automation, a
+    // preset or a project: a plugin that moves its own controls then would not export as it played.
+    void passedLand();
     // What the drawer shows a free control at: the Advanced pages, the front panel's Shimmer/Texture
     // (D-174) and the Axis, nothing owned, without the panel's other macros (on top, the panel's).
     px::Params heardFree() const noexcept { return readParams (false).onAxisFree(); }

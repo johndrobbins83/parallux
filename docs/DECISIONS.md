@@ -3197,3 +3197,15 @@ controls' own reach" done in the dial instead of the sound: the parameters still
 Also: what the bottom of the Axis brings now lights its dial and its Speed (Deep Sea's Warble was
 dimmed while heard), and Warble's description no longer says Underwater has a quarter (D-164).
 Cutoff, resonance, weight, ring and tone are the curve's dots and are as they were. Replaces D-115's 0-200%.
+
+**D-176 · The Axis to or through Land by hand puts three knobs back (2026-12-14).** John: "once the
+axis passes to or through land, the shimmer and grains and brightness knobs should go back to default.
+they can be adjusted below if needed". Moving the Axis slider (mouse, wheel, keys, a double-click) to 0
+or across it, from either side, sets Shimmer/Texture, Grains and Brightness to their defaults, and
+grains taken over follow the Axis again. Leaving Land does not, so they can be set at Land and carried
+up or down. Each goes to the host as a change of its own, so automation being recorded has them too.
+My call: only by hand. Automation of the Axis, a host's own slider or a controller linked to it,
+presets, A and B and projects never do it: the knobs would be moved from the window's thread while
+the song plays, so an export could differ from what was heard. Nothing else is put back: an Advanced
+dial taken over (D-165, D-174) stays, and a preset that takes grains over at 0 (Heaven for Drums) has
+Heaven's grains again if the Axis is brought through Land and back up.
