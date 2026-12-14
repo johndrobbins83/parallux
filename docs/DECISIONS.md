@@ -72,6 +72,8 @@ Decided by: Claude, from the playbook
   already out keep working. Paid once covers JUCE 9 and its updates, not later major versions.
   Suggested: Starter if it fits, then Indie paid once near the limit.
 - Membership vs store, and the licence-key / activation that follows from it.
+- **John, 2026-12-13: the Apple Developer Program ($99 a year) is joined before launch**, so the Mac
+  installer is signed and notarized and needs no Terminal step (docs/MAC_AU.md, part B).
 - **John, 2026-12-13: the sound engine (`dsp/`) stays open**, under the AGPL, in the paid release too.
   What is sold is the finished plugin: installers, presets, updates, support. Still to choose: whether
   the rest (window, wrapper) stays open as well or ships under a closed licence. If closed, the
