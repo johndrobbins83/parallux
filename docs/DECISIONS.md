@@ -74,6 +74,13 @@ Decided by: Claude, from the playbook
 - Membership vs store, and the licence-key / activation that follows from it.
 - **John, 2026-12-13: the Apple Developer Program ($99 a year) is joined before launch**, so the Mac
   installer is signed and notarized and needs no Terminal step (docs/MAC_AU.md, part B).
+- **John, 2026-12-13: price and trial.** $79, with a $49 intro price at launch, and a 14-day trial.
+  Suggested with it (Claude), to confirm at launch: the intro price runs 2 to 4 weeks with its end date
+  shown; then one or two sales a year, never under $49; 1.x updates free to owners; the price goes up
+  only with a big update; a free copy for each beta tester. The trial is the full plugin with no card
+  asked for, and a project saved in it keeps its settings after the trial ends and when the plugin is
+  bought. The trial and the licence check are still to be designed and built. A membership waits until
+  there are three or more paid plugins.
 - **John, 2026-12-13: the sound engine (`dsp/`) stays open**, under the AGPL, in the paid release too.
   What is sold is the finished plugin: installers, presets, updates, support. Still to choose: whether
   the rest (window, wrapper) stays open as well or ships under a closed licence. If closed, the
