@@ -74,6 +74,7 @@ The Mac rows are for the Mac beta (D-172): its zip and how to install it are in 
 | --- | --- | --- |
 | 2026-12-11 | 0.9.0 beta 1 as first packaged (c80a16e) | Failed, seed 1211: "Program not restored on setStateInformation" (1 of 154). Found 1 |
 | 2026-12-11 | with the fix (D-160) | Passed, seed 1211, both runs |
+| 2026-12-14 | the packaged Windows VST3, from dist (code as 3613a6f; D-177) | Passed, seed 1211, both runs |
 
 ## Found
 

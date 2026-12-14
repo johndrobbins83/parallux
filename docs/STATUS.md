@@ -131,7 +131,7 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Shimmer/Texture, Grains and Brightness back (D-176). Signed off by John, 2026-12-14
   ("sounds good you can package this"): both beta 1 zips made from the commit that added this line.
   Both are in dist, every CI job passed. FL 2025 row of HOST_MATRIX: all eleven passed (John, 2026-12-14), the
-  CLAP too, so it is in the Windows zip (D-177). Next: testers, the Mac in Live first. A long soak of this build is still to
+  CLAP too, so it is in the Windows zip (D-177). The packaged VST3 passed host-matrix.ps1 (2026-12-14). Next: testers, the Mac in Live first. A long soak of this build is still to
   run, when John says the PC is free (the 24 hours were on the 2026-12-11 build).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
