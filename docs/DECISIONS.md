@@ -59,6 +59,11 @@ Decided by: Claude, from the playbook
 - If closed: the repo goes private first, and a JUCE commercial licence replaces
   JUCE's AGPL option (check the current tiers on juce.com).
 - Membership vs store, and the licence-key / activation that follows from it.
+- **John, 2026-12-13: the sound engine (`dsp/`) stays open**, under the AGPL, in the paid release too.
+  What is sold is the finished plugin: installers, presets, updates, support. Still to choose: whether
+  the rest (window, wrapper) stays open as well or ships under a closed licence. If closed, the
+  engine needs a public home of its own before this repo goes private. To check with someone who
+  knows software licensing before the first sale.
 
 ---
 
