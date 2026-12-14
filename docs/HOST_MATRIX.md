@@ -46,8 +46,8 @@ ear on headphones, and where the host can do it, a null against the live recordi
 10. **Feedback and crash log.** In Send Feedback, Write Email and Open Gmail each open the
     email filled in (typing does not start the host playing); Show Crash Reports opens the
     folder.
-11. **CLAP**, where the host loads CLAP: checks 1 to 6 again with `Parallux.clap`. Beta 1 is
-    VST3 only (D-160); the CLAP joins the package once one host here has passed it.
+11. **CLAP**, where the host loads CLAP: checks 1 to 6 again with `Parallux.clap`. It joined the
+    Windows package on 2026-12-14, once FL Studio had passed it (D-177).
     `scripts\install-clap.cmd` puts the last one built where hosts look (it asks for permission).
 
 ## The matrix
@@ -57,7 +57,7 @@ cannot do it.
 
 | Host | Version | Who | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FL Studio | 2025 (25.2.5) | John, 2026-12-14, build 3613a6f | P | P | P | P | P | P | P | P | P | P | - |
+| FL Studio | 2025 (25.2.5) | John, 2026-12-14, build 3613a6f | P | P | P | P | P | P | P | P | P | P | P |
 | Ableton Live | trial | - | - | - | - | - | - | - | - | - | - | - | n/a |
 | Reaper | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Bitwig | trial | - | - | - | - | - | - | - | - | - | - | - | - |

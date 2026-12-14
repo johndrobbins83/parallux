@@ -18,15 +18,18 @@ Everything else shapes it on the way; ADVANCED opens every control underneath.
 
 INSTALL
 -------
-You need Windows 10 or 11 (64-bit) and a host that loads VST3 plugins.
+You need Windows 10 or 11 (64-bit) and a host that loads VST3 or CLAP
+plugins. Both are in here and are the same plugin. Not sure? Use the VST3.
 
 1. Unzip this whole folder somewhere (not just this file).
 2. Double-click "Install Parallux.cmd". Windows asks once for permission, as the
-   plugin goes into C:\Program Files\Common Files\VST3.
+   plugin goes into VST3 and CLAP in C:\Program Files\Common Files.
 3. In FL Studio: Options > Manage plugins > Find installed plugins. In other
    hosts, rescan plugins. Parallux is an effect: put it on a mixer insert.
+   A host that loads both kinds lists it twice. Keep to one kind in a project.
 
-Or by hand: copy the Parallux.vst3 folder into C:\Program Files\Common Files\VST3.
+Or by hand: copy the Parallux.vst3 folder into C:\Program Files\Common Files\VST3,
+and Parallux.clap into C:\Program Files\Common Files\CLAP.
 If Windows says the files came from the internet and blocks them, right-click
 the zip, Properties, tick Unblock, and unzip again.
 

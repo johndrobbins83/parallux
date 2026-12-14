@@ -3209,3 +3209,11 @@ presets, A and B and projects never do it: the knobs would be moved from the win
 the song plays, so an export could differ from what was heard. Nothing else is put back: an Advanced
 dial taken over (D-165, D-174) stays, and a preset that takes grains over at 0 (Heaven for Drums) has
 Heaven's grains again if the Axis is brought through Land and back up.
+
+**D-177 · The CLAP joins the Windows beta (2026-12-14).** D-160 left it out until one host here had
+passed it. John, in FL Studio 2025: "clap is there. all these tests pass", so FL's row of HOST_MATRIX is
+complete. The zip now has Parallux.clap beside Parallux.vst3; the install and uninstall scripts do both,
+tried in folders of their own (fresh, over itself, removed, removed twice); the read-me says to use the
+VST3 if unsure and to keep to one kind in a project. The CLAP build now makes its own .pdb (it had none,
+so a crash in it could not have been read), kept in dist\symbols under CLAP. The plugin's code is as in
+3613a6f, which the Mac zip is from; the VST3 is the same file, bit for bit.

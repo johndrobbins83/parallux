@@ -3,7 +3,7 @@
 #   .\scripts\package-beta.ps1            build, test, and zip what testers get
 #   .\scripts\package-beta.ps1 -NoTests   skip the plugin tests (only to remake a zip already tested)
 #
-# Writes dist\Parallux-<version>-windows.zip: Parallux.vst3, "Read me first.txt", the install and
+# Writes dist\Parallux-<version>-windows.zip: Parallux.vst3, Parallux.clap, "Read me first.txt", the install and
 # uninstall scripts, LICENSE.txt and THIRD_PARTY.txt. The .pdb and the DLL it matches go to
 # dist\symbols\<version>\, never into the zip: keep them for as long as testers have this build, as
 # they turn a crash report's "Parallux.vst3+0x..." into a file and line.
@@ -37,6 +37,8 @@ if (-not $NoTests) {
 $art = 'build\plugin\Parallux_artefacts\Release\VST3'
 $dll = "$art\Parallux.vst3\Contents\x86_64-win\Parallux.vst3"
 if (-not (Test-Path $dll)) { throw "No built plugin at $dll" }
+$clap = 'build\plugin\Parallux_artefacts\Release\CLAP\Parallux.clap'
+if (-not (Test-Path $clap)) { throw "No built CLAP at $clap" }
 $built = (Get-Item $dll).LastWriteTime.ToString('yyyy-MM-dd HH:mm')
 
 $dist = Join-Path $root 'dist'
@@ -44,6 +46,7 @@ $stage = Join-Path $dist $name
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item -Recurse "$art\Parallux.vst3" $stage
+Copy-Item $clap $stage
 Copy-Item 'packaging\beta\Install Parallux.cmd', 'packaging\beta\Uninstall Parallux.cmd' $stage
 $readme = (Get-Content -Raw 'packaging\beta\Read me first.txt').Replace('{VERSION}', $shown).Replace('{BUILT}', $built).Replace('{COMMIT}', $commit)
 # Windows line endings, so Notepad on any version shows it as written.
@@ -60,6 +63,9 @@ Compress-Archive -Path $stage -DestinationPath $zip
 $sym = Join-Path $dist "symbols\$name"
 New-Item -ItemType Directory -Force $sym | Out-Null
 Copy-Item "$art\Parallux.pdb", $dll $sym
+# The CLAP is a DLL of its own, with its own: a crash report says which ("Parallux.clap+0x...").
+New-Item -ItemType Directory -Force (Join-Path $sym 'CLAP') | Out-Null
+Copy-Item $clap, ([IO.Path]::ChangeExtension($clap, '.pdb')) (Join-Path $sym 'CLAP')
 Set-Content -Path (Join-Path $sym 'BUILD.txt') -Value "Parallux $shown`r`nCommit $commit`r`nBuilt $built"
 
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash

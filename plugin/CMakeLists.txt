@@ -144,6 +144,10 @@ if(TARGET clap_juce_extensions)
     clap_juce_extensions_plugin(TARGET Parallux
         CLAP_ID "com.buffterrieraudio.parallux"
         CLAP_FEATURES audio-effect stereo-enhancer spatial)
+    # And its own .pdb, as the VST3 has (D-177).
+    if(MSVC)
+        target_link_options(Parallux_CLAP PRIVATE "$<$<CONFIG:Release>:/DEBUG>" "$<$<CONFIG:Release>:/OPT:REF>" "$<$<CONFIG:Release>:/OPT:ICF>")
+    endif()
 endif()
 
 if(PX_BUILD_TESTS)
