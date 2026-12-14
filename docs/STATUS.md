@@ -128,9 +128,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Shimmer/Texture (D-174, 2026-12-14): the Advanced dials it moves show what it brings, and one turned
   there stays put. "Feels right now" (John, 2026-12-14). Below page dials (D-175, 2026-12-14): 0 to 100%, all
   live; sound unchanged. The Axis by hand to or through Land puts
-  Shimmer/Texture, Grains and Brightness back (D-176). Next: John is going through the plugin; when he
-  is done, both beta 1 zips are made again (the Windows
-  one in dist has D-173 and D-174 only). A long soak of this build is still to
+  Shimmer/Texture, Grains and Brightness back (D-176). Signed off by John, 2026-12-14
+  ("sounds good you can package this"): both beta 1 zips made from the commit that added this line. A long soak of this build is still to
   run, when John says the PC is free (the 24 hours were on the 2026-12-11 build).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
