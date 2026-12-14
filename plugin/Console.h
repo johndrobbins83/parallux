@@ -56,6 +56,7 @@ void useHighContrast (bool);
 // 0.1%), Page Up and Page Down 10%, Home and End to its ends, Delete back to its default. True if
 // the key was one of these.
 bool stepByKeys (juce::Slider&, const juce::KeyPress&);
+bool stepByKeys (juce::Slider&, const juce::KeyPress&, double low, double high);      // between these
 
 // A dial on the panel: its name above, its value below, the ring of ticks lit to where it is.
 class Dial final : public juce::Slider
@@ -68,9 +69,16 @@ public:
     void setCompact (bool);
     bool keyPressed (const juce::KeyPress& k) override;
     // For a control that adds to what a place does (the Below page, wireframe 3): the place's own
-    // share, 0 to 1. Set, the dial shows the total, 0-200%, with a white dot at the place's own,
-    // while it still turns what is added.
+    // share, 0 to 1. Set, the dial shows the total, 0-100%, which is all the stage takes, with a white
+    // dot at the place's own, and turns only as far as that is so: the whole ring is live (D-175).
+    // What it sets is still what is added, so nothing saved changes.
     std::function<float()> own;
+    void setOwn (std::function<float()>);
+    juce::Range<double> live() const;       // of what is added, where turning it does something
+    float ringAt() const;                   // where the pointer is, 0 to 1
+    juce::String readout() const;           // the value under it
+    double proportionOfLengthToValue (double) override;
+    double valueToProportionOfLength (double) override;
 
     // A control the Axis moves (D-165, John's "Takes over"). Free, it shows where the Axis has it
     // (handed in by the drawer's tick) and the first touch takes it over from there, so nothing

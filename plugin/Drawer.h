@@ -66,6 +66,7 @@ private:
     void buildMeters();
     static juce::Rectangle<int> envCardAt (int);
     float placeOwn (const juce::String& id) const;
+    bool belowDoes (const juce::String& id) const;     // any of it, by the place, the Axis or the dial
     juce::String belowRead;                 // as last painted
     Placed& put (int page, juce::Component&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, int band = -1, int only = 0);
     Dial& addDial (int page, const px::param::Info&, juce::String label, juce::Rectangle<int>, juce::Point<float> labelAt, bool small, int band = -1, int only = 0);

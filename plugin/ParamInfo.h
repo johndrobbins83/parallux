@@ -196,7 +196,7 @@ inline constexpr Info belowRing   { "below.comb", "Below Ring",
 inline constexpr Info belowRingAt { "below.combTune", "Below Ring Pitch",
     "Moves the pitch of the ring, in octaves." };
 inline constexpr Info belowWarble { "below.warble", "Below Warble",
-    "Added to the place's own slow drift in pitch. Underground has none, Underwater a quarter." };
+    "Added to the place's own slow drift in pitch. Neither place has any until near the bottom of the Axis." };
 inline constexpr Info belowWarbleRate { "below.warbleRate", "Below Warble Speed",
     "Makes the warble slower or faster, in octaves." };
 inline constexpr Info belowSmear  { "below.diffuse", "Below Smear",

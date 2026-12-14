@@ -145,13 +145,15 @@ juce::Font plex (float size, int weight, float spacing)
 }
 
 //==============================================================================
-bool stepByKeys (juce::Slider& s, const juce::KeyPress& k)
+bool stepByKeys (juce::Slider& s, const juce::KeyPress& k) { return stepByKeys (s, k, s.getMinimum(), s.getMaximum()); }
+
+bool stepByKeys (juce::Slider& s, const juce::KeyPress& k, double low, double high)
 {
     using K = juce::KeyPress;
     const int code = k.getKeyCode();
     const auto mods = k.getModifiers();
     if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown()) return false;
-    const double low = s.getMinimum(), high = s.getMaximum(), now = s.getValue();
+    const double now = juce::jlimit (low, high, s.getValue());
     double to = now;
     if (code == K::deleteKey || code == K::backspaceKey)
     {
@@ -193,10 +195,61 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
 
 void Dial::setCompact (bool c) { compact = c; repaint(); }
 
+void Dial::setOwn (std::function<float()> f)
+{
+    own = std::move (f);
+    // Read out, and typed by a screen reader, as it shows: the total.
+    textFromValueFunction = [this] (double v) { return percent (juce::jlimit (0.0, 100.0, 100.0 * double (own()) + v)); };
+    valueFromTextFunction = [this] (const String& t) { const auto r = live(); return juce::jlimit (r.getStart(), r.getEnd(), t.getDoubleValue() - 100.0 * double (own())); };
+    describe();
+    repaint();
+}
+
+// What is added to the place, from where the total is 0% to where it is 100%. The stage holds each
+// to 0-1, so past either end nothing is heard to change (D-175). To the control's own tenth.
+juce::Range<double> Dial::live() const
+{
+    if (! own) return { getMinimum(), getMaximum() };
+    const double at = std::round (1000.0 * double (own())) / 10.0;
+    return { juce::jlimit (getMinimum(), getMaximum(), -at), juce::jlimit (getMinimum(), getMaximum(), 100.0 - at) };
+}
+
+// The mouse and the wheel go through these, so a whole turn is the live part and no more.
+double Dial::proportionOfLengthToValue (double p)
+{
+    if (! own) return juce::Slider::proportionOfLengthToValue (p);
+    const auto r = live();
+    return r.getStart() + juce::jlimit (0.0, 1.0, p) * r.getLength();
+}
+
+double Dial::valueToProportionOfLength (double v)
+{
+    if (! own) return juce::Slider::valueToProportionOfLength (v);
+    const auto r = live();
+    return r.isEmpty() ? 0.0 : juce::jlimit (0.0, 1.0, (v - r.getStart()) / r.getLength());
+}
+
+float Dial::ringAt() const
+{
+    const double value = shownValue();     // where the Axis has it, while it follows (D-165)
+    if (own) return float (juce::jlimit (0.0, 1.0, double (own()) + value / 100.0));
+    const auto range = getNormalisableRange();
+    return float (range.convertTo0to1 (juce::jlimit (range.start, range.end, value)));
+}
+
+juce::String Dial::readout() const
+{
+    if (own) return percent (100.0 * double (ringAt()));
+    const double value = shownValue();
+    auto shown = const_cast<Dial*> (this)->getTextFromValue (value);
+    return shown.endsWith (" %") ? percent (value) : shown;
+}
+
 // Taken over or following, in what a screen reader and the hover help say (rule 17).
 void Dial::describe()
 {
     juce::String d (info.description);
+    if (own) d << " The dial shows the total, up to all there is, with a white dot at the place's own.";
     if (entry != nullptr)
     {
         const juce::String by = ! px::owned::byShine (entry->own) ? "the Axis" : px::owned::byAxis (entry->own) ? "the Axis and Shimmer/Texture" : "Shimmer/Texture";
@@ -231,7 +284,7 @@ void Dial::setHeard (const px::Params& free)
 void Dial::takeOver()
 {
     if (entry == nullptr || isOwned()) return;
-    const double from = shownValue();
+    const double from = live().clipValue (shownValue());     // the Axis can bring more than is heard
     proc.setOwned (entry->own, true);
     setValue (from, juce::sendNotificationSync);    // through the attachment, as one gesture
     ownedShown = true;
@@ -265,7 +318,8 @@ bool Dial::keyPressed (const juce::KeyPress& k)
     const bool step = code == K::upKey || code == K::downKey || code == K::leftKey || code == K::rightKey
                    || code == K::pageUpKey || code == K::pageDownKey || code == K::homeKey || code == K::endKey;
     if (step && ! (k.getModifiers().isCtrlDown() || k.getModifiers().isAltDown() || k.getModifiers().isCommandDown())) takeOver();
-    const bool used = stepByKeys (*this, k);
+    const auto r = live();
+    const bool used = stepByKeys (*this, k, r.getStart(), r.getEnd());
     if (used && back && entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; describe(); repaint(); }
     return used;
 }
@@ -280,10 +334,8 @@ void Dial::paint (Graphics& g)
     moulded (g, label, cx, big ? 9.0f : 8.0f, big ? 14.0f : 11.0f);
 
     const auto range = getNormalisableRange();
-    const float placeOwn = own ? juce::jlimit (0.0f, 2.0f, own()) : 0.0f;
-    const double value = shownValue();     // where the Axis has it, while it follows (D-165)
-    const float total = juce::jlimit (0.0f, 200.0f, placeOwn * 100.0f + float (value));
-    const float f = own ? total / 200.0f : float (range.convertTo0to1 (juce::jlimit (range.start, range.end, value)));
+    const float placeOwn = own ? juce::jlimit (0.0f, 1.0f, own()) : 0.0f;
+    const float f = ringAt();
     const bool bipolar = ! own && range.start < 0.0 && range.end > 0.0;
     const float a0 = 0.75f * pi, span = 1.5f * pi, turn = a0 + span * f;
     for (int i = 0; i <= 20; ++i)
@@ -322,7 +374,7 @@ void Dial::paint (Graphics& g)
     if (own)
     {
         // The place's own, on the ring.
-        const float an = a0 + span * placeOwn / 2.0f, rd = r + (compact ? 9.5f : 14.0f);
+        const float an = a0 + span * placeOwn, rd = r + (compact ? 9.5f : 14.0f);
         g.setColour (juce::Colours::white);
         g.fillEllipse (cx + std::cos (an) * rd - 2.2f, cy + std::sin (an) * rd - 2.2f, 4.4f, 4.4f);
     }
@@ -333,9 +385,7 @@ void Dial::paint (Graphics& g)
         g.setColour (C::accent);
         g.fillEllipse (mx - 2.5f, my - 2.5f, 5.0f, 5.0f);
     }
-    auto shown = own ? percent (total) : getTextFromValue (value);
-    if (shown.endsWith (" %")) shown = percent (value);
-    text (g, shown, cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : compact ? 10.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
+    text (g, readout(), cx, big ? cy + 40.0f : h - 5.0f, big ? 13.0f : compact ? 10.0f : 11.0f, hot ? C::ink : C::inkSoft, juce::Justification::centred, 700, 0.5f);
 }
 
 //==============================================================================

@@ -3183,3 +3183,17 @@ controls since D-165:
 - Still the knob's own: the shimmer's extra width, and Hell's minor thirds.
 Shimmer Amount at 0 takes away the pitched climb. The room the knob also brings is the sends'.
 Left as they were: Width, Depth and Shimmer/Texture Scale, still on top of the Advanced pages.
+
+**D-175 · The Below page's dials run 0 to 100%, all of it live (2026-12-14).** John: "certain below
+fields cap out at around 150% like vastness", then, shown why, "I just want the knobs to reflect the
+range properly". The thirteen dials that add to a place (D-115) drew the total on a ring of 0-200%,
+but the stage holds each to 0-1: past 100% nothing changed, the number stopped at the place's own plus
+100 (Underwater's Vastness 122%, Wide 140%, Chorus 150%), and under 0% there was more dead travel,
+about half of each in all (render --reach). Now the ring is 0-100%, the white dot at the place's own,
+and the mouse, wheel, keys and screen reader turn only the live part. This is LATER.md's "below
+controls' own reach" done in the dial instead of the sound: the parameters still hold what is added,
+-100 to +100, so every preset, project and automation sounds as it did. One saved past an end reads
+0 or 100% and comes back at the first step. A host's own generic sliders still show what is added.
+Also: what the bottom of the Axis brings now lights its dial and its Speed (Deep Sea's Warble was
+dimmed while heard), and Warble's description no longer says Underwater has a quarter (D-164).
+Cutoff, resonance, weight, ring and tone are the curve's dots and are as they were. Replaces D-115's 0-200%.

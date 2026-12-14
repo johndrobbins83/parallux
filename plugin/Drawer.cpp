@@ -433,6 +433,13 @@ float Drawer::placeOwn (const String& id) const
     return 0.0f;
 }
 
+bool Drawer::belowDoes (const String& id) const
+{
+    for (const auto& c : placed[Below])
+        if (auto* d = dynamic_cast<const Dial*> (c.control); d != nullptr && d->own && d->getComponentID() == id) return d->ringAt() > 0.0f;
+    return placeOwn (id) > 0.0f || value (id.toRawUTF8()) > 0.0f;
+}
+
 void Drawer::buildBelow()
 {
     // The two places, as cards with a slice of each: where it starts and its bottom.
@@ -494,9 +501,9 @@ void Drawer::buildBelow()
         const auto r = at (col, row);
         auto& d = addDial (Below, info, label, r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
         const String id (info.id);
-        d.own = [this, id] { return placeOwn (id); };
-        // Dimmed while the place does none of it and nothing is added.
-        placed[Below].back().idle = [this, id, &d] { return placeOwn (id) == 0.0f && d.getValue() <= 0.0; };
+        d.setOwn ([this, id] { return placeOwn (id); });
+        // Dimmed while there is none of it: by the place, the bottom of the Axis or the dial.
+        placed[Below].back().idle = [&d] { return d.ringAt() <= 0.0f; };
     };
     auto speed = [this, at] (int col, int row, const P::Info& info, const char* label, std::vector<const P::Info*> of)
     {
@@ -505,7 +512,7 @@ void Drawer::buildBelow()
         // Its speed is dimmed while what it is the speed of is.
         placed[Below].back().idle = [this, of]
         {
-            for (auto* i : of) if (placeOwn (i->id) > 0.0f || value (i->id) > 0.0f) return false;
+            for (auto* i : of) if (belowDoes (i->id)) return false;
             return true;
         };
     };
@@ -513,7 +520,7 @@ void Drawer::buildBelow()
     more (0, 1, P::belowNarrow, "NARROW"); more (1, 1, P::belowRoom, "ROOM");
     more (3, 0, P::belowDrive, "DRIVE");
     { const auto r = at (4, 0); addDial (Below, P::belowEdge, "EDGE", r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
-      placed[Below].back().idle = [this] { return placeOwn (P::belowDrive.id) == 0.0f && value (P::belowDrive.id) <= 0.0f; }; }
+      placed[Below].back().idle = [this] { return ! belowDoes (P::belowDrive.id); }; }
     more (3, 1, P::belowLeak, "LEAK");
     more (5, 0, P::belowWarble, "WARBLE"); more (6, 0, P::belowBreathe, "BREATHE"); more (7, 0, P::belowDrift, "DRIFT");
     speed (5, 1, P::belowWarbleRate, "SPEED", { &P::belowWarble });

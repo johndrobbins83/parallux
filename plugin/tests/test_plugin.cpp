@@ -4565,6 +4565,48 @@ void frontPanel (const char* picture)
                 check (chorus->getAlpha() == 1.0f, "a chorus added to Underground is lit");
                 set (p, "below.chorus", 0.0f);
             }
+            // Every dial that adds to a place reads 0 to 100% across its whole turn, and no further: the
+            // ends are the stage's own, 0 and 1, so there is no travel that does nothing (D-175).
+            int dials = 0;
+            bool ends = true, spans = true, named = true;
+            for (const bool wet : { true, false })
+            {
+                (wet ? water : earth)->onClick();
+                d.refresh();
+                for (auto* c : d.controls (6))
+                {
+                    auto* k = dynamic_cast<px::ui::Dial*> (c);
+                    if (k == nullptr || ! k->own) continue;
+                    ++dials;
+                    k->keyPressed (juce::KeyPress (juce::KeyPress::deleteKey));     // the preset before this set some
+                    const auto* e = px::owned::find (k->getComponentID().toRawUTF8());
+                    auto total = [&] { return 100.0f * (k->own() + px::Params::field (p.settings(), e->own)); };
+                    named = named && k->getDescription().contains ("white dot") && k->readout() == juce::String (juce::roundToInt (100.0f * k->own())) + "%";
+                    float was = -1.0f;
+                    for (int i = 0; i <= 20; ++i)
+                    {
+                        k->setValue (k->proportionOfLengthToValue (i / 20.0), juce::sendNotificationSync);
+                        p.setOwned (e->own, true);
+                        const float t = total();
+                        spans = spans && std::fabs (t - 5.0f * float (i)) < 0.11f && t > was && std::fabs (k->ringAt() * 100.0f - t) < 0.01f && k->readout() == juce::String (5 * i) + "%"
+                                && k->getTextFromValue (k->getValue()) == k->readout() && std::fabs (k->valueToProportionOfLength (k->getValue()) - i / 20.0) < 0.002;
+                        was = t;
+                    }
+                    k->keyPressed (juce::KeyPress (juce::KeyPress::homeKey));
+                    ends = ends && std::fabs (total()) < 0.06f;
+                    k->keyPressed (juce::KeyPress (juce::KeyPress::endKey));
+                    ends = ends && std::fabs (total() - 100.0f) < 0.06f;
+                    // Set past the end, as a project or a preset may be: it reads 100%, and one step down is heard.
+                    k->setValue (100.0, juce::sendNotificationSync);
+                    k->keyPressed (juce::KeyPress (juce::KeyPress::downKey));
+                    ends = ends && std::fabs (total() - 99.0f) < 0.11f;
+                    k->keyPressed (juce::KeyPress (juce::KeyPress::deleteKey));
+                }
+            }
+            check (dials == 26, "Below: thirteen dials add to each place (" + std::to_string (dials) + " in the two)");
+            check (named, "each reads the place's own at its default, and says what the white dot is");
+            check (spans, "each turns from 0 to 100% evenly, all of its ring live, read out as it shows");
+            check (ends, "Home and End are 0 and 100%, and one set past the end comes straight back");
             // The curve: the bottom of the Axis is not where it is now; the place's own low-pass.
             const auto now = curve->now(), deep = curve->deep();
             check (px::ui::BelowCurve::db (30.0, deep) > px::ui::BelowCurve::db (30.0, now) + 6.0f, "Below: Hell's curve has more weight than Underground's");

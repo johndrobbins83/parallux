@@ -88,6 +88,7 @@ Hell and Deep Sea are at the bottom of the Axis and of the zone mock, with the l
   to John for approval first. BUILT 2026-12-06 (D-112).
 - The correlation meter's dashed second needle from wireframe 1: the correlation before the guard
   pulled the width back. Needs the meter to measure ahead of the guard (D-105).
+- DONE in the dials, 2026-12-14 (D-175), without changing the sound. The curve's dots are left. Was:
 - The below controls' own reach (D-136): each is "more or less than the place" over -100 to +100,
   and a place's value sits at or near an end of what the below stage takes, so about half of each
   control does nothing at any Axis, Land included (render --reach). Hell and Deep Sea take more of
