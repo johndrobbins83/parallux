@@ -672,32 +672,41 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.below.breathe    = below (27) / 100.0f;
     p.below.breatheRate = below (28);
 
-    if (! macros) return p;
     // The front panel's macros (Stage F-1), on top of what the Advanced pages set. Each is left
     // alone at its default, so the values above pass through bit for bit and the plugin nulls.
-    const float w = pMacroWidth->load() / 100.0f, d = pMacroDepth->load() / 100.0f, st = pMacroShimTex->load() / 100.0f;
-    if (w != 1.0f)
-        for (float* b : { &p.widthLow, &p.width, &p.widthHigh })
-            *b = juce::jlimit (0.0f, 2.0f, *b * w);
-    if (d != 0.0f)
-        for (float* b : { &p.distLow, &p.dist, &p.distHigh })
-            *b += d * (1.0f - *b);
-    if (st != 1.0f)
+    // Without the macros, for the drawer's dials, Shimmer/Texture alone is put in (D-174).
+    if (macros)
     {
-        p.halo = { p.halo.left * st, p.halo.centre * st, p.halo.right * st };
-        p.texture.levelDb = st <= 0.0f ? -61.0f : std::max (-61.0f, p.texture.levelDb + 20.0f * std::log10 (st));
+        const float w = pMacroWidth->load() / 100.0f, d = pMacroDepth->load() / 100.0f, st = pMacroShimTex->load() / 100.0f;
+        if (w != 1.0f)
+            for (float* b : { &p.widthLow, &p.width, &p.widthHigh })
+                *b = juce::jlimit (0.0f, 2.0f, *b * w);
+        if (d != 0.0f)
+            for (float* b : { &p.distLow, &p.dist, &p.distHigh })
+                *b += d * (1.0f - *b);
+        if (st != 1.0f)
+        {
+            p.halo = { p.halo.left * st, p.halo.centre * st, p.halo.right * st };
+            p.texture.levelDb = st <= 0.0f ? -61.0f : std::max (-61.0f, p.texture.levelDb + 20.0f * std::log10 (st));
+        }
+        p.brightness = juce::jlimit (-1.0f, 1.0f, pBright->load() / 100.0f);
     }
-    p.brightness = juce::jlimit (-1.0f, 1.0f, pBright->load() / 100.0f);
     // The front panel's Shimmer/Texture (D-107), on top of all that: John's pick E, 2026-12-06, of six
     // renders on his piano ("less texture but more shimmer, and the shimmer needs to be wider"). At
     // full: 45% more sent to the room in every band, everything sent to the shimmer, which climbs to
     // Amount 80% and Feedback 60% and comes back twice the room's width, and a bed at -48 dB.
+    // One that is taken over is left as set, at any amount of this (D-174, John: "independent once
+    // they are manually turned").
+    using Own = px::Params::Own;
+    auto moves = [&] (Own c) { return ! macros || ! p.owns (c); };
     if (const float x = juce::jlimit (0.0f, 1.0f, pShine->load() / 100.0f); x > 0.0f)
     {
-        for (float* s : { &p.sendLow, &p.send, &p.sendHigh }) *s = juce::jmin (1.0f, *s + 0.45f * x);
-        for (float* h : { &p.halo.left, &p.halo.centre, &p.halo.right }) *h = juce::jmin (1.0f, *h + x);
-        p.shimmer.amount   += x * juce::jmax (0.0f, 0.8f - p.shimmer.amount);
-        p.shimmer.feedback += x * juce::jmax (0.0f, 0.6f - p.shimmer.feedback);
+        for (const Own c : { Own::sendLow, Own::send, Own::sendHigh })
+            if (moves (c)) { float& s = px::Params::field (p, c); s = juce::jmin (1.0f, s + 0.45f * x); }
+        for (const Own c : { Own::haloL, Own::haloC, Own::haloR })
+            if (moves (c)) { float& h = px::Params::field (p, c); h = juce::jmin (1.0f, h + x); }
+        if (moves (Own::shimmerAmount))   p.shimmer.amount   += x * juce::jmax (0.0f, 0.8f - p.shimmer.amount);
+        if (moves (Own::shimmerFeedback)) p.shimmer.feedback += x * juce::jmax (0.0f, 0.6f - p.shimmer.feedback);
         p.shimmerWidth = 1.0f + x;
         // Hell's darker version (D-108), John: "the texture should go up more to give it sort of a creepy
         // tape vibe subtly and ... the shimmer should shift to a minor chord tone". From -70 down in
@@ -709,7 +718,12 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
         const bool dark = hell >= 0.5f;
         if (dark && p.shimmer.interval == 12) p.shimmer.interval = 3;
         const float bed = -48.0f + 10.0f * hell + 20.0f * std::log10 (x);
-        if (p.texture.levelDb <= -60.5f)
+        if (! moves (Own::textureLevel))
+        {
+            // Its level is the user's; in Hell it stays the tape it was taken over as.
+            if (dark && p.texture.type == px::TextureType (0)) p.texture.type = px::TextureType::tape;
+        }
+        else if (p.texture.levelDb <= -60.5f)
         {
             p.texture.levelDb = bed;
             if (dark) p.texture.type = px::TextureType::tape;

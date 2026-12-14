@@ -3164,3 +3164,22 @@ It is now hidden, not deleted, until the window closes.
 Tested: both links, escaping, the cut in plain, spaced and accented words, a browser told from an
 email program, what was typed kept. The buttons themselves are not pressed by the tests. Not tested:
 a PC with Outlook or the like, or a Mac, where Write Email opens the default email program.
+
+**D-174 · Shimmer/Texture's amounts can be taken over (2026-12-14).** John: with the front knob up,
+turning Texture Level or Shimmer Amount down "currently does nothing and the texture sound stays";
+they "should be linked to that shimmer texture knob, but they should be independent once they are
+manually turned and the knobs need to show the amount relative to the main knob". The knob (D-107)
+added its bed and shimmer on top of those dials, out of their sight and reach. Now, as the Axis's
+controls since D-165:
+- Texture Level, Shimmer Amount and Shimmer Feedback join Params::Own, so "owned" saves them with
+  projects, A and B and user presets. The three band sends and the three shimmer sends, which the
+  knob also moves and the Axis did already, follow both.
+- Free, each dial shows what the knob (and the Axis) makes of it. The first touch takes it over from
+  there; then the knob leaves it as set, at 0% too. Double-click or Delete gives it back.
+- With nothing taken over the settings heard are as before, so every factory preset is unchanged.
+- A send taken over before this, with the knob up, had the knob's share added on top; now it does
+  not. Only John has had such a build.
+- In Hell a bed taken over at the default type stays the tape the knob brings there (D-108).
+- Still the knob's own: the shimmer's extra width, and Hell's minor thirds.
+Shimmer Amount at 0 takes away the pitched climb. The room the knob also brings is the sends'.
+Left as they were: Width, Depth and Shimmer/Texture Scale, still on top of the Advanced pages.

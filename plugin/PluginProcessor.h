@@ -89,8 +89,8 @@ public:
     bool owns (px::Params::Own c) const noexcept;
     void setOwned (px::Params::Own c, bool on) noexcept;
     void ownNone() noexcept;
-    // What the drawer shows a free control at: the Advanced pages and the Axis, nothing owned,
-    // without the front panel's macros (they are the panel's, on top).
+    // What the drawer shows a free control at: the Advanced pages, the front panel's Shimmer/Texture
+    // (D-174) and the Axis, nothing owned, without the panel's other macros (on top, the panel's).
     px::Params heardFree() const noexcept { return readParams (false).onAxisFree(); }
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }

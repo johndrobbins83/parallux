@@ -3351,6 +3351,35 @@ void takesOver()
         d.setHeard (p.heardFree());
         check (! d.isOwned() && get (p, "grain.mix") == 0.0f, "Delete gives it back to the Axis, at its default");
         check (p.settings().onAxis().grain.mix == p.heardFree().grain.mix, "and it follows the Axis again");
+        // Shimmer/Texture's own (D-174): its dials show what it brings, take over from there, and then
+        // stay put, off included, while the rest go on following it.
+        {
+            ParalluxProcessor r;
+            set (r, "macro.shine", 50.0f);
+            px::ui::Dial level (r, px::param::texLevel, {}, false), amount (r, px::param::shimAmount, {}, false), send (r, px::param::haloC, {}, false);
+            auto tick = [&] { const auto f = r.heardFree(); for (auto* k : { &level, &amount, &send }) k->setHeard (f); };
+            tick();
+            const auto before = r.settings().onAxis();
+            check (before.texture.levelDb > -55.0f && std::abs (level.shownValue() - before.texture.levelDb) < 1e-3 && std::abs (amount.shownValue() - 100.0 * before.shimmer.amount) < 1e-3
+                       && std::abs (amount.shownValue() - 65.0) < 1e-3 && std::abs (send.shownValue() - 50.0) < 1e-3,     // Amount is 50% by itself, and half way to 80%
+                   "Shimmer/Texture at 50% shows on Texture Level, Shimmer Amount and the shimmer sends");
+            check (level.getDescription().contains ("Follows Shimmer/Texture,") && send.getDescription().contains ("Follows the Axis and Shimmer/Texture,"), "and they say they follow it");
+            set (r, "macro.shine", 100.0f); tick();
+            check (std::abs (level.shownValue() + 48.0) < 1e-3 && std::abs (amount.shownValue() - 80.0) < 1e-3, "they follow it up");
+            level.takeOver(); amount.takeOver();
+            auto now = r.settings().onAxis();
+            check (std::abs (now.texture.levelDb + 48.0f) < 0.06f && std::abs (now.shimmer.amount - 0.8f) < 0.001f, "taken over, nothing jumps");
+            set (r, { { "tex.level", -61.0f }, { "shimmer.amount", 0.0f } });
+            now = r.settings().onAxis(); tick();
+            check (now.texture.levelDb <= -60.5f && now.shimmer.amount == 0.0f && level.shownValue() <= -60.5 && now.halo.centre == 1.0f, "turned down, the texture and the shimmer are off with Shimmer/Texture still up");
+            set (r, "tex.level", -40.0f);
+            for (const float v : { 0.0f, 30.0f, 100.0f }) { set (r, "macro.shine", v); check (r.settings().onAxis().texture.levelDb == -40.0f, "and it stays put with Shimmer/Texture at " + std::to_string (int (v)) + "%"); }
+            juce::MemoryBlock m; r.getStateInformation (m);
+            ParalluxProcessor s; s.setStateInformation (m.getData(), int (m.getSize()));
+            check (s.owns (Own::textureLevel) && s.owns (Own::shimmerAmount) && s.settings().onAxis().texture.levelDb == -40.0f, "a project brings them back so");
+            level.keyPressed (juce::KeyPress (juce::KeyPress::deleteKey)); tick();
+            check (! level.isOwned() && std::abs (level.shownValue() + 48.0) < 1e-3 && std::abs (r.settings().onAxis().texture.levelDb + 48.0f) < 1e-3f, "Delete gives it back to Shimmer/Texture");
+        }
         px::ui::Dial w (p, px::param::macroWidth, {}, false);
         check (! w.follows(), "a front panel macro is not one of them");
         // The Below page's line of figures is what is heard too (D-171).

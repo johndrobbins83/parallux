@@ -123,7 +123,8 @@ struct Params
     // Where on the way up an Amount set below is gone by (D-85).
     static constexpr float kBelowGone = 0.05f;
 
-    // The controls the Axis moves, each of which can be taken over (D-165, John: "Takes over").
+    // The controls the Axis moves, each of which can be taken over (D-165, John: "Takes over"), and
+    // last the three only the front panel's Shimmer/Texture moves (D-174): the Axis leaves those be.
     // One that is owned is heard exactly as set, wherever the Axis is; the rest follow the Axis as
     // they always have. Nothing is owned by default, so the null and every place are as they were.
     enum class Own : int
@@ -137,6 +138,7 @@ struct Params
         belowAmount, cutoff, reso, weight, weightAt, narrow, ring, ringAt, warble, warbleRate, smear,
         belowRoom, drive, tone, press, wide, chorus, chorusRate, vast, vastTime, drift, driftRate,
         soft, leak, breathe, breatheRate,
+        shimmerAmount, shimmerFeedback, textureLevel,
         count
     };
     static constexpr int kOwnCount = int (Own::count);
@@ -188,6 +190,9 @@ struct Params
             case Own::drift: return p.below.drift;      case Own::driftRate: return p.below.driftRate;
             case Own::soft: return p.below.soft;        case Own::leak: return p.below.leak;
             case Own::breathe: return p.below.breathe;  case Own::breatheRate: return p.below.breatheRate;
+            case Own::shimmerAmount: return p.shimmer.amount;
+            case Own::shimmerFeedback: return p.shimmer.feedback;
+            case Own::textureLevel: return p.texture.levelDb;
             case Own::count: break;
         }
         return p.width;

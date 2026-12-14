@@ -22,7 +22,7 @@ inline constexpr Info macroShimTex { "macro.shimtex", "Shimmer/Texture Scale",
 inline constexpr Info bright { "tone.bright", "Brightness",
     "Turns the top of the whole sound up or down, above about 2.5 kHz: +100% is 8 dB brighter, -100% 8 dB darker, 0% untouched." };
 inline constexpr Info shine { "macro.shine", "Shimmer/Texture",
-    "Brings in a wide, climbing shimmer and a faint bed of texture, on top of what the Advanced pages set. 0% adds nothing." };
+    "Brings in a wide, climbing shimmer and a faint bed of texture; 0% adds nothing. The Advanced dials it moves show how much, and one you turn there stays put." };
 inline constexpr Info inTrim    { "in.trim",       "Input Trim",
     "Level into the plugin, in dB." };
 inline constexpr Info outTrim   { "out.trim",      "Output Trim",

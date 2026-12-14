@@ -198,8 +198,12 @@ void Dial::describe()
 {
     juce::String d (info.description);
     if (entry != nullptr)
-        d << (ownedShown ? " Taken over: it stays where it is set, wherever the Axis is. Double-click or Delete gives it back to the Axis."
-                         : " Follows the Axis, and shows where the Axis has it. Turning it takes it over from there.");
+    {
+        const juce::String by = ! px::owned::byShine (entry->own) ? "the Axis" : px::owned::byAxis (entry->own) ? "the Axis and Shimmer/Texture" : "Shimmer/Texture";
+        const bool two = px::owned::byShine (entry->own) && px::owned::byAxis (entry->own);
+        if (ownedShown) d << " Taken over: it stays where it is set, wherever " << by << (two ? " are" : " is") << ". Double-click or Delete gives it back to " << by << ".";
+        else            d << " Follows " << by << ", and shows where " << (two ? juce::String ("they have") : by + " has") << " it. Turning it takes it over from there.";
+    }
     setDescription (d);
     setHelpText (d);
 }

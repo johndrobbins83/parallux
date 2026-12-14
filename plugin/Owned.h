@@ -42,8 +42,16 @@ inline const std::array<Entry, px::Params::kOwnCount>& table()
         { &P::belowVast, Own::vast, 100 }, { &P::belowVastTime, Own::vastTime, 1 }, { &P::belowDrift, Own::drift, 100 },
         { &P::belowDriftRate, Own::driftRate, 1 }, { &P::belowSoft, Own::soft, 100 }, { &P::belowLeak, Own::leak, 100 },
         { &P::belowBreathe, Own::breathe, 100 }, { &P::belowBreatheRate, Own::breatheRate, 1 },
+        { &P::shimAmount, Own::shimmerAmount, 100 }, { &P::shimFeedback, Own::shimmerFeedback, 100 }, { &P::texLevel, Own::textureLevel, 1 },
     } };
     return t;
+}
+
+// What moves a free one: the Axis, the front panel's Shimmer/Texture (D-174), or both.
+inline bool byAxis (Own c) noexcept { return c != Own::shimmerAmount && c != Own::shimmerFeedback && c != Own::textureLevel; }
+inline bool byShine (Own c) noexcept
+{
+    return ! byAxis (c) || c == Own::send || c == Own::sendLow || c == Own::sendHigh || c == Own::haloL || c == Own::haloC || c == Own::haloR;
 }
 
 inline const Entry* find (const char* id) noexcept
