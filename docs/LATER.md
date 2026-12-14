@@ -112,3 +112,24 @@ After F-6d, as the game-screen notes were: a prototype for John's approval, then
 - The deep sea's jellyfish animated.
 - And (John, 2026-12-11) the window's CPU over budget with the Axis sweeping (7.2%) and on the
   Grains page (4.5%, at the edge): its own step after these (D-123 left the sweep open).
+
+## Parallux for MPC, John 2026-12-13
+The likeliest form of the hardware port with an Eco profile (Stage I-4). After the desktop beta
+settles, and only with a real MPC to test on (to ask John: which model he or a tester has).
+- Akai's free MIT kit, github.com/inmusic-software/mpc-plugin-builder-sdk, makes plugins for
+  standalone MPCs on MPC OS 3.10.1 (2026-11-12) or later. The VST3 does not load there; it is its
+  own build.
+- For: the DSP core is C++17 with no JUCE, as the kit expects; stereo effects are supported; the
+  kit says it builds on Windows; plugins may be sold (Akai does not review, sign or distribute).
+- CPU is the main risk. Akai's guide: a few percent of a core, well under 15% at 128 frames.
+  Everything on is 7.8% at worst on John's PC, Stereo without the space engine 0.7% (F-6a). An
+  older MPC (32-bit, Cortex-A17 class) is guessed at ten times slower; not measured.
+- The screen is new work: Akai's knobs, sliders, XY pads and images, described in JSON. No custom
+  drawing and no audio meters, so the game screen does not carry over.
+- Also: 44.1 kHz only, processing in place, any block size; the host nudges parameter 0 on every
+  prepare, so `macro.axis` should not be parameter 0. Beta on Akai's side: the user turns it on in
+  Preferences, and a plugin crash takes the MPC down.
+- Scope: the Axis, the core stereo controls, the mono check, a few presets; a lighter space engine
+  if it fits.
+- First step, one or two sessions: the engine and the Axis alone, CPU measured on a real MPC. Go on
+  or stop on that number.
