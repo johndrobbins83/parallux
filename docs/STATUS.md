@@ -124,8 +124,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   session (seed 1000) two hours without the sanitizer, 2026-12-13: passed, 145.1 MB at ten minutes,
   139.8 at the end. So the growth is the sanitizer's own (it keeps freed memory), not a leak. F-6d done.
   Feedback form (D-173, 2026-12-14): Write Email opens Gmail where email links go to a browser, an Open
-  Gmail button, and closing keeps what was typed. Next: John presses both in FL. The packaged beta 1
-  zips predate it.
+  Gmail button, and closing keeps what was typed. Next: John presses both in FL. Both beta 1
+  zips made again with it, from the commit that added this line (nobody had the old ones).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
