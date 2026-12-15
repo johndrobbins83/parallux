@@ -131,10 +131,13 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Shimmer/Texture, Grains and Brightness back (D-176). Signed off by John, 2026-12-14
   ("sounds good you can package this"): both beta 1 zips made from the commit that added this line.
   Both are in dist, every CI job passed. FL 2025 row of HOST_MATRIX: all eleven passed (John, 2026-12-14), the
-  CLAP too, so it is in the Windows zip (D-177). The packaged VST3 passed host-matrix.ps1 (2026-12-14). Next: testers, the Mac in Live first. A long soak of this build is still to
-  run (the 24 hours were on the 2026-12-11 build): --day 8 and --soak 120, seed 1214, started
+  CLAP too, so it is in the Windows zip (D-177). The packaged VST3 passed host-matrix.ps1 (2026-12-14). Next: testers, the Mac in Live first. The long runs of this build:
+  --day 8 and --soak 120, seed 1214, started
   2026-12-14 12:46 (out/soak). The soak passed: 120 one-minute runs, nothing not
-  finite, nothing over. The eight-hour day run is due about 20:46, result to come.
+  finite, nothing over. The day run passed too, 8 hours to 20:46: 6.9 million
+  blocks, 186,000 moves, 2,924 presets, 1,451 reopened; nothing not finite or over; held 136.3 MB
+  at ten minutes, 140.0 at the end (+3.7, limit 64), flat at 156-157 MB with the window open from
+  30 minutes on. Beta 1 has no checks left but the hosts and testers.
   Window CPU part 2, measured again 2026-12-14 (other programs using 14-22% of the PC; floor 2.09%,
   budget 4.09%): over only with the Axis sweeping (5.2% front, 5.1% Below) and on Meters (4.6%);
   Grains (3.5%) is inside now.
