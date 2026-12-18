@@ -141,6 +141,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Window CPU part 2, measured again 2026-12-14 (other programs using 14-22% of the PC; floor 2.09%,
   budget 4.09%): over only with the Axis sweeping (5.2% front, 5.1% Below) and on Meters (4.6%);
   Grains (3.5%) is inside now.
+  The Mac beta installed in Ableton Live on a Mac (John, 2026-12-18): the first Mac host. Checks 1 to
+  10 of HOST_MATRIX there still to report.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

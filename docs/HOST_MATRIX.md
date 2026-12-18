@@ -64,9 +64,11 @@ cannot do it.
 | Cubase or Studio One | trial | - | - | - | - | - | - | - | - | - | - | - | - |
 | Any host on Windows 10 | | a tester | - | - | - | - | - | - | - | - | - | - | - |
 | Logic Pro (Mac, AU) | | a tester | - | - | - | - | - | - | - | - | - | - | - |
-| Ableton Live (Mac, VST3) | | a tester | - | - | - | - | - | - | - | - | - | - | - |
+| Ableton Live (Mac, VST3) | | John's tester, 2026-12-18: installed | - | - | - | - | - | - | - | - | - | - | - |
 
 The Mac rows are for the Mac beta (D-172): its zip and how to install it are in MAC_AU.md.
+Ableton Live on the Mac: the Mac beta installed and Live took it (John, 2026-12-18). Checks 1 to
+10 not yet reported, so none is marked passed.
 
 ## Automated runs
 
