@@ -19,6 +19,13 @@ using juce::Colour;
 constexpr int TW = 160, TH = 104, COLH = TH * 6, FIG = 29;
 constexpr float GROUND = TH * 3 + 70, SCROLL0 = GROUND - 74, DEEP = -70;
 constexpr int CRUST = TH * 5;          // the crust over Hell, at the join of the last two tiles (D-151)
+// Land on Earth is a recording studio, the building cut open (D-178): its roof, the ceiling's underside,
+// and where the slab ends and the soil begins. Design: design/zones/studio.js, web-proto/studio.html.
+constexpr int ROOF = TH * 3 - 6, CEIL = TH * 3 + 8, SOIL = TH * 4 - 8;
+constexpr int kMendSteps = 18;         // how long a hole takes to close
+// How far down the window his head is, below Land: on Earth high enough that his feet are seen with the
+// dialogue box open; in Water as it always was.
+constexpr float LOW_EARTH = 69, LOW_WATER = 80;
 constexpr float pi = juce::MathConstants<float>::pi;
 
 // The wireframe's seeded random, number for number, so the flocks and the fire fall the same.
@@ -31,6 +38,55 @@ struct Rnd
 
 float ease (float x) { x = juce::jlimit (0.0f, 1.0f, x); return x * x * (3 - 2 * x); }
 int round (float x) { return int (std::floor (x + 0.5f)); }     // as Math.round
+
+// A number from 0 to 1 that is always the same for the same n, and unlike its neighbours'.
+float scatter (std::uint32_t n)
+{
+    n = (n ^ (n >> 15)) * 0x2c1b3c6du;
+    n = (n ^ (n >> 12)) * 0x297a2d39u;
+    return float (double (n ^ (n >> 15)) / 4294967296.0);
+}
+
+// Whether a pixel of the ceiling or the floor is missing: a ragged hole about 24 wide, its edge in steps
+// two rows deep. Open, all of it; mending, a few pixels fewer each step.
+bool missing (bool open, int sinceMended, int x, int y, std::uint32_t seed)
+{
+    const int half = 10 + round (scatter (std::uint32_t (y >> 1) * 97u + seed * 1009u + (x < 80 ? 1u : 2u) * 7919u) * 5);
+    if (std::abs (x - 80) > half) return false;
+    if (open) return true;
+    const float e = float (sinceMended) / float (kMendSteps);
+    return e < 1 && scatter (std::uint32_t (x >> 1) * 311u + std::uint32_t (y >> 1) * 1733u) > e;
+}
+
+// When each pixel of him turns, 0 first to 1 last, as he rots: soft noise about three pixels wide, so it
+// goes in patches, spread evenly so each step takes as many (D-178).
+const std::vector<float>& patches()
+{
+    static const std::vector<float> order = []
+    {
+        constexpr int N = 14;
+        Rnd r (19);
+        std::vector<float> v (N * N), out (20 * FIG);
+        for (auto& q : v) q = r();
+        auto at = [&] (int x, int y) { return v[size_t ((y % N) * N + x % N)]; };
+        for (int y = 0; y < FIG; ++y)
+            for (int x = 0; x < 20; ++x)
+            {
+                const float fx = float (x) / 3, fy = float (y) / 3;
+                const int X = x / 3, Y = y / 3;
+                const float u = ease (fx - float (X)), q = ease (fy - float (Y));
+                out[size_t (y * 20 + x)] = (at (X, Y) * (1 - u) + at (X + 1, Y) * u) * (1 - q) + (at (X, Y + 1) * (1 - u) + at (X + 1, Y + 1) * u) * q;
+            }
+        std::vector<size_t> rank (out.size());
+        for (size_t i = 0; i < rank.size(); ++i) rank[i] = i;
+        std::stable_sort (rank.begin(), rank.end(), [&] (size_t a, size_t b) { return out[a] < out[b]; });
+        std::vector<float> when (out.size());
+        for (size_t k = 0; k < rank.size(); ++k) when[rank[k]] = (float (k) + 0.5f) / float (rank.size());
+        return when;
+    }();
+    return order;
+}
+constexpr const char* kRotting[] { "land", "rot1", "rot2", "rot3", "rot4", "underground" };
 
 juce::Image picture (const char* name)
 {
@@ -75,7 +131,7 @@ World::World (ParalluxProcessor& p) : proc (p)
     setDescription (P::world.description);
     setHelpText (P::world.description);
 
-    earth = picture ("column_earth_x1.png");
+    earth = picture ("column_studio_x1.png");
     water0 = picture ("column_water_x1.png");
     // A column with no see-through pixel, as wide as the frame, is copied, not blended: the same
     // pixels for less work (D-123).
@@ -91,7 +147,8 @@ World::World (ParalluxProcessor& p) : proc (p)
     };
     earthOpaque = opaque (earth);
     waterOpaque = opaque (water0);
-    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea", "deepsea2" })
+    for (const char* n : { "land", "sky", "sky2", "space", "heaven", "underground", "underwater", "hell", "deepsea", "deepsea2",
+                           "rot1", "rot2", "rot3", "rot4" })
         sprites[n] = picture ((juce::String ("char_") + n + "_x1.png").toRawUTF8());
     for (const char* n : { "angel", "bird", "fish", "sat", "ufo" })
         for (int f = 0; f < 2; ++f)
@@ -124,6 +181,9 @@ World::World (ParalluxProcessor& p) : proc (p)
         whites[n] = white;
         eyes[n] = found;
     }
+
+    // Between the man and the bones, drawn as the Axis asks (rot()).
+    sprites["rotting"] = juce::Image (juce::Image::ARGB, 20, FIG, true, juce::SoftwareImageType());
 
     auto flock = [] (int n, std::uint32_t seed, float y0, float y1, float v)
     {
@@ -181,9 +241,9 @@ void World::advance()
                 if (o.x < -20) o.x = TW + 12;
                 if (o.x > TW + 20) o.x = -12;
             }
-        for (auto& b : bits) { b.vy += 0.06f; b.x += b.vx; b.y += b.vy; }
+        for (auto& b : bits) { b.vy += b.pull; b.x += b.vx; b.y += b.vy; --b.steps; }
     }
-    bits.erase (std::remove_if (bits.begin(), bits.end(), [] (const Bit& b) { return b.y > CRUST + 80; }), bits.end());
+    bits.erase (std::remove_if (bits.begin(), bits.end(), [] (const Bit& b) { return b.y > b.end || b.steps <= 0; }), bits.end());
     if (still) bits.clear();
     render();
     // Held for mono, the world goes grey and a little darker while what is heard is the fold.
@@ -264,12 +324,34 @@ void World::setRows (int r)
 // on, he is simply through.
 void World::update (bool show)
 {
-    if (water) { broken = holeOpen = false; bits.clear(); return; }
+    if (water) { broken = holeOpen = false; ceiling = ground = {}; bits.clear(); return; }
+
+    // The studio's ceiling and floor (D-178): each gives once the Axis has pushed him against it far
+    // enough, and mends when he is back inside by two points, so moving round 0 breaks nothing.
+    auto give = [&] (Breach& b, bool breaks, bool mends, int top, int pieces, float throwUp, std::array<juce::uint32, 4> colours)
+    {
+        if (! b.open && breaks)
+        {
+            b.open = true;
+            b.at = show ? t : t - 10000;
+            if (! show) return;
+            Rnd r (std::uint32_t (t + top));
+            for (int i = 0; i < pieces; ++i)
+            {
+                const float x = 69 + r() * 22, y = float (top) + r() * 6, vx = (r() - 0.5f) * 1.5f, vy = throwUp * (0.4f + r());
+                const auto c = colours[size_t (std::min (3, int (r() * 4)))];
+                bits.push_back ({ x, y, vx, vy, false, r() < 0.5f ? 2 : 1, c, float (top) + 90, 0.06f, 1000 });
+            }
+        }
+        else if (b.open && mends) { b.open = false; b.mended = show ? t : t - 10000; }
+    };
+    give (ceiling, axis >= kUpAt, axis < kUpMend, ROOF + 4, 18, -1.5f, { 0xff787880, 0xff606068, 0xffded6c8, 0xff9c9ca4 });
+    give (ground, axis <= kDownAt, axis > kDownMend, int (GROUND), 16, -1.2f, { 0xffa87044, 0xff7c4e2e, 0xff943438, 0xff848286 });
+
     if (! broken && axis <= kBreakAt)
     {
         broken = holeOpen = true;
         breakAt = show ? t : t - 10000;
-        bits.clear();
         if (show)
         {
             Rnd r (std::uint32_t (t + 3));
@@ -277,7 +359,7 @@ void World::update (bool show)
             {
                 const float x = 70 + r() * 20, y = float (CRUST) + r() * 5, vx = (r() - 0.5f) * 1.6f, vy = -0.4f - r() * 1.2f;
                 const bool hot = r() < 0.35f;
-                bits.push_back ({ x, y, vx, vy, hot, r() < 0.5f ? 2 : 1 });
+                bits.push_back ({ x, y, vx, vy, hot, r() < 0.5f ? 2 : 1, 0, CRUST + 80, 0.06f, 1000 });
             }
         }
     }
@@ -291,7 +373,7 @@ void World::update (bool show)
 // rattle; the tail and the tentacles sway; in the air, a slow bob; the devil's tail flicks (D-151).
 void World::figure (juce::Graphics& g, const juce::String& key, int x, int y, bool idle, bool white)
 {
-    const auto found = (white ? whites : sprites).find (key);
+    const auto found = (white ? whites : sprites).find (white && key == "rotting" ? juce::String ("underground") : key);
     if (found == (white ? whites : sprites).end()) return;
     const auto& im = found->second;
     const int w = im.getWidth(), h = im.getHeight();
@@ -311,7 +393,15 @@ void World::figure (juce::Graphics& g, const juce::String& key, int x, int y, bo
     }
     else if (base == "deepsea")
         g.drawImageAt (im, x, y);      // standing on the floor; his wings flap, a change of frame (D-155)
-    else if (base == "underground")
+    else if (base == "rotting" && rottenness() < 0.9f)
+    {
+        // Rotting: a slow sway from the waist, and now and then the head drops to one side (D-178).
+        const int sway = round (std::sin (float (t) / 34) * 0.9f * std::min (1.0f, rottenness() * 4)), loll = rottenness() > 0.25f && t % 260 > 215 ? 1 : 0;
+        part (0, 20, w, h - 20, 0, 20);
+        part (0, 11, w, 9, sway, 11);
+        part (0, 0, w, 11, sway + loll, loll);
+    }
+    else if (base == "rotting")
     {
         const int k = t % 140, jit = k < 10 ? ((k % 4) < 2 ? 1 : -1) : 0;
         part (0, h - 5, w, 5, 0, h - 5);
@@ -394,16 +484,14 @@ void World::crust (juce::Graphics&, int sy, float press, int shake)
 }
 
 
-// The critters (John, 2026-12-11, D-154), as web-proto/character.html draws them: under the earth,
-// the rabbit's tunnel and burrow, three worms digging and the rabbit going round; in the deep sea,
-// the two jellyfish swimming. Numbers are the page's, in the same 60 Hz steps.
-void World::critters (juce::Graphics& g, int sy)
+// The critters (John, 2026-12-11, D-154), as web-proto/character.html draws them: under the earth, three
+// worms digging (the rabbit is gone, John, 2026-12-19, D-178); in the deep sea, the two jellyfish
+// swimming. Numbers are the page's, in the same 60 Hz steps.
+void World::critters (int sy)
 {
     juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
     const int H = frame.getHeight();
     auto dot = [&] (int x, int y, juce::uint32 c) { if (x >= 0 && y >= 0 && x < artWidth && y < H) px.setPixelColour (x, y, Colour (c)); };
-    auto span = [&] (int x, int y, int w, juce::uint32 c) { for (int i = 0; i < w; ++i) dot (x + i, y, c); };
-    (void) g;
 
     if (water)
     {
@@ -431,25 +519,7 @@ void World::critters (juce::Graphics& g, int sy)
         return;
     }
 
-    if (sy > CRUST || sy + H < int (GROUND) - 12) return;      // none of it in sight
-
-    // The burrow: a hole in the grass at x 40, a tunnel down and to the left, a chamber in the soil.
-    static const std::vector<juce::Point<int>> tunnel = []
-    {
-        std::vector<juce::Point<int>> v;
-        int x = kHoleX, y = int (GROUND);
-        while (y < 446) { v.push_back ({ x, y }); ++y; x -= (y % 3 == 0) ? 1 : 0; }
-        return v;
-    }();
-    const auto chamber = tunnel.back();
-    for (const auto& q : tunnel) span (q.x - 5, q.y - sy, 11, 0xff281c14);
-    for (int dy = -6; dy <= 2; ++dy)
-    {
-        const float q = float (dy) / 7;
-        const int w = round (9 * std::sqrt (std::max (0.0f, 1 - q * q)));
-        span (chamber.x - w, chamber.y + dy - sy, w * 2 + 1, 0xff281c14);
-    }
-    span (kHoleX - 6, int (GROUND) - sy, 13, 0xff4a3420);
+    if (sy > CRUST || sy + H < SOIL) return;      // none of it in sight
 
     // The worms: pink, seven pixels, wriggling, a short tunnel of darker soil behind.
     struct Worm { float y, ph, v, x; };
@@ -466,65 +536,101 @@ void World::critters (juce::Graphics& g, int sy)
             dot (x, pathY (x) + wig - sy, s == 0 ? 0xfff0a8a8 : s % 2 ? 0xffd07878 : 0xffb86060);
         }
     }
+}
 
-    // The rabbit, facing right, as its fill (w fur, l its white tail and belly, e its eye), outlined
-    // one pixel all round as the other sprites are; 11 x 9 with the outline.
-    static const auto outlined = [] (std::initializer_list<const char*> rows)
+// The studio breaking (D-178): the ceiling cracks from +7 and the floor from -1 as he is pushed against
+// them, and each is a ragged hole once he is through, closing again after he is back.
+void World::studio (int sy)
+{
+    using Cracks = std::vector<std::vector<juce::Point<int>>>;
+    // Running out from where he presses, the same every time.
+    auto spokes = [] (std::uint32_t seed, int n, float flat, auto direction)
     {
-        std::vector<juce::String> fill (rows.begin(), rows.end()), out;
-        const int fh = int (fill.size()), fw = fill[0].length();
-        auto at = [&] (int x, int y) { return y >= 1 && y <= fh && x >= 1 && x <= fw ? fill[size_t (y - 1)][x - 1] : juce::juce_wchar ('.'); };
-        for (int y = 0; y < fh + 2; ++y)
+        Rnd r (seed);
+        Cracks out;
+        for (int i = 0; i < n; ++i)
         {
-            juce::String row;
-            for (int x = 0; x < fw + 2; ++x)
+            const float an = direction (i, r);
+            float x = 0, y = 0;
+            std::vector<juce::Point<int>> pts;
+            for (int k = 0; k < 12; ++k)
             {
-                const auto k = at (x, y);
-                if (k != '.') { row << juce::String::charToString (k); continue; }
-                const bool edge = at (x - 1, y) != '.' || at (x + 1, y) != '.' || at (x, y - 1) != '.' || at (x, y + 1) != '.';
-                row << (edge ? "o" : ".");
+                pts.push_back ({ round (x), round (y * flat) });
+                x += std::cos (an) * 1.5f + (r() - 0.5f) * 1.6f;
+                y += std::sin (an) * 1.5f + (r() - 0.5f) * 1.6f;
             }
-            out.push_back (row);
+            out.push_back (pts);
         }
         return out;
     };
-    static const auto sit = outlined ({ ".....w.w.", ".....w.w.", ".....www.", "..wwwwwew", "lwwwwwwww", "lwwwlwww.", ".ww..ww.." });
-    static const auto hop = outlined ({ ".....w.w.", ".....w.w.", ".....www.", "..wwwwwew", "lwwwwwwww", "lwwwwwww.", "w.....ww." });
-    auto bunny = [&] (const std::vector<juce::String>& rows, float x, float y, bool flip, int clipBelow)
+    static const Cracks floorCracks = spokes (31, 9, 0.5f, [] (int i, Rnd& r) { return float (i) / 9 * pi * 2 + r() * 0.5f; });
+    static const Cracks roofCracks = spokes (57, 7, 0.8f, [] (int i, Rnd& r) { return pi + (float (i) + 0.5f) / 7 * pi + (r() - 0.5f) * 0.2f; });
+
+    const int H = frame.getHeight();
+    if (sy >= SOIL + 2 || sy + H <= ROOF) return;      // none of it in sight
+    juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
+    auto dot = [&] (int x, int y, Colour c) { if (x >= 0 && y >= 0 && x < artWidth && y < H) px.setPixelColour (x, y, c); };
+    auto crack = [&] (const Cracks& list, int cy, float press, int from, int to)
     {
-        for (int r = 0; r < int (rows.size()); ++r)
-            for (int c = 0; c < rows[size_t (r)].length(); ++c)
-            {
-                const auto k = rows[size_t (r)][c];
-                const int yy = round (y) + r;
-                if (k == '.' || yy >= clipBelow) continue;
-                const juce::uint32 col = k == 'w' ? 0xffb8a898 : k == 'l' ? 0xfff4f0e8 : 0xff18141c;
-                dot (round (flip ? x + float (rows[size_t (r)].length() - 1 - c) : x + float (c)), yy, col);
-            }
+        press = std::min (1.0f, press);
+        const size_t n = size_t (std::ceil (press * float (list.size())));
+        for (size_t i = 0; i < n; ++i)
+        {
+            const size_t len = size_t (std::ceil (float (list[i].size()) * std::min (1.0f, press * 1.2f)));
+            for (size_t k = 0; k < len; ++k)
+                if (const int y = cy + list[i][k].y; y >= from && y < to) dot (80 + list[i][k].x, y - sy, Colour (0xff18141c));
+        }
     };
-    const int k = t % 1500, none = 1 << 20, ground = int (GROUND) - sy;
-    const float top = GROUND - 9 - float (sy);
-    if (k < 60) bunny (sit, kHoleX - 5, top + 9 * (1 - float (k) / 60), false, ground);
-    else if (k < 560)
+    if (ceiling.open || t - ceiling.mended < kMendSteps)
     {
-        const float e = float (k - 60) / 500, x = kHoleX - 5 + 80 * std::sin (pi * e);
-        const bool up = (k % 40) < 20;
-        bunny (up ? hop : sit, x, top - (up ? float (round (3 * std::sin (pi * float (k % 40) / 20))) : 0.0f), e > 0.5f, none);
+        // Through the ceiling, the sky there is just over the roof.
+        const juce::Image::BitmapData sky (earth, juce::Image::BitmapData::readOnly);
+        for (int y = std::max (ROOF, sy); y <= std::min (CEIL + 2, sy + H - 1); ++y)
+            for (int x = 64; x < 97; ++x)
+                if (missing (ceiling.open, t - ceiling.mended, x, y, 3)) dot (x, y - sy, sky.getPixelColour (x, ROOF - 1));
     }
-    else if (k < 680)
-    {
-        bunny (sit, kHoleX - 5, top + 9 * float (k - 560) / 120, false, ground);
-        Rnd r { std::uint32_t (k) };
-        for (int i = 0; i < 4; ++i) { const float a = r(), b = r(), c = r(); dot (round (kHoleX + 3 + b * 8), round (GROUND - 1 - c * 6 - float (sy)), a < 0.5f ? 0xff6a4a2c : 0xff8a6a44); }
-    }
-    else if (k < 900 || (k >= 1200 && k < 1440))
-    {
-        const float e = k < 900 ? float (k - 680) / 220 : 1 - float (k - 1200) / 240;
-        const auto q = tunnel[size_t (std::min (int (tunnel.size()) - 1, int (e * float (tunnel.size() - 1))))];
-        bunny ((k % 20) < 10 ? hop : sit, float (q.x - 5), float (q.y - 8 - sy), k >= 1200, none);
-    }
-    else if (k < 1200) bunny (sit, float (chamber.x - 5), float (chamber.y - 6 - sy), (k % 180) > 170, none);
-    else bunny (sit, kHoleX - 5, top + 9, false, ground);
+    if (! ceiling.open && axis > 7) crack (roofCracks, CEIL + 1, (axis - 7) / (kUpAt - 7), ROOF, CEIL + 2);
+    if (ground.open || t - ground.mended < kMendSteps)
+        for (int y = std::max (int (GROUND) - 2, sy); y < std::min (SOIL + 2, sy + H); ++y)
+            for (int x = 64; x < 97; ++x)
+                if (missing (ground.open, t - ground.mended, x, y, 7)) dot (x, y - sy, Colour (0xff281c14));
+    if (! ground.open && axis < -1) crack (floorCracks, int (GROUND), (axis + 1) / (kDownAt + 1), int (GROUND) - 8, SOIL - 9);
+}
+
+// Rotting (John, 2026-12-19, D-178): the man to the bones through four drawings between them, each
+// turning into the next in patches, by how deep he is and nothing else: parked he stays as he is, and
+// coming up he heals. Going down, some of what goes falls off him. Redrawn only when it changes.
+void World::rot (float amount, int x0, int y0, bool show)
+{
+    rotStep = round (juce::jlimit (0.0f, 1.0f, amount) * float (kRotSteps));
+    if (rotStep == rotDrawn) return;
+    const float s = float (rotStep) / float (kRotSteps) * 5;
+    const int stage = std::min (4, int (s));
+    const float turned = std::max (0.0f, (s - float (stage) - 0.3f) / 0.7f);      // each drawing holds a while first
+    const auto& when = patches();
+    const juce::Image::BitmapData one (sprites[kRotting[stage]], juce::Image::BitmapData::readOnly), two (sprites[kRotting[stage + 1]], juce::Image::BitmapData::readOnly);
+    juce::Image::BitmapData out (sprites["rotting"], juce::Image::BitmapData::readWrite);
+    Rnd r (std::uint32_t (t + 5));
+    const bool sheds = show && rotDrawn >= 0 && rotStep > rotDrawn;
+    int shed = 0;
+    for (int y = 0; y < FIG; ++y)
+        for (int x = 0; x < 20; ++x)
+        {
+            const bool next = when[size_t (y * 20 + x)] < turned;
+            const auto& from = next ? two : one;
+            const int sx = x - ((next ? stage + 1 : stage) == 5 ? 1 : 0);          // the bones stand a pixel left in their own picture
+            const auto c = sx >= 0 && sx < from.width ? from.getPixelColour (sx, y) : Colour();
+            const auto was = out.getPixelColour (x, y);
+            if (was == c) continue;
+            out.setPixelColour (x, y, c);
+            if (sheds && was.getAlpha() > 0 && was.getRed() + was.getGreen() > 70 && r() < 0.3f && shed < 24)
+            {
+                ++shed;
+                const float vx = (r() - 0.5f) * 0.5f, vy = -0.2f * r();
+                bits.push_back ({ float (x0 + x), float (y0 + y), vx, vy, false, 1, was.getARGB(), float (COLH), 0.03f, 40 });
+            }
+        }
+    rotDrawn = rotStep;
 }
 
 void World::render()
@@ -571,7 +677,8 @@ void World::render()
     };
     draw (angels, "angel", 0); draw (ufos, "ufo", TH); draw (sats, "sat", TH); draw (birds, "bird", TH * 2);
     if (water) { draw (fish, "fish", TH * 4); draw (fish2, "fish", TH * 5); }
-    critters (g, sy);
+    critters (sy);
+    if (! water) studio (sy);
 
     // The figure. Up, he lifts off over the first steps and rides in the window's middle; down, he
     // is pushed into the hole, or hops off the island into the sea. His feet never jump.
@@ -581,22 +688,34 @@ void World::render()
     if (a >= 0) feet = stand + (scrollY + VIEW / 2.0f + FIG / 2.0f - stand) * ease (a / 8);
     else
     {
-        feet = stand + (scrollY + 80 + FIG - stand) * ease (-a / 10);
+        feet = stand + (scrollY + (water ? LOW_WATER : LOW_EARTH) + FIG - stand) * ease (-a / 10);
         if (water) feet -= 12 * std::sin (pi * std::min (1.0f, -a / 10));
-        under = water ? feet - FIG / 2.0f > GROUND : a < -2;
+        under = water ? feet - FIG / 2.0f > GROUND : ground.open;
     }
     // Under the earth his feet stop on the crust over Hell, which cracks as the Axis pushes on,
     // until it breaks; then he falls to where he belongs (D-151).
     float press = 0.0f;
     int shake = 0;
     const bool still = reducedMotion();
+    // In the studio the ceiling holds him, and the floor, until each gives; then he goes where he belongs.
+    if (! water && a > 0)
+    {
+        const float held = float (CEIL + 1 + FIG);
+        if (! ceiling.open) { feet = std::max (feet, held); if (a > 10 && ! still) shake = (t % 4) < 2 ? 1 : 0; }
+        else if (feet < held) { const float e = std::min (1.0f, float (t - ceiling.at) / 16); feet = held + (feet - held) * e * e; }
+    }
+    if (! water && a < 0)
+    {
+        if (! ground.open) { feet = GROUND; if (a < -2.5f && ! still) shake = (t % 4) < 2 ? 1 : 0; }
+        else { const float e = float (std::min (1000, t - ground.at)); feet = std::min (feet, GROUND + 0.16f * e * e); }
+    }
     if (! water && a < 0)
     {
         if (! broken)
         {
             if (feet > CRUST)
             {
-                press = std::min (1.0f, (feet - CRUST) / (scrollAt (DEEP, VIEW) + 80 + FIG - CRUST));
+                press = std::min (1.0f, (feet - CRUST) / (scrollAt (DEEP, VIEW) + LOW_EARTH + FIG - CRUST));
                 feet = float (CRUST);
             }
             if (press > 0.6f && ! still) shake = (t % 4) < 2 ? 1 : 0;
@@ -613,24 +732,30 @@ void World::render()
     const juce::String below = water ? "underwater" : "underground";
     static const char* const keys[] { "heaven", "space", "sky", "land", "", "" };
     juce::String key = a < 0 ? (under ? below : juce::String ("land")) : (zi >= 4 ? below : juce::String (keys[zi]));
+    // Up out of the studio he changes as he breaks through its ceiling, not at the zone's edge (D-178).
+    if (! water && a > 0) { if (! ceiling.open) key = "land"; else if (key == "land") key = "sky"; }
     // The devil once he has broken through, or the sea god (John, 2026-12-06 and 2026-12-11).
     if (water ? a <= DEEP : broken) key = water ? "deepsea" : "hell";
     // A change of form: a white flash of the old one, then the new with a burst of sparks (D-151).
     if (key != form)
     {
-        if (form.isNotEmpty() && ! still) { changeFrom = form; changeTo = key; changeAt = t; }
+        // Through the floor he is the man still, and rots from there: no flash between those two.
+        const bool rots = ! water && ((form == "land" && key == "underground") || (form == "underground" && key == "land"));
+        if (form.isNotEmpty() && ! still && ! rots) { changeFrom = form; changeTo = key; changeAt = t; }
         form = key;
     }
     if (key == "sky") key = (t / 10) % 2 ? "sky2" : "sky";
     // The sea god's wings flap, two frames, about two beats a second (John, 2026-12-11, D-155).
     if (key == "deepsea" && ! still) key = (t / 14) % 2 ? "deepsea2" : "deepsea";
+    if (key == "underground") { rot ((a - kDownAt) / (kRottenAt - kDownAt), 80 - 10, round (feet) - FIG, ! still); key = "rotting"; }
+    else { rotStep = 0; rotDrawn = -1; }      // drawn afresh, nothing shed, the next time he is under
     const auto& im = sprites[key];
     const float figY = feet - float (im.getHeight()) - float (sy) + (a >= 0 && key != "land" ? float (im.getHeight() - FIG) / 2 : 0.0f);
 
     // The shaft he is pushed down, its edges crumbling the same way every time, as far as the crust.
-    if (! water && a < -2)
+    if (! water && ground.open)
     {
-        const int top = round (GROUND - float (sy)), bot = std::min (round (figY) + im.getHeight() - 4, CRUST - sy);
+        const int top = SOIL + 1 - sy, bot = std::min (round (figY) + im.getHeight() - 4, CRUST - sy);
         g.setColour (Colour (0xff281c14));
         for (int y = std::max (top, -2); y < std::min (bot, VIEW + 2); ++y)
         {
@@ -684,11 +809,11 @@ void World::render()
     }
     else figure (g, key, figX, round (figY), ! still, false);
 
-    // What fell when the crust broke, and the flash of it.
+    // What has come off him, what fell when the ceiling, the floor or the crust broke, and the crust's flash.
     for (const auto& b : bits)
     {
         const int y = round (b.y - float (sy));
-        const Colour c = b.hot ? ((t % 8) < 4 ? Colour (0xffffce60) : Colour (0xffe86020)) : Colour (0xff3a2a20);
+        const Colour c = b.colour != 0 ? Colour (b.colour) : b.hot ? ((t % 8) < 4 ? Colour (0xffffce60) : Colour (0xffe86020)) : Colour (0xff3a2a20);
         for (int dy = 0; dy < b.size; ++dy) for (int dx = 0; dx < b.size; ++dx) dot (round (b.x) + dx, y + dy, c);
     }
     if (broken && ! water && t - breakAt < 4 && ! still)

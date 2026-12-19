@@ -2194,11 +2194,16 @@ int shots (const char* folder)
     set (p, "macro.axis", -67.0f);
     live (2.5);
     shot ("front-crust");
-    // The rabbit's burrow and the worms (D-154).
+    // Out of the studio, up through its ceiling and down through its floor, rotting (D-178).
     preset ("Init (Land)");
-    set (p, "macro.axis", -20.0f);
+    set (p, "macro.axis", 14.0f);
     live (2.5);
-    shot ("front-burrow");
+    shot ("front-ceiling");
+    preset ("Init (Land)");
+    live (1.0);
+    set (p, "macro.axis", -28.0f);
+    live (2.5);
+    shot ("front-zombie");
     // The drawer's pages, each with a preset that sets it working.
     const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "meters" };
     const char* with[] { "Studio: Mono to Stereo", "Studio: Small Room", "Above: Ping-Pong Echoes", "Above: Distant Soundscape",
@@ -4128,8 +4133,61 @@ void frontPanel (const char* picture)
             run (60);
         }
 
-        // D-154: the critters keep the burrow and the deep sea moving every frame, worms and rabbit at
-        // -20, the jellyfish at -100 in Water.
+        // D-178: Land is a studio. He is held by its ceiling and its floor until each gives, each mends
+        // behind him, and below it he rots as deep as the Axis is, with no flash, and heals coming up.
+        {
+            set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+            run (60);
+            bool held = true;
+            for (float a : { 5.0f, -3.0f, 11.0f, -1.0f, 0.0f }) { set (p, "macro.axis", a); run (30); held = held && ! w.throughCeiling() && ! w.throughFloor() && w.shownForm() == "land"; }
+            check (held, "round 0, from -3 to +11, nothing breaks");
+            set (p, "macro.axis", 13.0f);
+            bool sawUp = false, changedUp = false;
+            for (int i = 0; i < 30; ++i) { w.advance(); if (w.throughCeiling() && ! sawUp) { sawUp = true; changedUp = w.shownForm() == "sky" && w.changing(); } }
+            check (sawUp && changedUp, "past +12 he breaks through the ceiling, and changes the frame he does");
+            set (p, "macro.axis", 11.0f);
+            run (30);
+            check (w.throughCeiling() && w.shownForm() == "sky", "back to +11 he stays through: no flicker at the line");
+            set (p, "macro.axis", 5.0f);
+            run (30);
+            check (! w.throughCeiling() && w.shownForm() == "land", "at +5 he is himself in the studio, the ceiling mended");
+            set (p, "macro.axis", -5.0f);
+            bool flashed = false, sawDown = false;
+            for (int i = 0; i < 30; ++i) { w.advance(); sawDown = sawDown || w.throughFloor(); flashed = flashed || w.changing(); }
+            check (sawDown && ! flashed && w.rottenness() < 0.05f, "past -4 he breaks through the floor, still the man, with no flash");
+            float before = 0.0f;
+            bool deeper = true;
+            for (float a : { -12.0f, -20.0f, -28.0f, -36.0f, -46.0f }) { set (p, "macro.axis", a); for (int i = 0; i < 30; ++i) { w.advance(); flashed = flashed || w.changing(); } deeper = deeper && w.rottenness() > before + 0.1f; before = w.rottenness(); }
+            check (deeper && before == 1.0f && ! flashed, "the deeper the more rotten, all bones by -46, and never a flash");
+            set (p, "macro.axis", -20.0f);
+            run (60);
+            const float parked = w.rottenness();
+            run (60);
+            check (parked > 0.3f && parked < 0.5f && w.rottenness() == parked, "back up at -20 he has healed that far, and parked he stays as he is");
+            set (p, "macro.axis", 0.0f);
+            run (60);
+            check (! w.throughFloor() && w.shownForm() == "land" && w.rottenness() == 0.0f, "and on Land he is whole, and the floor is");
+            px::ui::setReducedMotion (true, false);
+            bool atOnce = true;
+            for (auto [a, form] : { std::pair<float, const char*> { 14.0f, "sky" }, { -20.0f, "underground" }, { 0.0f, "land" } })
+            {
+                set (p, "macro.axis", a);
+                run (2);
+                atOnce = atOnce && w.shownForm() == form && ! w.changing();
+                w.advance();
+                atOnce = atOnce && w.lastRepaintShare() == 0.0f;
+            }
+            check (atOnce, "Reduce Motion: through either way and back at once, and then still");
+            px::ui::setReducedMotion (false, false);
+            set (p, { { "macro.axis", 14.0f }, { "below.mode", 1.0f } });
+            run (60);
+            check (! w.throughCeiling() && w.shownForm() == "land", "in Water there is no ceiling: the island, and the sky from its edge as before");
+            set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
+            run (60);
+        }
+
+        // D-154: the critters keep the world under the ground moving: the worms and him at -20 (the
+        // rabbit, which moved every frame, is gone, D-178), and the jellyfish at -100 in Water.
         {
             int burrow = 0, deep = 0;
             set (p, { { "macro.axis", -20.0f }, { "below.mode", 0.0f } });
@@ -4138,7 +4196,7 @@ void frontPanel (const char* picture)
             set (p, { { "macro.axis", -100.0f }, { "below.mode", 1.0f } });
             run (60);
             for (int i = 0; i < 60; ++i) { w.advance(); deep += w.lastRepaintShare() > 0.0f ? 1 : 0; }
-            check (burrow == 60 && deep == 60, "worms, the rabbit and the jellyfish move every frame (" + std::to_string (burrow) + ", " + std::to_string (deep) + " of 60)");
+            check (burrow > 10 && deep == 60, "the worms dig and the jellyfish move every frame (" + std::to_string (burrow) + ", " + std::to_string (deep) + " of 60)");
             set (p, { { "macro.axis", 0.0f }, { "below.mode", 0.0f } });
             run (60);
         }

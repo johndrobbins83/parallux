@@ -134,3 +134,5 @@ settles, and only with a real MPC to test on (to ask John: which model he or a t
   if it fits.
 - First step, one or two sessions: the engine and the Axis alone, CPU measured on a real MPC. Go on
   or stop on that number.
+- Readable Text is meant to start from Windows' text size, but the registry path in UserSettings.cpp line 28 has
+  single backslashes, so Windows' setting is never read (found 2026-12-19, from the compiler's warning).

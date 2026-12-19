@@ -144,8 +144,9 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   The Mac beta installed in Ableton Live on a Mac (John, 2026-12-18): the first Mac host. Checks 1 to
   10 of HOST_MATRIX there still to report.
   John's game-screen notes 2026-12-19 (D-178): Land as a recording studio, broken out of through ceiling
-  and floor, and the figure rotting to bones on the way down: prototype web-proto/studio.html, waiting on
-  his go; nothing in the plugin yet.
+  and floor, and the figure rotting to bones on the way down: prototype web-proto/studio.html, then
+  built in the plugin the same day (D-179), all 38 tests passing, installed for FL. For beta 2. Next: John sees it
+  in FL; the website packet and DEMO_VIDEOS.md brought up to date when beta 2 is packaged.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

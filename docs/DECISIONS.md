@@ -3236,3 +3236,20 @@ web-proto/studio.html, built by design/zones/studio.js from studio_tpl.html. Cla
   cut off from about -8 down, the devil's feet too). The crust is reached at about -50, not -45.
 Nothing in the plugin changed. Once built there: the window's CPU to be measured again, and the website
 pictures, copy (it names the rabbit's burrow) and docs/DEMO_VIDEOS.md to be brought up to date.
+
+**D-179 · The studio and the rotting, in the plugin (2026-12-19).** John, on D-178's page: "Love that please
+do it". plugin/World draws them as the page does: the column is now column_studio_x1.png (the earth column
+with the studio in Land's place; the Below page's cards use it too, their slices unchanged), four
+char_rot pictures, World::studio (cracks, holes, mending) and World::rot (the patches, redrawn only when
+he changes). The rabbit and its burrow are gone, the worms stay. With Reduce Motion on he is through, or
+back, or as rotten as the Axis says, at once, with no shaking and nothing falling. Between +12 and
++15.6 he has his sky form while the box still says Land: the zones' names and edges are as they were.
+Tests: nothing breaks from -3 to +11; through the ceiling at +12 and the floor at -4, each with its two
+points of give and mended after; more rotten at every step down, bones by -46, never a flash; parked he
+stays, coming up he heals; Reduce Motion; Water without a ceiling. The critters test asked that the world
+move every frame at -20; that was the rabbit, so it now asks that the worms move (over 10 frames in 60).
+All 38 tests pass. Window CPU against the version before, run in turn three times (the PC busy, a bare
+window 3.3-4.1%): still 3.7% before, 3.5% after; sweeping 9.9% before, 10.4% after, inside the 2 points
+single runs differ by. The sweep was over its budget before and still is (LATER.md). No sound change.
+For beta 2. The website's pictures and copy, and docs/DEMO_VIDEOS.md, still show beta 1: to be brought up
+to date when beta 2 is packaged. test_plugin --shots now draws front-ceiling and front-zombie for it.

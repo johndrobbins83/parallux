@@ -73,12 +73,16 @@ juce_add_binary_data(ParalluxData SOURCES
     resources/world/char_heaven_x1.png
     resources/world/char_hell_x1.png
     resources/world/char_land_x1.png
+    resources/world/char_rot1_x1.png
+    resources/world/char_rot2_x1.png
+    resources/world/char_rot3_x1.png
+    resources/world/char_rot4_x1.png
     resources/world/char_sky2_x1.png
     resources/world/char_sky_x1.png
     resources/world/char_space_x1.png
     resources/world/char_underground_x1.png
     resources/world/char_underwater_x1.png
-    resources/world/column_earth_x1.png
+    resources/world/column_studio_x1.png
     resources/world/column_water_x1.png
     resources/world/npc_angel_0.png
     resources/world/npc_angel_1.png

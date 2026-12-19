@@ -449,7 +449,7 @@ void Drawer::buildBelow()
         const void* data = resource (file, size);       // before size is read
         return std::make_shared<juce::Image> (data != nullptr ? juce::ImageCache::getFromMemory (data, size) : juce::Image());
     };
-    const auto earth = picture ("column_earth_x1.png"), water = picture ("column_water_x1.png");
+    const auto earth = picture ("column_studio_x1.png"), water = picture ("column_water_x1.png");
     for (int k = 0; k < 2; ++k)
     {
         const auto im = k == 0 ? earth : water;

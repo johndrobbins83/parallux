@@ -42,24 +42,37 @@ public:
     juce::String shownForm() const { return form; }
     bool brokenThrough() const noexcept { return broken; }
     bool holeShown() const noexcept { return holeOpen; }
+    // Land's studio (D-178): whether he is through its ceiling or its floor, and how far he has rotted,
+    // 0 the man to 1 the bones.
+    bool throughCeiling() const noexcept { return ceiling.open; }
+    bool throughFloor() const noexcept { return ground.open; }
+    float rottenness() const noexcept { return float (rotStep) / float (kRotSteps); }
     bool changing() const noexcept { return changeAt > -999 && t - changeAt < kChangeSteps; }
 
     // The crust over Hell: the join of the fifth and sixth tiles. He stands on it from about -45,
     // breaks it at -70 where Hell comes into the sound (D-99); above -68 he is back on it, mended.
     static constexpr float kBreakAt = -70.0f, kMendAt = -68.0f;
+    // The studio's ceiling and floor: where each breaks, and where it mends on the way back (D-178).
+    static constexpr float kUpAt = 12.0f, kUpMend = 10.0f, kDownAt = -4.0f, kDownMend = -2.0f;
+    // All bones from here down.
+    static constexpr float kRottenAt = -45.0f;
     static constexpr int kChangeSteps = 24;     // a change of form, in the wireframe's 60 Hz steps
 
 private:
     struct Mover { float x, y, v, p; };
-    struct Bit { float x, y, vx, vy; bool hot; int size; };
+    // Something falling: the crust's pieces glow (hot) or are rock; anything else has its own colour. It
+    // is gone below end, or when its steps run out.
+    struct Bit { float x, y, vx, vy; bool hot; int size; juce::uint32 colour; float end; float pull; int steps; };
+    struct Breach { bool open = false; int at = -99999, mended = -99999; };
     struct Eye { int x, y; juce::Colour under; };
     void timerCallback() override;
     void update (bool show);
     void render();
     void figure (juce::Graphics&, const juce::String& key, int x, int y, bool idle, bool white);
     void crust (juce::Graphics&, int sy, float press, int shake);
-    void critters (juce::Graphics&, int sy);
-    static constexpr int kHoleX = 40;      // the rabbit's hole in the grass (D-154)
+    void critters (int sy);
+    void studio (int sy);                  // the ceiling's and the floor's cracks and holes (D-178)
+    void rot (float amount, int x, int y, bool show);
 
     ParalluxProcessor& proc;
     // In memory, not on the graphics card (JUCE 9's own kind on Windows): it is built pixel by pixel
@@ -85,6 +98,9 @@ private:
     bool broken = false, holeOpen = false;
     int breakAt = -999;
     std::vector<Bit> bits;
+    Breach ceiling, ground;
+    static constexpr int kRotSteps = 200;
+    int rotStep = 0, rotDrawn = -1;
     std::vector<Mover> angels, ufos, sats, birds, fish, fish2;
     float axis = 0.0f;                 // the Axis as shown: it glides to the parameter
     bool water = false;                // the place under the ground, as shown
