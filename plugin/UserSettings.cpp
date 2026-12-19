@@ -25,7 +25,7 @@ bool systemWantsContrast()
 bool systemWantsBiggerText()
 {
    #if JUCE_WINDOWS
-    return juce::WindowsRegistry::getValue ("HKEY_CURRENT_USER\Software\Microsoft\Accessibility\TextScaleFactor", "100").getIntValue() > 100;
+    return textScaleIsBigger (kTextScaleKey);
    #else
     return false;
    #endif
@@ -71,6 +71,16 @@ State& state()
 }
 
 } // namespace
+
+bool textScaleIsBigger (const juce::String& key)
+{
+   #if JUCE_WINDOWS
+    return juce::WindowsRegistry::getValue (key, "100").getIntValue() > 100;
+   #else
+    juce::ignoreUnused (key);
+    return false;
+   #endif
+}
 
 bool reducedMotion() { return state().on; }
 

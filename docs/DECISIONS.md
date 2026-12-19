@@ -3253,3 +3253,9 @@ window 3.3-4.1%): still 3.7% before, 3.5% after; sweeping 9.9% before, 10.4% aft
 single runs differ by. The sweep was over its budget before and still is (LATER.md). No sound change.
 For beta 2. The website's pictures and copy, and docs/DEMO_VIDEOS.md, still show beta 1: to be brought up
 to date when beta 2 is packaged. test_plugin --shots now draws front-ceiling and front-zombie for it.
+
+**D-180 · Readable Text starts from Windows' text size, as it was meant to (2026-12-19).** D-146 had it on
+by default where Windows' text size is over 100%, but the registry path was written with single
+backslashes, so it named no key and the answer was always 100%. Beta 1 has this. The path is put right, and
+a test reads a value of its own kept as Windows keeps it (a number, in the registry): off with none, off at
+100, on at 150. A choice already made in the menu is kept, as before. Nothing else changed.

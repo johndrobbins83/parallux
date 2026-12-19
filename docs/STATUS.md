@@ -147,6 +147,7 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   and floor, and the figure rotting to bones on the way down: prototype web-proto/studio.html, then
   built in the plugin the same day (D-179), all 38 tests passing, installed for FL. For beta 2. Next: John sees it
   in FL; the website packet and DEMO_VIDEOS.md brought up to date when beta 2 is packaged.
+  Readable Text now starts on where Windows' text size is over 100% (D-180); beta 1 never did. For beta 2.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

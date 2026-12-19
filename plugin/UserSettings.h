@@ -1,5 +1,7 @@
 #pragma once
 
+#include <juce_core/juce_core.h>
+
 // The person's own settings, not the project's, kept in their Parallux settings file (AppData,
 // Parallux, settings.xml): how the window looks to them, whatever they open.
 //
@@ -26,6 +28,10 @@ void setHighContrast (bool on, bool save = true);
 // Readable Text (Stage F-5c, D-146): small text a size larger, without the wide letter spacing, and
 // none lighter than semibold. Starts on if Windows' "Text size" is above 100%.
 bool readableText();
+// Where Windows keeps its text size, a percentage, and whether the one kept at a key is over 100 (never,
+// off Windows). Apart so the tests can read one of their own (D-180).
+inline constexpr const char* kTextScaleKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Accessibility\\TextScaleFactor";
+bool textScaleIsBigger (const juce::String& key);
 void setReadableText (bool on, bool save = true);
 
 // The welcome (Stage F-4, D-141): shown once, the first time the window opens for this person.

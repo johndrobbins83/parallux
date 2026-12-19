@@ -2780,6 +2780,22 @@ void readable (const char* picture)
 {
     using px::ui::plex;
     const auto offSmall = plex (8.0f, 500, 1.0f), offBig = plex (16.0f, 700, 0.0f);
+   #if JUCE_WINDOWS
+    // It starts on where Windows' own text size is over 100%: read from where Windows keeps it, and as
+    // the number it is kept as (D-180). The value read here is the test's own, gone again after.
+    {
+        const juce::String folder ("HKEY_CURRENT_USER\\Software\\ParalluxTest"), key = folder + "\\TextScaleFactor";
+        check (juce::StringArray::fromTokens (px::ui::kTextScaleKey, "\\", "").joinIntoString ("/") == "HKEY_CURRENT_USER/Software/Microsoft/Accessibility/TextScaleFactor",
+               "Windows' text size is looked for where Windows keeps it");
+        check (! px::ui::textScaleIsBigger (key), "with no text size set, Readable Text starts off");
+        juce::WindowsRegistry::setValue (key, juce::uint32 (100));
+        check (! px::ui::textScaleIsBigger (key), "at 100% too");
+        juce::WindowsRegistry::setValue (key, juce::uint32 (150));
+        check (px::ui::textScaleIsBigger (key), "and at 150% it starts on");
+        juce::WindowsRegistry::deleteValue (key);
+        juce::WindowsRegistry::deleteKey (folder);
+    }
+   #endif
     px::ui::setReadableText (true, false);
     const auto onSmall = plex (8.0f, 500, 1.0f), onBig = plex (16.0f, 700, 0.0f);
     check (onSmall.getHeight() >= plex (10.5f, 600, 0.0f).getHeight() - 1e-3f && onSmall.getHeight() > offSmall.getHeight() * 1.25f,
