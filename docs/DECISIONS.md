@@ -3217,3 +3217,22 @@ tried in folders of their own (fresh, over itself, removed, removed twice); the 
 VST3 if unsure and to keep to one kind in a project. The CLAP build now makes its own .pdb (it had none,
 so a crash in it could not have been read), kept in dist\symbols under CLAP. The plugin's code is as in
 3613a6f, which the Mac zip is from; the VST3 is the same file, bit for bit.
+
+**D-178 · Land as a recording studio, and rotting to bones: the prototype (2026-12-19).** John: "instead
+of land (Outdoors, rabbits) the bg should be inside of a recording studio ... The character then breaks
+through the ceiling to get to sky, breaks through floor to go underground. Water is fine the way it is",
+and the underground figure should "degrade into a skeleton rather than just become one ... like a zombie
+rotting on the way down". Settled with him first: the name stays Land everywhere (Water keeps its
+island), nothing in the studio moves, the rabbit and its burrow go, the worms stay.
+web-proto/studio.html, built by design/zones/studio.js from studio_tpl.html. Claude's calls, for his eyes:
+- The building cut open: roof with sky above, the room, the slab, soil. On Earth only.
+- The ceiling holds him from about +8, cracks, and breaks at +12, where he changes to the sky's form
+  (it was +15.6, the zone's edge, where the box's name still changes). The floor cracks from -1 and
+  breaks at -4. Each mends when he is back 2 points inside, so nudging the Axis round 0 breaks nothing.
+- Four new drawings between the man and the bones (pale, green, half a skull, scraps), each turning into
+  the next in patches with bits falling away, by the Axis alone: parked he stays as he is, coming up he
+  heals. Bones by -45. No white flash there; cartoon rot, no blood.
+- Under the earth he is drawn 11 pixels higher, so his legs are seen with the text box open (they were
+  cut off from about -8 down, the devil's feet too). The crust is reached at about -50, not -45.
+Nothing in the plugin changed. Once built there: the window's CPU to be measured again, and the website
+pictures, copy (it names the rabbit's burrow) and docs/DEMO_VIDEOS.md to be brought up to date.
