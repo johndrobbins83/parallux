@@ -51,6 +51,9 @@ struct State
     bool loaded = false, on = false, inMemory = false;
     float scale = 1.0f;
     bool welcomeSeen = false, contrast = false, readable = false;
+    bool updates = true;
+    juce::int64 lastCheck = 0;
+    juce::String newest;
 };
 
 State& state()
@@ -65,6 +68,9 @@ State& state()
         s.contrast = settings().containsKey ("highContrast") ? settings().getBoolValue ("highContrast") : systemWantsContrast();
         s.readable = settings().containsKey ("readableText") ? settings().getBoolValue ("readableText") : systemWantsBiggerText();
         s.welcomeSeen = settings().getBoolValue ("welcomeSeen", false);
+        s.updates = settings().getBoolValue ("checkForUpdates", true);
+        s.lastCheck = settings().getValue ("lastUpdateCheck").getLargeIntValue();
+        s.newest = settings().getValue ("newestVersion");
         s.scale = juce::jlimit (kSmallestScale, kLargestScale, float (settings().getDoubleValue ("windowScale", 1.0)));
     }
     return s;
@@ -129,6 +135,44 @@ void setWelcomeSeen (bool seen, bool save)
         settings().saveIfNeeded();
     }
 }
+
+bool checkForUpdates() { return state().updates; }
+
+void setCheckForUpdates (bool on, bool save)
+{
+    state().updates = on;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("checkForUpdates", on);
+        settings().saveIfNeeded();
+    }
+}
+
+juce::int64 lastUpdateCheck() { return state().lastCheck; }
+
+void setLastUpdateCheck (juce::int64 time, bool save)
+{
+    state().lastCheck = time;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("lastUpdateCheck", juce::String (time));
+        settings().saveIfNeeded();
+    }
+}
+
+juce::String newestVersion() { return state().newest; }
+
+void setNewestVersion (const juce::String& version, bool save)
+{
+    state().newest = version;
+    if (save && ! state().inMemory)
+    {
+        settings().setValue ("newestVersion", version);
+        settings().saveIfNeeded();
+    }
+}
+
+bool settingsInMemory() { return state().inMemory; }
 
 float windowScale() { return state().scale; }
 

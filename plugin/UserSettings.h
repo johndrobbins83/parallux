@@ -38,7 +38,17 @@ void setReadableText (bool on, bool save = true);
 bool welcomeSeen();
 void setWelcomeSeen (bool seen, bool save = true);
 
+// The update notice (D-181): whether Parallux may look, about once a day, for a newer version (on until
+// switched off); when it last did, in ms; and the newest version it has read of.
+bool checkForUpdates();
+void setCheckForUpdates (bool on, bool save = true);
+juce::int64 lastUpdateCheck();
+void setLastUpdateCheck (juce::int64 time, bool save = true);
+juce::String newestVersion();
+void setNewestVersion (const juce::String& version, bool save = true);
+
 // The tests and the measuring tool keep everything in memory and never write the person's file.
 void keepSettingsInMemory();
+bool settingsInMemory();
 
 } // namespace px::ui

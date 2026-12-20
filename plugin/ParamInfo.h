@@ -398,6 +398,11 @@ inline constexpr Info welcomeClose { "", "Got It",
     "Closes the welcome. It does not open by itself again; Show the Welcome, in the presets menu, brings it back." };
 inline constexpr Info showWelcome { "", "Show the Welcome",
     "Opens the welcome again: what the Axis does, in three sentences, and how to check width." };
+// The update notice (D-181).
+inline constexpr Info checkUpdates { "", "Check for Updates",
+    "About once a day, looks on Buff Terrier Audio's website for a newer version and says so under the name. It sends nothing about you and installs nothing. Off, Parallux never goes online." };
+inline constexpr Info getUpdate { "", "New Version",
+    "A newer Parallux is out. Opens the testers' page in your web browser, where you can download it. Nothing is installed by itself." };
 // The beta's feedback form (Stage G, D-158).
 inline constexpr Info feedback { "", "Send Feedback",
     "Opens a form for a bug, a crash or what you think of the sound. It writes an email to Buff Terrier Audio for you to send; nothing is sent without you." };

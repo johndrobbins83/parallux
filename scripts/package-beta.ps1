@@ -73,3 +73,10 @@ Write-Host ''
 Write-Host "Package:  $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB)"
 Write-Host "SHA-256:  $hash"
 Write-Host "Symbols:  $sym (keep these)"
+
+# The update notice (D-181): what the website's file says once this version can be downloaded.
+[IO.File]::WriteAllText((Join-Path $dist 'parallux-version.txt'), "$shown`r`n")
+Write-Host ''
+Write-Host 'When the testers'' page has this version, for Windows and Mac, and not before:'
+Write-Host '  upload dist\parallux-version.txt to https://www.buffterrieraudio.com/parallux-version.txt'
+Write-Host '  then check it: build\plugin\tests\Release\test_plugin.exe --look'

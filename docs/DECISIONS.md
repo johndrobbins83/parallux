@@ -3259,3 +3259,20 @@ by default where Windows' text size is over 100%, but the registry path was writ
 backslashes, so it named no key and the answer was always 100%. Beta 1 has this. The path is put right, and
 a test reads a value of its own kept as Windows keeps it (a number, in the registry): off with none, off at
 100, on at 150. A choice already made in the menu is kept, as before. Nothing else changed.
+
+**D-181 · The update notice (2026-12-19).** John asked whether an update could be pushed to people who have the
+beta. It cannot to beta 1, which never goes online; he said yes to a notice in beta 2, for beta 3 on. This
+reverses the playbook's "no network access, no in-plugin update check" (Stage H, changed there). About once a
+day, while a window is open, the plugin reads the first line of https://www.buffterrieraudio.com/parallux-version.txt
+("0.9.0 beta 3"). If it is newer than the build, a button under the wordmark says so and opens
+https://www.buffterrieraudio.com/testers/ in the browser (the page John picked). Nothing is downloaded or installed.
+Claude's calls:
+- On until switched off: Check for Updates, in the presets menu. Off, it never goes online.
+- The request has no cookie, version, name or id, only "User-Agent: Parallux"; the read-mes say so, and that
+  the website sees the internet address, as with any page. Not before the welcome has been closed.
+- The file can only name a version. The page is fixed in the plugin, redirects are not followed, and only
+  "1.2.3" or "1.2.3 beta 4" is believed, so a changed file cannot send anyone elsewhere.
+- No answer: another look in an hour. A version taken back on the website takes the notice away.
+- A thread of its own, only while a window is open, cancelled when it closes: 2 ms with a website that never answers.
+Tests use a server on this computer; test_plugin --look reads the real file, by hand. All 38 tests pass. The file is not
+on the website yet. Every beta must raise PX_RELEASE_LABEL, or it would announce itself.

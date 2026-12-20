@@ -906,7 +906,7 @@ Then fix, re-test and freeze features for 1.0.
 
 About 3 sessions. **Goal:** a version 1.0 anyone can install.
 
-1. **Version and changelog.** Tag 1.0; changelog written from the `STATUS.md` history. Before tagging, search plugin databases and trademarks for the name. The plugin has no network access, so there is no in-plugin update check: the version shows in the About box, and new versions are announced on the release page and an optional mailing list.
+1. **Version and changelog.** Tag 1.0; changelog written from the `STATUS.md` history. Before tagging, search plugin databases and trademarks for the name. The plugin goes online only to read the newest version's number from the website, about once a day, and can be told not to (D-181, John, 2026-12-19; until then it had no network access): the version shows in the About box, and new versions are announced by its notice, on the release page and an optional mailing list.
 2. **Installer.** A Windows installer (Inno Setup, for example) that installs the VST3, the CLAP, the Standalone, the HRIR data and the factory presets, with an uninstaller.
 3. **Signing.** Sign the installer and plugin (Microsoft Artifact Signing or a certificate). On Mac, sign and notarize, and run Apple's `auval` check on the AU.
 4. **Manual.** A quick start (one mono track taken up to wide and down to buried in two minutes), the Axis and the three trims, every control generated from the parameter list, and a section this plugin specifically needs: **"How to check your width"** — what the correlation meter means, why to hold the mono button, what bass mono is for, and why Binaural wants headphones. Plus troubleshooting, a routing page per host for the parallel buses, and where presets are stored for backups.

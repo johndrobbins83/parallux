@@ -9,6 +9,7 @@
 #include "ParamInfo.h"
 #include "Owned.h"
 #include "World.h"
+#include "UpdateCheck.h"
 #include <map>
 
 class Feedback;
@@ -300,6 +301,9 @@ public:
     // Where the Axis has taken the sound, as the screen and the box name it.
     juce::String zone() const;
     World& screen() noexcept { return world; }
+    // The button under the wordmark, there only while a newer version is out (D-181).
+    juce::Button& updateButton() noexcept { return update; }
+    void showUpdate();
 
     static constexpr int width = 1240, height = 820;
 
@@ -340,7 +344,8 @@ private:
     ParalluxProcessor& proc;
     Dial shimtex, grains, air, in, mix, out;
     AxisSlider axis;
-    PanelButton wider, narrower, farther, nearer, land, rand, advanced, below, keep, prev, next, presets, tipsButton;
+    PanelButton wider, narrower, farther, nearer, land, rand, advanced, below, keep, prev, next, presets, tipsButton, update;
+    juce::SharedResourcePointer<UpdateCheck> updates;
     SlotBall slotA, slotB;
     std::unique_ptr<juce::ButtonParameterAttachment> belowAttachment, keepAttachment;
     World world;

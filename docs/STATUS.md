@@ -148,6 +148,10 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   built in the plugin the same day (D-179), all 38 tests passing, installed for FL. For beta 2. Next: John sees it
   in FL; the website packet and DEMO_VIDEOS.md brought up to date when beta 2 is packaged.
   Readable Text now starts on where Windows' text size is over 100% (D-180); beta 1 never did. For beta 2.
+  The update notice (D-181): a button under the wordmark when buffterrieraudio.com/parallux-version.txt names a
+  newer version, opening the testers' page; Check for Updates in the presets menu. For beta 2, installed for FL.
+  Packaging beta 2: set PX_RELEASE_LABEL to "beta 2" first (CMakeLists, the build folder's cache, and the
+  feedback tests, which name it); then, once the testers' page has it, John uploads dist\parallux-version.txt.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

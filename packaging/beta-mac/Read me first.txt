@@ -88,8 +88,15 @@ a Mac that folder is empty.)
 
 PRIVACY
 -------
-Parallux sends nothing, ever. The feedback form only writes an email for you to
-send yourself, and crash reports stay on your computer until you attach them.
+Parallux sends nothing about you, your computer or your music. The feedback form
+only writes an email for you to send yourself, and crash reports stay on your
+computer until you attach them.
+It goes online for one thing: about once a day, while its window is open, it
+reads a small file on buffterrieraudio.com that says which version is newest. As
+with any web page, the website sees the internet address it is asked from. If
+there is a newer one, a button appears under the name and opens the testers'
+page; nothing is downloaded or installed by itself. To stop it: click the preset
+name and untick Check for Updates. It then never goes online.
 What it keeps, in Parallux folders inside your own Library folder: your presets,
 your settings (window size, Reduce Motion and so on) and a copy of each feedback
 email.

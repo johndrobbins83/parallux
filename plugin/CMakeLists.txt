@@ -56,6 +56,7 @@ target_sources(Parallux PRIVATE
     GrainsPage.cpp
     MetersPage.cpp
     UserSettings.cpp
+    UpdateCheck.cpp
     CrashLog.cpp
     Feedback.cpp
     World.cpp)

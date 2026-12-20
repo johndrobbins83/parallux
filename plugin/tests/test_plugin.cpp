@@ -21,6 +21,7 @@
 #include "UserSettings.h"
 #include "CrashLog.h"
 #include "Feedback.h"
+#include "UpdateCheck.h"
 
 #include <algorithm>
 #include <chrono>
@@ -3100,6 +3101,149 @@ void feedbackForm (const char* picture)
     check (c->feedbackPanel() != nullptr && c->feedbackPanel()->words().getText() == typed && ! c->screen().isVisible(), "opened again, what was typed is still there (D-173)");
     check (c->escape() && c->feedbackPanel() == nullptr && c->screen().isVisible(), "and Escape closes it");
 }
+// The update notice (D-181). The website here is this computer: a server that says one thing to
+// whoever asks, or takes the request and says nothing. Nothing here goes online.
+struct OnePage final : juce::Thread
+{
+    explicit OnePage (juce::String r) : juce::Thread ("one page"), reply (std::move (r)) { up = listener.createListener (0, "127.0.0.1"); startThread(); }
+    ~OnePage() override { signalThreadShouldExit(); listener.close(); stopThread (4000); }
+    juce::String address() const { return "http://127.0.0.1:" + juce::String (listener.getBoundPort()) + "/parallux-version.txt"; }
+    void run() override
+    {
+        while (! threadShouldExit())
+        {
+            std::unique_ptr<juce::StreamingSocket> s (listener.waitForNextConnection());
+            if (s == nullptr) return;
+            char text[4096] {};
+            int have = 0;
+            while (have < 4095 && ! juce::String (text).contains ("\r\n\r\n") && s->waitUntilReady (true, 2000) == 1)
+            {
+                const int n = s->read (text + have, 4095 - have, false);
+                if (n <= 0) break;
+                have += n;
+            }
+            { const juce::ScopedLock l (lock); asked = juce::String (text); }
+            if (reply.isEmpty()) { while (! threadShouldExit()) sleep (10); return; }
+            s->write (reply.toRawUTF8(), int (reply.getNumBytesAsUTF8()));
+        }
+    }
+    juce::String request() { const juce::ScopedLock l (lock); return asked; }
+    static juce::String ok (const juce::String& body, const juce::String& status = "200 OK", const juce::String& more = {})
+    {
+        return "HTTP/1.1 " + status + "\r\nContent-Type: text/plain\r\n" + more + "Content-Length: " + juce::String (int (body.getNumBytesAsUTF8())) + "\r\nConnection: close\r\n\r\n" + body;
+    }
+    juce::StreamingSocket listener;
+    juce::CriticalSection lock;
+    juce::String reply, asked;
+    bool up = false;
+};
+
+// By hand: test_plugin --look [address], what Parallux makes of the real file on the website.
+int lookAt (const juce::String& address)
+{
+    px::ui::setNewestVersion ({}, false);
+    px::ui::UpdateCheck u;
+    u.look (address);
+    for (int i = 0; i < 2000 && ! u.collect(); ++i) juce::Thread::sleep (10);
+    const auto read = px::ui::newestVersion();
+    std::printf ("%s\nsays the newest is: %s\nthis build: %s\nthe notice: %s\n", address.toRawUTF8(), read.isEmpty() ? "(no version read)" : read.toRawUTF8(),
+                 px::crashlog::label().toRawUTF8(), px::ui::UpdateCheck::available().isEmpty() ? "not shown" : "shown");
+    return read.isEmpty() ? 1 : 0;
+}
+
+void updateNotice (const char* picture)
+{
+    using px::ui::Version; using px::ui::UpdateCheck;
+    auto newer = [] (const char* a, const char* b) { return Version::read (a).newerThan (Version::read (b)); };
+    check (newer ("0.9.0 beta 2", "0.9.0 beta 1") && newer ("0.9.0 beta 10", "0.9.0 beta 9") && newer ("0.9.1 beta 1", "0.9.0 beta 7")
+               && newer ("1.0.0", "0.9.9 beta 3") && newer ("0.9.0", "0.9.0 beta 12"), "a later beta is newer, and a release newer than its betas");
+    check (! newer ("0.9.0 beta 1", "0.9.0 beta 1") && ! newer ("0.9.0 beta 1", "0.9.0 beta 2") && ! newer ("0.9.0 beta 3", "0.9.0") && ! newer ("0.8.9", "0.9.0"),
+           "the same or an older one is not");
+    bool none = true;
+    for (const char* bad : { "", "beta 3", "0.9", "0.9.0 beta", "0.9.0 beta x", "0.9.0 gamma 3", "<!DOCTYPE html>", "99999.0.0", "-1.0.0", "0.9.0 beta 3 now" }) none = none && ! Version::read (bad).valid;
+    check (none, "and anything else is no version at all");
+    check (Version::read (px::crashlog::label()).valid, "this build's own name is one: " + px::crashlog::label().toStdString());
+    check (UpdateCheck::due (0, 5000) && ! UpdateCheck::due (1000, 2000) && ! UpdateCheck::due (1000, 1000 + 86399999) && UpdateCheck::due (1000, 1000 + 86400000) && UpdateCheck::due (9000, 2000),
+           "it looks once a day, and not never again if the clock is put back");
+
+    auto after = [] (const juce::String& reply, const juce::String& before, juce::String* request = nullptr)
+    {
+        OnePage web (reply);
+        check (web.up, "the test's own website is up");
+        px::ui::setNewestVersion (before, false);
+        UpdateCheck u;
+        u.look (web.address());
+        bool done = false;
+        for (int i = 0; i < 1000 && ! (done = u.collect()); ++i) juce::Thread::sleep (10);
+        check (done, "the look finishes");
+        if (request != nullptr) *request = web.request();
+        return px::ui::newestVersion();
+    };
+    juce::String request;
+    check (after (OnePage::ok ("0.9.0 beta 99\r\nanything after\r\n"), {}, &request) == "0.9.0 beta 99", "it reads the version from the file's first line");
+    std::printf ("  (all it sends: %s)\n", request.trim().replace ("\r\n", " | ").toRawUTF8());
+    check (request.startsWith ("GET /parallux-version.txt HTTP/1.1") && ! request.containsIgnoreCase ("cookie") && ! request.contains ("?")
+               && ! request.contains (juce::SystemStats::getLogonName()) && ! request.contains (juce::SystemStats::getComputerName()) && ! request.contains ("0.9.0"),
+           "and asks for that file and nothing else: no cookie, name, computer or version");
+    check (UpdateCheck::available() == "0.9.0 beta 99", "a newer one is there to be had");
+    check (after (OnePage::ok (juce::String (juce::CharPointer_UTF8 ("\xef\xbb\xbf")) + "0.9.0 beta 98"), {}) == "0.9.0 beta 98", "as Notepad may save it, too");
+    check (after (OnePage::ok ("<html>0.9.0 beta 99</html>"), "0.9.0 beta 1") == "0.9.0 beta 1", "a web page instead of the file changes nothing");
+    check (after (OnePage::ok ("0.9.0 beta 99", "404 Not Found"), "0.9.0 beta 1") == "0.9.0 beta 1", "nor does the file not being there");
+    check (after (OnePage::ok ("0.9.0 beta 99", "302 Found", "Location: http://127.0.0.1:1/\r\n"), "0.9.0 beta 1") == "0.9.0 beta 1", "nor being sent elsewhere");
+    check (after (OnePage::ok (juce::String::repeatedString ("9", 200000)), "0.9.0 beta 1") == "0.9.0 beta 1", "nor something far too long");
+    const auto wait = px::ui::lastUpdateCheck() + 86400000 - juce::Time::currentTimeMillis();
+    check (wait > 3500000 && wait <= 3600000, "and then it looks again in an hour");
+    check (after (OnePage::ok (px::crashlog::label()), "0.9.0 beta 99") == px::crashlog::label() && UpdateCheck::available().isEmpty(), "taken back on the website, the notice goes");
+    {
+        // A website that never answers, and one that is not there: the window must close at once.
+        OnePage silent ({});
+        for (const auto& where : { silent.address(), juce::String ("http://10.255.255.1/x"), juce::String (UpdateCheck::file).replace ("www.buffterrieraudio.com", "nowhere.invalid") })
+        {
+            auto u = std::make_unique<UpdateCheck>();
+            u->look (where);
+            juce::Thread::sleep (300);
+            const double t = juce::Time::getMillisecondCounterHiRes();
+            u.reset();
+            const double ms = juce::Time::getMillisecondCounterHiRes() - t;
+            check (ms < 500.0, "closed while it looks, it does not wait for the website (" + std::to_string (ms) + " ms)");
+        }
+    }
+
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* c = dynamic_cast<ParalluxEditor*> (e.get())->frontPanel();
+    auto& b = c->updateButton();
+    check (! b.isVisible(), "with nothing newer there is no button");
+    px::ui::setNewestVersion ("0.9.0 beta 99", false);
+    c->showUpdate();
+    check (b.isVisible() && b.getTitle() == "Parallux 0.9.0 beta 99 is out" && b.getDescription().isNotEmpty() && b.getHelpText().isNotEmpty() && static_cast<juce::Component&> (b).createAccessibilityHandler() != nullptr, "a newer one shows it, named for a screen reader");
+    bool clear = c->getLocalBounds().contains (b.getBounds());
+    for (auto* k : c->getChildren()) clear = clear && (k == &b || ! k->isVisible() || ! k->getBounds().intersects (b.getBounds()));
+    check (clear, "in a place of its own");
+    c->openDrawer (true);
+    check (b.isVisible(), "there with the drawer open too");
+    c->openDrawer (false);
+    if (picture != nullptr)
+    {
+        const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (picture);
+        out.deleteFile();
+        juce::FileOutputStream st (out);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+    }
+    px::ui::setCheckForUpdates (false, false);
+    c->showUpdate();
+    check (! b.isVisible() && UpdateCheck::available().isEmpty(), "Check for Updates off takes it away");
+    px::ui::setCheckForUpdates (true, false);
+    px::ui::setNewestVersion ({}, false);
+    px::ui::setLastUpdateCheck (0, false);
+    c->showUpdate();
+    {
+        UpdateCheck u;
+        u.lookIfDue();
+        check (px::ui::lastUpdateCheck() == 0, "the tests themselves never go online");
+    }
+}
+
 void welcome (const char* picture)
 {
     px::ui::setWelcomeSeen (false, false);
@@ -3872,7 +4016,7 @@ void frontPanel (const char* picture)
     }
 
     std::vector<juce::Component*> controls;
-    for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr) controls.push_back (c);
+    for (auto* c : f->getChildren()) if (dynamic_cast<px::ui::Drawer*> (c) == nullptr && c != &f->updateButton()) controls.push_back (c);     // (that one is hidden but for updateNotice())
     check (controls.size() == 26, "the front panel has its twenty-three controls (In since D-168), the world, the guard light and Hide (it has " + std::to_string (controls.size()) + ")");
     std::vector<juce::String> titles;
     for (auto* c : controls)
@@ -5294,6 +5438,7 @@ int main (int argc, char** argv)
     if (argc > 2 && std::string (argv[1]) == "--day") return dayRun (std::atof (argv[2]), argc > 3 ? std::atoll (argv[3]) : 1);
     if (argc > 2 && std::string (argv[1]) == "--soak") return soakFor (std::atof (argv[2]), argc > 3 ? std::atoll (argv[3]) : 1);
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
+    if (argc > 1 && std::string (argv[1]) == "--look") return lookAt (argc > 2 ? argv[2] : px::ui::UpdateCheck::file);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
     // A picture is written only to a name ending .png, never over anything else: an older build
     // given --presets once wrote its picture over a test WAV (D-137).
@@ -5329,6 +5474,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    updateNotice (argc > 7 ? argv[7] : nullptr);      // ... readable.png update.png
     readable (argc > 6 ? argv[6] : nullptr);      // ... contrast.png readable.png
     contrast (argc > 5 ? argv[5] : nullptr);      // ... keys.png contrast.png
     keyboard (argc > 4 ? argv[4] : nullptr);      // test_plugin a.png b.png welcome.png keys.png

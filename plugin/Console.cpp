@@ -38,7 +38,7 @@ const Rectangle<int> kGrille { 1047, 700, 150, 88 };
 // wordmark in the middle of the window; Dry/Wet and Out clear of the box.
 const Rectangle<int> kAdv { 266, 694, 196, 46 }, kSlotA { 317, 752, 34, 34 }, kSlotB { 377, 752, 34, 34 };
 // In, Dry/Wet and Out, a row of three at the same spacing (John, 2026-12-12: "add an input gain knob to the left of dry wet").
-const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kIn { 742, 705, 84, 96 }, kMix { 836, 705, 84, 96 }, kOut { 930, 705, 84, 96 };
+const Rectangle<int> kWordmark { 510, 712, 220, 74 }, kUpdate { 525, 782, 190, 24 }, kIn { 742, 705, 84, 96 }, kMix { 836, 705, 84, 96 }, kOut { 930, 705, 84, 96 };
 constexpr float kArm = 20.0f, kLen = 58.0f;     // a hair bigger (John, 2026-12-07)
 
 juce::Typeface::Ptr typeface (const char* file)
@@ -900,6 +900,12 @@ Console::Console (ParalluxProcessor& p)
           if (open) triangle (g, ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
           else triangle (g, ax - 4, ay + 2, ax + 4, ay + 2, ax, ay - 3);
       }),
+      update (P::getUpdate, [] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+      {
+          g.setColour (over ? C::gold : C::accent);
+          g.fillRoundedRectangle (r, r.getHeight() / 2);
+          text (g, UpdateCheck::available().toUpperCase() + " IS OUT", r.getCentreX(), r.getCentreY() + 1, 12, juce::Colours::black, juce::Justification::centred, 700, 0.5f);
+      }),
       slotA (p, P::slotA, 0), slotB (p, P::slotB, 1),
       world (p), corr (p), guardLight (p), grille (p)
 {
@@ -912,6 +918,7 @@ Console::Console (ParalluxProcessor& p)
     for (juce::Component* c : std::initializer_list<juce::Component*> { &guardLight, &corr, &axis, &farther, &narrower, &wider, &nearer, &prev, &presets, &next, &world, &tipsButton,
                                                                         &shimtex, &grains, &air, &below, &keep, &land, &rand, &advanced, &slotA, &slotB, &in, &mix, &out, &grille })
         addAndMakeVisible (c);
+    addChildComponent (update);
 
     for (auto* b : { &wider, &narrower, &farther, &nearer })
         b->setRepeatSpeed (350, 70);
@@ -938,6 +945,7 @@ Console::Console (ParalluxProcessor& p)
     prev.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + proc.getNumPrograms() - 1) % proc.getNumPrograms()); };
     next.onClick     = [this] { choosePreset ((proc.getCurrentProgram() + 1) % proc.getNumPrograms()); };
     presets.onClick  = [this] { showPresets(); };
+    update.onClick   = [] { juce::URL (UpdateCheck::page).launchInDefaultBrowser(); };
     below.setComponentID (P::belowMode.id);
     keep.setComponentID (P::keepLevel.id);
     for (auto* b : { &below, &keep }) b->setClickingTogglesState (true);
@@ -961,7 +969,20 @@ Console::Console (ParalluxProcessor& p)
     juce::Desktop::getInstance().addFocusChangeListener (this);
     colour::useHighContrast (highContrast());
     if (! welcomeSeen()) showWelcome (true);
+    showUpdate();
+    updates->lookIfDue();
     startTimerHz (30);
+}
+
+void Console::showUpdate()
+{
+    const auto version = UpdateCheck::available();
+    const auto title = version.isNotEmpty() ? "Parallux " + version + " is out" : juce::String (P::getUpdate.name);
+    if (update.getTitle() != title) { update.setTitle (title); update.repaint(); }
+    if (update.isVisible() == version.isNotEmpty()) return;
+    update.setVisible (version.isNotEmpty());
+    if (version.isNotEmpty() && isShowing())
+        juce::AccessibilityHandler::postAnnouncement (update.getTitle(), juce::AccessibilityHandler::AnnouncementPriority::medium);
 }
 
 Console::~Console()
@@ -1154,6 +1175,7 @@ void Console::resized()
     corr.setBounds (kCorr);
     guardLight.setBounds (kGuardLight);
     grille.setBounds (kGrille);
+    update.setBounds (kUpdate);
     world.setBounds (kScreen.withHeight (juce::roundToInt (float (world.rows()) * World::scale)));
     tipsButton.setBounds (proc.tipsShown() ? kTipsOpen : kTipsFolded);
     // The drawer keeps its own 672 x 584 and is drawn an eighth bigger, over the bezel.
@@ -1252,7 +1274,7 @@ void Console::showPresets()
     // Yours first: save, then the ones saved. Then the factory ones, grouped by what comes before
     // the colon in the name: "Underground: Buried" is in Underground.
     juce::PopupMenu menu;
-    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kCrashes = 100006, kVersion = 100007, kFeedback = 100008, kSize = 100100, kMine = 200000;
+    static constexpr int kSave = 100000, kFolder = 100001, kMotion = 100002, kWelcome = 100003, kContrast = 100004, kReadable = 100005, kCrashes = 100006, kVersion = 100007, kFeedback = 100008, kUpdates = 100009, kSize = 100100, kMine = 200000;
     static constexpr int sizes[] { 75, 100, 125, 150, 175, 200 };
     const auto mine = proc.userPresets();
     menu.addItem (kSave, juce::CharPointer_UTF8 ("Save current settings asâ¦"));
@@ -1273,6 +1295,7 @@ void Console::showPresets()
     menu.addItem (juce::PopupMenu::Item (P::reduceMotion.name).setID (kMotion).setTicked (reducedMotion()));
     menu.addItem (juce::PopupMenu::Item (P::highContrast.name).setID (kContrast).setTicked (highContrast()));
     menu.addItem (juce::PopupMenu::Item (P::readableText.name).setID (kReadable).setTicked (readableText()));
+    menu.addItem (juce::PopupMenu::Item (P::checkUpdates.name).setID (kUpdates).setTicked (checkForUpdates()));
     menu.addItem (kWelcome, P::showWelcome.name);
     menu.addItem (kFeedback, juce::CharPointer_UTF8 ("Send Feedback…"));
     menu.addItem (kCrashes, P::crashReports.name);
@@ -1320,6 +1343,14 @@ void Console::showPresets()
             setHighContrast (! highContrast());
             colour::useHighContrast (highContrast());
             if (auto* top = self->getTopLevelComponent()) top->repaint();
+            return;
+        }
+        if (chosen == kUpdates)
+        {
+            setCheckForUpdates (! checkForUpdates());
+            if (checkForUpdates()) self->updates->lookIfDue();
+            else self->updates->stop();
+            self->showUpdate();
             return;
         }
         if (chosen == kMotion)
@@ -1451,6 +1482,9 @@ void Console::tick()
 {
     ++ticks;
     axis.sync();
+    // Each window shows what any of them found; once a minute, whether a day has gone by.
+    if (updates->collect() || ticks % 30 == 0) showUpdate();
+    if (ticks % 1800 == 0) updates->lookIfDue();
     // Covered by the drawer, the box is not drawn again: that would draw the page over it again.
     const bool boxSeen = ! drawerOpen();
     corr.refresh();
