@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - Scoop and Soften ear prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#101013; color:#e9e9ee; font:15px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:16px; color:#ffcf7a; margin:0 0 2px; }
+  p { margin:0 0 10px; } .note { color:#aaaab6; }
+  section { border:1px solid #33333c; border-radius:10px; padding:16px 18px; margin:16px 0; background:#17171b; }
+  .row { display:grid; grid-template-columns:130px 1fr 80px; gap:14px; align-items:center; margin:9px 0; }
+  input[type=range] { width:100%; accent-color:#f08a2c; }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select, input[type=file]::file-selector-button { background:#26262d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#9a4f10; border-color:#f08a2c; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid #ffcf7a; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  canvas { width:100%; height:170px; display:block; background:#0b0b0d; border-radius:8px; margin:10px 0 4px; }
+  textarea { width:100%; height:80px; box-sizing:border-box; background:#0b0b0d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; font:12px monospace; }
+  @media (max-width:560px) { body { padding:14px; } .row { grid-template-columns:90px 1fr 64px; gap:8px; } }
+</style>
+<main>
+  <h1>SCOOP AND SOFTEN</h1>
+  <p class="note">A test page: nothing here is in the plugin yet. The sound is the plugin's own Below stage and grains, without its reverb, delay and shimmer.</p>
+
+  <section>
+    <h2>Sound</h2>
+    <div class="controls">
+      <button id="play">Play</button>
+      <button data-sound="bells" aria-pressed="true">Bells</button>
+      <button data-sound="pad" aria-pressed="false">Pad</button>
+      <label>Yours: <input type="file" id="file" accept="audio/*"></label>
+    </div>
+    <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="70"><span class="val" id="volV"></span></div>
+    <div class="controls"><button id="dry" aria-pressed="false">Untouched sound</button><button id="mono" aria-pressed="false">Mono</button></div>
+  </section>
+
+  <section>
+    <h2>Scoop</h2>
+    <p class="note">Finds the notes that being underground makes boom or ring, and turns only those down.</p>
+    <div class="controls" id="places">
+      <button data-place="ground" data-down="60">Underground</button><button data-place="ground" data-down="100">Hell</button><button data-place="water" data-down="60">Underwater</button><button data-place="water" data-down="100">Deep Sea</button><button data-place="ground" data-down="0">Land</button>
+    </div>
+    <div class="row"><label for="down">How far down</label><input type="range" id="down" min="0" max="100" step="1"><span class="val" id="downV"></span></div>
+    <div class="row"><label for="scoop">Scoop</label><input type="range" id="scoop" min="0" max="100" step="1"><span class="val" id="scoopV"></span></div>
+    <div class="controls"><button id="scoopOn" aria-pressed="true">Scoop: on</button><button id="onlyScoop" aria-pressed="false">Hear only what it takes out</button></div>
+    <div class="controls">
+      <label>At most <select id="deepest"><option value="4">4 dB</option><option value="6">6 dB</option><option value="9">9 dB</option><option value="12">12 dB</option></select></label>
+      <label>Width <select id="width"><option value="12">Very narrow</option><option value="8">Narrow</option><option value="4">Wider</option></select></label>
+    </div>
+    <canvas id="view" role="img" aria-label="The notes Scoop is turning down"></canvas>
+    <p class="note" id="what" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Soften</h2>
+    <p class="note">For grains that tick or click. It stretches short grains until they run into each other, and holds down the sudden clicks.</p>
+    <div class="controls">
+      <label>Grains <select id="cloud"><option value="off">Off</option><option value="plain">As they come (the Grains page untouched)</option><option value="dust">Short and thin, the worst case</option><option value="space">Space</option><option value="heaven">Heaven</option><option value="hell">Hell</option></select></label>
+      <button id="onlyCloud" aria-pressed="false">Hear only the grains</button>
+    </div>
+    <div class="row"><label for="soften">Soften</label><input type="range" id="soften" min="0" max="100" step="1"><span class="val" id="softenV"></span></div>
+    <div class="controls"><button id="softOn" aria-pressed="true">Soften: on</button><button id="stretch" aria-pressed="true">Longer grains</button><button id="tone" aria-pressed="true">Softer top</button></div>
+  </section>
+
+  <section>
+    <h2>Tell me what you picked</h2>
+    <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+    <div class="controls"><button id="copy">Copy settings</button></div>
+    <p class="note" id="say" role="status"></p>
+  </section>
+</main>
+<script>
+const WORKLET = `
+const TAU = 2 * Math.PI, N = 8, POINTS = 128, R = Math.fround (0.35355339);
+const RATIOS = [[0.513, 0.632, 0.749, 0.887, 1.041, 1.213, 1.397, 1.568], [0.551, 0.671, 0.808, 0.941, 1.103, 1.267, 1.438, 1.621]];
+const RATES = [0.31, 0.43, 0.59, 0.37, 0.71, 0.53, 0.83, 0.67];
+const IN = [1, 1, -1, 1, -1, 1, 1, 1].map (v => v * R), OUT = [1, -1, 1, 1, 1, 1, -1, -1].map (v => v * R);
+const prime = n => { for (let d = 2; d * d <= n; ++d) if (n % d === 0) return false; return n > 1; };
+
+class Fdn {
+  constructor (rate, side) {
+    Object.assign (this, { rate, side, depth0: 0.00015 * rate, depth: 0.00015 * rate, size: -1, decay: 1.8, damp: 6000, write: 0, fade: 0, fadeLen: Math.floor (0.25 * rate) });
+    let n = 16; while (n < 0.1785 * rate + 4 * this.depth0 + 64) n *= 2;
+    this.mask = n - 1;
+    this.line = Array.from ({ length: N }, () => new Float32Array (n));
+    this.low = new Float64Array (N); this.gain = new Float64Array (N); this.pole = new Float64Array (N);
+    this.gainLeft = new Float64Array (N); this.poleLeft = new Float64Array (N);
+    this.norm = 1; this.normLeft = 0; this.keep = Math.exp (-1 / (0.02 * rate));
+    this.s = new Float64Array (N); this.c = new Float64Array (N); this.ts = new Float64Array (N); this.tc = new Float64Array (N); this.v = new Float64Array (N);
+    for (let i = 0; i < N; ++i) {
+      const w = TAU * RATES[i] * (side ? 1.07 : 1) / rate;
+      this.s[i] = Math.sin (TAU * i / N); this.c[i] = Math.cos (TAU * i / N); this.ts[i] = Math.sin (w); this.tc[i] = Math.cos (w);
+    }
+    this.cos = []; this.loss = [];
+    for (let k = 0; k < POINTS; ++k) {
+      const w = Math.min (TAU * 20000 * (k + 0.5) / POINTS / rate, Math.PI);
+      this.cos.push (Math.cos (w));
+      let sum = 0;
+      for (let j = 0; j < 8; ++j) {
+        const f = (j + 0.5) / 8, c = [0.5 * f * (-1 + f * (2 - f)), 1 + f * f * (-2.5 + 1.5 * f), 0.5 * f * (1 + f * (4 - 3 * f)), 0.5 * f * f * (f - 1)];
+        let re = 0, im = 0;
+        c.forEach ((x, n) => { re += x * Math.cos (n * w); im += x * Math.sin (n * w); });
+        sum += re * re + im * im;
+      }
+      this.loss.push (sum / 8);
+    }
+    this.want = new Array (N).fill (0); this.to = this.want; this.from = this.want;
+  }
+  set (size, decay, damp, snap) {
+    const moved = decay !== this.decay || damp !== this.damp;
+    this.decay = decay; this.damp = damp;
+    if (size !== this.size) {
+      this.size = size;
+      const mean = 0.015 * Math.pow (0.1 / 0.015, size), w = [];
+      let last = 0;
+      for (let i = 0; i < N; ++i) { let n = Math.max (last + 1, Math.floor (mean * RATIOS[this.side][i] * this.rate)); while (! prime (n)) ++n; w.push (last = n); }
+      this.want = w;
+    }
+    if (snap) { this.from = this.to = this.want; this.fade = 0; this.update(); this.gainLeft.fill (0); this.poleLeft.fill (0); this.normLeft = 0; }
+    else if (moved) this.update();
+  }
+  update () {
+    const sq = [], po = [], cd = Math.cos (TAU * Math.min (this.damp / this.rate, 0.5));
+    for (let i = 0; i < N; ++i) {
+      const g = Math.pow (10, -3 * (this.to[i] + this.depth0) / this.rate / this.decay);
+      sq.push (g * g);
+      const b = (1 - g * g * cd) / (1 - g * g), p = b - Math.sqrt (Math.max (0, b * b - 1));
+      po.push (p);
+      this.gainLeft[i] += this.gain[i] - g; this.gain[i] = g;
+      this.poleLeft[i] += this.pole[i] - p; this.pole[i] = p;
+    }
+    let e = 0, hot = 0;
+    for (let k = 0; k < POINTS; ++k) {
+      let pass = 0;
+      for (let i = 0; i < N; ++i) pass += sq[i] * (1 - po[i]) * (1 - po[i]) / (1 - 2 * po[i] * this.cos[k] + po[i] * po[i]);
+      const here = 0.125 * this.loss[k] / (1 - this.loss[k] * pass / N);
+      e += here; hot = Math.max (hot, here);
+    }
+    // How far over the average the loudest frequency is: what a loop round the
+    // room has to allow for. 1 or more.
+    this.hot = Math.sqrt (hot / (e / POINTS));
+    const norm = 1 / Math.sqrt (e / POINTS);
+    this.normLeft += this.norm - norm; this.norm = norm;
+  }
+  read (i, d) {
+    const n = Math.floor (d), f = d - n, l = this.line[i], at = this.write - n, m = this.mask;
+    const a = l[(at + 1) & m], b = l[at & m], c = l[(at - 1) & m], e = l[(at - 2) & m];
+    return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)));
+  }
+  process (x) {
+    if (this.fade === 0 && this.to !== this.want) { this.to = this.want; this.fade = this.fadeLen; this.update(); }
+    const v = this.v, k = this.fade / this.fadeLen;
+    let out = 0;
+    for (let i = 0; i < N; ++i) {
+      const nc = this.c[i] * this.tc[i] - this.s[i] * this.ts[i], ns = this.s[i] * this.tc[i] + this.c[i] * this.ts[i];
+      const hold = 1.5 - 0.5 * (nc * nc + ns * ns);
+      this.c[i] = nc * hold; this.s[i] = ns * hold;
+      const move = this.depth * (1 + this.s[i]);
+      let y = this.read (i, this.to[i] + move);
+      if (this.fade > 0) y += (this.read (i, this.from[i] + move) - y) * k;
+      out += y * OUT[i];
+      const g = this.gain[i] + (this.gainLeft[i] *= this.keep), p = this.pole[i] + (this.poleLeft[i] *= this.keep);
+      this.low[i] = y + (this.low[i] - y) * p;
+      if (Math.abs (this.low[i]) < 1e-20) this.low[i] = 0;
+      v[i] = this.low[i] * g;
+    }
+    if (this.fade > 0 && --this.fade === 0) this.from = this.to;
+    for (let st = 1; st < N; st *= 2) for (let i = 0; i < N; i += 2 * st) for (let j = i; j < i + st; ++j) { const a = v[j], b = v[j + st]; v[j] = a + b; v[j + st] = a - b; }
+    for (let i = 0; i < N; ++i) this.line[i][this.write] = v[i] * R + x * IN[i];
+    this.write = (this.write + 1) & this.mask;
+    return out * (this.norm + (this.normLeft *= this.keep));
+  }
+}
+
+
+const clamp = (v, a, b) => Math.max (a, Math.min (b, v)), PI = Math.PI;
+const tiny = v => Math.abs (v) < 1e-20 ? 0 : v;
+class Smooth {
+  constructor (sr, ms = 20) { this.k = Math.exp (-1 / (ms * 0.001 * sr)); this.left = 0; this.to = 0; }
+  set (v) { this.left += this.to - v; this.to = v; }
+  next () { this.left *= this.k; if (Math.abs (this.left) < 1e-9) this.left = 0; return this.to + this.left; }
+  get now () { return this.to + this.left; }
+}
+class Low { constructor () { this.a = 0; this.b = 0; this.band = 0; }
+  go (x, g, k) { const v = (this.a + g * (x - this.b)) / (1 + g * (g + k)), y = this.b + g * v; this.a = tiny (2 * v - this.a); this.b = tiny (2 * y - this.b); this.band = v; return y; } }
+
+// ---- the half of the Axis below Land, as dsp/below has it -------------------
+const PLACES = {
+  ground: { cutoff: 180, slope: 4, reso: 0.05, weight: 4, narrow: 1, ring: 0.15, ringHz: 120, warble: 0, warbleHz: 0.5, smear: 0.10, room: 0.25, drive: 0.05, last: 1500, press: 0.60, soft: 0.50, leak: 0.50, breathe: 0, breatheHz: 0.15, wide: 0, chorus: 0, vast: 0, drift: 0, chorusHz: 2.2, driftHz: 0.12, vastS: 3.5 },
+  water: { cutoff: 245, slope: 4, reso: 0.15, weight: 0, narrow: 0.92, ring: 0.35, ringHz: 300, warble: 0, warbleHz: 0.4, smear: 0.70, room: 0.40, drive: 0, last: 6000, press: 0, soft: 0.40, leak: 0, breathe: 0.40, breatheHz: 0.15, wide: 0.40, chorus: 0.50, vast: 0.22, drift: 0.15, chorusHz: 2.2, driftHz: 0.12, vastS: 3.5 },
+};
+const DEEP = { press: 0.24, drive: 0.15, cutoff: 0.44, reso: 1, narrow: 0.856, breathe: 0.672, breatheRate: 0.59, weight: 12, soft: 0.272, warble: 0.736, warbleRate: 1.91, smear: 1, room: 1, wide: 1, drift: 1, driftRate: 1.46, chorus: 1, chorusRate: 1.40, vast: 1, vastTime: 1.20 };
+const HELL = Object.assign ({}, DEEP, { press: 0, breatheRate: 0, soft: 0, room: -0.504, chorusRate: 0, vast: 0.496, drive: 0.10 });
+function settings (place, amount) {
+  const s = Object.assign ({}, PLACES[place]), d = place === 'water' ? DEEP : HELL, w = clamp ((amount - 0.7) / 0.3, 0, 1), one = v => clamp (v, 0, 1);
+  s.amount = amount;
+  for (const k of ['reso', 'narrow', 'warble', 'smear', 'room', 'drive', 'press', 'soft', 'breathe', 'wide', 'chorus', 'vast', 'drift']) s[k] = one (s[k] + w * d[k]);
+  s.weight = clamp (s.weight + w * d.weight, 0, 12);
+  s.cutoff *= Math.pow (2, w * d.cutoff); s.warbleHz = clamp (s.warbleHz * Math.pow (2, w * d.warbleRate), 0.05, 8); s.breatheHz = clamp (s.breatheHz * Math.pow (2, w * d.breatheRate), 0.02, 1);
+  s.chorusHz = clamp (s.chorusHz * Math.pow (2, w * d.chorusRate), 0.1, 6); s.driftHz = clamp (s.driftHz * Math.pow (2, w * d.driftRate), 0.02, 0.5); s.vastS = clamp (s.vastS * Math.pow (2, w * d.vastTime), 0.5, 8);
+  return s;
+}
+const table = (t, x) => { x = clamp (x, 0, 1) * 10; const i = Math.min (9, Math.floor (x)); return t[i] + (t[i + 1] - t[i]) * (x - i); };
+const KEEP = { ground: [0, 0.45, 1, 1.55, 2.2, 2.85, 3.25, 3.85, 4.8, 5.8, 6.45], water: [0, 0.05, 0.75, 1.55, 2.65, 3.75, 4.25, 4.85, 5.2, 5.55, 5.9] };
+const FILL = [0, 0.18, 1.58, 3.39, 4.63, 5.37, 5.48, 4.79, 3.21, 1.26, 0];
+const keepDb = (place, a) => { const w = clamp ((a - 0.7) / 0.3, 0, 1); return table (KEEP[place], a) + (place === 'water' ? 0 : 4.5 * w + table (FILL, w)); };
+function sooner (d, e) {
+  if (e === 1 || ! (d > 0) || d >= 0.7) return d;
+  const p = Math.pow (d, e), ease = x => x * x * (3 - 2 * x);
+  if (d < 0.25) return d + (p - d) * ease (d / 0.25);
+  if (d > 0.5) return p + (d - p) * ease ((d - 0.5) / 0.2);
+  return p;
+}
+const taken = (x, t) => { const a = Math.abs (x); return a <= t ? 0 : x < 0 ? a - t : t - a; };
+const area = (x, t) => { const a = Math.abs (x); return a <= t ? 0 : -0.5 * (a - t) * (a - t); };
+
+class Water {
+  constructor (sr) {
+    this.sr = sr; let n = 64; while (n < 0.04 * sr + 8) n *= 2; this.mask = n - 1;
+    this.x = [0, 1].map (() => new Float32Array (n)); this.t = [0, 1].map (() => new Float32Array (n));
+    this.net = [0, 1].map (k => { const f = new Fdn (sr, k); f.set (0.75, 3.5, 1100, true); return f; });
+    this.low = 1 - Math.exp (-TAU * 80 / sr); this.q = new Float64Array (32); this.late = 0; this.sub = [0, 0, 0, 0]; this.at = 0; this.ca = [0, 0]; this.tu = [0, 0.37, 0.25];
+    for (const k of ['awake', 'wide', 'chorus', 'vast', 'drift', 'sent', 'chz', 'dhz']) this[k] = new Smooth (sr);
+    this.left = 0;
+  }
+  set (s) { this.wide.set (s.wide); this.chorus.set (s.chorus); this.vast.set (s.vast); this.drift.set (s.drift); this.awake.set (s.wide + s.chorus + s.vast + s.drift > 0 ? 1 : 0); this.sent.set (s.vast > 0 ? 1 : 0); this.chz.set (s.chorusHz); this.dhz.set (s.driftHz); for (const n of this.net) n.set (0.75, s.vast > 0 ? s.vastS : 0.2, 1100, false); }
+  quad (k, x) { const A = k ? [0.4021921162426, 0.8561710882420, 0.9722909545651, 0.9952884791278] : [0.6923878, 0.9360654322959, 0.9882295226860, 0.9987488452737], q = this.q;
+    for (let j = 0; j < 4; ++j) { const n = (k * 4 + j) * 4, y = tiny (A[j] * A[j] * (x + q[n + 3]) - q[n + 1]); q[n + 1] = q[n]; q[n] = x; q[n + 3] = q[n + 2]; q[n + 2] = y; x = y; } return x; }
+  tap (c, ms) { const b = ms * 0.001 * this.sr, n = Math.floor (b), f = b - n; return this.x[c][(this.at - n) & this.mask] * (1 - f) + this.x[c][(this.at - n - 1) & this.mask] * f; }
+  old (k, ms) { return this.t[k][(this.at - Math.floor (ms * 0.001 * this.sr)) & this.mask]; }
+  over (k, x) { this.sub[k] = tiny (this.sub[k] + (x - this.sub[k]) * this.low); return x - this.sub[k]; }
+  turn (a, k, hz) { a[k] += hz / this.sr; if (a[k] >= 1) a[k] -= 1; return TAU * a[k]; }
+  go (v, gate) {
+    gate *= this.awake.next();
+    const wide = this.wide.next(), chorus = this.chorus.next(), vast = this.vast.next(), drift = this.drift.next(), sent = this.sent.next(), rate = this.chz.next(), slow = this.dhz.next(), l0 = v[0], r0 = v[1];
+    this.x[0][this.at] = tiny (gate * l0); this.x[1][this.at] = tiny (gate * r0);
+    const far = 0.8 * Math.min (1.4, 1 / Math.sqrt (rate)), a0 = this.turn (this.ca, 0, rate), b0 = this.turn (this.ca, 1, 1.37 * rate);
+    if (chorus > 0) { const a = far * Math.sin (a0), b = far * Math.sin (b0), ch = 0.42 * chorus, even = 1 / Math.sqrt (1 + 2 * ch * ch);
+      v[0] = (l0 + ch * (this.tap (0, 7 + a) + this.tap (0, 11.5 - b))) * even; v[1] = (r0 + ch * (this.tap (1, 7 - a) + this.tap (1, 11.5 + b))) * even; }
+    const mid = 0.5 * gate * (v[0] + v[1]), re = this.late, im = this.quad (1, mid); this.late = this.quad (0, mid);
+    this.t[0][this.at] = tiny (re); this.t[1][this.at] = tiny (im);
+    const p1 = this.turn (this.tu, 0, slow), p2 = this.turn (this.tu, 1, 1.618 * slow), p3 = this.turn (this.tu, 2, 0.73 * slow);
+    let moved = 0;
+    if (wide > 0) moved += 0.6 * wide * (Math.cos (p1) * this.old (0, 21) + Math.sin (p1) * this.old (1, 21) + Math.cos (p2) * this.old (0, 27) - Math.sin (p2) * this.old (1, 27));
+    if (drift > 0) moved += 0.8 * drift * (Math.cos (p3) * re + Math.sin (p3) * this.old (1, 11));
+    moved = this.over (0, this.over (1, moved));
+    this.left = sent > 0 ? 12 * this.sr : this.left - 1;
+    const big = [0, 0];
+    for (const c of [0, 1]) { const feed = this.over (2 + c, sent * this.x[c][(this.at - Math.floor (0.035 * this.sr)) & this.mask]); if (this.left > 0) big[c] = this.net[c].process (feed); }
+    this.at = (this.at + 1) & this.mask;
+    v[0] += moved + 1.1 * vast * big[0]; v[1] += -moved + 1.1 * vast * big[1];
+  }
+}
+
+const DAMP = [[1.41421356], [1.84775907, 0.76536686], [1.93185165, 1.41421356, 0.51763809], [1.96157056, 1.66293922, 1.11114047, 0.39018064]];
+const held = v => { const a = Math.abs (v); return a <= 1 ? v : Math.sign (v) * (1 + Math.tanh (a - 1)); };
+class Below {
+  constructor (sr) {
+    this.sr = sr; let n = 64; while (n < 0.045 * sr + 8) n *= 2; this.mask = n - 1;
+    this.side = [0, 1].map (c => ({ ring: new Float32Array (n), wave: new Float32Array (n), low: [0, 1, 2, 3].map (() => new Low()), shelf: new Low(), last: new Low(), high: 0, damp: 0,
+      smear: (c ? [2.9, 6.1, 11.3, 17.9] : [3.1, 5.9, 12.1, 17.1]).map (ms => new Float32Array (Math.floor (ms * 0.001 * sr))), at: [0, 0, 0, 0] }));
+    this.room = [0, 1].map (k => { const f = new Fdn (sr, k); f.set (0, 0.2, 2500, true); return f; });
+    this.names = ['mix', 'gate', 'cut', 'reso', 'weight', 'weightAt', 'narrow', 'ring', 'warble', 'rate', 'smear', 'room01', 'drive', 'press', 'soft', 'leak', 'breathe', 'breatheHz', 'last'];
+    this.s = {}; for (const k of this.names) this.s[k] = new Smooth (sr); this.s.len = new Smooth (sr, 80);
+    this.water = new Water (sr); this.at = 0; this.ph = 0; this.air = [0, 0, 0]; this.fresh = 0;
+    this.cutK = 1 - Math.exp (-TAU * 20 / sr); this.ringDamp = 1 - Math.pow (0.75, 48000 / sr);
+    this.quick = this.slow = this.recent = this.nowP = this.peak = this.before = this.after = this.clipLast = 0; this.eased = this.heldG = this.gain = 1;
+    this.lk = [0, 1, 2, 3].map (() => new Low()); this.lkLo = Math.tan (PI * 2000 / sr); this.lkHi = Math.tan (PI * 4000 / sr); this.of = this.nowC = this.body = 0;
+  }
+  snap () { for (const k in this.s) this.s[k].left = 0; for (const k of ['awake', 'wide', 'chorus', 'vast', 'drift', 'sent', 'chz', 'dhz']) this.water[k].left = 0; for (const n of this.water.net) n.set (n.size, n.decay, n.damp, true); }
+  set (p) {
+    const d = p.amount, s = this.s, sr = this.sr, down = (to, by) => 20000 * Math.pow (to / 20000, by), tan = hz => Math.tan (PI * Math.min (hz, 0.45 * sr) / sr);
+    s.mix.set (Math.min (1, 5 * d)); s.gate.set (d > 0 ? 1 : 0); s.cut.set (Math.log (down (p.cutoff, sooner (d, 0.7))));
+    s.reso.set (1 - 0.85 * Math.min (p.reso, 0.15 + 0.4 * Math.max (0, p.reso - 0.15)) * d); s.weight.set (Math.pow (10, 0.05 * p.weight * d) - 1); s.weightAt.set (tan (40));
+    s.narrow.set (p.narrow * d); s.ring.set (p.ring * d); s.len.set (sr / p.ringHz); s.warble.set (0.0011 * sr * p.warble * d * s.mix.to / p.warbleHz); s.rate.set (p.warbleHz);
+    s.smear.set (p.smear * d); s.room01.set (p.room * d); s.drive.set (p.drive * d); s.press.set (p.press * d); s.soft.set (p.soft * d);
+    s.leak.set (Math.pow (10, 0.05 * (p.leak <= 0.5 ? 30 * p.leak - 48 : 12 * p.leak - 39)) * Math.min (1, 10 * p.leak) * d); s.breathe.set (p.breathe * d); s.breatheHz.set (p.breatheHz);
+    const dw = sooner (d, 0.5); this.water.set (Object.assign ({}, p, { wide: p.wide * d, chorus: p.chorus * dw, vast: p.vast * dw, drift: p.drift * d }));
+    s.last.set (Math.log (down (p.last, Math.min (1, 2 * d))));
+  }
+  go (L, R, o) {
+    const s = this.s, sr = this.sr, mix = s.mix.next(), gate = s.gate.next();
+    if (mix <= 0) { o[0] = L; o[1] = R; return; }
+    const tan = hz => Math.tan (PI * Math.min (hz, 0.45 * sr) / sr), wide = 1 - s.narrow.next(), mid = 0.5 * (L + R), apart = 0.5 * (L - R) * wide, v = [mid + apart, mid - apart];
+    { let x = mid; for (const k of [0, 1]) { const y = this.lk[k].go (x, this.lkLo, Math.SQRT2); x = x - Math.SQRT2 * this.lk[k].band - y; } for (const k of [2, 3]) x = this.lk[k].go (x, this.lkHi, Math.SQRT2);
+      this.crack = x; this.of += (x * x - this.of) / (0.8 * sr); this.nowC += (x * x - this.nowC) / (0.01 * sr); }
+    { const a = Math.max (Math.abs (v[0]), Math.abs (v[1])), am = s.soft.next(); this.quick = Math.max (a, this.quick * (1 - 1 / (0.03 * sr))); this.slow += (this.quick - this.slow) * (this.quick > this.slow ? 1 / (0.05 * sr) : 1 / (0.03 * sr));
+      const part = (1.15 * this.slow + 1e-9) / (this.quick + 1e-9), want = am > 0 && part < 1 ? Math.max (Math.pow (part, am), Math.pow (10, -0.5 * am)) : 1;
+      this.eased += (want - this.eased) * (want < this.eased ? this.sd ||= 1 - Math.exp (-1 / (0.0005 * sr)) : this.su ||= 1 - Math.exp (-1 / (0.06 * sr))); v[0] *= this.eased; v[1] *= this.eased; }
+    const breathe = s.breathe.next(), pace = s.breatheHz.next(); let g = tan (Math.exp (s.cut.next())), swing = 0;
+    for (let k = 0; k < 3; ++k) { this.air[k] = (this.air[k] + [1, 1.618, 2.414][k] * pace / sr) % 1; if (breathe > 0) swing += [0.5, 0.3, 0.2][k] * Math.sin (TAU * this.air[k]); }
+    if (breathe > 0) g = Math.min (12, g * Math.pow (2, Math.min (0.3, 0.75 * breathe * swing)));
+    const open = s.reso.next(), weight = s.weight.next(), wAt = s.weightAt.next(), ring = s.ring.next(), len = clamp (s.len.next(), 2, this.mask - 2);
+    const again = ring <= 0.4 ? 0.85 * ring : 0.34 + 0.25 * (ring - 0.4), LIFT = 1.5849, calm = Math.min (1, Math.sqrt (open / (1 - 0.85 * 0.15)), LIFT / (1 + weight));
+    const sm = s.smear.next(), cq = Math.cos (sm * PI / 2), sq = Math.sin (sm * PI / 2), across = 1 / (1 + Math.min (1, 3 * sm) * (cq + sq - 1)), depth = s.warble.next(), room = s.room01.next();
+    this.ph = (this.ph + s.rate.next() / sr) % 1;
+    for (const c of [0, 1]) {
+      const z = this.side[c]; let x = v[c];
+      for (let k = 0; k < 4; ++k) x += (z.low[k].go (x, g, k === 3 ? DAMP[3][k] * open : DAMP[3][k]) - x) * mix;
+      x *= calm; z.high = tiny (z.high + (x - z.high) * this.cutK); x -= z.high * mix; x += z.shelf.go (x, wAt, 1.6) * weight;
+      const n = Math.floor (len), f = len - n, back = z.ring[(this.at - n) & this.mask] * (1 - f) + z.ring[(this.at - n - 1) & this.mask] * f;
+      z.damp = tiny (z.damp + (back - z.damp) * this.ringDamp); const fed = held (again * z.damp); z.ring[this.at] = tiny (gate * x + fed); x = (x + fed) * (1 - 0.4 * ring);
+      z.wave[this.at] = x;
+      if (depth > 0) { const away = Math.min (depth * (1 + Math.sin (TAU * this.ph + 0.7 * c)), 0.5 * this.fresh), m = Math.min (Math.floor (away), this.mask - 2), h = clamp (away - m, 0, 1); x = z.wave[(this.at - m) & this.mask] * (1 - h) + z.wave[(this.at - m - 1) & this.mask] * h; }
+      let b = gate * x; for (let k = 0; k < 4; ++k) { const l = z.smear[k], d = l[z.at[k]], w = b + 0.6 * d; l[z.at[k]] = tiny (w); b = d - 0.6 * w; if (++z.at[k] === l.length) z.at[k] = 0; }
+      x = across * cq * x + across * sq * b;
+      x = (x + this.room[c].process (0.7 * room * gate * x)) / (1 + 0.35 * room * Math.min (1, 5 * room)); v[c] = x;
+    }
+    this.at = (this.at + 1) & this.mask; this.fresh = Math.min (this.fresh + 1, 2 * this.mask);
+    let m = 0.5 * (v[0] + v[1]), side = 0.5 * (v[0] - v[1]) * wide;
+    { const am = s.press.next(), a = Math.max (Math.abs (m + side), Math.abs (m - side)); this.recent = Math.max (a, this.recent * (1 - 1 / (8 * sr))); this.nowP = Math.max (a, this.nowP * (1 - 1 / (0.05 * sr)));
+      const over = this.nowP / Math.max (1e-9, 0.3 * this.recent), want = am > 0 && over > 1 ? Math.pow (over, -0.83 * am) : 1; this.heldG += (want - this.heldG) * (want < this.heldG ? this.pd ||= 1 - Math.exp (-1 / (0.0007 * sr)) : this.pu ||= 1 - Math.exp (-1 / (0.05 * sr))); m *= this.heldG; side *= this.heldG; }
+    const am = s.drive.next(); this.peak = Math.max (Math.abs (m), this.peak * (1 - 1 / (20 * sr)));
+    const th = Math.max (1e-9, this.peak * (1 - 0.9 * am * am)), dx = m - this.clipLast, tk = Math.abs (dx) < 1e-4 * th ? taken (0.5 * (m + this.clipLast), th) : (area (m, th) - area (this.clipLast, th)) / dx; this.clipLast = m;
+    const dr = m + tk; this.before += (m * m - this.before) / (0.4 * sr); this.after += (dr * dr - this.after) / (0.4 * sr); this.gain += (clamp (Math.sqrt ((this.before + 1e-20) / (this.after + 1e-20)), 1, 4) - this.gain) / (0.1 * sr);
+    v[0] = (dr + side) * this.gain; v[1] = (dr - side) * this.gain; this.water.go (v, gate);
+    const last = tan (Math.exp (s.last.next())), yl = this.side[0].last.go (v[0], last, Math.SQRT2), yr = this.side[1].last.go (v[1], last, Math.SQRT2);
+    const body = 0.5 * (v[0] + v[1]), lv = s.leak.next() * Math.min (1, LIFT / (1 + weight)); this.body += (body * body - this.body) / (0.8 * sr);
+    const wh = lv <= 0 ? 0 : this.crack * Math.min (1, lv * Math.sqrt ((this.body + 1e-14) / (Math.max (this.of, 0.25 * this.nowC) + 1e-12)));
+    o[0] = v[0] + (yl - v[0]) * mix + wh; o[1] = v[1] + (yr - v[1]) * mix + wh;
+  }
+}
+
+// ---- Scoop, as dsp/below/scoop.h has it -------------------------------------
+const BANDS = 60, DIPS = 8, hz = k => 55 * Math.pow (2, k / 12);
+class Scoop {
+  constructor (sr) {
+    this.sr = sr; this.every = Math.max (1, Math.floor (sr / 6000)); const slow = sr / this.every, arr = () => new Float32Array (BANDS);
+    this.tr = arr(); this.ti = arr(); this.sc = arr();
+    for (let k = 0; k < BANDS; ++k) { const f = hz (k), keep = Math.exp (-PI * Math.max (5, 0.05 * f) / slow); this.tr[k] = keep * Math.cos (TAU * f / slow); this.ti[k] = keep * Math.sin (TAU * f / slow); this.sc[k] = (1 - keep) * (1 - keep); }
+    this.sm = 1 - Math.exp (-1 / (0.08 * slow)); this.ear = [0, 1, 2, 3].map (() => ({ ar: arr(), ai: arr(), br: arr(), bi: arr(), p: arr() })); this.sum = [0, 0, 0, 0];
+    this.learned = arr(); this.sure = arr(); this.was = arr(); this.shown = arr(); this.whole = 0; this.count = 0; this.look = 0; this.amount = 0; this.deepest = 6; this.q = 8;
+    this.dips = Array.from ({ length: DIPS }, () => ({ band: -1, want: 0, db: 0, g: 0, cut: 0, to: 0, s: [0, 0, 0, 0] }));
+  }
+  forget () { for (const a of [this.learned, this.sure, this.was, this.shown]) a.fill (0); this.whole = 0; for (const d of this.dips) d.want = 0; }
+  go (iL, iR, o) {
+    const u = this.sum; u[0] += iL; u[1] += iR; u[2] += o[0]; u[3] += o[1];
+    if (++this.count >= this.every) { for (let e = 0; e < 4; ++e) { this.listen (this.ear[e], u[e] / this.every); u[e] = 0; } this.count = 0; if (++this.look >= 60) { this.look = 0; this.learn(); } }
+    const k = 1 / this.q, gl = 1 / (0.01 * this.sr);
+    for (const d of this.dips) if (d.db > 0.001 || d.want > 0) { d.cut += clamp (d.to - d.cut, -gl, gl); for (const c of [0, 1]) { const s = d.s, bp = (s[2 * c] + d.g * (o[c] - s[2 * c + 1])) / (1 + d.g * (d.g + k)), lp = s[2 * c + 1] + d.g * bp; s[2 * c] = 2 * bp - s[2 * c]; s[2 * c + 1] = 2 * lp - s[2 * c + 1]; o[c] -= d.cut * k * bp; } }
+  }
+  listen (e, x) {
+    const { ar, ai, br, bi, p } = e, { tr, ti, sc, sm } = this;
+    for (let k = 0; k < BANDS; ++k) { const a = tr[k] * ar[k] - ti[k] * ai[k] + x, b = tr[k] * ai[k] + ti[k] * ar[k], c = tr[k] * br[k] - ti[k] * bi[k] + a, d = tr[k] * bi[k] + ti[k] * br[k] + b; ar[k] = a; ai[k] = b; br[k] = c; bi[k] = d; p[k] += ((c * c + d * d) * sc[k] * sc[k] - p[k]) * sm + 1e-24; }
+  }
+  learn () {
+    const { learned, sure, was, shown, ear, dips } = this, inn = new Float32Array (BANDS); let most = 0;
+    for (let k = 0; k < BANDS; ++k) { inn[k] = ear[0].p[k] + ear[1].p[k]; most = Math.max (most, inn[k]); }
+    for (let k = 1; k + 1 < BANDS; ++k) {
+      if (inn[k] > 0.7 * was[k] && inn[k] > 1e-9 && inn[k] > 0.002 * most && inn[k] >= inn[k - 1] && inn[k] >= inn[k + 1]) { const by = 10 * Math.log10 ((ear[2].p[k] + ear[3].p[k]) / inn[k] + 1e-6); learned[k] += (by - learned[k]) * Math.max (0.005, 0.3 * (1 - sure[k])); sure[k] = Math.min (1, sure[k] + 0.04); }
+      was[k] = Math.max (inn[k], was[k] * 0.97);
+    }
+    let loudest = -100; for (let k = 0; k < BANDS; ++k) if (sure[k] > 0.3) loudest = Math.max (loudest, learned[k]);
+    const all = []; for (let k = 0; k < BANDS; ++k) if (sure[k] > 0.3 && learned[k] > loudest - 20) all.push (learned[k]);
+    all.sort ((a, b) => a - b); const whole = all.length >= 3 ? Math.min (3, all[Math.floor (all.length / 2)]) : 0; this.whole += (whole - this.whole) * 0.02;
+    const over = new Float32Array (BANDS);
+    for (let k = 0; k < BANDS; ++k) {
+      if (sure[k] < 0.3 || learned[k] < this.whole - 8) continue;
+      const near = []; for (let j = Math.max (0, k - 7); j <= Math.min (BANDS - 1, k + 7); ++j) if (j !== k) near.push (sure[j] > 0.3 ? learned[j] : this.whole);
+      near.sort ((a, b) => a - b); over[k] = Math.max (0, learned[k] - clamp (near[Math.floor (near.length / 2)], this.whole - 6, this.whole + 1) - 1.5) * sure[k];
+    }
+    for (let k = 0; k < BANDS; ++k) shown[k] = (k > 0 && over[k - 1] > over[k]) || (k + 1 < BANDS && over[k + 1] >= over[k] && over[k] > 0) ? 0 : over[k];
+    const wanted = k => Math.min (this.amount * shown[k], this.amount * this.deepest);
+    for (const d of dips) d.want = d.band >= 0 ? wanted (d.band) : 0;
+    for (let n = 0; n < DIPS && this.amount > 0; ++n) {
+      let best = -1; for (let k = 0; k < BANDS; ++k) if (shown[k] > 0.5 && (best < 0 || shown[k] > shown[best]) && ! dips.some (d => d.band === k)) best = k;
+      if (best < 0) break;
+      const free = dips.filter (d => d.band < 0 || (d.want <= 0 && d.db < 0.02)).pop();
+      if (! free) { const least = dips.reduce ((a, b) => b.want < a.want ? b : a); if (least.want < wanted (best) - 1) least.want = 0; break; }
+      Object.assign (free, { band: best, want: wanted (best), db: 0, cut: 0, to: 0, s: [0, 0, 0, 0] });
+    }
+    for (const d of dips) { d.db += (d.want - d.db) * (d.want > d.db ? 0.12 : 0.03); if (d.band >= 0) { d.g = Math.tan (PI * hz (d.band) / this.sr); d.to = 1 - Math.pow (10, -d.db / 20); } }
+  }
+}
+
+// ---- the cloud, as dsp/above/granular.h has it ------------------------------
+const CLOUDS = {
+  plain:  { mix: 0.8, size: 120, density: 8, pitch: 0, spread: 0.2, scale: 'fifths', pos: 0.3, pan: 0.6, reverse: 0, timing: 0.5, clear: false },
+  off:    { mix: 0, size: 188, density: 25, pitch: 0, spread: 0.716, scale: 'fifths', pos: 0.3, pan: 0.6, reverse: 0.244, timing: 0.5, clear: false },
+  space:  { mix: 0.832, size: 188, density: 25, pitch: 0, spread: 0.716, scale: 'fifths', pos: 0.30, pan: 0.60, reverse: 0.244, timing: 0.5, clear: false },
+  heaven: { mix: 1, size: 358, density: 35, pitch: 0, spread: 0.932, scale: 'fifths', pos: 0.592, pan: 0.60, reverse: 0.868, timing: 0.5, clear: true },
+  hell:   { mix: 0.70, size: 400, density: 20, pitch: -12, spread: 0.5, scale: 'octaves', pos: 0.4, pan: 1, reverse: 0.5, timing: 0.8, clear: false },
+  dust:   { mix: 0.6, size: 50, density: 18, pitch: 0, spread: 0.3, scale: 'fifths', pos: 0.4, pan: 0.85, reverse: 0.2, timing: 0.5, clear: false },
+};
+const snapTo = (semis, scale) => { let best = 0; for (let o = -36; o <= 24; o += 12) for (const n of scale === 'octaves' ? [0] : [0, 7]) { const v = o + n; if (v >= -24 && v <= 24 && Math.abs (v - semis) < Math.abs (best - semis)) best = v; } return best; };
+class Cloud {
+  constructor (sr) { this.sr = sr; this.n = Math.ceil (4 * sr) + 4; this.buf = new Float32Array (this.n); this.w = 0; this.wait = 0; this.rng = 0x9e3779b9; this.gain = new Smooth (sr); this.g = Array.from ({ length: 64 }, () => ({ on: false })); this.p = CLOUDS.off; }
+  // Softened, a grain is longer, until three of them run into each other where there were gaps.
+  set (p, soft = 0) { const many = q => q.density * q.size * 0.001 * (q.clear ? 0.53 : 0.30), was = many (p); if (soft > 0) p = Object.assign ({}, p, { size: Math.max (p.size, Math.min (500, p.size * Math.pow (Math.max (1, 3 / (p.density * p.size * 0.001)), soft))) }); this.p = p; const now = many (p);
+    // And as loud as it was: filling the gaps would turn it up.
+    this.gain.set (p.mix * Math.min (1, 1 / Math.sqrt (now)) * Math.sqrt (Math.min (1, was) / Math.min (1, now))); }
+  unit () { let x = this.rng; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.rng = x >>> 0; return this.rng / 4294967296; }
+  read (p) { const n = this.n, i = Math.floor (p), f = p - i, b = this.buf, y0 = b[(i - 1 + n) % n], y1 = b[i % n], y2 = b[(i + 1) % n], y3 = b[(i + 2) % n]; return (((0.5 * (y3 - y0) + 1.5 * (y1 - y2)) * f + y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3) * f + 0.5 * (y2 - y0)) * f + y1; }
+  win (x, clear) { if (! clear) return 0.5 - 0.5 * Math.cos (TAU * x); const e = 0.25; return x < e ? 0.5 - 0.5 * Math.cos (PI * x / e) : x > 1 - e ? 0.5 - 0.5 * Math.cos (PI * (1 - x) / e) : 1; }
+  go (L, R, o) {
+    this.buf[this.w] = 0.5 * (L + R); if (++this.w >= this.n) this.w = 0;
+    o[0] = o[1] = 0; if (this.gain.to === 0 && this.gain.now === 0) { for (const g of this.g) g.on = false; this.wait = 0; return; }
+    const p = this.p, sr = this.sr;
+    if (--this.wait <= 0) { this.start(); this.wait += sr / p.density * (1 + p.timing * (1.5 * this.unit() - 0.75)); }
+    let l = 0, r = 0;
+    for (const g of this.g) { if (! g.on) continue; const v = this.read (g.at) * this.win (g.t / g.len, g.clear); l += v * g.l; r += v * g.r; g.at += g.step; if (g.at < 0) g.at += this.n; else if (g.at >= this.n) g.at -= this.n; if (++g.t >= g.len) g.on = false; }
+    const k = this.gain.next(), bound = y => { const a = Math.abs (y); return a <= 0.5 ? y : Math.sign (y) * 0.5 * (1 + Math.tanh ((a - 0.5) / 0.5)); };
+    o[0] = bound (l * k); o[1] = bound (r * k);
+  }
+  start () {
+    const g = this.g.find (x => ! x.on), p = this.p; if (! g) return;
+    const rate = Math.pow (2, clamp (p.pitch + snapTo ((this.unit() * 2 - 1) * p.spread * 24, p.scale), -24, 24) / 12), len = Math.max (1, Math.round (p.size * 0.001 * this.sr)), back = this.unit() < p.reverse, reach = this.unit() * p.pos * this.sr;
+    let at = (this.w - 0.005 * this.sr - (back ? 0 : Math.max (0, rate - 1) * len) - reach) % this.n; if (at < 0) at += this.n;
+    const th = ((this.unit() * 2 - 1) * p.pan + 1) * PI / 4; Object.assign (g, { on: true, at, step: back ? -rate : rate, t: 0, len, l: Math.cos (th) * Math.SQRT2, r: Math.sin (th) * Math.SQRT2, clear: p.clear });
+  }
+}
+
+// ---- Soften: the clicks of the cloud, and no other part of it ---------------
+// A strike caught in a grain, or a grain played backwards that stops dead where the strike was, is a
+// burst of a few thousandths of a second at the top, far over what the top has lately been. The
+// cloud waits 6 ms, so that the burst is seen coming; then each of three bands over 700 Hz is held to what
+// it was before and after. It only turns down. On top of that, as it is turned up, the top is softened.
+class Grain {
+  constructor (sr) {
+    this.sr = sr; this.n = Math.round (0.006 * sr); this.x = [0, 1].map (() => new Float64Array (this.n)); this.i = 0; this.in = new Smooth (sr); this.top = new Smooth (sr, 40); this.am = new Smooth (sr);
+    this.split = [0, 1].map (() => [700, 2000, 6000].map (() => [0, 0])); this.listen = [700, 2000, 6000].map (() => [0, 0]);
+    this.k = [700, 2000, 6000].map (f => 1 - Math.exp (-TAU * f / sr)); this.f = [0, 0, 0]; this.slow = [0, 0, 0]; this.g = [1, 1, 1]; this.lp = [0, 0, 0, 0];
+    this.hold = [0, 0, 0]; this.tone = true; this.down = 0;
+  }
+  set (a, tone) { this.in.set (a > 0 ? 1 : 0); this.am.set (a); this.top.set (Math.log (a > 0 && tone ? 18000 * Math.pow (3500 / 18000, a) : 18000)); this.tone = tone; }
+  go (o) {
+    const wet = this.in.next(), a = this.am.next(), i = this.i, cut = this.top.next(); if (wet <= 0) { this.x[0][i] = o[0]; this.x[1][i] = o[1]; this.i = (i + 1) % this.n; return; }
+    const sr = this.sr, late = [this.x[0][i], this.x[1][i]]; this.x[0][i] = o[0]; this.x[1][i] = o[1]; this.i = (i + 1) % this.n;
+    const peaks = [0, 0, 0];
+    for (const c of [0, 1]) { let x = o[c], hi = x; for (let b = 2; b >= 0; --b) { const z = this.listen[b], lo = z[c] += (x - z[c]) * this.k[b]; peaks[b] = Math.max (peaks[b], Math.abs (x - lo)); x = lo; } }
+    let worst = 1;
+    for (let b = 0; b < 3; ++b) {
+      // Quick: the last 8 ms. Slow: the last 120, and it hardly moves for a burst.
+      this.f[b] = Math.max (peaks[b], this.f[b] * (1 - 1 / (0.008 * sr)));
+      this.slow[b] += (Math.min (this.f[b], 2.5 * this.slow[b] + 1e-5) - this.slow[b]) / ((this.f[b] > this.slow[b] ? 0.12 : 0.08) * sr);
+      const over = this.f[b] / (1.6 * this.slow[b] + 1e-6), want = over > 1 ? Math.max (Math.pow (over, -Math.min (1, 1.5 * a)), Math.pow (10, -1.5 * a)) : 1;
+      this.g[b] += (want - this.g[b]) / ((want < this.g[b] ? 0.0015 : 0.03) * sr); worst = Math.min (worst, this.g[b]);
+    }
+    this.down = worst;
+    const t = 1 - Math.exp (-TAU * Math.exp (cut) / sr);
+    for (const c of [0, 1]) {
+      let x = late[c], y = 0; for (let b = 2; b >= 0; --b) { const z = this.split[c][b], lo = z[0] += (x - z[0]) * this.k[b]; y += (x - lo) * this.g[b]; x = lo; } y += x;
+      if (this.tone) { y = this.lp[c] += (y - this.lp[c]) * t; y = this.lp[2 + c] += (y - this.lp[2 + c]) * t; }
+      o[c] += (y - o[c]) * wet;
+    }
+  }
+}
+
+// ---- the whole --------------------------------------------------------------
+class Whole {
+  constructor (sr) { this.cloud = new Cloud (sr); this.grain = new Grain (sr); this.below = new Below (sr); this.scoop = new Scoop (sr); this.keep = new Smooth (sr); this.keep.set (1); this.keep.left = 0; this.c = [0, 0]; this.before = [0, 0]; }
+  set (s, snap) {
+    this.cloud.set (CLOUDS[s.cloud], s.softOn && s.stretch ? s.soften / 100 : 0); this.grain.set (s.softOn ? s.soften / 100 : 0, s.tone); this.below.set (settings (s.place, s.down / 100)); this.keep.set (Math.pow (10, keepDb (s.place, s.down / 100) / 20));
+    this.scoop.amount = s.scoopOn ? s.scoop / 100 : 0; this.scoop.deepest = +s.deepest; this.scoop.q = +s.width; this.only = s.only;
+    if (this.was !== undefined && this.was !== s.place) this.scoop.forget(); this.was = s.place;
+    if (snap) { this.below.snap(); this.keep.left = 0; this.cloud.gain.left = 0; this.grain.in.left = this.grain.am.left = this.grain.top.left = 0; }
+  }
+  go (L, R, o) {
+    const c = this.c; this.cloud.go (L, R, c); const cl = c[0], cr = c[1]; this.grain.go (c);
+    if (this.only === 'cloud') { o[0] = c[0]; o[1] = c[1]; return; }
+    const l = L + c[0], r = R + c[1]; this.below.go (l, r, o); const bl = o[0], br = o[1]; this.scoop.go (l, r, o);
+    const k = this.keep.next(); if (this.only === 'scoop') { o[0] = bl - o[0]; o[1] = br - o[1]; } o[0] *= k; o[1] *= k;
+  }
+}
+class Page extends AudioWorkletProcessor {
+  constructor (o) { super(); this.w = new Whole (sampleRate); this.w.set (o.processorOptions, true); this.tell = 0; this.o = [0, 0]; this.port.onmessage = e => e.data === 'forget' ? this.w.scoop.forget() : this.w.set (e.data, false); }
+  process (inputs, outputs) {
+    const i = inputs[0], out = outputs[0], n = out[0].length, o = this.o;
+    for (let j = 0; j < n; ++j) { this.w.go (i.length ? i[0][j] : 0, i.length ? (i[1] || i[0])[j] : 0, o); out[0][j] = Math.max (-1, Math.min (1, o[0])); out[1][j] = Math.max (-1, Math.min (1, o[1])); }
+    if ((this.tell += n) > sampleRate / 15) { this.tell = 0; const s = this.w.scoop; this.port.postMessage ({ over: [...s.learned].map ((v, k) => s.sure[k] > 0.3 ? v - s.whole : null), dips: s.dips.filter (d => d.db > 0.3).map (d => ({ band: d.band, db: d.db })) }); }
+    return true;
+  }
+}
+registerProcessor ('page', Page);
+`;
+// Made-up sounds: nothing recorded.
+function bells (sr, secs) {
+  const n = Math.floor (sr * secs), L = new Float32Array (n), R = new Float32Array (n), notes = [277.18, 369.99, 415.30, 554.37, 329.63, 493.88, 277.18, 659.26, 220, 440, 311.13, 554.37];
+  for (let k = 0; k * 0.75 < secs; ++k) { const f = notes[k % notes.length], at = Math.floor (k * 0.75 * sr), p = 0.35 * Math.sin (k * 2.1);
+    [[1, 1, 1.1], [2.0, 0.55, 1.6], [2.76, 0.4, 2.2], [5.4, 0.28, 4], [8.93, 0.16, 7]].forEach (([m, a, d]) => { if (f * m > 14000) return; for (let i = 0; at + i < n && i < sr * 4; ++i) { const t = i / sr, v = 0.16 * a * Math.sin (2 * Math.PI * f * m * t) * Math.exp (-t * d) * Math.min (1, t / 0.001); L[at + i] += v * (1 - p); R[at + i] += v * (1 + p); } }); }
+  return [L, R];
+}
+function pad (sr, secs) {
+  const n = Math.floor (sr * secs), L = new Float32Array (n), R = new Float32Array (n), chords = [[138.59, 207.65, 277.18, 329.63], [110, 164.81, 277.18, 329.63], [92.5, 185, 277.18, 369.99], [103.83, 207.65, 246.94, 311.13]], len = 4;
+  for (let k = 0; k * len < secs; ++k) for (const f of chords[k % 4]) for (let u = 0; u < 4; ++u) { const ff = f * Math.pow (2, (u - 1.5) * 7 / 1200), pan = (u % 2 ? 1 : -1) * 0.6, at = Math.floor (k * len * sr), ph = u * 1.7 + f;
+    for (let h = 1; h <= 14 && ff * h < 9000; ++h) { const a = 0.028 / h * Math.exp (-ff * h / 2500); for (let i = 0; at + i < n && i < sr * (len + 1.2); ++i) { const t = i / sr, e = Math.min (1, t / 0.9) * Math.min (1, Math.max (0, (len + 1.2 - t) / 1.2)), v = a * e * Math.sin (2 * Math.PI * ff * h * t + ph * h); L[at + i] += v * (1 - pan); R[at + i] += v * (1 + pan); } } }
+  return [L, R];
+}
+const $ = id => document.getElementById (id);
+const state = { place: 'water', down: 100, scoop: 50, scoopOn: true, deepest: 6, width: 8, cloud: 'off', soften: 50, softOn: true, stretch: true, tone: true, only: '', dry: false, mono: false, vol: 70 };
+let ctx = null, node = null, nodes = null, source = null, opening = null, sound = 'bells', mine = null, seen = null;
+const made = {};
+const NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'], name = k => NAMES[k % 12] + (1 + Math.floor ((k + 9) / 12));
+function refresh () {
+  for (const id of ['down', 'scoop', 'soften', 'vol']) { $(id).value = state[id]; $(id + 'V').textContent = state[id] + '%'; }
+  for (const id of ['deepest', 'width', 'cloud']) $(id).value = state[id];
+  for (const id of ['scoopOn', 'softOn', 'stretch', 'tone', 'dry', 'mono']) $(id).setAttribute ('aria-pressed', state[id]);
+  $('scoopOn').textContent = 'Scoop: ' + (state.scoopOn ? 'on' : 'off'); $('softOn').textContent = 'Soften: ' + (state.softOn ? 'on' : 'off');
+  $('onlyScoop').setAttribute ('aria-pressed', state.only === 'scoop'); $('onlyCloud').setAttribute ('aria-pressed', state.only === 'cloud');
+  for (const b of document.querySelectorAll ('[data-place]')) b.setAttribute ('aria-pressed', +b.dataset.down === state.down && (state.down === 0 || b.dataset.place === state.place));
+  for (const b of document.querySelectorAll ('[data-sound]')) b.setAttribute ('aria-pressed', b.dataset.sound === sound);
+  const pick = id => $(id).selectedOptions[0].textContent;
+  $('settings').value = 'Scoop ' + state.scoop + '%' + (state.scoopOn ? '' : ' (off)') + ', at most ' + pick ('deepest') + ', ' + pick ('width') + '. ' + (state.place === 'water' ? 'Water' : 'Earth') + ', ' + state.down + '% down.\nSoften ' + state.soften + '%' + (state.softOn ? '' : ' (off)') + ', longer grains ' + (state.stretch ? 'on' : 'off') + ', softer top ' + (state.tone ? 'on' : 'off') + '. Grains: ' + pick ('cloud') + '. Sound: ' + (sound === 'mine' ? 'my own' : sound) + '.';
+  if (ctx) {
+    const to = (p, v) => p.setTargetAtTime (v, ctx.currentTime, 0.02), v = state.vol / 100;
+    to (nodes.wet.gain, state.dry ? 0 : 1); to (nodes.dry.gain, state.dry ? 1 : 0); to (nodes.out.gain, v * v);
+    for (const g of nodes.straight) to (g.gain, state.mono ? 0.5 : 1); for (const g of nodes.cross) to (g.gain, state.mono ? 0.5 : 0);
+    node.port.postMessage (Object.assign ({}, state));
+  }
+  draw();
+}
+function open () {
+  return opening ||= (async () => {
+    const c = new AudioContext();
+    // A data address: opened from disk, a page may not load a blob here.
+    await c.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+    const gain = v => { const g = c.createGain(); g.gain.value = v; g.channelCount = 2; g.channelCountMode = 'explicit'; return g; };
+    node = new AudioWorkletNode (c, 'page', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: Object.assign ({}, state) });
+    node.port.onmessage = e => { seen = e.data; draw(); };
+    node.onprocessorerror = () => $('say').textContent = 'The sound stopped with an error. Reload the page.';
+    nodes = { input: gain (1), wet: gain (1), dry: gain (0), out: gain (0.49), straight: [gain (1), gain (1)], cross: [gain (0), gain (0)] };
+    const sum = gain (1), split = c.createChannelSplitter (2), merge = c.createChannelMerger (2);
+    nodes.input.connect (node); node.connect (nodes.wet); nodes.wet.connect (sum); nodes.input.connect (nodes.dry); nodes.dry.connect (sum); sum.connect (split);
+    for (const k of [0, 1]) { split.connect (nodes.straight[k], k); nodes.straight[k].connect (merge, 0, k); split.connect (nodes.cross[k], k); nodes.cross[k].connect (merge, 0, 1 - k); }
+    merge.connect (nodes.out); nodes.out.connect (c.destination); ctx = c;
+  })();
+}
+function stop () { if (source) { source.stop(); source.disconnect(); source = null; } $('play').textContent = 'Play'; }
+async function start () {
+  try { await open(); } catch (e) { opening = null; $('say').textContent = 'The audio could not start here: ' + e.message; return; }
+  ctx.resume(); stop();
+  let b = mine;
+  if (sound !== 'mine') { if (! made[sound]) { const d = (sound === 'pad' ? pad : bells) (ctx.sampleRate, sound === 'pad' ? 16 : 9); made[sound] = ctx.createBuffer (2, d[0].length, ctx.sampleRate); made[sound].getChannelData (0).set (d[0]); made[sound].getChannelData (1).set (d[1]); } b = made[sound]; }
+  source = ctx.createBufferSource(); source.buffer = b; source.loop = true; source.connect (nodes.input); node.port.postMessage ('forget'); source.start(); $('play').textContent = 'Stop'; refresh();
+}
+$('play').onclick = () => source ? stop() : start();
+for (const b of document.querySelectorAll ('[data-sound]')) b.onclick = () => { sound = b.dataset.sound; refresh(); start(); };
+for (const b of document.querySelectorAll ('[data-place]')) b.onclick = () => { state.place = b.dataset.place; state.down = +b.dataset.down; if (state.only === 'cloud') state.only = ''; refresh(); };
+for (const id of ['down', 'scoop', 'soften', 'vol']) $(id).oninput = e => { state[id] = +e.target.value; refresh(); };
+for (const id of ['deepest', 'width']) $(id).onchange = e => { state[id] = +e.target.value; refresh(); };
+$('cloud').onchange = e => { state.cloud = e.target.value; refresh(); };
+for (const id of ['scoopOn', 'softOn', 'stretch', 'tone', 'dry', 'mono']) $(id).onclick = () => { state[id] = ! state[id]; refresh(); };
+$('onlyScoop').onclick = () => { state.only = state.only === 'scoop' ? '' : 'scoop'; refresh(); };
+$('onlyCloud').onclick = () => { state.only = state.only === 'cloud' ? '' : 'cloud'; if (state.only && state.cloud === 'off') state.cloud = 'plain'; refresh(); };
+$('file').onchange = async e => { const f = e.target.files[0]; if (! f) return; try { await open(); mine = await ctx.decodeAudioData (await f.arrayBuffer()); sound = 'mine'; await start(); $('say').textContent = 'Playing ' + f.name + '. It stays on this computer.'; } catch (err) { $('say').textContent = 'That file could not be read as audio.'; } };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText ($('settings').value); $('say').textContent = 'Copied.'; } catch (err) { $('settings').select(); $('say').textContent = 'Selected. Press Ctrl+C to copy.'; } };
+// Each note as Scoop hears it: how far over the rest the stage makes it, and what is taken off.
+let told = '';
+function draw () {
+  const c = $('view'), r = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round (w * r)) { c.width = Math.round (w * r); c.height = Math.round (h * r); }
+  const g = c.getContext ('2d'); g.setTransform (r, 0, 0, r, 0, 0); g.clearRect (0, 0, w, h);
+  const bw = w / 60, mid = h * 0.60, per = h * 0.034; g.font = '12px system-ui'; g.textAlign = 'center';
+  g.strokeStyle = '#4a4a56'; g.beginPath(); g.moveTo (0, mid); g.lineTo (w, mid); g.stroke();
+  g.fillStyle = '#aaaab6'; for (const k of [3, 15, 27, 39, 51]) g.fillText (name (k), (k + 0.5) * bw, h - 6);
+  const words = [];
+  if (seen && source) {
+    seen.over.forEach ((v, k) => { if (v === null) return; const y = Math.max (-10, Math.min (15, v)) * per; g.fillStyle = '#5c5c6a'; g.fillRect (k * bw + 1, y > 0 ? mid - y : mid, bw - 2, Math.abs (y)); });
+    for (const d of seen.dips) { const v = Math.max (0, Math.min (15, seen.over[d.band] || 0)) * per, y = mid - v; g.fillStyle = '#f08a2c'; g.fillRect (d.band * bw + 1, y, bw - 2, d.db * per); g.fillStyle = '#ffcf7a'; g.fillText ('-' + d.db.toFixed (0), (d.band + 0.5) * bw, Math.max (12, y - 5)); words.push (d); }
+  } else { g.fillStyle = '#aaaab6'; g.fillText ('Press Play', w / 2, mid - 20); }
+  words.sort ((a, b) => b.db - a.db);
+  const t = ! source ? '' : state.down === 0 ? 'At Land there is nothing to scoop.' : ! state.scoopOn || state.scoop === 0 ? 'Scoop is off.' : words.length ? 'Turning down ' + words.slice (0, 4).map (d => name (d.band) + ' (' + Math.round (55 * Math.pow (2, d.band / 12)) + ' Hz)').join (', ') + '.' : 'Nothing here stands out enough to turn down.';
+  if (t !== told) $('what').textContent = told = t;
+}
+window.onresize = draw; refresh();
+</script>
+</html>

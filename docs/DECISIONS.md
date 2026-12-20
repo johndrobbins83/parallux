@@ -3294,4 +3294,19 @@ Saved work is as it was: "effectsFree", a property of the state (no new paramete
 file or slot does not name it, in the factory presets that set a delay or shimmer, and after Rand. There the old
 rule holds until one of those dials is turned by hand while neither effect is heard or neither is set.
 Tests: test_free (new); knobsHeard turns 27 dials from silence and hears each. Tests that held the old rule
-("by itself nulls", "Needs a Send or a Distance") now hold the new one; no threshold moved. All 38 pass.
+("by itself nulls", "Needs a Send or a Distance") now hold the new one; no threshold moved. All 39 pass.
+
+**D-183 · Scoop and Soften, as a test page: web-proto/scoop.html (2026-12-19).** John asked for a small, narrow,
+self-finding Scoop to "calm the resonant freqencies in the underground areas, esp on pads and bells", and a knob for
+grains that "sound like Click artifacts". Nothing is in the plugin yet; he tunes both by ear first.
+- Measured, a steady note at each semitone: Deep Sea makes C#4 (277 Hz) 11 dB louder than it went in, 12 over its
+  neighbours; Hell the same note 10 over its own. Underground at -60 has no such note.
+- Scoop (dsp/below/scoop.h, used by nothing yet) compares what goes into the Below stage with what comes out, by
+  semitone from 55 Hz, so a bell's own loud note is left alone. Up to eight dips, two semitones wide, only down, 6 dB
+  at most at 100%, no delay. At 0 it is the sound to the bit. About 0.4% of a core.
+- The ticks, in made-up bells and pads: few are strikes caught in a grain. Most are the default cloud itself, 120 ms
+  eight times a second, which leaves gaps: each grain is heard alone. Soften stretches such grains until three overlap,
+  no louder, holds bursts over 700 Hz down (the cloud 6 ms late, not the sound) and eases the top. Ticks on the default
+  cloud, 16 s: bells 63 to 10 at 50% and 0 at 100%; pads 184 to 0 at 50%.
+The page's Below stage and cloud are the plugin's, checked against the C++: 90 dB under or better. No room, delay or
+shimmer in it. To settle with John: amount, depth, width, and whether Soften needs its softer top.

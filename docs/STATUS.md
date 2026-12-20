@@ -154,7 +154,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Every delay, shimmer, reverb and room knob is heard when turned (D-182); Send on the L C R and Room pages. Saved
   projects and presets as they were. For beta 2, installed for FL; John to hear it.
   Settled with John 2026-12-19, next: for beta 2, Scoop (below; calms the narrow peaks the below stage adds, auto,
-  one knob), from a test page first, then a Soften for the grains (clicks on pads and bells). For beta 3: one big
+  one knob) and Soften for the grains (clicks on pads and bells): the test page for both is built (D-183,
+  web-proto/scoop.html), waiting for John's settings before either goes in the plugin. For beta 3: one big
   envelope page, four assignable envelopes with curves; and a six-band EQ on its own tab, last before the guard.
   Packaging beta 2: set PX_RELEASE_LABEL to "beta 2" first (CMakeLists, the build folder's cache, and the
   feedback tests, which name it); then, once the testers' page has it, John uploads dist\parallux-version.txt.
