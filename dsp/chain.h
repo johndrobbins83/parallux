@@ -35,6 +35,7 @@
 #include "engine/envelopes.h"
 #include "above/texture.h"
 #include "above/wet.h"
+#include "below/scoop.h"
 #include "below/keep.h"
 #include "below/place.h"
 #include "output/ease.h"
@@ -407,6 +408,7 @@ public:
         granular_.prepare (sampleRate);
         envelopes_.prepare (sampleRate);
         below_.prepare (sampleRate);
+        scoop_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
         warmLen_ = std::max (1, int (0.050 * sampleRate));
         fadeStep_ = float (1.0 / (0.020 * sampleRate));
@@ -433,6 +435,7 @@ public:
         granular_.reset();
         envelopes_.reset();
         below_.reset();
+        scoop_.reset();
         lfo_.reset();
         sweep_ = 0.0f;
         guard_.reset();
@@ -500,7 +503,17 @@ public:
         bed.midHigh = p.midHighHz;
         texture_.setParams (bed);
         granular_.setParams (p.grain);
-        below_.setParams (p.below.settings());
+        {
+            const SubterraneanParams s = p.below.settings();
+            below_.setParams (s);
+            scoop_.set (p.below.scoop);
+            // What Scoop has learned is of the stage as it was.
+            const std::array<float, 5> at { s.amount, std::log2 (std::max (1.0f, s.cutoff)), s.reso, s.ring, std::log2 (std::max (1.0f, s.ringHz)) };
+            float off = 0.0f;
+            for (std::size_t k = 0; k < at.size(); ++k) off = std::max (off, std::fabs (at[k] - scoopAt_[k]));
+            if (p.below.place != scoopPlace_) { scoopPlace_ = p.below.place; scoopAt_ = at; scoop_.forget(); }
+            else if (off > 0.02f) { scoopAt_ = at; scoop_.loosen(); }
+        }
         shaper_.setParams (p.shaper);
         shaper_.setCeiling (p.ceiling);
         decorr_.setHaasMs (p.haasMs);
@@ -629,6 +642,7 @@ public:
 
         if (inert)
         {
+            if (scooped_) { scoop_.reset(); scooped_ = false; }
             snapGains();
             dist_.reset();
 
@@ -819,9 +833,21 @@ public:
             // Everything that is heard goes under, the room with it.
             if (below_.active())
             {
-                const StereoFrame under = below_.process ({ l, r });
+                const StereoFrame over { l, r };
+                const StereoFrame under = below_.process (over);
                 l = under.left;
                 r = under.right;
+                // The notes the stage makes far louder than the rest, turned down (D-184): as much of
+                // that as there is of the stage, so that at Land there is none of either.
+                if (scoop_.active() && below_.heard())
+                {
+                    const StereoFrame even = scoop_.process (over, under);
+                    const float share = below_.presence();
+                    l += (even.left - l) * share;
+                    r += (even.right - r) * share;
+                    scooped_ = true;
+                }
+                else if (scooped_) { scoop_.reset(); scooped_ = false; }
             }
 
             // A loud sound is turned down under the ceiling, not cut off at it (D-73).
@@ -855,6 +881,9 @@ public:
     static constexpr int latencySamples() noexcept { return 0; }
 
     const Guard& guard() const noexcept { return guard_; }
+
+    // What Scoop turns down now, for a display.
+    const Scoop& scoop() const noexcept { return scoop_; }
 
     // The auto-pan's last value, -1 to +1, for a display.
     float sweep() const noexcept { return sweep_; }
@@ -969,6 +998,10 @@ private:
     WetParams wetSet_ {};
     std::array<float, 2> roomAt_ { -1.0f, -1.0f };
     Subterranean below_;
+    Scoop scoop_;
+    std::array<float, 5> scoopAt_ {};
+    Place scoopPlace_ = Place::Underground;
+    bool scooped_ = false;
     Shaper shaper_;
     Lfo lfo_;
     float sweep_ = 0.0f;

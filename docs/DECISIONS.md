@@ -3310,3 +3310,21 @@ grains that "sound like Click artifacts". Nothing is in the plugin yet; he tunes
   cloud, 16 s: bells 63 to 10 at 50% and 0 at 100%; pads 184 to 0 at 50%.
 The page's Below stage and cloud are the plugin's, checked against the C++: 90 dB under or better. No room, delay or
 shimmer in it. To settle with John: amount, depth, width, and whether Soften needs its softer top.
+
+**D-184 · Scoop and Soften are in the plugin, as John set them on the test page (2026-12-20).** His settings: "Scoop
+97%, at most 6 dB, Narrow. Water, 60% down. Soften 40%, longer grains on, softer top on. Grains: Hell. Sound: pad."
+- New IDs, last in the host's list: below.scoop ("Below Scoop", SCOOP on the Below page under Smear) and grain.soften
+  ("Grain Soften", SOFTEN on the Grains page after Timing). 0-100%. State version 20.
+- A new instance, Init, Land and Rand start with his 97% and 40%. A project, slot or preset file from before has
+  neither, nor has any factory preset but Init: they sound as they did. Whether the presets are to have them is John's.
+- The depth and the width are fixed at his picks. The plugin was held against the page he heard: 92 dB under or
+  better; the cloud at Soften 0 is the old one to the bit.
+- Scoop acts by as much as there is of the Below stage, so at Land it is nothing, to the bit. It learns slowly and
+  steadily, quicker for a moment when the stage is moved, and from nothing when the place changes. White bites in the
+  Below curve show what it turns down as it plays.
+- Rule 5: on noise unlike on both sides, at 100%, correlation and mono loss are no worse at any depth (Deep Sea
+  0.34 to 0.43). On bells, where the calmed note is nearer the middle than the rest, mono loses up to 0.08 dB more and
+  correlation falls up to 0.02.
+- The Axis slam test is held to the yardstick it always was, the parked plugin with Soften at 0: with it on, the parked
+  cloud bends the sound a third as much, and the limit would have shrunk with it. Slammed: 0.0086, before 0.0098.
+- CPU: both together add 0.8% of a core in Underworld, 1.0 in Deep Sea, 0.3 in Heaven. All 40 tests pass.

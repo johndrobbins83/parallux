@@ -44,6 +44,7 @@ private:
     px::SubterraneanParams shownNow, shownDeep;
     bool water = false, first = true;
     int ticks = 0;
+    std::array<ParalluxProcessor::Scooped, px::Scoop::kDips> scoops {};     // as last drawn
 };
 
 class BelowCurve::Dot final : public juce::Component

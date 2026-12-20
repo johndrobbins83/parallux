@@ -106,6 +106,15 @@ public:
     // (D-174) and the Axis, nothing owned, without the panel's other macros (on top, the panel's).
     px::Params heardFree() const noexcept { return readParams (false).onAxisFree(); }
     // Where the auto-pan had got to at the end of the last block, -1 to +1.
+    // What Scoop turns down now: up to eight notes, by how much. hz 0: none.
+    struct Scooped { double hz = 0.0; float db = 0.0f; };
+    Scooped scooped (int n) const noexcept
+    {
+        const float v = shownScoop[std::size_t (n)].load (std::memory_order_relaxed);
+        if (v <= 0.0f) return {};
+        const int band = int (v / 100.0f) - 1;
+        return { px::Scoop::hz (band), v - 100.0f * float (band + 1) };
+    }
     float sweep() const noexcept { return shownSweep.load (std::memory_order_relaxed); }
     // How many hits or notes have started the envelopes, for the light (D-95).
     int envelopeHits() const noexcept { return shownHits.load (std::memory_order_relaxed); }
@@ -194,13 +203,13 @@ private:
     std::array<std::array<std::atomic<float>*, 3>, 3> pSends {};
 
     // below.*, in the order they are declared.
-    static constexpr std::size_t kBelows = 29;
+    static constexpr std::size_t kBelows = 30;
     std::array<std::atomic<float>*, kBelows> pBelow {};
     std::atomic<float> *pDuck {}, *pDuckRelease {}, *pAttack {}, *pSustain {};
     std::atomic<float> *pTexType {}, *pTexLevel {}, *pTexBand {}, *pTexWidth {}, *pTexPan {}, *pTexDuck {}, *pTexStop {}, *pTexFade {};
     std::atomic<float> *pKeep {};
     std::atomic<float> *pMacroWidth {}, *pMacroDepth {}, *pMacroShimTex {}, *pShine {}, *pBright {};
-    static constexpr std::size_t kGrains = 13;
+    static constexpr std::size_t kGrains = 14;
     std::array<std::atomic<float>*, kGrains> pGrain {};
     // env.trigger, env.sens, then amount, a, d, s, r for width, pan, dist and tex (D-95).
     static constexpr std::size_t kEnvs = 22;
@@ -212,6 +221,15 @@ private:
 
     // Written by the audio thread; the window reads it too, through readParams().
     std::atomic<double> quartersPerBar { 4.0 }, tempo { 120.0 };
+    void showScoop() noexcept
+    {
+        for (std::size_t n = 0; n < shownScoop.size(); ++n)
+        {
+            const auto d = chain.scoop().dip (int (n));
+            shownScoop[n].store (d.band < 0 ? 0.0f : float (d.band + 1) * 100.0f + d.db, std::memory_order_relaxed);
+        }
+    }
+    std::array<std::atomic<float>, px::Scoop::kDips> shownScoop {};     // the semitone and 1, times 100, and the dB
     std::atomic<float> shownSweep { 0.0f };
     std::atomic<int> shownHits { 0 };
     std::atomic<float> shownTexSound { 0.0f }, shownTexOpen { 0.0f };

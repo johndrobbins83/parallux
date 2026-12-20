@@ -35,10 +35,11 @@ namespace {
 //  17  Stage F-1: the front panel's Width, Depth and Shimmer and Texture macros, neutral in older projects
 //  18  The front panel's own Shimmer/Texture (D-107), adding nothing in older projects
 //  19  Brightness (D-110), untouched in older projects
-constexpr int kStateVersion = 19;
+//  20  Scoop and the grains' Soften (D-184), both at 0 in older projects, which sound as they did
+constexpr int kStateVersion = 20;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -165,6 +166,10 @@ void migrate (juce::ValueTree& tree)
 
     // Before Brightness: untouched (D-110).
     add (P::bright, 0.0f);
+
+    // Before Scoop and Soften: neither (D-184). A new instance starts with both on.
+    add (P::belowScoop, 0.0f);
+    add (P::grainSoften, 0.0f);
 }
 }
 
@@ -405,6 +410,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::shine, steps (0.0f, 100.0f, 10), 0.0f, pct, kShine);
     fl (P::bright, steps (-100.0f, 100.0f, 10), 0.0f, pct, kBright);
 
+    // On from the start, where John set them by ear on the test page (D-184).
+    auto orOff = [] (float v, int) { return v <= 0.0f ? String ("Off") : String (v, 1) + " %"; };
+    fl (P::belowScoop, steps (0.0f, 100.0f, 10), 97.0f, orOff, kSoften);
+    fl (P::grainSoften, steps (0.0f, 100.0f, 10), 40.0f, orOff, kSoften);
     return l;
 }
 
@@ -467,11 +476,11 @@ ParalluxProcessor::ParalluxProcessor()
     for (std::size_t k = 0; k < kEnvs; ++k) pEnv[k] = raw (*env[k]);
     const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
                                     &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming,
-                                    &P::grainRoom };
+                                    &P::grainRoom, &P::grainSoften };
     for (std::size_t k = 0; k < kGrains; ++k) pGrain[k] = raw (*grain[k]);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
-                                      &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate };
+                                      &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate, &P::belowScoop };
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
 }
 
@@ -497,7 +506,7 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     metering = false;
     publish ({});
     publishSignal();
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
     setLatencySamples (px::Chain::latencySamples());
@@ -635,6 +644,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.grain.shape     = px::GrainShape (juce::jlimit (0, 1, juce::roundToInt (grain (10))));
     p.grain.timing    = grain (11) / 100.0f;
     p.grain.room      = grain (12) / 100.0f;
+    p.grain.soften    = grain (13) / 100.0f;
 
     auto env = [this] (std::size_t k) { return pEnv[k]->load(); };
     p.env.trigger = px::EnvTrigger (juce::jlimit (0, 2, juce::roundToInt (env (0))));
@@ -680,6 +690,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.below.leak       = below (26) / 100.0f;
     p.below.breathe    = below (27) / 100.0f;
     p.below.breatheRate = below (28);
+    p.below.scoop      = below (29) / 100.0f;
 
     // The front panel's macros (Stage F-1), on top of what the Advanced pages set. Each is left
     // alone at its default, so the values above pass through bit for bit and the plugin nulls.
@@ -984,7 +995,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             float* r = buffer.getWritePointer (1);
             for (int i = 0; i < n; ++i) l[i] = r[i] = 0.5f * (l[i] + r[i]);
         }
-        shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+        shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
         shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
         shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1024,7 +1035,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         publish (meter.read());
         publishSignal();
     }
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed);
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
     shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
     shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
     shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1053,6 +1064,11 @@ void ParalluxProcessor::setCurrentProgram (int index)
     for (auto* q : getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
             r->setValueNotifyingHost (r->getDefaultValue());
+    // The presets were tuned by ear before Scoop and Soften, and sound as they did: one that wants them
+    // names them. Init is a new instance (D-184).
+    if (index > 0)
+        for (const auto* i : { &px::param::belowScoop, &px::param::grainSoften })
+            if (auto* r = params.getParameter (i->id)) r->setValueNotifyingHost (0.0f);
     for (const auto& [id, value] : px::presets::kAll[index].values)
         if (auto* r = params.getParameter (id))
             r->setValueNotifyingHost (r->convertTo0to1 (float (value)));

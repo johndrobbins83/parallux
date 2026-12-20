@@ -15,6 +15,7 @@
 // The buffer and the grains are made in prepare(); nothing is made while it plays. Seeded, so a
 // render is the same every time.
 #pragma once
+#include "above/soothe.h"
 #include "engine/finite.h"
 #include "engine/pan.h"
 #include "engine/realtime.h"
@@ -46,6 +47,7 @@ struct GrainParams
     float timing = 0.5f;                    // grain.timing, 0 even to 1 random (John, D-88)
     float room = 0.0f;                      // grain.room, 0-1: the cloud sent to the room (John, D-94);
                                             // the chain does the sending
+    float soften = 0.0f;                    // grain.soften, 0-1: no ticks (John, D-184)
 };
 
 class Granular
@@ -71,6 +73,7 @@ public:
             win_[1][std::size_t (i)] = float (x < e ? 0.5 - 0.5 * std::cos (kPi * x / e) : x > 1.0 - e ? 0.5 - 0.5 * std::cos (kPi * (1.0 - x) / e) : 1.0);
         }
         gain_.prepare (sampleRate, 20.0f);
+        soothe_.prepare (sampleRate);
         aim();
         reset();
     }
@@ -82,11 +85,12 @@ public:
         rng_ = 0x9e3779b9u;
         for (auto& g : grains_) g = {};
         moving_ = 0;
+        soothe_.reset();
         started_ = backwards_ = 0; minGap_ = 1e30; maxGap_ = 0.0;
         snap();
     }
 
-    void snap() noexcept { gain_.snap (gain_.target()); }
+    void snap() noexcept { gain_.snap (gain_.target()); soothe_.snap(); }
 
     // A bad number leaves that setting as it was (D-29).
     void setParams (const GrainParams& p) noexcept
@@ -100,6 +104,7 @@ public:
         take (p.panSpread, p_.panSpread, 0.0f, 1.0f);
         take (p.reverse, p_.reverse, 0.0f, 1.0f);
         take (p.timing, p_.timing, 0.0f, 1.0f);
+        take (p.soften, p_.soften, 0.0f, 1.0f);
         if (int (p.scale) >= 0 && int (p.scale) <= int (GrainScale::minor)) p_.scale = p.scale;
         if (int (p.shape) >= 0 && int (p.shape) <= int (GrainShape::clear)) p_.shape = p.shape;
         p_.freeze = p.freeze;
@@ -126,6 +131,7 @@ public:
             for (auto& g : grains_) g.on = false;
             moving_ = 0;
             wait_ = 0.0;
+            soothe_.rest();
             return {};
         }
 
@@ -156,7 +162,9 @@ public:
             if (++g.t >= g.len) { g.on = false; if (g.moving) --moving_; }
         }
         const double k = double (gain_.next());
-        return { bound (float (l * k)), bound (float (r * k)) };
+        Out o { bound (float (l * k)), bound (float (r * k)) };
+        soothe_.process (o.left, o.right);
+        return o;
     }
 
     // The pitch a scattered grain takes, in semitones from the set pitch: the nearest step of the
@@ -212,7 +220,7 @@ private:
         const float semis = snapToScale (float ((unit() * 2.0 - 1.0) * double (p_.spread) * 24.0), p_.scale);
         // Never past two octaves either way, whatever the pitch and the scatter add to.
         const double rate = std::pow (2.0, double (std::clamp (p_.pitch + semis, -24.0f, 24.0f)) / 12.0);
-        const int len = std::max (1, int (std::lround (double (p_.sizeMs) * 0.001 * sr_)));
+        const int len = std::max (1, int (std::lround (sizeNow_ * 0.001 * sr_)));
         const bool back = unit() < double (p_.reverse);
         const double reach = unit() * double (p_.position) * kReach * sr_, near = 0.005 * sr_;
         // Far enough back that a grain never reads past the newest sound: forwards it gains on it
@@ -253,8 +261,17 @@ private:
         // Grains overlap by density x size, each keeping some of the power its window lets
         // through (found by running noise, as on the page); never louder than the sound (D-88).
         const double keep = p_.shape == GrainShape::clear ? 0.53 : 0.30;
-        const double many = double (p_.density) * double (p_.sizeMs) * 0.001 * keep;
-        const double norm = std::min (1.0, 1.0 / std::sqrt (many));
+        const double overlap = double (p_.density) * double (p_.sizeMs) * 0.001, was = overlap * keep;
+        // Softened (D-184), a grain is longer, until three of them run into each other where there were
+        // gaps: one heard alone is a tick. Never shorter, and no longer than Size can set.
+        sizeNow_ = double (p_.sizeMs);
+        if (p_.soften > 0.0f && overlap < 3.0)
+            sizeNow_ = std::max (sizeNow_, std::min (500.0, sizeNow_ * std::pow (3.0 / overlap, double (p_.soften))));
+        const double many = double (p_.density) * sizeNow_ * 0.001 * keep;
+        // And as loud as it was: filling the gaps would turn it up.
+        double norm = std::min (1.0, 1.0 / std::sqrt (many));
+        if (many != was) norm *= std::sqrt (std::min (1.0, was) / std::min (1.0, many));
+        soothe_.set (p_.soften);
         gain_.setTarget (p_.mix > 0.0f ? float (double (p_.mix) * norm) : 0.0f);
     }
 
@@ -278,6 +295,8 @@ private:
     // On the heap, with the buffer: inline they would make the chain 16 kB larger on any stack.
     std::array<std::vector<float>, 2> win_ { std::vector<float> (kTable + 1, 0.0f), std::vector<float> (kTable + 1, 0.0f) };
     Smooth gain_;
+    double sizeNow_ = 120.0;        // Size, as Soften makes it, ms
+    Soothe soothe_;
     int started_ = 0, backwards_ = 0;
     double minGap_ = 1e30, maxGap_ = 0.0;
 };

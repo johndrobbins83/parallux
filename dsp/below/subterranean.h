@@ -233,6 +233,9 @@ public:
     // letting out what is in the lines.
     bool heard() const noexcept { return mix_.target() > 0.0f || mix_.current() > 0.0f; }
 
+    // How much of it there is now, 0 to 1: all of it from a fifth of the way down.
+    float presence() const noexcept { return mix_.current(); }
+
     // Asked for, and not begun.
     bool waiting() const noexcept { return mix_.target() > 0.0f && mix_.current() <= 0.0f; }
 

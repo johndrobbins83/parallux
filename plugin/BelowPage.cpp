@@ -125,9 +125,18 @@ void BelowCurve::timerCallback()
     glide (shownDeep, d);
     first = false;
     water = w;
+    // Scoop's own marks, when one has moved by enough to be seen.
+    bool marked = false;
+    for (std::size_t k = 0; k < scoops.size(); ++k)
+    {
+        const auto d = proc.scooped (int (k));
+        if (d.hz == scoops[k].hz && std::abs (d.db - scoops[k].db) < 0.25f) continue;
+        scoops[k] = d;
+        marked = true;
+    }
     // Drawn again only while something on it moves: the curves gliding, a change of place, or the
     // bubbles of the deep sea. Earth, settled, is still (D-123 part 6).
-    if (wasFirst || (w && ! still) || w != wasWater || ! same (wasNow, shownNow) || ! same (wasDeep, shownDeep))
+    if (wasFirst || marked || (w && ! still) || w != wasWater || ! same (wasNow, shownNow) || ! same (wasDeep, shownDeep))
     {
         place();
         repaint();
@@ -197,6 +206,18 @@ void BelowCurve::paint (Graphics& g)
     g.fillPath (fill);
     g.setColour (col);
     g.strokePath (body, juce::PathStrokeType (2.5f));
+    // What Scoop turns down as it plays: a bite out of the curve at each note.
+    for (std::size_t k = 0; k < scoops.size(); ++k)
+    {
+        const auto d = scoops[k] = proc.scooped (int (k));
+        if (d.hz <= 0.0) continue;
+        const float x = xOf (d.hz), y = yOf (db (d.hz, shownNow)), deepTo = yOf (double (db (d.hz, shownNow)) - 2.0 * double (d.db));
+        if (y > h - 4.0f) continue;
+        juce::Path bite;
+        bite.addTriangle (x - 6.0f, y, x + 6.0f, y, x, std::min (h, deepTo + 2.0f));
+        g.setColour (juce::Colours::white.withAlpha (0.9f));
+        g.fillPath (bite);
+    }
     // The leak: the whisper at 2 to 4 kHz, a small dotted hump of its own.
     if (shownNow.leak > 0.01f)
     {

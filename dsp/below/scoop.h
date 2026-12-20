@@ -1,4 +1,4 @@
-// Scoop (D-183, a prototype: nothing uses it yet but web-proto/scoop). The below stage makes some
+// Scoop (D-183, D-184). The below stage makes some
 // notes much louder than the ones beside them: its smear, its sealed room and its ring line up at a few
 // pitches (a C#4 comes out of Deep Sea 12 dB over its neighbours). This finds those and turns them down.
 //
@@ -20,6 +20,7 @@ class Scoop
 {
 public:
     static constexpr int kBands = 60, kDips = 8;        // A1 (55 Hz) up, a semitone each
+    static constexpr float kDeepest = 6.0f;             // dB
     static constexpr double kQ = 8.0;                   // about two semitones wide
 
     void prepare (double sampleRate) noexcept
@@ -49,11 +50,25 @@ public:
         was_ = shown_ = {};
     }
 
-    // amount 0 to 1; deepest, in dB, at 1.
-    void set (float amount, float deepest) noexcept
+    // 0 to 1: the share of each peak taken out, and of kDeepest, the most that is (John, D-184).
+    void set (float amount) noexcept { if (isFinite (amount)) amount_ = std::clamp (amount, 0.0f, 1.0f); }
+
+    // The stage was moved: what is known of it is less sure, so that it is learned again quickly.
+    void loosen() noexcept { for (auto& s : sure_) s = std::min (s, 0.5f); }
+
+    // Another place: nothing is known of it.
+    void forget() noexcept
     {
-        if (isFinite (amount)) amount_ = std::clamp (amount, 0.0f, 1.0f);
-        if (isFinite (deepest)) deepest_ = std::clamp (deepest, 0.0f, 18.0f);
+        learned_ = sure_ = was_ = shown_ = {};
+        whole_ = 0.0f;
+    }
+
+    // Whether it has anything to do. Not, it need not be run: it starts from nothing (reset()).
+    bool active() const noexcept
+    {
+        if (amount_ > 0.0f) return true;
+        for (const auto& d : dips_) if (d.band >= 0 && (d.db > 0.001f || d.cut > 0.0f)) return true;
+        return false;
     }
 
     // in: what went into the stage; out: what came out of it.
@@ -68,12 +83,14 @@ public:
             if (++look_ >= 60) { look_ = 0; learn(); }      // a hundred times a second
         }
         StereoFrame y = out;
-        for (auto& d : dips_) if (d.db > 0.001f || d.want > 0.0f) d.run (y);
+        for (auto& d : dips_) if (d.db > 0.001f || d.want > 0.0f || d.cut > 0.0f) d.run (y);
         return y;
     }
 
     // For the picture: how far each semitone is turned down now, dB.
     float down (int k) const noexcept { float v = 0.0f; for (const auto& d : dips_) if (d.band == k) v += d.db; return v; }
+    struct Shown { int band = -1; float db = 0.0f; };
+    Shown dip (int n) const noexcept { const auto& d = dips_[std::size_t (n)]; return { d.db > 0.3f ? d.band : -1, d.db }; }
     static double hz (int k) noexcept { return 55.0 * std::pow (2.0, k / 12.0); }
 
 private:
@@ -81,6 +98,7 @@ private:
 
     void listen (Ear& e, float x) noexcept
     {
+        x += 1.0e-18f;      // so that what dies away never becomes a denormal
         for (int k = 0; k < kBands; ++k)
         {
             const float ar = turnR_[k] * e.ar[k] - turnI_[k] * e.ai[k] + x, ai = turnR_[k] * e.ai[k] + turnI_[k] * e.ar[k];
@@ -138,7 +156,7 @@ private:
         for (int k = 0; k < kBands; ++k)        // the taller of two beside each other
             if ((k > 0 && over[k - 1] > over[k]) || (k + 1 < kBands && over[k + 1] >= over[k] && over[k] > 0.0f)) shown_[k] = 0.0f;
             else shown_[k] = over[k];
-        for (auto& d : dips_) d.want = d.band >= 0 ? std::min (amount_ * shown_[d.band], amount_ * deepest_) : 0.0f;
+        for (auto& d : dips_) d.want = d.band >= 0 ? wanted (d.band) : 0.0f;
         for (int n = 0; n < kDips; ++n)
         {
             int best = -1;
@@ -156,19 +174,22 @@ private:
             {
                 Dip* least = &dips_[0];
                 for (auto& d : dips_) if (d.want < least->want) least = &d;
-                if (least->want < std::min (amount_ * shown_[best], amount_ * deepest_) - 1.0f) least->want = 0.0f;
+                if (least->want < wanted (best) - 1.0f) least->want = 0.0f;
                 break;
             }
             *free = {};
             free->band = best;
-            free->want = std::min (amount_ * shown_[best], amount_ * deepest_);
+            free->want = wanted (best);
         }
         for (auto& d : dips_)
         {
             d.db += (d.want - d.db) * (d.want > d.db ? 0.12f : 0.03f);     // 80 ms down, 300 back
+            if (d.want <= 0.0f && d.db < 0.001f) d.db = 0.0f;
             d.aim (sr_);
         }
     }
+
+    float wanted (int k) const noexcept { return amount_ * std::min (shown_[k], kDeepest); }
 
     // A peaking cut whose coefficients glide to the next hundredth of a second.
     struct Dip
@@ -184,6 +205,7 @@ private:
             to = 1.0f - std::pow (10.0f, -db / 20.0f);      // the share of the band taken out
             glide = float (1.0 / (0.01 * sr));
         }
+        static float tiny (float v) noexcept { return std::fabs (v) < 1.0e-20f ? 0.0f : v; }
         void run (StereoFrame& y) noexcept
         {
             cut += std::clamp (to - cut, -glide, glide);
@@ -192,8 +214,8 @@ private:
             {
                 // The band itself, 1 at its middle, from a state-variable filter; and that much less of it.
                 const float bp = (s[c][0] + g * (*v[c] - s[c][1])) / (1.0f + g * (g + k)), lp = s[c][1] + g * bp;
-                s[c][0] = 2.0f * bp - s[c][0];
-                s[c][1] = 2.0f * lp - s[c][1];
+                s[c][0] = tiny (2.0f * bp - s[c][0]);
+                s[c][1] = tiny (2.0f * lp - s[c][1]);
                 *v[c] -= cut * k * bp;
             }
         }
@@ -201,7 +223,7 @@ private:
 
     double sr_ = 48000.0;
     int every_ = 8, count_ = 0, look_ = 0;
-    float whole_ = 0.0f, smooth_ = 0.01f, amount_ = 0.0f, deepest_ = 6.0f;
+    float whole_ = 0.0f, smooth_ = 0.01f, amount_ = 0.0f;
     std::array<float, kBands> turnR_ {}, turnI_ {}, scale_ {}, learned_ {}, sure_ {}, was_ {}, shown_ {};
     std::array<Ear, 4> ear_ {};
     std::array<float, 4> sum_ {};

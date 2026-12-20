@@ -325,8 +325,9 @@ void Drawer::buildGrains()
     };
     constexpr int r1 = 356, r2 = 456;
     dial (76, r1, P::grainMix, "MIX", false); dial (146, r1, P::grainSize, "SIZE"); dial (216, r1, P::grainDensity, "DENSITY"); dial (286, r1, P::grainTiming, "TIMING");
-    addSegments (Grains, P::grainShape, "SHAPE", { "SMOOTH", "CLEAR" }, { 346, r1 - 12, 120, 24 }, { 406.0f, float (r1) - 24 });
-    addSegments (Grains, P::grainFreeze, "FREEZE", { "OFF", "FREEZE" }, { 496, r1 - 12, 120, 24 }, { 556.0f, float (r1) - 24 });
+    dial (356, r1, P::grainSoften, "SOFTEN");
+    addSegments (Grains, P::grainShape, "SHAPE", { "SMOOTH", "CLEAR" }, { 394, r1 - 12, 120, 24 }, { 454.0f, float (r1) - 24 });
+    addSegments (Grains, P::grainFreeze, "FREEZE", { "OFF", "FREEZE" }, { 524, r1 - 12, 112, 24 }, { 580.0f, float (r1) - 24 });
     dial (76, r2, P::grainPitch, "PITCH"); dial (146, r2, P::grainSpread, "SCATTER");
     addSegments (Grains, P::grainScale, "SCALE", { "OFF", "8VA", "5TH", "MAJ", "MIN" }, { 190, r2 - 12, 160, 24 }, { 270.0f, float (r2) - 24 });
     dial (396, r2, P::grainPosition, "REACH"); dial (464, r2, P::grainPan, "PAN"); dial (532, r2, P::grainReverse, "BACKWARDS"); dial (604, r2, P::grainRoom, "ROOM");
@@ -523,6 +524,8 @@ void Drawer::buildBelow()
     };
     more (0, 0, P::belowPress, "PRESS"); more (1, 0, P::belowSoft, "SOFTEN"); more (2, 0, P::belowSmear, "SMEAR");
     more (0, 1, P::belowNarrow, "NARROW"); more (1, 1, P::belowRoom, "ROOM");
+    // Its own amount, not added to the place's: no white dot.
+    { const auto r = at (2, 1); addDial (Below, P::belowScoop, "SCOOP", r, { float (r.getCentreX()), float (r.getY()) + 4 }, true); }
     more (3, 0, P::belowDrive, "DRIVE");
     { const auto r = at (4, 0); addDial (Below, P::belowEdge, "EDGE", r, { float (r.getCentreX()), float (r.getY()) + 4 }, true);
       placed[Below].back().idle = [this] { return ! belowDoes (P::belowDrive.id); }; }
@@ -598,7 +601,7 @@ std::pair<juce::String, juce::String> Drawer::help() const
         return { kTabInfo[shown]->name, "The picture is the room from above, around your head. Size draws it bigger, Decay adds echoes outside it, "
                                         "Damping turns it from bright to warm. Send is how much of the room there is." };
     if (shown == Below)
-        return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. "
+        return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis; white bites are notes Scoop calms. "
                                         "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
     if (shown == Meters)
         return { kTabInfo[shown]->name, "Left, the stereo picture as dots: up is mono, out to the sides is wide, flat across cancels. Right, each band's width "

@@ -169,6 +169,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `below.rumble` | Sub resonance | 0–100% | 0% |
 | `below.narrow` | Width collapse | 0–100% | 0% |
 | `below.room` | Sealed space | 0–100% | 0% |
+| `below.scoop` | The notes the place makes boom, turned down, 6 dB at most (D-184) | 0–100% | 97% |
 | `out.bassMono` | Bass mono below | off, 20–300 Hz | 120 Hz |
 | `out.corrGuard` | Correlation guard | off / soft / hard | soft |
 | `out.limit` | Output ceiling | −3 to 0 dBTP | −0.3 dBTP |
@@ -338,6 +339,7 @@ These two are what make the top of the travel somewhere rather than just wide. N
 | `grain.shape` | Grain window (D-88) | Smooth / Clear | Smooth |
 | `grain.timing` | Even to random grain timing (D-88) | 0–100% | 50% |
 | `grain.room` | The cloud sent into the room (D-94) | 0–100% | 0% |
+| `grain.soften` | No ticks: longer grains, clicks held down, a softer top (D-184) | 0–100% | 40% |
 
 Five things that decide whether these sound expensive or amateur:
 

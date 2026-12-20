@@ -236,6 +236,8 @@ inline constexpr Info belowBreathe { "below.breathe", "Below Breathe",
     "Added to how far the place's low-pass drifts by itself. Underwater has some, Underground none." };
 inline constexpr Info belowBreatheRate { "below.breatheRate", "Below Breathe Speed",
     "Makes the breathing slower or faster, in octaves." };
+inline constexpr Info belowScoop  { "below.scoop", "Below Scoop",
+    "Finds the notes that being underground makes boom or ring, and turns only those down, 6 dB at most. 0 leaves them." };
 
 // The wet duck and the transient shaper (D-81).
 inline constexpr Info duckAmount  { "duck.amount", "Duck Depth",
@@ -296,6 +298,8 @@ inline constexpr Info grainTiming   { "grain.timing", "Grain Timing",
     "How the grains come: evenly at 0, at random around the density at 100%." };
 inline constexpr Info grainRoom     { "grain.room", "Grain Room",
     "How much of the cloud is sent into the room, the same reverb as the rest of the sound. The Axis sends more toward Heaven and at the bottom." };
+inline constexpr Info grainSoften   { "grain.soften", "Grain Soften",
+    "Stops the grains ticking: short ones are stretched until they run together, clicks are held down and the top is eased. 0 leaves them as they are." };
 
 // The field envelopes (D-95): an envelope for each of four fields, started by each hit of the sound
 // or each MIDI note.

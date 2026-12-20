@@ -24,6 +24,7 @@ struct Below
     float press = 0.0f, wide = 0.0f, chorus = 0.0f, vast = 0.0f, drift = 0.0f;
     float soft = 0.0f, leak = 0.0f, breathe = 0.0f;
     float breatheRate = 0.0f;               // octaves
+    float scoop = 0.0f;                     // below.scoop, 0-1: the peaks of it turned down (John, D-184)
     float chorusRate = 0.0f, vastTime = 0.0f, driftRate = 0.0f;     // octaves
 
     // The sum is held to its range by the stage itself, which also ignores bad numbers.

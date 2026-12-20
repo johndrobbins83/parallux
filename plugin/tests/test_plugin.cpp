@@ -97,7 +97,7 @@ const std::vector<const char*> kIds {
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
-    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright" };
+    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -262,7 +262,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : 19), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : 20), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -287,7 +287,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
-                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f },
+                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -401,7 +401,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 19, "projects are saved as version 19");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 20, "projects are saved as version 20");
     }
 
     // Things that are not a project, or only part of one.
@@ -1964,6 +1964,7 @@ void below()
         { "below.leak", 50.0f, [] (px::Params& q) { q.below.leak = 0.5f; } },
         { "below.breathe", 50.0f, [] (px::Params& q) { q.below.breathe = 0.5f; } },
         { "below.breatheRate", 2.0f, [] (px::Params& q) { q.below.breatheRate = 2; } },
+        { "below.scoop", 100.0f, [] (px::Params& q) { q.below.scoop = 1; } },
     };
     for (bool water : { false, true })
     {
@@ -1976,6 +1977,7 @@ void below()
         base.below.warble = 0.1f;
         base.below.chorus = base.below.vast = base.below.drift = 0.1f;
         start.push_back ({ "below.breathe", 10.0f });
+        start.push_back ({ "below.scoop", 0.0f });       // on in a new instance; here with the engine's own 0
         base.below.breathe = 0.1f;
         base.below.place = water ? px::Place::Underwater : px::Place::Underground;
         if (water) { start.push_back ({ "below.weight", 6.0f }); start.push_back ({ "below.drive", 50.0f }); base.below.weight = 6; base.below.drive = 0.5f; }
@@ -1992,7 +1994,8 @@ void below()
             m.change (q);
             const Audio want = through (q);
             check (largest (got, 0, want, 0) < 1e-6 && largest (got, 1, want, 1) < 1e-6, at + " reaches the chain");
-            check ((water && std::string (m.id) == "below.mode") || largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-4, at + " can be heard there");
+            // Half a second of noise on Earth has no note that stands out: Scoop rightly leaves it.
+            check ((water && std::string (m.id) == "below.mode") || (! water && std::string (m.id) == "below.scoop") || largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-4, at + " can be heard there");
             if (std::string (m.id) == "below.amount") continue;
             // By itself, at Land, it changes nothing.
             ParalluxProcessor alone;
@@ -2585,6 +2588,9 @@ void axisSlam()
             prepare (p, 2, 2, block);
             set (p, "below.mode", float (place));
             set (p, "macro.axis", axis);
+            // The yardstick as it has always been: Soften makes the parked cloud three times smoother,
+            // and would shrink the limit the slam is held to (D-184).
+            set (p, "grain.soften", 0.0f);
             Audio part (2, 3 * second);
             for (int c = 0; c < 2; ++c) part.copyFrom (c, 0, in, c, 0, part.getNumSamples());
             parked = std::max (parked, bend (play (p, part, 2, block), second));
@@ -2742,7 +2748,9 @@ void presets()
             {
                 const auto* listed = std::find_if (px::presets::kAll[i].values.begin(), px::presets::kAll[i].values.end(), [w] (auto& v) { return w->paramID == v.first; });
                 auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (r);
-                if (listed == px::presets::kAll[i].values.end()) as = as && r->getValue() == ranged->getDefaultValue();
+                // Made before Scoop and Soften, so without them, but for Init (D-184).
+                if (listed == px::presets::kAll[i].values.end() && i > 0 && (w->paramID == "below.scoop" || w->paramID == "grain.soften")) as = as && r->getValue() == 0.0f;
+                else if (listed == px::presets::kAll[i].values.end()) as = as && r->getValue() == ranged->getDefaultValue();
                 else
                 {
                     const float got = get (q, listed->first), want = float (listed->second), step = ranged->getNormalisableRange().interval;
@@ -3104,6 +3112,92 @@ void feedbackForm (const char* picture)
     check (c->feedbackPanel() != nullptr && c->feedbackPanel()->words().getText() == typed && ! c->screen().isVisible(), "opened again, what was typed is still there (D-173)");
     check (c->escape() && c->feedbackPanel() == nullptr && c->screen().isVisible(), "and Escape closes it");
 }
+// Scoop and the grains' Soften (D-184): on in a new instance, 0 in all that was made before.
+void calmed (const char* picture)
+{
+    auto both = [] (ParalluxProcessor& p, float s, float g) { return std::fabs (get (p, "below.scoop") - s) < 0.06f && std::fabs (get (p, "grain.soften") - g) < 0.06f; };
+    {
+        ParalluxProcessor p;
+        check (both (p, 97, 40) && std::fabs (p.settings().below.scoop - 0.97f) < 1e-3f && std::fabs (p.settings().grain.soften - 0.4f) < 1e-3f, "a new instance has Scoop at 97% and Soften at 40%");
+        juce::MemoryBlock now;
+        set (p, { { "below.scoop", 30.0f }, { "grain.soften", 80.0f } });
+        p.storeSlot (0);
+        p.getStateInformation (now);
+        auto xml = juce::AudioProcessor::getXmlFromBinary (now.getData(), int (now.getSize()));
+        ParalluxProcessor q;
+        load (q, now);
+        check (both (q, 30, 80), "saved with the project, and back");
+        // As a project of the beta that is out has it: no word of either, in it or its slot.
+        std::function<void (juce::XmlElement&)> strip = [&] (juce::XmlElement& x)
+        {
+            for (int i = x.getNumChildElements(); --i >= 0;)
+            {
+                auto* c = x.getChildElement (i);
+                const auto id = c->getStringAttribute ("id");
+                if (id == "below.scoop" || id == "grain.soften") x.removeChildElement (c, true); else strip (*c);
+            }
+        };
+        strip (*xml);
+        xml->setAttribute ("stateVersion", 19);
+        juce::MemoryBlock old;
+        juce::AudioProcessor::copyXmlToBinary (*xml, old);
+        ParalluxProcessor r;
+        load (r, old);
+        check (both (r, 0, 0), "a project from before has neither");
+        set (r, "below.scoop", 50.0f);
+        r.recallSlot (0);
+        check (both (r, 0, 0), "nor its slot");
+        r.land();
+        check (both (r, 97, 40), "Land is a new start, with both");
+        r.setCurrentProgram (0);
+        check (both (r, 97, 40), "and so is Init");
+        for (int i = 1; i < px::presets::kCount; ++i)
+        {
+            r.setCurrentProgram (i);
+            if (! both (r, 0, 0)) check (false, "preset " + std::to_string (i + 1) + " sounds as it was made, without either");
+        }
+        check (true, "every other factory preset was looked at");
+    }
+    {
+        // Down in Deep Sea the marks show the note it calms, and the page draws them.
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        set (p, { { "macro.axis", -100.0f }, { "below.mode", 1.0f } });
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* d = drawerOf (e.get());
+        dynamic_cast<ParalluxEditor*> (e.get())->frontPanel()->openDrawer (true);
+        d->show (px::ui::Drawer::Below);
+        bool seen = false;
+        double phase[3] {};
+        const double notes[12][3] { { 110, 0, 0 }, { 130.8, 0, 0 }, { 146.8, 0, 0 }, { 164.8, 0, 0 }, { 196, 0, 0 }, { 220, 0, 0 }, { 246.9, 0, 0 }, { 293.7, 0, 0 }, { 329.6, 0, 0 }, { 277.2, 0, 0 }, { 277.2, 0, 0 }, { 277.2, 0, 0 } };
+        for (const auto& n : notes)
+        {
+            Audio a (2, 48000);
+            for (int i = 0; i < 48000; ++i) { phase[0] += 6.283185307 * n[0] / 48000; const float v = float (0.1 * std::sin (phase[0])); a.setSample (0, i, v); a.setSample (1, i, v); }
+            (void) play (p, a, 2, 512);
+        }
+        for (int k = 0; k < px::Scoop::kDips; ++k) seen = seen || (std::fabs (p.scooped (k).hz - 277.2) < 2 && p.scooped (k).db > 3);
+        check (seen, "in Deep Sea it shows C#4 turned down");
+        auto shot = [&] (const char* name)
+        {
+            if (picture == nullptr) return;
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (name);
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+        };
+        d->refresh(); shot ("calm-below.png");
+        set (p, { { "macro.axis", 0.0f }, { "grain.mix", 80.0f } });
+        d->show (px::ui::Drawer::Grains); d->refresh(); shot ("calm-grains.png");
+        for (const auto& [page, id] : { std::pair<int, const char*> { px::ui::Drawer::Below, "below.scoop" }, { px::ui::Drawer::Grains, "grain.soften" } })
+        {
+            bool there = false;
+            for (auto* c : d->controls (page)) there = there || c->getComponentID() == id;
+            check (there, std::string ("there is a dial ") + id);
+        }
+    }
+}
+
 // Any knob of the delay, the shimmer, the reverb and the room is heard when turned by hand (D-182);
 // nothing saved before sounds any different; the pictures say when there is nothing to hear and why.
 void knobsHeard (const char* picture)
@@ -5304,7 +5398,8 @@ void grain()
                            { "grain.freeze", 1.0f, [] (const px::GrainParams& g) { return g.freeze; } },
                            { "grain.shape", 1.0f, [] (const px::GrainParams& g) { return g.shape == px::GrainShape::clear; } },
                            { "grain.timing", 0.0f, [] (const px::GrainParams& g) { return g.timing == 0.0f; } },
-                           { "grain.room", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.room - 0.7f) < 1e-6f; } } })
+                           { "grain.room", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.room - 0.7f) < 1e-6f; } },
+                           { "grain.soften", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.soften - 0.7f) < 1e-6f; } } })
     {
         ParalluxProcessor p; set (p, m.id, m.to);
         check (m.ok (p.settings().grain), std::string (m.id) + " reaches the chain");
@@ -5485,7 +5580,7 @@ void everyVersion()
             { "below.amount", 0.0f }, { "tex.level", -61.0f }, { "axis.level", 1.0f }, { "grain.mix", 0.0f }, { "grain.room", 0.0f },
             { "env.width.amount", 0.0f }, { "env.pan.amount", 0.0f }, { "env.dist.amount", 0.0f }, { "env.tex.amount", 0.0f },
             { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f },
-            { "macro.shine", 0.0f }, { "tone.bright", 0.0f } };
+            { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 0.0f }, { "grain.soften", 0.0f } };
         for (auto& [id, v] : sameAs)
             if (! saved.count (id)) want[id] = held (id, v);
         if (has < 6) want["dist.air"] = 100.0f;      // a frequency then, and dropped (D-58)
@@ -5529,7 +5624,7 @@ void everyVersion()
         // Saved again, it is a current project, and reopens the same anywhere.
         const auto again = save (fresh);
         const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
-        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 19, at + "saved again as version 19");
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 20, at + "saved again as version 20");
         ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
         agrees (reopened, "saved again and reopened into one in use");
 
@@ -5639,6 +5734,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    calmed (argc > 8 ? argv[8] : nullptr);             // ... calm-below.png, calm-grains.png
     knobsHeard (argc > 8 ? argv[8] : nullptr);         // ... update.png heard.png (and others named heard-)
     updateNotice (argc > 7 ? argv[7] : nullptr);      // ... readable.png update.png
     readable (argc > 6 ? argv[6] : nullptr);      // ... contrast.png readable.png
