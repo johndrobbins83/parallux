@@ -3336,3 +3336,16 @@ Measured on five of his files (pads, piano, vocal, drums, synth), before and aft
 deep ones are quieter by what Scoop calms: most Deep Sea for Vocals (up to 3.4 dB), Sunken Cathedral (3.5), Deep Sea
 (2.6) and Bubbling (2.1). The most any loses in mono is at most 0.2 dB more than it was. Not turned back up (rule 8).
 Projects already saved from a preset keep what they were saved with.
+
+**D-186 · The grains: three seventh chords on the scale, and Octave (2026-12-20).** John: "add 7ths scale and we def
+need to have a +1 and -1 octave, right now its just one." Asked, he chose all three sevenths as choices, and an
+up / down / both switch.
+- grain.scale gains Dom 7th (0 4 7 10), Maj 7th (0 4 7 11) and Min 7th (0 3 7 10), on the end of its list, so a
+  saved project keeps its scale. Automation drawn on Grain Scale in a beta 1 project lands on a different step,
+  because the host draws it from 0 to 1 across the list.
+- 8VA only moved the grains that Scatter threw past half an octave: at its default 20%, none. New ID grain.octave
+  ("Grain Octave", Off / Up / Down / Both, default Off, state version 21) throws two grains in three an octave away
+  whatever Scatter is set to; Both sends them up and down alike. Still never past two octaves. Off draws nothing
+  from the random numbers, so the cloud is as it was to the bit. The two-in-three is a first guess: John's ear says.
+- Grains page: the cloud picture is 30 px shorter; OCTAVE sits where SCALE was, and SCALE has a row of its own under
+  PITCH, eight buttons.

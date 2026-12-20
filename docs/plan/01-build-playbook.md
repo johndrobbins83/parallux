@@ -331,7 +331,7 @@ These two are what make the top of the travel somewhere rather than just wide. N
 | `grain.density` | Grains per second | 1–40 | 8 |
 | `grain.pitch` | Grain transposition | −24 to +24 semitones | 0 |
 | `grain.spread` | Pitch scatter | 0–100% | 20% |
-| `grain.scale` | Quantise scattered pitches | off / octaves / fifths / major / minor | fifths |
+| `grain.scale` | Quantise scattered pitches | off / octaves / fifths / major / minor / dom 7th / maj 7th / min 7th (D-186) | fifths |
 | `grain.position` | Buffer position jitter | 0–100% | 30% |
 | `grain.panSpread` | Pan scatter | 0–100% | 60% |
 | `grain.reverse` | Chance a grain plays backwards | 0–100% | 0% |
@@ -339,6 +339,7 @@ These two are what make the top of the travel somewhere rather than just wide. N
 | `grain.shape` | Grain window (D-88) | Smooth / Clear | Smooth |
 | `grain.timing` | Even to random grain timing (D-88) | 0–100% | 50% |
 | `grain.room` | The cloud sent into the room (D-94) | 0–100% | 0% |
+| `grain.octave` | Two grains in three an octave away (D-186) | off / up / down / both | off |
 | `grain.soften` | No ticks: longer grains, clicks held down, a softer top (D-184) | 0–100% | 40% |
 
 Five things that decide whether these sound expensive or amateur:

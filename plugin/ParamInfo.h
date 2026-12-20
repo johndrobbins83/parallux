@@ -283,7 +283,7 @@ inline constexpr Info grainPitch    { "grain.pitch", "Grain Pitch",
 inline constexpr Info grainSpread   { "grain.spread", "Grain Pitch Scatter",
     "How far each grain wanders from that pitch: up to two octaves either way at 100%, held to the scale." };
 inline constexpr Info grainScale    { "grain.scale", "Grain Scale",
-    "The steps a scattered grain may land on: off, octaves, fifths and octaves, major or minor." };
+    "The steps a scattered grain may land on: off, octaves, fifths and octaves, major, minor, or the notes of a dominant, major or minor 7th chord." };
 inline constexpr Info grainPosition { "grain.position", "Grain Reach Back",
     "How far back in the sound a grain may come from: up to a second at 100%." };
 inline constexpr Info grainPan      { "grain.panSpread", "Grain Pan Scatter",
@@ -300,6 +300,8 @@ inline constexpr Info grainRoom     { "grain.room", "Grain Room",
     "How much of the cloud is sent into the room, the same reverb as the rest of the sound. The Axis sends more toward Heaven and at the bottom." };
 inline constexpr Info grainSoften   { "grain.soften", "Grain Soften",
     "Stops the grains ticking: short ones are stretched until they run together, clicks are held down and the top is eased. 0 leaves them as they are." };
+inline constexpr Info grainOctave   { "grain.octave", "Grain Octave",
+    "Throws two grains in three an octave away, whatever the scatter: up, down, or both ways. Off leaves them where the scatter puts them." };
 
 // The field envelopes (D-95): an envelope for each of four fields, started by each hit of the sound
 // or each MIDI note.

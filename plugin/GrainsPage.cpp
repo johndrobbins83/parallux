@@ -30,6 +30,8 @@ float GrainCloud::value (const char* id) const
 
 bool GrainCloud::on() const { return value (P::grainMix.id) > 0.0f; }
 
+px::GrainOctave GrainCloud::octave() const { return px::GrainOctave (juce::jlimit (0, 3, juce::roundToInt (value (P::grainOctave.id)))); }
+
 std::vector<int> GrainCloud::steps() const
 {
     const auto scale = px::GrainScale (juce::roundToInt (value (P::grainScale.id)));
@@ -49,7 +51,7 @@ void GrainCloud::advance (double now)
         // Reduced motion (D-129): a still cloud, drawn from the settings as the moving one would
         // scatter it, built again only when they change.
         juce::String key;
-        for (const auto* id : { P::grainDensity.id, P::grainSpread.id, P::grainScale.id, P::grainPitch.id, P::grainPan.id,
+        for (const auto* id : { P::grainDensity.id, P::grainSpread.id, P::grainScale.id, P::grainOctave.id, P::grainPitch.id, P::grainPan.id,
                                 P::grainPosition.id, P::grainReverse.id, P::grainSize.id })
             key << value (id) << "/";
         key << int (on());
@@ -67,7 +69,8 @@ void GrainCloud::advance (double now)
             g.born = now;
             g.life = 1.0e9f;
             g.semis = juce::jlimit (-24.0f, 24.0f, value (P::grainPitch.id)
-                                    + px::Granular::snapToScale ((r.nextFloat() * 2.0f - 1.0f) * 24.0f * value (P::grainSpread.id) / 100.0f, scale));
+                                    + px::Granular::snapToScale ((r.nextFloat() * 2.0f - 1.0f) * 24.0f * value (P::grainSpread.id) / 100.0f, scale)
+                                    + px::Granular::octaveJump (octave(), r.nextDouble()));
             g.pan = (r.nextFloat() * 2.0f - 1.0f) * value (P::grainPan.id) / 100.0f;
             g.back = r.nextFloat() * value (P::grainPosition.id) / 100.0f;
             g.backwards = r.nextFloat() * 100.0f < value (P::grainReverse.id);
@@ -83,7 +86,8 @@ void GrainCloud::advance (double now)
         const float density = juce::jmax (1.0f, value (P::grainDensity.id)), timing = value (P::grainTiming.id) / 100.0f;
         next = now + (1.0 / density) * (1.0 + (rnd.nextDouble() * 2.0 - 1.0) * timing * 0.9);
         const auto scale = px::GrainScale (juce::roundToInt (value (P::grainScale.id)));
-        const float scatter = px::Granular::snapToScale ((rnd.nextFloat() * 2.0f - 1.0f) * 24.0f * value (P::grainSpread.id) / 100.0f, scale);
+        const float scatter = px::Granular::snapToScale ((rnd.nextFloat() * 2.0f - 1.0f) * 24.0f * value (P::grainSpread.id) / 100.0f, scale)
+                            + px::Granular::octaveJump (octave(), rnd.nextDouble());
         Grain g;
         g.born = now;
         g.life = juce::jmax (0.25f, value (P::grainSize.id) * 0.005f);      // slowed down to be seen

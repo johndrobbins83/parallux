@@ -314,8 +314,9 @@ void Drawer::buildGrains()
 {
     grainViews.push_back (std::make_unique<GrainCloud> (proc, GrainCloud::cloud));
     grainViews.push_back (std::make_unique<GrainCloud> (proc, GrainCloud::reach, grainViews[0].get()));
-    put (Grains, *grainViews[0], {}, { 32, 80, 608, 176 }, {});
-    put (Grains, *grainViews[1], {}, { 32, 262, 608, 26 }, {});
+    // Made 30 px shorter for Octave and the sevenths' row (D-186).
+    put (Grains, *grainViews[0], {}, { 32, 80, 608, 146 }, {});
+    put (Grains, *grainViews[1], {}, { 32, 232, 608, 26 }, {});
     auto off = [this] { return value (P::grainMix.id) <= 0.0f; };
     auto dial = [this, off] (int cx, int cy, const P::Info& info, const char* label, bool dims = true)
     {
@@ -323,13 +324,14 @@ void Drawer::buildGrains()
         addDial (Grains, info, label, r, { float (cx), float (r.getY()) + 4 }, true);
         if (dims) placed[Grains].back().idle = off;
     };
-    constexpr int r1 = 356, r2 = 456;
+    constexpr int r1 = 326, r2 = 426;
     dial (76, r1, P::grainMix, "MIX", false); dial (146, r1, P::grainSize, "SIZE"); dial (216, r1, P::grainDensity, "DENSITY"); dial (286, r1, P::grainTiming, "TIMING");
     dial (356, r1, P::grainSoften, "SOFTEN");
     addSegments (Grains, P::grainShape, "SHAPE", { "SMOOTH", "CLEAR" }, { 394, r1 - 12, 120, 24 }, { 454.0f, float (r1) - 24 });
     addSegments (Grains, P::grainFreeze, "FREEZE", { "OFF", "FREEZE" }, { 524, r1 - 12, 112, 24 }, { 580.0f, float (r1) - 24 });
     dial (76, r2, P::grainPitch, "PITCH"); dial (146, r2, P::grainSpread, "SCATTER");
-    addSegments (Grains, P::grainScale, "SCALE", { "OFF", "8VA", "5TH", "MAJ", "MIN" }, { 190, r2 - 12, 160, 24 }, { 270.0f, float (r2) - 24 });
+    addSegments (Grains, P::grainOctave, "OCTAVE", { "OFF", "+1", "-1", "BOTH" }, { 190, r2 - 12, 160, 24 }, { 270.0f, float (r2) - 24 });
+    addSegments (Grains, P::grainScale, "SCALE", { "OFF", "8VA", "5TH", "MAJ", "MIN", "DOM7", "MAJ7", "MIN7" }, { 32, r2 + 56, 320, 24 }, { 192.0f, float (r2) + 45 });
     dial (396, r2, P::grainPosition, "REACH"); dial (464, r2, P::grainPan, "PAN"); dial (532, r2, P::grainReverse, "BACKWARDS"); dial (604, r2, P::grainRoom, "ROOM");
 }
 
@@ -722,10 +724,10 @@ void Drawer::paint (Graphics& g)
     {
         auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };
         g.setColour (juce::Colours::white.withAlpha (0.12f));
-        g.fillRect (kPad + 2, 298, getWidth() - 2 * kPad - 4, 1);
+        g.fillRect (kPad + 2, 268, getWidth() - 2 * kPad - 4, 1);
         g.setColour (juce::Colours::white.withAlpha (0.1f));
-        g.fillRect (360, 406, 1, 104);
-        head ("THE GRAINS", 42, 310); head ("PITCH", 42, 410); head ("WHERE FROM", 372, 410);
+        g.fillRect (360, 376, 1, 134);
+        head ("THE GRAINS", 42, 280); head ("PITCH", 42, 380); head ("WHERE FROM", 372, 380);
     }
     if (shown == Lcr)
     {

@@ -23,6 +23,7 @@ public:
     // The steps a grain may land on, around the set pitch, as the engine holds them (D-88).
     std::vector<int> steps() const;
     bool on() const;
+    px::GrainOctave octave() const;
     // For the tests: move the drawing on to this time, in seconds, as the timer does.
     void advance (double now);
 

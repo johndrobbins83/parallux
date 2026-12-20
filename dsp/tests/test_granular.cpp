@@ -125,6 +125,36 @@ int main()
         check (dB (octs / between) > 30, "an octave scatter lands on octaves: " + num (dB (octs / between)) + " dB over the steps between");
     }
     {
+        // The sevenths (D-186): their four notes in every octave, and no other.
+        using S = px::GrainScale;
+        bool ok = true;
+        const auto deg = [] (float v) { return ((int (v) % 12) + 12) % 12; };
+        for (float x = -30; x <= 30; x += 0.25f)
+        {
+            const int d7 = deg (px::Granular::snapToScale (x, S::dom7)), m7 = deg (px::Granular::snapToScale (x, S::maj7)), n7 = deg (px::Granular::snapToScale (x, S::min7));
+            ok = ok && (d7 == 0 || d7 == 4 || d7 == 7 || d7 == 10) && (m7 == 0 || m7 == 4 || m7 == 7 || m7 == 11) && (n7 == 0 || n7 == 3 || n7 == 7 || n7 == 10);
+            for (S s : { S::dom7, S::maj7, S::min7 }) { const float v = px::Granular::snapToScale (x, s); ok = ok && v >= -24 && v <= 24; }
+        }
+        check (ok && px::Granular::snapToScale (10.4f, S::dom7) == 10.0f && px::Granular::snapToScale (10.6f, S::maj7) == 11.0f && px::Granular::snapToScale (2.6f, S::min7) == 3.0f,
+               "the dominant, major and minor sevenths: each chord's four notes, to the nearest");
+    }
+    {
+        // Octave (D-186): two grains in three jump, whatever the scatter; Both, up and down alike.
+        using O = px::GrainOctave;
+        int up = 0, down = 0, stay = 0;
+        for (int i = 0; i < 3000; ++i) { const float j = px::Granular::octaveJump (O::both, (i + 0.5) / 3000.0); (j > 0 ? up : j < 0 ? down : stay)++; }
+        check (up == 1000 && down == 1000 && stay == 1000 && px::Granular::octaveJump (O::up, 0.1) == 12 && px::Granular::octaveJump (O::down, 0.1) == -12
+               && px::Granular::octaveJump (O::off, 0.1) == 0 && px::Granular::octaveJump (O::up, 0.9) == 0, "the octave jump: a third up, a third down, a third on the note");
+        // Heard, on 440 with no scatter: up adds 880 and never 220; down the other way; Both, both.
+        auto heard = [&] (O o) { G p; p.mix = 1; p.spread = 0; p.octave = o; p.panSpread = 0; p.density = 30; return run (p, tone (440), 4); };
+        const Run u = heard (O::up), d = heard (O::down), b = heard (O::both), f = heard (O::off);
+        check (dB (at (u.l, 880) / at (u.l, 220)) > 30 && dB (at (d.l, 220) / at (d.l, 880)) > 30 && at (u.l, 440) > 0 && at (d.l, 440) > 0,
+               "up is heard an octave up, down an octave down, with the note between ("
+               + num (dB (at (u.l, 880) / at (u.l, 220))) + ", " + num (dB (at (d.l, 220) / at (d.l, 880))) + " dB)");
+        check (dB (at (b.l, 880) / at (b.l, 330)) > 30 && dB (at (b.l, 220) / at (b.l, 330)) > 30, "Both: an octave up and down");
+        check (dB (at (f.l, 440) / (at (f.l, 880) + at (f.l, 220))) > 30, "off: the note alone");
+    }
+    {
         // Backwards: the chance, over many grains.
         G p; p.mix = 1; p.reverse = 0.3f; p.density = 40;
         px::Granular g; g.prepare (kSr); g.setParams (p); g.snap(); s = 1;

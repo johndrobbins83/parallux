@@ -97,7 +97,7 @@ const std::vector<const char*> kIds {
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
-    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften" };
+    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -262,7 +262,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : 20), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : 21), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -287,7 +287,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
-                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f },
+                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f }, { "grain.octave", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -401,7 +401,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 20, "projects are saved as version 20");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 21, "projects are saved as version 21");
     }
 
     // Things that are not a project, or only part of one.
@@ -4823,7 +4823,7 @@ void frontPanel (const char* picture)
         auto* cloud = dynamic_cast<px::ui::GrainCloud*> (title ("Grain Cloud"));
         auto* strip = dynamic_cast<px::ui::GrainCloud*> (title ("Grain Reach"));
         check (cloud != nullptr && strip != nullptr && cloud->isVisible() && strip->isVisible(), "Grains: the cloud and the strip it reaches back into");
-        for (auto* id : { "grain.shape", "grain.freeze", "grain.scale" })
+        for (auto* id : { "grain.shape", "grain.freeze", "grain.scale", "grain.octave" })
         {
             bool seg = false;
             for (auto* c : d.controls (4)) if (c->getComponentID() == id) seg = dynamic_cast<px::ui::Segments*> (c) != nullptr;
@@ -5394,7 +5394,7 @@ void grain()
                            { "grain.density", 25.0f, [] (const px::GrainParams& g) { return g.density == 25.0f; } },
                            { "grain.pitch", -12.0f, [] (const px::GrainParams& g) { return g.pitch == -12.0f; } },
                            { "grain.spread", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.spread - 0.7f) < 1e-6f; } },
-                           { "grain.scale", 4.0f, [] (const px::GrainParams& g) { return g.scale == px::GrainScale::minor; } },
+                           { "grain.scale", 6.0f, [] (const px::GrainParams& g) { return g.scale == px::GrainScale::maj7; } },
                            { "grain.position", 90.0f, [] (const px::GrainParams& g) { return std::fabs (g.position - 0.9f) < 1e-6f; } },
                            { "grain.panSpread", 10.0f, [] (const px::GrainParams& g) { return std::fabs (g.panSpread - 0.1f) < 1e-6f; } },
                            { "grain.reverse", 55.0f, [] (const px::GrainParams& g) { return std::fabs (g.reverse - 0.55f) < 1e-6f; } },
@@ -5402,14 +5402,15 @@ void grain()
                            { "grain.shape", 1.0f, [] (const px::GrainParams& g) { return g.shape == px::GrainShape::clear; } },
                            { "grain.timing", 0.0f, [] (const px::GrainParams& g) { return g.timing == 0.0f; } },
                            { "grain.room", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.room - 0.7f) < 1e-6f; } },
-                           { "grain.soften", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.soften - 0.7f) < 1e-6f; } } })
+                           { "grain.soften", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.soften - 0.7f) < 1e-6f; } },
+                           { "grain.octave", 3.0f, [] (const px::GrainParams& g) { return g.octave == px::GrainOctave::both; } } })
     {
         ParalluxProcessor p; set (p, m.id, m.to);
         check (m.ok (p.settings().grain), std::string (m.id) + " reaches the chain");
     }
     struct R { const char* id; float lo, hi; const char *low, *high; };
     for (const R r : { R { "grain.mix", 0, 100, "Off", "100.0 %" }, { "grain.size", 20, 500, "20.0 ms", "500.0 ms" }, { "grain.density", 1, 40, "1 a second", "40 a second" },
-                       { "grain.pitch", -24, 24, "-24 st", "+24 st" }, { "grain.scale", 0, 4, "Off", "Minor" }, { "grain.freeze", 0, 1, "Off", "On" },
+                       { "grain.pitch", -24, 24, "-24 st", "+24 st" }, { "grain.scale", 0, 7, "Off", "Min 7th" }, { "grain.octave", 0, 3, "Off", "Both" }, { "grain.freeze", 0, 1, "Off", "On" },
                        { "grain.shape", 0, 1, "Smooth", "Clear" }, { "grain.timing", 0, 100, "0.0 %", "100.0 %" } })
     {
         ParalluxProcessor p; auto* q = p.state().getParameter (r.id);
@@ -5583,7 +5584,7 @@ void everyVersion()
             { "below.amount", 0.0f }, { "tex.level", -61.0f }, { "axis.level", 1.0f }, { "grain.mix", 0.0f }, { "grain.room", 0.0f },
             { "env.width.amount", 0.0f }, { "env.pan.amount", 0.0f }, { "env.dist.amount", 0.0f }, { "env.tex.amount", 0.0f },
             { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f },
-            { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 0.0f }, { "grain.soften", 0.0f } };
+            { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 0.0f }, { "grain.soften", 0.0f }, { "grain.octave", 0.0f } };
         for (auto& [id, v] : sameAs)
             if (! saved.count (id)) want[id] = held (id, v);
         if (has < 6) want["dist.air"] = 100.0f;      // a frequency then, and dropped (D-58)
@@ -5627,7 +5628,7 @@ void everyVersion()
         // Saved again, it is a current project, and reopens the same anywhere.
         const auto again = save (fresh);
         const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
-        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 20, at + "saved again as version 20");
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 21, at + "saved again as version 21");
         ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
         agrees (reopened, "saved again and reopened into one in use");
 

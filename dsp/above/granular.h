@@ -28,7 +28,10 @@
 
 namespace px {
 
-enum class GrainScale { off = 0, octaves, fifths, major, minor };
+// The three sevenths are chords, not scales: the grains land on its four notes (D-186).
+enum class GrainScale { off = 0, octaves, fifths, major, minor, dom7, maj7, min7 };
+// Grains thrown an octave up, down or either way, whatever the scatter (D-186).
+enum class GrainOctave { off = 0, up, down, both };
 enum class GrainShape { smooth = 0, clear };
 
 struct GrainParams
@@ -48,6 +51,7 @@ struct GrainParams
     float room = 0.0f;                      // grain.room, 0-1: the cloud sent to the room (John, D-94);
                                             // the chain does the sending
     float soften = 0.0f;                    // grain.soften, 0-1: no ticks (John, D-184)
+    GrainOctave octave = GrainOctave::off;  // grain.octave (John, D-186)
 };
 
 class Granular
@@ -105,7 +109,8 @@ public:
         take (p.reverse, p_.reverse, 0.0f, 1.0f);
         take (p.timing, p_.timing, 0.0f, 1.0f);
         take (p.soften, p_.soften, 0.0f, 1.0f);
-        if (int (p.scale) >= 0 && int (p.scale) <= int (GrainScale::minor)) p_.scale = p.scale;
+        if (int (p.scale) >= 0 && int (p.scale) <= int (GrainScale::min7)) p_.scale = p.scale;
+        if (int (p.octave) >= 0 && int (p.octave) <= int (GrainOctave::both)) p_.octave = p.octave;
         if (int (p.shape) >= 0 && int (p.shape) <= int (GrainShape::clear)) p_.shape = p.shape;
         p_.freeze = p.freeze;
         aim();
@@ -173,11 +178,15 @@ public:
     static float snapToScale (float semis, GrainScale scale) noexcept
     {
         if (scale == GrainScale::off) return semis;
-        static constexpr int kOct[] { 0 }, kFifths[] { 0, 7 }, kMajor[] { 0, 2, 4, 5, 7, 9, 11 }, kMinor[] { 0, 2, 3, 5, 7, 8, 10 };
+        static constexpr int kOct[] { 0 }, kFifths[] { 0, 7 }, kMajor[] { 0, 2, 4, 5, 7, 9, 11 }, kMinor[] { 0, 2, 3, 5, 7, 8, 10 },
+                             kDom7[] { 0, 4, 7, 10 }, kMaj7[] { 0, 4, 7, 11 }, kMin7[] { 0, 3, 7, 10 };
         const int* s = kOct; int count = 1;
         if (scale == GrainScale::fifths) { s = kFifths; count = 2; }
         else if (scale == GrainScale::major) { s = kMajor; count = 7; }
         else if (scale == GrainScale::minor) { s = kMinor; count = 7; }
+        else if (scale == GrainScale::dom7) { s = kDom7; count = 4; }
+        else if (scale == GrainScale::maj7) { s = kMaj7; count = 4; }
+        else if (scale == GrainScale::min7) { s = kMin7; count = 4; }
         float best = 0.0f;
         for (int o = -36; o <= 24; o += 12)
             for (int k = 0; k < count; ++k)
@@ -187,6 +196,16 @@ public:
                 if (std::fabs (float (v) - semis) < std::fabs (best - semis)) best = float (v);
             }
         return best;
+    }
+
+    // The octave a grain is thrown by, from u (0 to 1): two grains in three jump, the third stays
+    // on its note; Both sends the jumpers up and down alike (D-186).
+    static float octaveJump (GrainOctave o, double u) noexcept
+    {
+        if (o == GrainOctave::off || u >= 2.0 / 3.0) return 0.0f;
+        if (o == GrainOctave::up) return 12.0f;
+        if (o == GrainOctave::down) return -12.0f;
+        return u < 1.0 / 3.0 ? 12.0f : -12.0f;
     }
 
     // For the tests.
@@ -217,7 +236,9 @@ private:
         Grain* g = nullptr;
         for (auto& x : grains_) if (! x.on) { g = &x; break; }
         if (g == nullptr) return;
-        const float semis = snapToScale (float ((unit() * 2.0 - 1.0) * double (p_.spread) * 24.0), p_.scale);
+        float semis = snapToScale (float ((unit() * 2.0 - 1.0) * double (p_.spread) * 24.0), p_.scale);
+        // Off draws nothing, so the cloud is as it was to the bit.
+        if (p_.octave != GrainOctave::off) semis += octaveJump (p_.octave, unit());
         // Never past two octaves either way, whatever the pitch and the scatter add to.
         const double rate = std::pow (2.0, double (std::clamp (p_.pitch + semis, -24.0f, 24.0f)) / 12.0);
         const int len = std::max (1, int (std::lround (sizeNow_ * 0.001 * sr_)));

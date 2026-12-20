@@ -36,10 +36,10 @@ namespace {
 //  18  The front panel's own Shimmer/Texture (D-107), adding nothing in older projects
 //  19  Brightness (D-110), untouched in older projects
 //  20  Scoop and the grains' Soften (D-184), both at 0 in older projects, which sound as they did
-constexpr int kStateVersion = 20;
+constexpr int kStateVersion = 21;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -170,6 +170,9 @@ void migrate (juce::ValueTree& tree)
     // Before Scoop and Soften: neither (D-184). A new instance starts with both on.
     add (P::belowScoop, 0.0f);
     add (P::grainSoften, 0.0f);
+
+    // Before Octave: off (D-186).
+    add (P::grainOctave, 0.0f);
 }
 }
 
@@ -368,7 +371,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::grainDensity, steps (1.0f, 40.0f, 1), 8.0f, grainsASecond, kGrain);
     fl (P::grainPitch, steps (-24.0f, 24.0f, 1), 0.0f, semis, kGrain);
     fl (P::grainSpread, steps (0.0f, 100.0f, 10), 20.0f, pct, kGrain);
-    choice (P::grainScale, { "Off", "Octaves", "Fifths", "Major", "Minor" }, 2, kGrain);
+    // Saved by place in the list: new ones only ever go on the end (D-186).
+    choice (P::grainScale, { "Off", "Octaves", "Fifths", "Major", "Minor", "Dom 7th", "Maj 7th", "Min 7th" }, 2, kGrain);
     fl (P::grainPosition, steps (0.0f, 100.0f, 10), 30.0f, pct, kGrain);
     fl (P::grainPan, steps (0.0f, 100.0f, 10), 60.0f, pct, kGrain);
     fl (P::grainReverse, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrain);
@@ -414,6 +418,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     auto orOff = [] (float v, int) { return v <= 0.0f ? String ("Off") : String (v, 1) + " %"; };
     fl (P::belowScoop, steps (0.0f, 100.0f, 10), 97.0f, orOff, kSoften);
     fl (P::grainSoften, steps (0.0f, 100.0f, 10), 40.0f, orOff, kSoften);
+    choice (P::grainOctave, { "Off", "Up", "Down", "Both" }, 0, kOctave);
     return l;
 }
 
@@ -476,7 +481,7 @@ ParalluxProcessor::ParalluxProcessor()
     for (std::size_t k = 0; k < kEnvs; ++k) pEnv[k] = raw (*env[k]);
     const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
                                     &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming,
-                                    &P::grainRoom, &P::grainSoften };
+                                    &P::grainRoom, &P::grainSoften, &P::grainOctave };
     for (std::size_t k = 0; k < kGrains; ++k) pGrain[k] = raw (*grain[k]);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
@@ -636,7 +641,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.grain.density   = grain (2);
     p.grain.pitch     = grain (3);
     p.grain.spread    = grain (4) / 100.0f;
-    p.grain.scale     = px::GrainScale (juce::jlimit (0, 4, juce::roundToInt (grain (5))));
+    p.grain.scale     = px::GrainScale (juce::jlimit (0, 7, juce::roundToInt (grain (5))));
     p.grain.position  = grain (6) / 100.0f;
     p.grain.panSpread = grain (7) / 100.0f;
     p.grain.reverse   = grain (8) / 100.0f;
@@ -645,6 +650,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.grain.timing    = grain (11) / 100.0f;
     p.grain.room      = grain (12) / 100.0f;
     p.grain.soften    = grain (13) / 100.0f;
+    p.grain.octave    = px::GrainOctave (juce::jlimit (0, 3, juce::roundToInt (grain (14))));
 
     auto env = [this] (std::size_t k) { return pEnv[k]->load(); };
     p.env.trigger = px::EnvTrigger (juce::jlimit (0, 2, juce::roundToInt (env (0))));

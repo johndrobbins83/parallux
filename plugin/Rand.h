@@ -96,7 +96,7 @@ inline constexpr Range kAll[] {
     { "grain.size",           40.0f, 400.0f, 0.5f, false },
     { "grain.density",         4.0f,  30.0f, 0.5f, false },
     { "grain.spread",          0.0f,  80.0f, 0.5f, false },
-    { "grain.scale",           0.0f,   4.0f, 0.5f, true  },
+    { "grain.scale",           0.0f,   7.0f, 0.5f, true  },
     { "grain.position",        0.0f,  80.0f, 0.5f, false },
     { "grain.panSpread",      20.0f, 100.0f, 0.5f, false },
     { "grain.reverse",         0.0f,  60.0f, 0.5f, false },
