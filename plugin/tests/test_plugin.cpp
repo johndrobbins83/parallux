@@ -2748,7 +2748,7 @@ void presets()
             {
                 const auto* listed = std::find_if (px::presets::kAll[i].values.begin(), px::presets::kAll[i].values.end(), [w] (auto& v) { return w->paramID == v.first; });
                 auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (r);
-                // Made before Scoop and Soften, so without them, but for Init (D-184).
+                // Without Scoop and Soften unless it names them, but for Init (D-184, D-185).
                 if (listed == px::presets::kAll[i].values.end() && i > 0 && (w->paramID == "below.scoop" || w->paramID == "grain.soften")) as = as && r->getValue() == 0.0f;
                 else if (listed == px::presets::kAll[i].values.end()) as = as && r->getValue() == ranged->getDefaultValue();
                 else
@@ -3153,10 +3153,13 @@ void calmed (const char* picture)
         check (both (r, 97, 40), "and so is Init");
         for (int i = 1; i < px::presets::kCount; ++i)
         {
+            // John (D-185): both in the Below presets, Soften wherever grains are played, neither elsewhere.
             r.setCurrentProgram (i);
-            if (! both (r, 0, 0)) check (false, "preset " + std::to_string (i + 1) + " sounds as it was made, without either");
+            const bool below = juce::String (px::presets::kAll[i].name).startsWith ("Below:");
+            const bool grains = r.settings().onAxis().grain.mix > 0.0f;
+            check (both (r, below ? 97.0f : 0.0f, below || grains ? 40.0f : 0.0f),
+                   std::string (px::presets::kAll[i].name) + (below ? " has Scoop and Soften" : grains ? " plays grains, and has Soften" : " has neither"));
         }
-        check (true, "every other factory preset was looked at");
     }
     {
         // Down in Deep Sea the marks show the note it calms, and the page draws them.

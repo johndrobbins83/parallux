@@ -3328,3 +3328,11 @@ shimmer in it. To settle with John: amount, depth, width, and whether Soften nee
 - The Axis slam test is held to the yardstick it always was, the parked plugin with Soften at 0: with it on, the parked
   cloud bends the sound a third as much, and the limit would have shrunk with it. Slammed: 0.0086, before 0.0098.
 - CPU: both together add 0.8% of a core in Underworld, 1.0 in Deep Sea, 0.3 in Heaven. All 40 tests pass.
+
+**D-185 · The factory presets have Scoop and Soften (2026-12-20).** John: "yes add them to the presets like you said".
+All 13 Below presets have Scoop 97% and Soften 40%; the 15 above Land that play grains, the Axis's own included, have
+Soften 40%. Studio, Sky and the three Heavens without grains have neither.
+Measured on five of his files (pads, piano, vocal, drums, synth), before and after: above Land within 0.8 dB. Below, the
+deep ones are quieter by what Scoop calms: most Deep Sea for Vocals (up to 3.4 dB), Sunken Cathedral (3.5), Deep Sea
+(2.6) and Bubbling (2.1). The most any loses in mono is at most 0.2 dB more than it was. Not turned back up (rule 8).
+Projects already saved from a preset keep what they were saved with.

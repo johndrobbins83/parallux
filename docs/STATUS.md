@@ -153,8 +153,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   It passed on the Mac too (run 50560053136).
   Every delay, shimmer, reverb and room knob is heard when turned (D-182); Send on the L C R and Room pages. Saved
   projects and presets as they were. For beta 2, installed for FL; John to hear it.
-  Scoop (Below page) and Soften (Grains page) are in, at John's 97% and 40% in a new instance, 0 in older projects and
-  the factory presets (D-183, D-184). Installed for FL; John to hear them, and to say whether the presets get them.
+  Scoop (Below page) and Soften (Grains page) are in, at John's 97% and 40% in a new instance, 0 in older projects
+  (D-183, D-184). The Below presets have both and those that play grains Soften (D-185). Installed for FL; John to hear.
   Beta 2 then has all that was settled for it (2026-12-19). For beta 3: one big
   envelope page, four assignable envelopes with curves; and a six-band EQ on its own tab, last before the guard.
   Packaging beta 2: set PX_RELEASE_LABEL to "beta 2" first (CMakeLists, the build folder's cache, and the

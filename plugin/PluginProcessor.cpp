@@ -1064,8 +1064,8 @@ void ParalluxProcessor::setCurrentProgram (int index)
     for (auto* q : getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
             r->setValueNotifyingHost (r->getDefaultValue());
-    // The presets were tuned by ear before Scoop and Soften, and sound as they did: one that wants them
-    // names them. Init is a new instance (D-184).
+    // Scoop and Soften are in the presets that name them, and in no other (D-185). Init is a new
+    // instance (D-184).
     if (index > 0)
         for (const auto* i : { &px::param::belowScoop, &px::param::grainSoften })
             if (auto* r = params.getParameter (i->id)) r->setValueNotifyingHost (0.0f);
