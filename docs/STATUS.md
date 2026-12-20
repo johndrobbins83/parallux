@@ -150,6 +150,12 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Readable Text now starts on where Windows' text size is over 100% (D-180); beta 1 never did. For beta 2.
   The update notice (D-181): a button under the wordmark when buffterrieraudio.com/parallux-version.txt names a
   newer version, opening the testers' page; Check for Updates in the presets menu. For beta 2, installed for FL.
+  It passed on the Mac too (run 50560053136).
+  Every delay, shimmer, reverb and room knob is heard when turned (D-182); Send on the L C R and Room pages. Saved
+  projects and presets as they were. For beta 2, installed for FL; John to hear it.
+  Settled with John 2026-12-19, next: for beta 2, Scoop (below; calms the narrow peaks the below stage adds, auto,
+  one knob), from a test page first, then a Soften for the grains (clicks on pads and bells). For beta 3: one big
+  envelope page, four assignable envelopes with curves; and a six-band EQ on its own tab, last before the guard.
   Packaging beta 2: set PX_RELEASE_LABEL to "beta 2" first (CMakeLists, the build folder's cache, and the
   feedback tests, which name it); then, once the testers' page has it, John uploads dist\parallux-version.txt.
 Stage: B - workshop and repo setup: DONE 2026-11-28

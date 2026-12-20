@@ -100,6 +100,8 @@ inline constexpr Info sendLow   { "space.send.low", "Low Send",
     "Sends the low band to the room, on top of what its Distance sends. The direct sound keeps its level." };
 inline constexpr Info send      { "space.send.mid", "Mid Send",
     "Sends the middle band to the room, on top of what its Distance sends. The direct sound keeps its level." };
+inline constexpr Info sendAll   { "", "Send",
+    "How much goes to the reverb, all three bands together, on top of what their Distance sends. Each band has its own Send on the Field page." };
 inline constexpr Info sendHigh  { "space.send.high", "High Send",
     "Sends the high band to the room, on top of what its Distance sends. The direct sound keeps its level." };
 inline constexpr Info sizeA     { "space.size.a", "Size A",
@@ -137,17 +139,17 @@ inline constexpr Info reverbC       { "reverb.centre", "Reverb Centre",
 inline constexpr Info reverbR       { "reverb.right", "Reverb Right",
     "How much of the right side goes to the reverb, in the right ear. A mono sound has none." };
 inline constexpr Info echoL         { "delay.left", "Delay Left",
-    "How much of the left side goes to the delay, starting on the left. A mono sound has none. Needs a Send or a Distance up." };
+    "How much of the left side goes to the delay, starting on the left. A mono sound has none: use Centre." };
 inline constexpr Info echoC         { "delay.centre", "Delay Centre",
-    "How much of what the two sides share goes to the delay. All of a mono sound is this. Needs a Send or a Distance up." };
+    "How much of what the two sides share goes to the delay. All of a mono sound is this." };
 inline constexpr Info echoR         { "delay.right", "Delay Right",
-    "How much of the right side goes to the delay, starting on the right. A mono sound has none. Needs a Send or a Distance up." };
+    "How much of the right side goes to the delay, starting on the right. A mono sound has none: use Centre." };
 inline constexpr Info haloL         { "shimmer.left", "Shimmer Left",
-    "How much of the left side goes to the shimmer. A mono sound has none. Needs a Send or a Distance up." };
+    "How much of the left side goes to the shimmer. A mono sound has none: use Centre." };
 inline constexpr Info haloC         { "shimmer.centre", "Shimmer Centre",
-    "How much of what the two sides share goes to the shimmer. All of a mono sound is this. Needs a Send or a Distance up." };
+    "How much of what the two sides share goes to the shimmer. All of a mono sound is this." };
 inline constexpr Info haloR         { "shimmer.right", "Shimmer Right",
-    "How much of the right side goes to the shimmer. A mono sound has none. Needs a Send or a Distance up." };
+    "How much of the right side goes to the shimmer. A mono sound has none: use Centre." };
 inline constexpr Info delayTime     { "delay.time", "Delay Time",
     "The time between echoes, in notes or bars of the host, when Delay Sync is on. Longer than 8 seconds it is halved until it fits." };
 inline constexpr Info delayMs       { "delay.ms", "Delay Speed",

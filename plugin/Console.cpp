@@ -193,6 +193,57 @@ Dial::Dial (ParalluxProcessor& p, const P::Info& info, String l, bool b)
         setDoubleClickReturnValue (true, q->convertFrom0to1 (q->getDefaultValue()));
 }
 
+void Dial::setTogether (const P::Info& w, const P::Info& low, const P::Info& high)
+{
+    words = &w;
+    mates.clear();
+    for (const auto* i : { &low, &high })
+        if (auto* q = proc.state().getParameter (i->id)) mates.push_back ({ q, px::owned::find (i->id), q->convertFrom0to1 (q->getValue()), 0.0 });
+    setTitle (w.name);
+    setComponentID (juce::String (info.id) + ".all");
+    describe();
+}
+
+// By hand, before anything hears of the new value (the attachment is told after this): what the
+// control shapes is made to be heard (D-182), and the other bands go along.
+void Dial::valueChanged()
+{
+    if (! byHand) return;
+    if (mates.empty()) { proc.wake (info.id); return; }
+    for (auto& m : mates)
+    {
+        const float to = m.q->convertTo0to1 (float (juce::jlimit (0.0, 100.0, getValue() + m.off)));
+        if (to == m.q->getValue()) continue;
+        if (! held) m.q->beginChangeGesture();
+        m.q->setValueNotifyingHost (to);
+        if (! held) m.q->endChangeGesture();
+    }
+}
+
+void Dial::startedDragging() { held = true;  for (auto& m : mates) m.q->beginChangeGesture(); }
+void Dial::stoppedDragging() { held = false; for (auto& m : mates) m.q->endChangeGesture(); }
+
+void Dial::mouseDrag (const juce::MouseEvent& e)
+{
+    const juce::ScopedValueSetter<bool> hand (byHand, true);
+    juce::Slider::mouseDrag (e);
+}
+
+void Dial::giveBack()
+{
+    if (entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; }
+    for (auto& m : mates)
+    {
+        if (m.entry != nullptr) proc.setOwned (m.entry->own, false);
+        if (m.q->getValue() == m.q->getDefaultValue()) continue;
+        m.q->beginChangeGesture();
+        m.q->setValueNotifyingHost (m.q->getDefaultValue());
+        m.q->endChangeGesture();
+    }
+    describe();
+    repaint();
+}
+
 void Dial::setCompact (bool c) { compact = c; repaint(); }
 
 void Dial::setOwn (std::function<float()> f)
@@ -248,7 +299,7 @@ juce::String Dial::readout() const
 // Taken over or following, in what a screen reader and the hover help say (rule 17).
 void Dial::describe()
 {
-    juce::String d (info.description);
+    juce::String d ((words != nullptr ? *words : info).description);
     if (own) d << " The dial shows the total, up to all there is, with a white dot at the place's own.";
     if (entry != nullptr)
     {
@@ -276,6 +327,8 @@ void Dial::setHeard (const px::Params& free)
     const bool moved = ! heardSet || v != heard;
     heard = v;
     heardSet = true;
+    for (auto& m : mates)
+        if (m.entry != nullptr) m.heard = px::Params::field (free, m.entry->own) * m.entry->scale;
     if (o != ownedShown) { ownedShown = o; describe(); repaint(); }
     else if (moved && ! o) repaint();
 }
@@ -283,13 +336,26 @@ void Dial::setHeard (const px::Params& free)
 // From where it showed: the parameter is set to what the Axis had it at, then owned.
 void Dial::takeOver()
 {
-    if (entry == nullptr || isOwned()) return;
-    const double from = live().clipValue (shownValue());     // the Axis can bring more than is heard
-    proc.setOwned (entry->own, true);
-    setValue (from, juce::sendNotificationSync);    // through the attachment, as one gesture
-    ownedShown = true;
-    describe();
-    repaint();
+    if (entry != nullptr && ! isOwned())
+    {
+        const double from = live().clipValue (shownValue());     // the Axis can bring more than is heard
+        proc.setOwned (entry->own, true);
+        setValue (from, juce::sendNotificationSync);    // through the attachment, as one gesture
+        ownedShown = true;
+        describe();
+        repaint();
+    }
+    for (auto& m : mates)
+    {
+        if (heardSet && m.entry != nullptr && ! proc.owns (m.entry->own))
+        {
+            proc.setOwned (m.entry->own, true);
+            m.q->beginChangeGesture();
+            m.q->setValueNotifyingHost (m.q->convertTo0to1 (juce::jlimit (0.0f, 100.0f, m.heard)));
+            m.q->endChangeGesture();
+        }
+        m.off = double (m.q->convertFrom0to1 (m.q->getValue())) - getValue();
+    }
 }
 
 void Dial::mouseDown (const juce::MouseEvent& e)
@@ -301,12 +367,13 @@ void Dial::mouseDown (const juce::MouseEvent& e)
 void Dial::mouseDoubleClick (const juce::MouseEvent& e)
 {
     juce::Slider::mouseDoubleClick (e);      // to the default, where the place lands as tuned
-    if (entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; describe(); repaint(); }
+    if (entry != nullptr) giveBack();
 }
 
 void Dial::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
 {
     takeOver();
+    const juce::ScopedValueSetter<bool> hand (byHand, true);
     juce::Slider::mouseWheelMove (e, w);
 }
 
@@ -319,8 +386,9 @@ bool Dial::keyPressed (const juce::KeyPress& k)
                    || code == K::pageUpKey || code == K::pageDownKey || code == K::homeKey || code == K::endKey;
     if (step && ! (k.getModifiers().isCtrlDown() || k.getModifiers().isAltDown() || k.getModifiers().isCommandDown())) takeOver();
     const auto r = live();
+    const juce::ScopedValueSetter<bool> hand (byHand, ! back);
     const bool used = stepByKeys (*this, k, r.getStart(), r.getEnd());
-    if (used && back && entry != nullptr) { proc.setOwned (entry->own, false); ownedShown = false; describe(); repaint(); }
+    if (used && back && entry != nullptr) giveBack();
     return used;
 }
 

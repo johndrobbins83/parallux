@@ -77,6 +77,22 @@ struct Params
     ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };  // shimmer.*
     DelayParams delay;          // delay.*; the seconds from the tempo, by the caller
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;    // what left, centre and right send
+    // The delay and the shimmer on their own (D-182): on, what is set on them is taken from the sound
+    // itself, whatever is sent; what a place or Shimmer/Texture adds is still taken from what is sent,
+    // as it was tuned. Off, all of it is, as in a project saved before.
+    bool effectsFree = false;
+    Amounts echoSent, haloSent;     // of echo and halo, what was added: up to this much is of what is sent
+    static Amounts straight (const Amounts& all, const Amounts& sent) noexcept
+    {
+        return { std::max (0.0f, all.left - sent.left), std::max (0.0f, all.centre - sent.centre), std::max (0.0f, all.right - sent.right) };
+    }
+    static bool any (const Amounts& a) noexcept { return a.left > 0.0f || a.centre > 0.0f || a.right > 0.0f; }
+    Amounts echoStraight() const noexcept { return effectsFree ? straight (echo, echoSent) : Amounts {}; }
+    Amounts haloStraight() const noexcept { return effectsFree ? straight (halo, haloSent) : Amounts {}; }
+    // Whether anything reaches each, as these settings stand (after onAxis()), for the window.
+    bool sends() const noexcept { return usesRoom() || (grain.mix > 0.0f && grain.room > 0.0f); }
+    bool echoHeard() const noexcept { return any (echoStraight()) || (sends() && any (echo)); }
+    bool haloHeard() const noexcept { return any (haloStraight()) || (sends() && any (halo)); }
     float shimmerWidth = 1.0f;  // the shimmer's return, times the room's width (D-107); 1 as the room
     float brightness = 0.0f;    // tone.bright, -1 to +1: the top, up to 8 dB either way (D-110)
 
@@ -261,9 +277,9 @@ struct Params
             r->decay = placeAtRatio (r->decay, at.decayTimes, r0.decay, 0.2f, 12.0f);
             r->damp = placeAtRatio (r->damp, at.dampTimes, r0.damp, 1000.0f, 20000.0f);
         }
-        for (Amounts* m : { &p.echo, &p.halo })
+        for (Amounts* m : { &p.echo, &p.halo, &p.echoSent, &p.haloSent })
         {
-            const float by = m == &p.echo ? at.echo : at.halo;
+            const float by = m == &p.echo || m == &p.echoSent ? at.echo : at.halo;
             for (float* v : { &m->left, &m->centre, &m->right }) add (*v, by, 0.0f, 0.0f, 1.0f);
         }
         add (p.delay.feedback, at.feedback, d.delay.feedback, 0.0f, 0.95f);
@@ -361,6 +377,7 @@ struct Params
             && width == 1.0f && decorr == 0.0f && haasMs == 0.0f
             && ! (texture.levelDb > -60.5f)
             && ! (grain.mix > 0.0f)
+            && ! any (echoStraight()) && ! any (haloStraight())
             && brightness == 0.0f
             && ! env.any();
     }
@@ -469,7 +486,8 @@ public:
             d->setHorizon (p.horizon);
             d->setAir (p.air);
         }
-        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, p.echo, p.halo, p.shimmerWidth };
+        const Amounts echoOwn = p.echoStraight(), haloOwn = p.haloStraight();
+        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, Params::straight (p.echo, echoOwn), Params::straight (p.halo, haloOwn), echoOwn, haloOwn, p.shimmerWidth };
         if (roomAt_[0] < 0.0f) snapRooms();
         sendWet();
         distBase_[0] = ownOrMid (p.distLow, p.dist); distBase_[1] = p.dist; distBase_[2] = ownOrMid (p.distHigh, p.dist);
@@ -693,6 +711,10 @@ public:
             ms = panned (ms, pan);
             decode (ms, l, r);
             StereoFrame sent;
+            // The sound itself, for the delay and the shimmer on their own (D-182): as panned and as wide
+            // as it is, before its distance.
+            const bool straight = wet_.straight();
+            StereoFrame sound { l, r };
             if (far) dist_.process (l, r, sent);
 
             if (wantSplit || splitting())
@@ -721,7 +743,8 @@ public:
                 mi = panned (mi, pan);
                 hi = panned (hi, panHigh);
                 float sl, sr;
-                StereoFrame bandSent;
+                StereoFrame bandSent, bandSound;
+                if (straight) decode ({ lo.mid + mi.mid + hi.mid, lo.side + mi.side + hi.side }, bandSound.left, bandSound.right);
                 if (far)
                 {
                     StereoFrame a, b, c;
@@ -740,6 +763,11 @@ public:
                 advanceSplit (wantSplit);
                 sent.left  += (bandSent.left  - sent.left)  * split_;
                 sent.right += (bandSent.right - sent.right) * split_;
+                if (straight)
+                {
+                    sound.left  += (bandSound.left  - sound.left)  * split_;
+                    sound.right += (bandSound.right - sound.right) * split_;
+                }
                 l += (sl - l) * split_;
                 r += (sr - r) * split_;
                 dryL += (bl.low + bl.mid + bl.high - dryL) * split_;
@@ -756,10 +784,12 @@ public:
             {
                 sent.left  += cloud.left * toRoom;
                 sent.right += cloud.right * toRoom;
+                sound.left  += cloud.left * toRoom;
+                sound.right += cloud.right * toRoom;
             }
-            if (far || cloudToRoom || wet_.running())
+            if (far || cloudToRoom || straight || wet_.running())
             {
-                const StereoFrame wet = wet_.process (sent, far || cloudToRoom);
+                const StereoFrame wet = wet_.process (sent, far || cloudToRoom, sound);
                 l += wet.left * shaped.wet;
                 r += wet.right * shaped.wet;
             }

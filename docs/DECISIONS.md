@@ -3276,3 +3276,22 @@ Claude's calls:
 - A thread of its own, only while a window is open, cancelled when it closes: 2 ms with a website that never answers.
 Tests use a server on this computer; test_plugin --look reads the real file, by hand. All 38 tests pass. The file is not
 on the website yet. Every beta must raise PX_RELEASE_LABEL, or it would announce itself.
+
+**D-182 · Every knob of the delay, the shimmer, the reverb and the room is heard when it is turned (2026-12-19).**
+John: "the delay doesnt seem responsive ... it doesnt do anyting when I turn the knobs in LCR", then "I like the
+send knob, but it doesnt feel intuitive". Measured: Delay at 100% with Send and Distance at 0, their defaults,
+was exactly silent, and the page drew its echoes lit. Settled with him, "yes build this first":
+- The Delay and Shimmer rows are fed by the sound itself, whatever Send is: as loud as a Send at 100% made them.
+  What the Axis's places and Shimmer/Texture add to them still goes by what is sent, so both are as they were, to
+  the bit, and a dial taken over from the Axis does not jump. Send is now how much reverb there is.
+- Send is on the L C R and Room pages too, one dial for the three bands, keeping them as far apart as they were.
+- Turned by hand, a Reverb or Room knob with nothing sent brings Send to 30%; a Delay or Shimmer knob (Time,
+  Feedback, Tone ...) with its row at 0 brings the row to 30%. Only by hand in the window, as D-176: never by
+  automation, a preset or a project. Reverb at 0 is brought up too by a Room knob.
+- The pictures light only for what is heard, the Axis's included; silent, they say what to turn up, and that a
+  mono sound is all Centre. Air is dimmed while no band has Distance.
+Saved work is as it was: "effectsFree", a property of the state (no new parameter), is off where a project, preset
+file or slot does not name it, in the factory presets that set a delay or shimmer, and after Rand. There the old
+rule holds until one of those dials is turned by hand while neither effect is heard or neither is set.
+Tests: test_free (new); knobsHeard turns 27 dials from silence and hears each. Tests that held the old rule
+("by itself nulls", "Needs a Send or a Distance") now hold the new one; no threshold moved. All 38 pass.

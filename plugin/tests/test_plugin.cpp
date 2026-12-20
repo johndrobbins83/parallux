@@ -1697,12 +1697,15 @@ void sides()
         const Audio want = through (q);
         check (largest (got, 0, want, 0) < 1e-6 && largest (got, 1, want, 1) < 1e-6, std::string (m.id) + " reaches the chain");
         check (largest (want, 0, was, 0) + largest (want, 1, was, 1) > 1e-3, std::string (m.id) + " can be heard there");
-        // By itself, with nothing sent, it changes nothing.
+        // By itself, with nothing sent, it changes nothing, unless it is what the delay or the shimmer
+        // gets: those are heard on their own (D-182).
+        const bool own = m.id == std::string ("delay.left") || m.id == std::string ("delay.centre") || m.id == std::string ("delay.right")
+                      || std::string (m.id) == "shimmer.left" || std::string (m.id) == "shimmer.centre" || std::string (m.id) == "shimmer.right";
         ParalluxProcessor alone;
         set (alone, m.id, m.to);
         prepare (alone, 2, 2, 256);
         const Audio one = play (alone, in, 2, 256);
-        check (largest (one, 0, in, 0) == 0.0 && largest (one, 1, in, 1) == 0.0, std::string (m.id) + " by itself nulls");
+        check ((largest (one, 0, in, 0) == 0.0 && largest (one, 1, in, 1) == 0.0) == ! own, std::string (m.id) + (own ? " by itself is heard" : " by itself nulls"));
     }
 
     // The time, every note, at every tempo and bar the host may have; and free.
@@ -1746,7 +1749,7 @@ void sides()
         check (p.settings().delay.seconds == 0.25f, "and so is a new playback until it says");
     }
     for (const auto* i : { &px::param::echoL, &px::param::echoC, &px::param::echoR, &px::param::haloL, &px::param::haloC, &px::param::haloR })
-        check (juce::String (i->description).contains ("Needs a Send or a Distance"), std::string (i->name) + " says what it needs");
+        check (juce::String (i->description).contains (i == &px::param::echoC || i == &px::param::haloC ? "All of a mono sound is this" : "A mono sound has none: use Centre"), std::string (i->name) + " says what a mono sound needs");
     // Every interval.
     {
         const int semis[6] { -12, -5, 5, 7, 12, 19 };
@@ -3101,6 +3104,166 @@ void feedbackForm (const char* picture)
     check (c->feedbackPanel() != nullptr && c->feedbackPanel()->words().getText() == typed && ! c->screen().isVisible(), "opened again, what was typed is still there (D-173)");
     check (c->escape() && c->feedbackPanel() == nullptr && c->screen().isVisible(), "and Escape closes it");
 }
+// Any knob of the delay, the shimmer, the reverb and the room is heard when turned by hand (D-182);
+// nothing saved before sounds any different; the pictures say when there is nothing to hear and why.
+void knobsHeard (const char* picture)
+{
+    const Audio in = noise (2, 24000);
+    auto quiet = [&] (ParalluxProcessor& p) { p.prepareToPlay (48000.0, 512); const Audio out = play (p, in, 2, 512); bool same = true;
+        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 24000; ++i) same = same && out.getSample (ch, i) == in.getSample (ch, i);
+        return same; };
+    using K = juce::KeyPress;
+    struct Case { int page; const char* id; };
+    const Case all[] { { 2, "delay.left" }, { 2, "delay.centre" }, { 2, "delay.right" }, { 2, "delay.time" }, { 2, "delay.feedback" }, { 2, "delay.pingpong" },
+                       { 2, "delay.tone" }, { 2, "delay.width" }, { 2, "delay.pan" }, { 2, "shimmer.left" }, { 2, "shimmer.centre" }, { 2, "shimmer.right" },
+                       { 2, "shimmer.amount" }, { 2, "shimmer.feedback" }, { 2, "shimmer.tone" }, { 2, "reverb.left" }, { 2, "space.send.mid.all" },
+                       { 1, "space.size.a" }, { 1, "space.decay.a" }, { 1, "space.damp.a" }, { 1, "space.predelay.a" }, { 1, "space.link" }, { 1, "space.pan" },
+                       { 1, "space.width" }, { 1, "space.mix" }, { 1, "dist.horizon" }, { 1, "space.send.mid.all" } };
+    for (const auto& k : all)
+    {
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* d = drawerOf (e.get());
+        d->show (k.page);
+        px::ui::Dial* dial = nullptr;
+        for (auto* c : d->controls (k.page)) if (c->getComponentID() == k.id) dial = dynamic_cast<px::ui::Dial*> (c);
+        if (dial == nullptr) { check (false, std::string ("there is a dial ") + k.id); continue; }
+        const bool before = quiet (p);
+        for (int n = 0; n < 2; ++n) dial->keyPressed (K (dial->getValue() >= dial->getMaximum() ? K::pageDownKey : K::pageUpKey));
+        check (before && ! quiet (p), std::string ("silent until it is turned, and then heard: ") + k.id);
+    }
+    {
+        // Not by anything but a hand.
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        set (p, { { "delay.feedback", 80.0f }, { "space.size.a", 90.0f }, { "shimmer.amount", 90.0f } });
+        check (get (p, "delay.centre") == 0.0f && get (p, "space.send.mid") == 0.0f && quiet (p), "automation of the same controls brings nothing up");
+        p.wake ("space.size.a");
+        check (get (p, "space.send.low") == 30.0f && get (p, "space.send.mid") == 30.0f && get (p, "space.send.high") == 30.0f && get (p, "delay.centre") == 0.0f, "a room knob brings the three Sends to 30%, and no delay");
+        set (p, "space.send.mid", 5.0f);
+        p.wake ("space.size.a");
+        check (get (p, "space.send.mid") == 5.0f, "and leaves a Send that is up alone");
+        p.wake ("delay.time");
+        check (get (p, "delay.left") == 30.0f && get (p, "delay.centre") == 30.0f && get (p, "space.send.mid") == 5.0f, "a delay knob brings the Delay to 30%, and no more reverb");
+    }
+    {
+        // Saved before: no word of it, so as it was, to the bit.
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        set (p, { { "delay.centre", 80.0f }, { "shimmer.centre", 50.0f } });
+        check (! quiet (p) && p.effectsFree(), "in a new instance a Delay turned up is heard");
+        juce::MemoryBlock now;
+        p.getStateInformation (now);
+        auto xml = juce::AudioProcessor::getXmlFromBinary (now.getData(), int (now.getSize()));
+        check (xml->hasAttribute ("effectsFree"), "it is saved with the project");
+        ParalluxProcessor again;
+        prepare (again, 2, 2, 512);
+        again.setStateInformation (now.getData(), int (now.getSize()));
+        check (again.effectsFree() && ! quiet (again), "and comes back");
+        xml->removeAttribute ("effectsFree");
+        juce::MemoryBlock old;
+        juce::AudioProcessor::copyXmlToBinary (*xml, old);
+        ParalluxProcessor q;
+        prepare (q, 2, 2, 512);
+        q.setStateInformation (old.getData(), int (old.getSize()));
+        check (! q.effectsFree() && quiet (q), "a project from before, with a Delay up and nothing sent, is silent as it was");
+        q.storeSlot (0);
+        q.setCurrentProgram (0);
+        check (q.effectsFree(), "Init is the new way");
+        q.recallSlot (0);
+        check (! q.effectsFree() && quiet (q), "A keeps which it was");
+        q.wake ("delay.centre");
+        check (q.effectsFree() && ! quiet (q), "and turned by hand, it is heard");
+        q.randomise (*std::make_unique<juce::Random> (3));
+        check (! q.effectsFree(), "Rand is as it was tuned");
+        q.land();
+        check (q.effectsFree() && quiet (q), "Land is the sound itself");
+    }
+    {
+        // The factory presets: each against the chain as it was before.
+        int old = 0;
+        bool same = true;
+        for (int i = 0; i < px::presets::kCount; ++i)
+        {
+            ParalluxProcessor p;
+            p.setCurrentProgram (i);
+            auto now = p.settings(), was = now;
+            was.effectsFree = false;
+            old += p.effectsFree() ? 0 : 1;
+            now = now.onAxis(); was = was.onAxis();
+            same = same && ! px::Params::any (now.echoStraight()) && ! px::Params::any (now.haloStraight()) && now.echo.centre == was.echo.centre && now.halo.centre == was.halo.centre;
+        }
+        check (same && old > 0, "every factory preset has its delay and shimmer as it was made (" + std::to_string (old) + " set one)");
+    }
+    {
+        // Send, one dial for the three bands: they keep how far apart they are.
+        ParalluxProcessor p;
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* d = drawerOf (e.get());
+        d->show (px::ui::Drawer::Lcr);
+        px::ui::Dial* s = nullptr;
+        for (auto* c : d->controls (px::ui::Drawer::Lcr)) if (c->getComponentID() == "space.send.mid.all") s = dynamic_cast<px::ui::Dial*> (c);
+        if (s != nullptr)
+        {
+            set (p, { { "space.send.low", 10.0f }, { "space.send.mid", 40.0f }, { "space.send.high", 60.0f } });
+            s->keyPressed (K (K::pageUpKey));
+            check (std::fabs (get (p, "space.send.low") - 20.0f) < 0.11f && std::fabs (get (p, "space.send.mid") - 50.0f) < 0.11f && std::fabs (get (p, "space.send.high") - 70.0f) < 0.11f, "Send moves the three together");
+            s->keyPressed (K (K::deleteKey));
+            check (get (p, "space.send.low") == 0.0f && get (p, "space.send.mid") == 0.0f && get (p, "space.send.high") == 0.0f, "and Delete takes all three back");
+            // With the Axis up, it takes them over from where they are heard.
+            set (p, "macro.axis", 80.0f);
+            const auto heard = p.settings().onAxis();
+            for (auto* c : d->controls (px::ui::Drawer::Lcr)) if (auto* k = dynamic_cast<px::ui::Dial*> (c)) if (k->follows()) k->setHeard (p.heardFree());
+            s->takeOver();
+            const auto after = p.settings().onAxis();
+            check (heard.send > 0.0f && std::fabs (after.send - heard.send) < 2e-3f && std::fabs (after.sendLow - heard.sendLow) < 2e-3f && std::fabs (after.sendHigh - heard.sendHigh) < 2e-3f
+                       && p.owns (px::Params::Own::sendLow) && p.owns (px::Params::Own::sendHigh), "taken over from the Axis, none of the three jumps");
+        }
+        else check (false, "Send is on the L C R page");
+    }
+    {
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+        auto* d = drawerOf (e.get());
+        auto view = [&] (int page, const char* t) -> juce::Component* { for (auto* c : d->controls (page)) if (c->getTitle() == t) return c; return nullptr; };
+        auto* echoes = dynamic_cast<px::ui::LcrView*> (view (2, "Echoes"));
+        auto* climb = dynamic_cast<px::ui::LcrView*> (view (2, "Shimmer Passes"));
+        auto* room = dynamic_cast<px::ui::RoomView*> (view (1, "The Room"));
+        check (echoes->silence() == "SILENT: TURN UP DELAY" && climb->silence() == "SILENT: TURN UP SHIMMER" && room->silence() == "SILENT: TURN UP SEND", "silent, each picture says what to turn");
+        auto shot = [&] (const char* name)
+        {
+            if (picture == nullptr) return;
+            const auto out = juce::File::getCurrentWorkingDirectory().getChildFile (name);
+            out.deleteFile();
+            juce::FileOutputStream st (out);
+            juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds()), st);
+        };
+        dynamic_cast<ParalluxEditor*> (e.get())->frontPanel()->openDrawer (true);
+        d->show (px::ui::Drawer::Lcr); shot ("heard-lcr-silent.png");
+        d->show (px::ui::Drawer::Room); shot ("heard-room-silent.png");
+        p.setEffectsFree (false);
+        set (p, "delay.left", 50.0f);
+        check (echoes->silence() == "SILENT: TURN UP SEND" && ! echoes->sent(), "in an older project, that the Send is what is missing");
+        p.setEffectsFree (true);
+        check (echoes->sent(), "and on its own it lights up");
+        p.startMetering();
+        Audio mono = noise (1, 24000), both (2, 24000);
+        for (int ch = 0; ch < 2; ++ch) both.copyFrom (ch, 0, mono, 0, 0, 24000);
+        (void) play (p, both, 2, 512);
+        check (echoes->silence() == "MONO SOUND: TURN UP DELAY CENTRE", "on a mono sound, that Left alone hears nothing (" + echoes->silence().toStdString() + ")");
+        p.stopMetering();
+        set (p, { { "delay.centre", 50.0f }, { "space.send.mid", 20.0f }, { "shimmer.centre", 30.0f } });
+        check (echoes->sent() && climb->sent() && room->silence().isEmpty(), "and with each up, all are lit");
+        d->show (px::ui::Drawer::Lcr); d->refresh(); shot ("heard-lcr.png");
+        d->show (px::ui::Drawer::Room); d->refresh(); shot ("heard-room.png");
+        set (p, { { "delay.left", 0.0f }, { "delay.centre", 0.0f }, { "space.send.mid", 0.0f }, { "shimmer.centre", 0.0f }, { "macro.axis", 80.0f } });
+        check (echoes->sent() && room->silence().isEmpty(), "and with the Axis up, which brings its own");
+        check (p.getTailLengthSeconds() > 0.1, "with a tail for the host");
+    }
+}
+
 // The update notice (D-181). The website here is this computer: a server that says one thing to
 // whoever asks, or takes the request and says nothing. Nothing here goes online.
 struct OnePage final : juce::Thread
@@ -4532,8 +4695,10 @@ void frontPanel (const char* picture)
             for (auto* o : cs) check (o == c || ! o->getBounds().intersects (c->getBounds()), tab + ": not overlapping: " + name + " and " + o->getTitle().toStdString());
             if (c->getComponentID().isNotEmpty())
             {
-                auto* q = p.state().getParameter (c->getComponentID());
-                check (q != nullptr && q->getName (64) == c->getTitle(), tab + ": announced by its parameter's name: " + name);
+                // The one dial that is three parameters has a name of its own (D-182).
+                const bool all = c->getComponentID() == "space.send.mid.all";
+                auto* q = p.state().getParameter (all ? juce::String ("space.send.mid") : c->getComponentID());
+                check (q != nullptr && (all ? c->getTitle() == "Send" : q->getName (64) == c->getTitle()), tab + ": announced by its parameter's name: " + name);
             }
         }
         if (picture != nullptr)
@@ -5474,6 +5639,7 @@ int main (int argc, char** argv)
     sides();
     below();
     presets();
+    knobsHeard (argc > 8 ? argv[8] : nullptr);         // ... update.png heard.png (and others named heard-)
     updateNotice (argc > 7 ? argv[7] : nullptr);      // ... readable.png update.png
     readable (argc > 6 ? argv[6] : nullptr);      // ... contrast.png readable.png
     contrast (argc > 5 ? argv[5] : nullptr);      // ... keys.png contrast.png

@@ -8,6 +8,7 @@ namespace px::ui {
 
 namespace {
 namespace P = px::param;
+namespace C = px::ui::colour;
 using juce::Colour; using juce::String;
 constexpr float kSpan = 3.0f;                   // seconds the echoes are drawn over
 }
@@ -35,7 +36,7 @@ void LcrView::timerCallback()
     // still, dimmed, and is drawn again only when what it is drawn from changes (D-123 part 6).
     if (sent() && ! reducedMotion()) { shownKey.clear(); repaint(); return; }
     juce::String key;
-    key << int (sent()) << "|";
+    key << silence() << "|";
     if (kind == echoes) for (const auto& e : echoList()) key << e.at << "," << e.side << "," << e.level << "," << e.dark << ";";
     else { key << proc.settings().shimmer.interval << ":"; for (const auto& p : passes()) key << p.semitones << "," << p.level << ";"; }
     if (key != shownKey) { shownKey = key; repaint(); }
@@ -43,8 +44,20 @@ void LcrView::timerCallback()
 
 bool LcrView::sent() const
 {
-    if (kind == echoes) return value (P::echoL.id) + value (P::echoC.id) + value (P::echoR.id) > 0.0f;
-    return value (P::haloL.id) + value (P::haloC.id) + value (P::haloR.id) > 0.0f;
+    return silence().isEmpty();
+}
+
+juce::String LcrView::silence() const
+{
+    // As it is heard: with what the Axis and the front panel bring.
+    const auto p = proc.settings().onAxis();
+    const auto& a = kind == echoes ? p.echo : p.halo;
+    const String name = kind == echoes ? "DELAY" : "SHIMMER";
+    if (! px::Params::any (a)) return "SILENT: TURN UP " + name;
+    if (kind == echoes ? ! p.echoHeard() : ! p.haloHeard()) return "SILENT: TURN UP SEND";
+    const auto s = proc.signal();
+    if (a.centre <= 0.0f && s.monoInput && s.level > 0.0f) return "MONO SOUND: TURN UP " + name + " CENTRE";
+    return {};
 }
 
 std::vector<LcrView::Echo> LcrView::echoList() const
@@ -109,7 +122,7 @@ void LcrView::paint (juce::Graphics& g)
             g.setColour (juce::Colours::white.withAlpha (0.4f));
             g.fillRect (20 + ph / kSpan * (w - 40), 20.0f, 1.0f, h - 26);
         }
-        if (! any) text (g, "NOTHING SENT TO THE DELAY YET", w / 2, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 1.5f);
+        if (! any) text (g, silence(), w / 2, h / 2 + 6, 10, C::gold, juce::Justification::centred, 700, 1.0f);
         return;
     }
     const int step = proc.settings().shimmer.interval;
@@ -117,7 +130,7 @@ void LcrView::paint (juce::Graphics& g)
     int n = 0;
     for (const auto& p : passes())
     {
-        const float y = h - 18 - juce::jlimit (0.0f, 1.0f, (float (p.semitones) + 24.0f) / 96.0f) * (h - 34), x = 30.0f + float (n) * 40.0f;
+        const float y = h - 18 - juce::jlimit (0.0f, 1.0f, (float (p.semitones) + 24.0f) / 96.0f) * (h - 34), x = 12.0f + float (n) * 33.0f;
         const float a = (any ? 1.0f : 0.3f) * (0.4f + 0.6f * p.level);
         g.setColour (Colour (0xffbfe8ff).withAlpha (a));
         g.fillRoundedRectangle (x, y - 3, 30, 6, 3.0f);
@@ -128,7 +141,7 @@ void LcrView::paint (juce::Graphics& g)
         }
         ++n;
     }
-    if (! any) text (g, "NOTHING SENT TO THE SHIMMER YET", w / 2, h - 10, 9, px::ui::colour::faint, juce::Justification::centred, 700, 1.5f);
+    if (! any) text (g, silence(), w / 2, h - 18, 10, C::gold, juce::Justification::centred, 700, 1.0f);
 }
 
 } // namespace px::ui

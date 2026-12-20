@@ -21,7 +21,9 @@ public:
     // The shimmer's passes: each climbs by the interval, and fades by the feedback.
     struct Pass { int semitones; float level; };
     std::vector<Pass> passes() const;
-    bool sent() const;                          // anything sent to the delay (or the shimmer)
+    bool sent() const;                          // whether the delay (or the shimmer) is heard
+    // Why it is not, and what to turn; empty while it is (D-182).
+    juce::String silence() const;
 
 private:
     void timerCallback() override;

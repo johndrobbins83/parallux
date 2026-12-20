@@ -68,6 +68,9 @@ struct WetParams
     ShimmerParams shimmer { 0.5f, 12, 0.4f, 6000.0f };
     DelayParams delay;
     Amounts reverb { 1.0f, 1.0f, 1.0f }, echo, halo;
+    // What goes to the delay and the shimmer from the sound itself, whatever is sent (D-182). The three
+    // above are of what is sent, by the bands' Send and Distance.
+    Amounts echoStraight, haloStraight;
     float haloWidth = 1.0f;     // the shimmer's return, as wide as the room's times this, up to 2 (D-107)
 };
 
@@ -84,17 +87,21 @@ public:
         // the diffuser and the longest line.
         quietLen_ = std::max (1, int (0.6 * sampleRate));
         sides_.prepare (sampleRate);
+        straightSides_.prepare (sampleRate);
         reverb_.setDrift (kDrift);
         reverb_.prepare (sampleRate);
         halo_.prepare (sampleRate);
         delay_.prepare (sampleRate);
         for (auto& part : gain_) for (auto& g : part) g.prepare (sampleRate, 20.0f);
+        for (auto& part : straight_) for (auto& g : part) g.prepare (sampleRate, 20.0f);
         reset();
     }
 
     void reset() noexcept
     {
         sides_.reset();
+        straightSides_.reset();
+        hearing_ = false;
         reverb_.reset();
         halo_.reset();
         delay_.restart();
@@ -109,6 +116,7 @@ public:
         halo_.snap();
         delay_.snap();
         for (auto& part : gain_) for (auto& g : part) g.snap (g.target());
+        for (auto& part : straight_) for (auto& g : part) g.snap (g.target());
     }
 
     // A bad number leaves that setting as it was (D-29).
@@ -130,14 +138,29 @@ public:
             take (all[k]->centre, gain_[k][1]);
             take (all[k]->right,  gain_[k][2]);
         }
+        const Amounts* straight[2] { &p.echoStraight, &p.haloStraight };
+        for (int k = 0; k < 2; ++k)
+        {
+            take (straight[k]->left,   straight_[k][0]);
+            take (straight[k]->centre, straight_[k][1]);
+            take (straight[k]->right,  straight_[k][2]);
+        }
     }
 
     // Whether any of them is still on its way to nothing.
     bool running() const noexcept { return on_[kReverb] || on_[kEcho] || on_[kHalo]; }
 
-    // sending: whether anything is sent at all, quiet or not.
-    StereoFrame process (const StereoFrame& sent, bool sending) noexcept PX_NONBLOCKING
+    // Whether the sound itself is wanted by the delay or the shimmer, now or while it fades.
+    bool straight() const noexcept { return up (straight_[0]) || up (straight_[1]); }
+
+    // sending: whether anything is sent at all, quiet or not. sound: the sound itself, which only
+    // what is straight() hears.
+    StereoFrame process (const StereoFrame& sent, bool sending, const StereoFrame& sound = {}) noexcept PX_NONBLOCKING
     {
+        const bool direct = straight();
+        if (direct && ! hearing_) straightSides_.reset();
+        hearing_ = direct;
+        direct_ = direct ? straightSides_.process (sound) : Sides::Three {};
         // Nothing has been heard of it for long enough, so it begins as new.
         if (sending && ! running()) sides_.reset();
         const auto three = sides_.process (sent);
@@ -178,11 +201,15 @@ private:
         to.right += x.right;
     }
 
+    static bool up (const Smooth (&part)[3]) noexcept
+    {
+        for (const auto& g : part) if (g.target() != 0.0f || g.current() != 0.0f) return true;
+        return false;
+    }
+
     bool wanted (int k, bool sending) const noexcept
     {
-        if (! sending) return false;
-        for (const auto& g : gain_[k]) if (g.target() != 0.0f || g.current() != 0.0f) return true;
-        return false;
+        return (sending && up (gain_[k])) || (k != kReverb && up (straight_[k - 1]));
     }
 
     // What feeds this one, if it is running or should be.
@@ -191,6 +218,12 @@ private:
         a = gain_[k][0].next() * three.left;
         c = gain_[k][1].next() * three.centre;
         b = gain_[k][2].next() * three.right;
+        if (k != kReverb && up (straight_[k - 1]))
+        {
+            a += straight_[k - 1][0].next() * direct_.left;
+            c += straight_[k - 1][1].next() * direct_.centre;
+            b += straight_[k - 1][2].next() * direct_.right;
+        }
         if (! on_[k])
         {
             if (! wanted (k, sending)) return false;
@@ -209,10 +242,13 @@ private:
         if (quiet_[k] >= quietLen_) on_[k] = false;
     }
 
-    Sides sides_;
+    Sides sides_, straightSides_;
+    Sides::Three direct_;
+    bool hearing_ = false;          // whether straightSides_ heard the sample before
     Space reverb_, halo_;
     PingPong delay_;
     Smooth gain_[kParts][3];
+    Smooth straight_[2][3];         // the delay's and the shimmer's
     bool on_[kParts] {};
     int quiet_[kParts] {}, quietLen_ = 1;
 };

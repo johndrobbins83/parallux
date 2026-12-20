@@ -33,11 +33,21 @@ void RoomView::timerCallback()
     if (! isShowing()) return;
     std::vector<float> now;
     for (auto* id : kWatched) now.push_back (value (id));
-    if (now != seen) { seen = now; repaint(); }
+    auto why = silence();
+    if (now != seen || why != whySeen) { seen = now; whySeen = std::move (why); repaint(); }
 }
 
 // Link at its top is one room exactly: the division can round to a hair under it (D-172).
 float RoomView::apart() const { const float l = value (P::link.id); return l > 99.99f ? 0.0f : 1.0f - l / 100.0f; }
+
+juce::String RoomView::silence() const
+{
+    const auto p = proc.settings().onAxis();
+    if (! px::Params::any (p.reverb)) return "SILENT: TURN UP REVERB ON THE L C R PAGE";
+    if (! p.sends()) return "SILENT: TURN UP SEND";
+    if (p.space.level <= 0.0f) return "SILENT: TURN UP LEVEL";
+    return {};
+}
 
 juce::String RoomView::hearing() const
 {
@@ -94,7 +104,8 @@ void RoomView::paint (juce::Graphics& g)
     g.fillRect (hx + 11, hy - 4, 4.0f, 8.0f);
     juce::Path nose; nose.addTriangle (hx - 4, hy - 11, hx, hy - 17, hx + 4, hy - 11);
     g.fillPath (nose);
-    text (g, hearing(), r.getCentreX(), r.getBottom() - 12, 10, px::ui::colour::label, juce::Justification::centred, 700, 1);
+    const auto why = silence();
+    text (g, why.isEmpty() ? hearing() : why, r.getCentreX(), r.getBottom() - 12, 10, why.isEmpty() ? px::ui::colour::label : px::ui::colour::gold, juce::Justification::centred, 700, 1);
     g.restoreState();
 }
 

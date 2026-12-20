@@ -74,6 +74,14 @@ juce::NormalisableRange<float> steps (float lo, float hi, int perUnit, float ske
     return r;
 }
 
+// One of the six that say how much of the left, centre and right the delay and the shimmer get.
+bool isEffectSend (const juce::String& id)
+{
+    namespace P = px::param;
+    for (const auto* i : { &P::echoL, &P::echoC, &P::echoR, &P::haloL, &P::haloC, &P::haloR }) if (id == i->id) return true;
+    return false;
+}
+
 // Gives a saved state whatever it was saved too early to have, chosen so that it
 // sounds as it did. Goes by what is missing rather than by version alone, so a
 // state with no version, or a damaged one, is completed the same way.
@@ -587,6 +595,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.reverb = three (0);
     p.echo   = three (1);
     p.halo   = three (2);
+    p.effectsFree = effectsFree();
     const auto& note = kDelayNotes[juce::jlimit (0, int (std::size (kDelayNotes)) - 1, juce::roundToInt (pDelayTime->load()))];
     const double quarters = note.bars > 0.0 ? note.bars * quartersPerBar : note.quarters;
     p.delay.seconds  = pDelaySync->load() > 0.5f ? float (quarters * 60.0 / tempo) : pDelayMs->load() / 1000.0f;
@@ -705,6 +714,7 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
             if (moves (c)) { float& s = px::Params::field (p, c); s = juce::jmin (1.0f, s + 0.45f * x); }
         for (const Own c : { Own::haloL, Own::haloC, Own::haloR })
             if (moves (c)) { float& h = px::Params::field (p, c); h = juce::jmin (1.0f, h + x); }
+        p.haloSent = { x, x, x };       // what this adds is of what is sent, as it was tuned (D-182)
         if (moves (Own::shimmerAmount))   p.shimmer.amount   += x * juce::jmax (0.0f, 0.8f - p.shimmer.amount);
         if (moves (Own::shimmerFeedback)) p.shimmer.feedback += x * juce::jmax (0.0f, 0.6f - p.shimmer.feedback);
         p.shimmerWidth = 1.0f + x;
@@ -743,17 +753,16 @@ double ParalluxProcessor::getTailLengthSeconds() const
     // The ring, on its lowest pitch, takes 3 s; the large reverb, two of its lengths down to -120 dB.
     const auto place = p.below.settings();
     const double under = p.below.amount > 0.0f ? 3.0 + (place.water.vast > 0.0f ? 2.0 * double (juce::jlimit (0.5f, 8.0f, place.water.vastSeconds)) : 0.0) : 0.0;
-    if (! p.usesRoom()) return under;
-    auto any = [] (const px::Amounts& a) { return a.left > 0.0f || a.centre > 0.0f || a.right > 0.0f; };
+    if (! p.usesRoom() && ! p.echoHeard() && ! p.haloHeard()) return under;
     const auto rooms = p.placed();
     const auto& a = rooms.a;
     const auto& b = rooms.link >= 1.0f ? a : rooms.b;
     const double longer = double (juce::jmax (a.decay, b.decay)), first = 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
     double tail = 0.0;
-    if (any (p.reverb)) tail = 2.0 * longer + first;
+    if (p.usesRoom() && px::Params::any (p.reverb)) tail = 2.0 * longer + first;
     // What climbs goes round again and lasts longer.
-    if (any (p.halo)) tail = juce::jmax (tail, 4.0 * longer + first + 1.0);
-    if (any (p.echo))
+    if (p.haloHeard()) tail = juce::jmax (tail, 4.0 * longer + first + 1.0);
+    if (p.echoHeard())
     {
         double gap = double (p.delay.seconds);
         while (gap > double (px::PingPong::kLongest)) gap *= 0.5;
@@ -1049,6 +1058,44 @@ void ParalluxProcessor::setCurrentProgram (int index)
             r->setValueNotifyingHost (r->convertTo0to1 (float (value)));
     for (const char* id : px::presets::kAll[index].owned)
         if (const auto* o = px::owned::find (id)) setOwned (o->own, true);
+    // One that sends to the delay or the shimmer was made with its Send over them (D-182).
+    for (const auto& [id, value] : px::presets::kAll[index].values)
+        if (isEffectSend (id) && value > 0) setEffectsFree (false);
+}
+
+void ParalluxProcessor::wake (const juce::String& id)
+{
+    namespace P = px::param;
+    const bool echoRow = isEffectSend (id) && id.startsWith ("delay."), haloRow = isEffectSend (id) && id.startsWith ("shimmer.");
+    const bool echoKnob = ! echoRow && id.startsWith ("delay."), haloKnob = ! haloRow && id.startsWith ("shimmer.");
+    const bool reverbRow = id.startsWith ("reverb.");
+    const bool roomKnob = id == P::horizon.id || (id.startsWith ("space.") && ! id.startsWith ("space.send."));
+    if (! (echoRow || haloRow || echoKnob || haloKnob || reverbRow || roomKnob)) return;
+
+    auto raise = [this] (std::initializer_list<const P::Info*> all)
+    {
+        for (const auto* i : all)
+            if (auto* q = params.getParameter (i->id))
+            {
+                q->beginChangeGesture();
+                q->setValueNotifyingHost (q->convertTo0to1 (30.0f));
+                q->endChangeGesture();
+            }
+    };
+    const auto p = readParams().onAxis();
+    if (reverbRow || roomKnob)
+    {
+        if (! p.usesRoom()) raise ({ &P::sendLow, &P::send, &P::sendHigh });
+        if (roomKnob && ! px::Params::any (p.reverb)) raise ({ &P::reverbL, &P::reverbC, &P::reverbR });
+        return;
+    }
+    // On their own from here, if neither is heard now (nothing reaches them), or neither is set: so
+    // nothing already playing jumps.
+    const auto set = readParams (false);
+    if (! effectsFree() && ! p.echoHeard() && ! p.haloHeard()) setEffectsFree (true);
+    else if (! effectsFree() && ! px::Params::any (set.echo) && pSends[2][0]->load() + pSends[2][1]->load() + pSends[2][2]->load() <= 0.0f) setEffectsFree (true);
+    if (echoKnob && ! px::Params::any (p.echo)) raise ({ &P::echoL, &P::echoC, &P::echoR });
+    if (haloKnob && ! px::Params::any (p.halo)) raise ({ &P::haloL, &P::haloC, &P::haloR });
 }
 
 void ParalluxProcessor::randomise (juce::Random& random)
@@ -1078,6 +1125,7 @@ void ParalluxProcessor::randomise (juce::Random& random)
         if (range.whole) v = float (juce::roundToInt (v));
         to (r, r->convertTo0to1 (v));
     }
+    setEffectsFree (false);     // its ranges were tuned with the Send over the delay and the shimmer (D-182)
 }
 
 void ParalluxProcessor::land()
@@ -1127,6 +1175,7 @@ void ParalluxProcessor::setOwned (px::Params::Own c, bool on) noexcept
 void ParalluxProcessor::ownNone() noexcept
 {
     for (auto& b : ownBits) b.store (0, std::memory_order_relaxed);
+    setEffectsFree (true);
 }
 
 juce::String ParalluxProcessor::ownedText() const
@@ -1142,6 +1191,7 @@ void ParalluxProcessor::ownFrom (const juce::ValueTree& tree) noexcept
     ownNone();
     for (const auto& id : juce::StringArray::fromTokens (tree.getProperty ("owned").toString(), ",", {}))
         if (const auto* e = px::owned::find (id.trim().toRawUTF8())) setOwned (e->own, true);
+    setEffectsFree (bool (tree.getProperty ("effectsFree", false)));      // not named: from before D-182
 }
 
 juce::File ParalluxProcessor::presetFolder()
@@ -1165,6 +1215,7 @@ juce::File ParalluxProcessor::savePreset (const juce::String& name, const juce::
     tree.setProperty ("stateVersion", kStateVersion, nullptr);
     tree.setProperty ("presetName", name.trim(), nullptr);
     tree.setProperty ("owned", ownedText(), nullptr);
+    tree.setProperty ("effectsFree", effectsFree(), nullptr);
     const auto file = folder.getChildFile (clean + ".pxpreset");
     auto xml = tree.createXml();
     if (xml == nullptr || ! xml->writeTo (file)) return {};
@@ -1262,6 +1313,7 @@ void ParalluxProcessor::storeSlot (int k)
     slots[k] = params.copyState();
     slots[k].setProperty ("stateVersion", kStateVersion, nullptr);
     slots[k].setProperty ("owned", ownedText(), nullptr);
+    slots[k].setProperty ("effectsFree", effectsFree(), nullptr);
     lastSlot = k;
 }
 
@@ -1287,12 +1339,14 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
     // the project (D-160; pluginval's state restoration found it missing).
     tree.setProperty ("program", program, nullptr);
     tree.setProperty ("owned", ownedText(), nullptr);
+    tree.setProperty ("effectsFree", effectsFree(), nullptr);
     // A and B travel inside, each as the same kind of tree under its own name.
     for (int k = 0; k < 2; ++k)
         if (slots[k].isValid())
         {
             juce::ValueTree s { k == 0 ? "SLOT_A" : "SLOT_B" };
             s.setProperty ("owned", slots[k].getProperty ("owned"), nullptr);
+            s.setProperty ("effectsFree", slots[k].getProperty ("effectsFree", false), nullptr);
             for (const auto& v : slots[k]) s.appendChild (v.createCopy(), nullptr);
             tree.appendChild (s, nullptr);
         }
@@ -1317,6 +1371,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
                 for (const auto& v : child) t.appendChild (v.createCopy(), nullptr);
                 t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
                 t.setProperty ("owned", child.getProperty ("owned"), nullptr);
+                t.setProperty ("effectsFree", child.getProperty ("effectsFree", false), nullptr);
                 complete (t);
                 return t;
             };
@@ -1354,6 +1409,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             // Projects saved before D-165 own none, and sound as they did.
             ownFrom (tree);
             tree.removeProperty ("owned", nullptr);
+            tree.removeProperty ("effectsFree", nullptr);
             complete (tree);
             params.replaceState (tree);
         }

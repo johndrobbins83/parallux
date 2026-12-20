@@ -18,6 +18,7 @@ public:
     void paint (juce::Graphics&) override;
     // What the line at the foot says.
     juce::String hearing() const;
+    juce::String silence() const;       // why the room is not heard, and what to turn; or empty (D-182)
     // How far room B is split off, 0 (one room) to 1.
     float apart() const;
 
@@ -26,6 +27,7 @@ private:
     float value (const char* id) const;
     ParalluxProcessor& proc;
     std::vector<float> seen;
+    juce::String whySeen;
 };
 
 } // namespace px::ui

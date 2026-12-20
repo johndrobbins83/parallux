@@ -89,6 +89,15 @@ public:
     bool owns (px::Params::Own c) const noexcept;
     void setOwned (px::Params::Own c, bool on) noexcept;
     void ownNone() noexcept;
+    // The delay and the shimmer heard on their own, whatever Send is at (D-182). On in a new instance,
+    // Land and the presets that set neither; off in a project, preset file or A/B slot from before,
+    // which then sounds as it did until one of their dials is turned by hand while both are silent.
+    bool effectsFree() const noexcept { return freeOn.load (std::memory_order_relaxed); }
+    void setEffectsFree (bool on) noexcept { freeOn.store (on, std::memory_order_relaxed); }
+    // A control of the reverb, the room, the delay or the shimmer about to be moved by hand (D-182):
+    // if what it shapes is silent because nothing reaches it, that is brought up to 30%, so that it is
+    // heard. From the window only, never from automation, a preset or a project (as D-176).
+    void wake (const juce::String& id);
     // The Axis brought to Land, or across it, by hand (D-176): Shimmer/Texture, Grains and Brightness
     // go back to their defaults, the grains following the Axis again. Never from automation, a
     // preset or a project: a plugin that moves its own controls then would not export as it played.
@@ -146,6 +155,7 @@ private:
     int lastSlot = -1;
     int program = 0;
     std::array<std::atomic<std::uint64_t>, 2> ownBits {};
+    std::atomic<bool> freeOn { true };
     juce::String ownedText() const;                 // the owned controls' IDs, for a saved tree
     void ownFrom (const juce::ValueTree&) noexcept;  // and back: none, if the tree names none
     px::Chain chain;

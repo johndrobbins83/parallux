@@ -47,7 +47,11 @@ Segments::Segments (ParalluxProcessor& p, const px::param::Info& info, juce::Str
         b->setTitle (String (info.name) + ": " + q->getText (float (i) / float (juce::jmax (1, n - 1)), 64));
         b->setDescription (info.description);
         b->setHelpText (info.description);
-        b->onClick = [this, i] { attachment.setValueAsCompleteGesture (float (i)); };
+        b->onClick = [this, i, &p, id = String (info.id)]
+        {
+            p.wake (id);            // what it shapes, heard (D-182)
+            attachment.setValueAsCompleteGesture (float (i));
+        };
         addAndMakeVisible (*b);
         buttons.push_back (std::move (b));
     }

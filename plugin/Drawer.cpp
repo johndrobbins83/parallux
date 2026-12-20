@@ -273,10 +273,13 @@ void Drawer::buildRoom()
     dial (70, row1, P::sizeA, "SIZE"); dial (138, row1, P::decayA, "DECAY"); dial (206, row1, P::dampA, "DAMPING"); dial (274, row1, P::preA, "PREDELAY");
     dial (336, row1, P::link, "LINK");
     dial (398, row1, P::sizeB, "SIZE", 3); dial (466, row1, P::decayB, "DECAY", 3); dial (534, row1, P::dampB, "DAMPING", 3); dial (602, row1, P::preB, "PREDELAY", 3);
-    dial (96, row2, P::morph, "MORPH");
+    dial (76, row2, P::send, "SEND");
+    dynamic_cast<Dial*> (placed[Room].back().control)->setTogether (P::sendAll, P::sendLow, P::sendHigh);
+    dial (156, row2, P::morph, "MORPH");
     placed[Room].back().idle = [this] { return value (P::link.id) > 99.99f; };
-    dial (196, row2, P::spacePan, "PAN"); dial (296, row2, P::spaceWidth, "WIDTH"); dial (396, row2, P::spaceMix, "LEVEL");
+    dial (236, row2, P::spacePan, "PAN"); dial (316, row2, P::spaceWidth, "WIDTH"); dial (396, row2, P::spaceMix, "LEVEL");
     dial (516, row2, P::horizon, "HORIZON"); dial (596, row2, P::air, "AIR");
+    placed[Room].back().idle = [this] { const auto p = proc.settings().onAxis(); return p.dist <= 0.0f && p.distLow <= 0.0f && p.distHigh <= 0.0f; };
 }
 
 // Wireframe 5, Texture: the noise across the frequencies, the last six seconds of the sound and
@@ -348,13 +351,15 @@ void Drawer::buildLcr()
 {
     lcrViews.push_back (std::make_unique<LcrView> (proc, LcrView::echoes));
     lcrViews.push_back (std::make_unique<LcrView> (proc, LcrView::shimmer));
-    put (Lcr, *lcrViews[0], {}, { 316, 84, 324, 96 }, {});
-    put (Lcr, *lcrViews[1], {}, { 316, 188, 324, 104 }, {});
+    put (Lcr, *lcrViews[0], {}, { 392, 84, 248, 96 }, {});
+    put (Lcr, *lcrViews[1], {}, { 392, 188, 248, 104 }, {});
     const P::Info* sends[3][3] { { &P::reverbL, &P::reverbC, &P::reverbR }, { &P::echoL, &P::echoC, &P::echoR }, { &P::haloL, &P::haloC, &P::haloR } };
     const int cols[] { 142, 206, 270 }, rows[] { 140, 203, 266 };
     for (int rI = 0; rI < 3; ++rI)
         for (int cI = 0; cI < 3; ++cI)
             addDial (Lcr, *sends[rI][cI], {}, { cols[cI] - 30, rows[rI] - 28, 60, 58 }, {}, true);
+    // How much there is of the reverb, beside its left, centre and right (D-182).
+    addDial (Lcr, P::send, {}, { 316, rows[0] - 28, 60, 58 }, {}, true).setTogether (P::sendAll, P::sendLow, P::sendHigh);
     auto dial = [this] (int cx, int y, const P::Info& info, const char* label, int only = 0)
     {
         const Rectangle<int> r (cx - 30, y, 60, 58);
@@ -581,8 +586,8 @@ std::pair<juce::String, juce::String> Drawer::help() const
         return { kTabInfo[shown]->name, juce::String (juce::CharPointer_UTF8 ("Each bar is a grain: up and down is pitch, on the scale\xe2\x80\x99s lines; left and right is pan; "
                                         "purple ones play backwards. The strip marks where in the last second each was taken from.")) };
     if (shown == Lcr)
-        return { kTabInfo[shown]->name, "Left, centre and right each send their own share to the reverb, the delay and the shimmer. "
-                                        "The pictures show where the echoes land and how the shimmer climbs." };
+        return { kTabInfo[shown]->name, "Turn up Delay or Shimmer to hear them, on the left, the centre and the right; Send is how much reverb there is. "
+                                        "The pictures light up with what is heard." };
     if (shown == Envelopes)
         return { kTabInfo[shown]->name, "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
                                         "The white dot runs the shape after each hit." };
@@ -591,7 +596,7 @@ std::pair<juce::String, juce::String> Drawer::help() const
                                         "which ducks under the sound and stops when the gaps get long." };
     if (shown == Room)
         return { kTabInfo[shown]->name, "The picture is the room from above, around your head. Size draws it bigger, Decay adds echoes outside it, "
-                                        "Damping turns it from bright to warm. Nothing is heard until a Distance or a Send is up, on the Field page." };
+                                        "Damping turns it from bright to warm. Send is how much of the room there is." };
     if (shown == Below)
         return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis. "
                                         "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
@@ -725,6 +730,7 @@ void Drawer::paint (Graphics& g)
         head ("WHAT EACH SIDE SENDS", 42, 88);
         const char* cols[] { "LEFT", "CENTRE", "RIGHT" };
         for (int i = 0; i < 3; ++i) text (g, cols[i], 142.0f + 64.0f * float (i), 104, 9, px::ui::colour::label, juce::Justification::centred, 700, 1.5f);
+        text (g, "SEND", 346, 104, 9, Colour (0xffffd27a), juce::Justification::centred, 700, 1.5f);
         const char* rows[] { "REVERB", "DELAY", "SHIMMER" };
         for (int i = 0; i < 3; ++i) text (g, rows[i], 42, 140.0f + 63.0f * float (i), 10, px::ui::colour::pale, juce::Justification::centredLeft, 700, 1.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));

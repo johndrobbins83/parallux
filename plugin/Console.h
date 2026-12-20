@@ -94,7 +94,20 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void takeOver();
 
+    // One dial for a band control of all three bands (D-182): it shows the mid band's, and by hand the
+    // low and the high move with it, keeping how far apart they were. With words of its own.
+    void setTogether (const px::param::Info& words, const px::param::Info& low, const px::param::Info& high);
+    void valueChanged() override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void startedDragging() override;
+    void stoppedDragging() override;
+
 private:
+    struct Mate { juce::RangedAudioParameter* q; const px::owned::Entry* entry; float heard; double off; };
+    std::vector<Mate> mates;
+    const px::param::Info* words = nullptr;
+    bool byHand = false, held = false;
+    void giveBack();                        // to the Axis, the others with it
     void describe();
     ParalluxProcessor& proc;
     const px::param::Info& info;
