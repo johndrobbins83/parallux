@@ -36,6 +36,26 @@ the zip, Properties, tick Unblock, and unzip again.
 To remove it: "Uninstall Parallux.cmd".
 
 
+NEW IN BETA 2
+-------------
+- A CHECKLIST in Send Feedback: what we most need tried, to mark as you go.
+  See HOW TO SEND FEEDBACK below.
+- Scoop (ADVANCED, Below page) calms the booming notes the deep places add,
+  on pads and bells most of all. It is on by itself; turn it down to compare.
+- Soften (ADVANCED, Grains page) stops the grains ticking on long pads and bells.
+- Grains: Octave throws grains an octave up, down or both, and Scale has three
+  7th chords, DOM7, MAJ7 and MIN7.
+- The delay, reverb and shimmer knobs on the L C R page are heard as soon as
+  you turn them.
+- A notice when a newer Parallux is out (see PRIVACY).
+- At Land the game screen is a recording studio now, and the way down is grimmer.
+
+- Readable Text starts on if your Windows text size is set above 100%.
+
+Projects saved with beta 1 open as they sounded: Scoop and Soften stay off in
+them. A new Parallux and the presets have them on.
+
+
 WHAT TO TRY (about an hour, spread over a few days is better)
 -----------
 1. Your own material. Put it on a mono vocal, a mono synth or bass, a drum bus,
@@ -55,6 +75,8 @@ WHAT TO TRY (about an hour, spread over a few days is better)
    Export the song and check the export sounds like what you heard.
 6. Save the project, close the host, open it again: it should sound the same.
 
+7. The CHECKLIST in Send Feedback: work through it over the days you test.
+
 Anything else you do with it is welcome too.
 
 
@@ -66,6 +88,11 @@ email program opens with it all written out, to buffterrieraudio@gmail.com,
 for you to read and send. If you use Gmail in a web browser, press Open Gmail.
 If nothing opens, it is copied: paste it into an email to
 buffterrieraudio@gmail.com.
+
+The CHECKLIST tab at the top of the form lists what we most need tried. Mark
+each WORKS, PROBLEM or SKIP as you go: the marks stay on your computer, across
+projects, and go with every email you write there. PROBLEM takes you to the
+form to say what happened. You can send the checklist on its own, too.
 
 Most useful in a bug report: what you did, what you heard or saw, what you
 expected, and whether it happens again if you do the same thing.

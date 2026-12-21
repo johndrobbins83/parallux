@@ -3361,3 +3361,9 @@ new in beta 2; "build the checklist first, then package beta 2".
 - Every email says "Checklist: n of 19 tried" and lists each mark by name. With marks and no words it can be sent alone.
 - The tests mark a file of their own, never the tester's.
 - Fixed on the way: the "Sent with it" line ran past the card's edge with a crash report waiting; it is fitted now.
+
+**D-188 · Beta 2 packaged (2026-12-21).** John: "build the checklist first, then package beta 2". PX_RELEASE_LABEL
+"beta 2" (CMakeLists and the build folder's cache); the feedback test takes the label from the build instead of
+naming beta 1. Both Read Me files have NEW IN BETA 2 (Readable Text only in the Windows one: it reads Windows' own
+text size) and the checklist, in WHAT TO TRY and HOW TO SEND FEEDBACK. Both zips are made from the commit that adds
+this entry: Windows by scripts\package-beta.ps1, the Mac by CI on [mac].

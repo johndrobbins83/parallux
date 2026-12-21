@@ -117,7 +117,7 @@ target_compile_definitions(Parallux PUBLIC
     JUCE_USE_WINDOWS_MEDIA_FORMAT=0)
 
 # What testers see after the version number (Stage G, D-157); empty for a release.
-set(PX_RELEASE_LABEL "beta 1" CACHE STRING "Shown after the version, e.g. \"beta 1\"; empty for a release")
+set(PX_RELEASE_LABEL "beta 2" CACHE STRING "Shown after the version, e.g. \"beta 1\"; empty for a release")
 target_compile_definitions(Parallux PUBLIC PX_RELEASE_LABEL="${PX_RELEASE_LABEL}")
 
 # A .pdb beside every Release build, so a crash report's "Parallux.vst3+0x..." can be read as a

@@ -158,8 +158,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   an Octave switch (D-186). The testers' checklist, a tab of Send Feedback (D-187). Installed for FL; John to hear.
   Beta 2 then has all that was settled for it (2026-12-19). For beta 3: one big
   envelope page, four assignable envelopes with curves; and a six-band EQ on its own tab, last before the guard.
-  Packaging beta 2: set PX_RELEASE_LABEL to "beta 2" first (CMakeLists, the build folder's cache, and the
-  feedback tests, which name it); then, once the testers' page has it, John uploads dist\parallux-version.txt.
+  Beta 2 packaged (D-188, 2026-12-21): both zips made from the commit that added this line. Then, once the testers'
+  page has beta 2, John uploads dist\parallux-version.txt; the website packet and DEMO_VIDEOS.md to bring up to date.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
