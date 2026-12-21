@@ -3128,15 +3128,15 @@ void feedbackForm (const char* picture)
     check (m.contains ("Parallux " + px::crashlog::label()) && m.contains ("Playing at 48000 Hz, blocks up to 256") && m.contains ("Preset: ") && m.contains ("System: " + juce::SystemStats::getOperatingSystemName())
                && m.contains ("Crash reports on this computer"), "and the build, rate, block, preset, system and crash reports");
     const auto link = f->link();
-    const auto named = ("Parallux " + px::crashlog::label()).replace (" ", "%20");      // whichever beta this is
-    check (link.startsWith ("mailto:buffterrieraudio@gmail.com?subject=" + named + "%3A%20A%20bug%20or%20crash&body=Kind%3A%20"),
+    const auto subjectAs = ("Parallux " + px::crashlog::label()).replace (" ", "%20");      // whichever beta this is
+    check (link.startsWith ("mailto:buffterrieraudio@gmail.com?subject=" + subjectAs + "%3A%20A%20bug%20or%20crash&body=Kind%3A%20"),
            "Write Email addresses it to buffterrieraudio@gmail.com, with a subject");
     const auto body = link.fromFirstOccurrenceOf ("&body=", false, false);
     check (body.contains ("-70%20%26%20the%20sound%20clicked.%0D%0ATwice%2C%2050%25") && ! body.containsAnyOf (" \n\r&#?"),
            "the body is escaped whole, lines CR LF");
     check (juce::URL::removeEscapeChars (body).replace ("\r\n", "\n") == m, "and reads back as written");
     const auto gmail = f->gmailLink();
-    check (gmail.startsWith ("https://mail.google.com/mail/?view=cm&fs=1&to=buffterrieraudio@gmail.com&su=" + named + "%3A%20A%20bug%20or%20crash&body=")
+    check (gmail.startsWith ("https://mail.google.com/mail/?view=cm&fs=1&to=buffterrieraudio@gmail.com&su=" + subjectAs + "%3A%20A%20bug%20or%20crash&body=")
                && gmail.fromFirstOccurrenceOf ("&body=", false, false) == body, "Open Gmail gets the same subject and words (D-173)");
     std::printf ("  (email links here go to: %s)\n", ::Feedback::emailProgram().toRawUTF8());
     check (::Feedback::isBrowser ("C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe") && ::Feedback::isBrowser ("C:\\x\\MSEdge.EXE")
