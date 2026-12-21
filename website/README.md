@@ -27,12 +27,14 @@ The SVGs are pure shapes with no fonts, so they look the same everywhere.
 
 Taken from the real plugin, playing a made-up chord, by `test_plugin --shots website/screenshots`.
 Run that again after the interface changes and every picture is redone the same way. The captions
-are in `copy.md`. Last redone 2026-12-11, with the travelling figure, the crust over the
-Underworld, the worms, the rabbit's burrow, the jellyfish and the sea god; `front-burrow.png` and
-`front-crust.png` show the new details close up.
+are in `copy.md`. Last redone 2026-12-21 for beta 2: the recording studio at Land, the zombie on
+the way down (the rabbit is gone), the Grains page with Soften, Octave and the 7th chords, and
+Scoop on the Below page. `front-ceiling.png`, `front-zombie.png` and `front-crust.png` show
+details close up. The CPU figures in `copy.md` and `specs.md` were measured again the same day.
 
 `screenshots/in-fl-studio/` has Parallux open in FL Studio 2025, captured from the screen
-(2026-12-11), for a "here it is in a DAW" picture: the whole screen, the plugin window with FL's
+(2026-12-11, beta 1: the field and the Land screen in them are from before the studio; retake
+them with beta 2), for a "here it is in a DAW" picture: the whole screen, the plugin window with FL's
 title bar, and the panel alone. The FL user name and the update notice are painted out. These are
 not redone by the command above: open Parallux in FL and capture again.
 

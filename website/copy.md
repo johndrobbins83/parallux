@@ -42,11 +42,13 @@ swimming and dark, down to the **Deep Sea**.
 Everything else follows the Axis. Width, distance, rooms, echoes, shimmer, granular clouds and
 texture all come in as it moves, tuned so that halfway is a setting you would actually use and the
 ends are the edge of taste, not the edge of the parameter. A pixel-art world on the screen climbs
-and dives with it, so you can see where the sound is, and a little traveller goes along, changing
-with a flash and a burst of sparks as he arrives somewhere new: a caped flyer in the Sky, a wizard
-in Space, a robed figure at Heaven's gates; bones Underground, until he breaks through the crust
-to the devil's Underworld; a merman Underwater, and a winged sea god standing on the floor of the
-Deep Sea. Worms, a rabbit's burrow and drifting jellyfish keep the world alive along the way.
+and dives with it, so you can see where the sound is, and a little traveller goes along. At Land he stands in a recording studio. Push up and he breaks
+through its ceiling, changing with a flash and a burst of sparks as he arrives somewhere new: a
+caped flyer in the Sky, a wizard in Space, a robed figure at Heaven's gates. Pull down and he
+breaks through its floor and rots as he sinks, a zombie and then bones Underground, until he
+breaks through the crust to the devil's Underworld; or a merman Underwater, and a winged sea god
+standing on the floor of the Deep Sea. Worms and drifting jellyfish keep the world alive along
+the way.
 
 Width is only useful if it survives mono, so Parallux is built to keep it. Its width works on the
 sides of the sound without touching the middle, so folding to mono keeps the level of the
@@ -69,7 +71,8 @@ factory presets are all you need.
   for bit.
 - Five places above and below, each tuned by ear, with a smooth sweep through every one of them.
 - A pixel-art world on the screen follows the Axis, from the clouds to the sea floor, with a
-  traveller who changes form in every place and breaks through the crust into the Underworld.
+  traveller who breaks out of a recording studio at Land, changes form in every place, and rots
+  on the way down until he breaks through the crust into the Underworld.
 
 **The front panel**
 - Axis, a D-pad for width and distance, Shimmer/Texture, Grains, Brightness, Dry/Wet and Output.
@@ -96,7 +99,10 @@ factory presets are all you need.
   transient shaper.
 
 **Pads and soundscapes**
-- A granular cloud with scales (octaves, fifths, major, minor), reverse, freeze and reach-back.
+- A granular cloud with scales (octaves, fifths, major, minor) and three 7th chords (dominant,
+  major, minor), an Octave switch that throws grains up, down or both, reverse, freeze and
+  reach-back.
+- Soften keeps the grains from ticking on long pads and bells.
 - A texture bed that follows the sound.
 - Envelopes, triggered by hits or MIDI notes, that move width, distance, position and texture.
 - Brightness: up to 8 dB of air above 2.5 kHz, or 8 dB darker.
@@ -104,6 +110,8 @@ factory presets are all you need.
 **Below**
 - Underground: muffled, close and heavy, with leak, room, press, edge and drive.
 - Underwater: chorus, warble, drift, vastness and breathing, down to the Deep Sea.
+- Scoop finds the notes the deep places make boom, on pads and bells most of all, and calms them
+  by up to 6 dB, by itself, as it plays; one knob sets how much.
 - Drive is gain-compensated, so turning it up never just makes things louder.
 
 **Presets**
@@ -121,8 +129,8 @@ factory presets are all you need.
 
 **For the mix**
 - Zero latency.
-- Light on the CPU: the Studio presets use under 1.5% of one core, and even everything switched on
-  at once stays under 8% (measured at 48 kHz with 64-sample buffers).
+- Light on the CPU: the Studio presets use under 2% of one core, and even everything switched on
+  at once stays under 9% (measured at 48 kHz with 64-sample buffers).
 - Mono or stereo in, stereo out.
 - Extra outputs carrying the left and right of the field separately, and a Field Select switch for
   hosts like FL Studio that do not route an effect's extra outputs.
@@ -142,7 +150,7 @@ factory presets are all you need.
 
 | File | Caption |
 |---|---|
-| 01-front-land.png | Land: the Axis at 0, the sound untouched. |
+| 01-front-land.png | Land: the Axis at 0, the sound untouched, in the studio. |
 | 02-front-sky.png | Sky: the first step up, wider and more open. |
 | 03-front-space.png | Space: wide, distant and spacious. |
 | 04-front-heaven.png | Heaven: the top of the Axis. |
@@ -154,13 +162,14 @@ factory presets are all you need.
 | 10-drawer-room.png | Room: the two-room space engine, seen from above. |
 | 11-drawer-lcr.png | L C R: reverb, delay and shimmer sent left, centre and right. |
 | 12-drawer-texture.png | Texture: a bed of sound that follows the music. |
-| 13-drawer-grains.png | Grains: a granular cloud on the notes of a scale. |
+| 13-drawer-grains.png | Grains: a granular cloud on the notes of a scale or a 7th chord. |
 | 14-drawer-envelopes.png | Envelopes: the field moved by your playing. |
-| 15-drawer-below.png | Below: every control of Underground and Underwater. |
+| 15-drawer-below.png | Below: every control of Underground and Underwater; the white bites are the notes Scoop calms. |
 | 16-drawer-meters.png | Meters: goniometer, width per band, correlation and mono loss. |
 | 17-welcome.png | The welcome: the Axis in three sentences. |
 | 18-high-contrast.png | High Contrast, for a bright room or low vision. |
-| front-burrow.png | Just below Land: the rabbit's burrow, and the worms in the earth. |
+| front-ceiling.png | Just above Land: breaking out through the studio's ceiling. |
+| front-zombie.png | Just below Land: through the studio's floor, rotting on the way down, with the worms. |
 | front-crust.png | Underground: the crust cracks and glows as the Axis pushes toward the Underworld. |
 | in-fl-studio/fl-01-whole-screen.png | Parallux in FL Studio. |
 | in-fl-studio/fl-02-plugin-window.png | Parallux on FL Studio's master, at Land. |

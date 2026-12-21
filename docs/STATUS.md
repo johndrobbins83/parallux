@@ -159,7 +159,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   Beta 2 then has all that was settled for it (2026-12-19). For beta 3: one big
   envelope page, four assignable envelopes with curves; and a six-band EQ on its own tab, last before the guard.
   Beta 2 packaged (D-188, 2026-12-21): both zips made from the commit that last changed this line. Then, once the testers'
-  page has beta 2, John uploads dist\parallux-version.txt; the website packet and DEMO_VIDEOS.md to bring up to date.
+  page has beta 2, John uploads dist\parallux-version.txt. Website packet brought up to date for beta 2 (2026-12-21,
+  website\Parallux Beta 2 Website Packet.zip); John to retake the three FL screenshots; DEMO_VIDEOS.md still to do.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
