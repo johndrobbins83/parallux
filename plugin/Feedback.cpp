@@ -102,8 +102,49 @@ Feedback::Feedback (ParalluxProcessor& p) : proc (p)
         folder.startAsProcess();
     };
     close.onClick = [this] { if (onClose) onClose(); };
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &kind, &setup, &what, &email, &gmail, &copy, &reports, &close })
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &kind, &setup, &what, &email, &gmail, &copy, &reports, &close, &formButton, &listButton })
         addAndMakeVisible (c);
+
+    // The testers' checklist (D-187): a Problem goes straight to the form, to be written about.
+    style (formButton, P::feedbackFormTab, false);
+    style (listButton, P::feedbackListTab, false);
+    formButton.setButtonText ("FORM");
+    formButton.onClick = [this] { showList (false); };
+    listButton.onClick = [this] { showList (true); };
+    list.onChange = [this] { tabs(); };
+    list.onProblem = [this] (int item)
+    {
+        showList (false);
+        if (kind.getSelectedId() == 0) kind.setSelectedId (1, juce::dontSendNotification);
+        const auto head = "Checklist, " + juce::String (px::checklist::kItems[item].title) + ": ";
+        if (! what.getText().contains (head))
+            what.setText (what.getText().trimEnd() + (what.getText().trim().isEmpty() ? "" : "\n\n") + head, juce::dontSendNotification);
+        what.grabKeyboardFocus();
+        what.moveCaretToEnd();
+    };
+    addChildComponent (list);
+    tabs();
+}
+
+void Feedback::tabs()
+{
+    listButton.setButtonText ("CHECKLIST " + juce::String (list.tried()) + "/" + juce::String (px::checklist::kCount));
+    for (auto* b : { &formButton, &listButton })
+    {
+        const bool on = (b == &listButton) == showingList;
+        b->setColour (juce::TextButton::buttonColourId, on ? C::gold : juce::Colour (0xff2a2a30));
+        b->setColour (juce::TextButton::textColourOffId, on ? juce::Colours::black : C::paper);
+    }
+}
+
+void Feedback::showList (bool on)
+{
+    showingList = on;
+    list.setVisible (on);
+    for (juce::Component* c : std::initializer_list<juce::Component*> { &kind, &setup, &what })
+        c->setVisible (! on);
+    tabs();
+    repaint();
 }
 
 std::unique_ptr<juce::AccessibilityHandler> Feedback::createAccessibilityHandler()
@@ -143,7 +184,8 @@ juce::String Feedback::message() const { return messageWith (what.getText().trim
 juce::String Feedback::messageWith (const juce::String& words) const
 {
     return "Kind: " + chosen (kind) + "\nListening on: " + chosen (setup)
-         + "\n\nWhat happened:\n" + words
+         + "\n\nWhat happened:\n" + (words.isEmpty() ? juce::String ("(Only the checklist.)") : words)
+         + "\n\n" + list.summary()
          + "\n\nAbout the setup:\n" + setupLines() + "\n";
 }
 
@@ -201,8 +243,10 @@ void Feedback::say (const juce::String& s)
 
 void Feedback::send (bool toGmail)
 {
-    if (what.getText().trim().isEmpty())
+    showList (false);       // what is said about it is said on the form
+    if (what.getText().trim().isEmpty() && list.tried() == 0)
     {
+        showList (false);
         say ("Say what happened first.");
         what.grabKeyboardFocus();
         return;
@@ -241,6 +285,9 @@ void Feedback::resized()
     copy.setBounds (x + 2 * (bw + 10), by, bw, 34);
     reports.setBounds (x + 3 * (bw + 10), by, bw, 34);
     close.setBounds (x + 4 * (bw + 10), by, bw, 34);
+    formButton.setBounds (x + w - 214, card.getY() + 16, 70, 28);
+    listButton.setBounds (x + w - 138, card.getY() + 16, 138, 28);
+    list.setBounds (x, card.getY() + 66, w, by - card.getY() - 66 - 12);
 }
 
 void Feedback::paint (juce::Graphics& g)
@@ -254,17 +301,25 @@ void Feedback::paint (juce::Graphics& g)
     g.setColour (C::paper.withAlpha (0.3f));
     g.drawRoundedRectangle (card.reduced (5), 7, 1);
     const float x = card.getX() + 30;
-    text (g, "SEND FEEDBACK", card.getCentreX(), card.getY() + 30, 20, C::gold, juce::Justification::centred, 700, 0.5f);
-    text (g, "To " + juce::String (address) + ", from your own email: nothing is sent without you.", card.getCentreX(), card.getY() + 54, 12,
-          px::ui::colour::boxSoft, juce::Justification::centred, 500, 0.2f);
+    // On the left, for the tabs on the right (D-187).
+    text (g, "SEND FEEDBACK", x, card.getY() + 30, 20, C::gold, juce::Justification::centredLeft, 700, 0.5f);
+    text (g, "To " + juce::String (address) + ", from your own email: nothing is sent without you.", x, card.getY() + 54, 12,
+          px::ui::colour::boxSoft, juce::Justification::centredLeft, 500, 0.2f);
+    if (showingList)
+    {
+        return;
+    }
     text (g, "KIND", x, card.getY() + 74, 10, C::ink, juce::Justification::centredLeft, 700, 1);
     text (g, "LISTENING ON", float (setup.getX()), card.getY() + 74, 10, C::ink, juce::Justification::centredLeft, 700, 1);
     text (g, "WHAT HAPPENED", x, card.getY() + 136, 10, C::ink, juce::Justification::centredLeft, 700, 1);
     // What goes with it, on one line, so the tester sees what they are sending.
     auto lines = juce::StringArray::fromLines (setupLines());
-    text (g, "Sent with it: " + lines[0] + ", " + lines[1].fromFirstOccurrenceOf (": ", false, false) + ", " + lines[2].fromFirstOccurrenceOf (": ", false, false)
-             + ". " + lines[5].upToFirstOccurrenceOf (" (", false, false) + ".",
-          x, card.getY() + 282, 11, C::inkSoft, juce::Justification::centredLeft, 500, 0.2f);
+    // Fitted to the card: a crash report's long name ran past its edge.
+    g.setColour (C::inkSoft);
+    g.setFont (plex (11, 500));
+    g.drawFittedText ("Sent with it: " + lines[0] + ", " + lines[1].fromFirstOccurrenceOf (": ", false, false) + ", " + lines[2].fromFirstOccurrenceOf (": ", false, false)
+                          + ". " + lines[5].upToFirstOccurrenceOf (" (", false, false) + ".",
+                      juce::Rectangle<int> (int (x), int (card.getY()) + 274, int (card.getWidth()) - 60, 16), juce::Justification::centredLeft, 1, 0.85f);
     const auto told = juce::StringArray::fromLines (said);
     for (int i = 0; i < told.size(); ++i)
         text (g, told[i], x, card.getY() + 308 + 18 * float (i), 12, C::warn, juce::Justification::centredLeft, 600, 0.2f);

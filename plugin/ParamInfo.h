@@ -428,6 +428,10 @@ inline constexpr Info feedbackCopy { "", "Copy",
     "Copies all of it, to paste into an email to buffterrieraudio@gmail.com if nothing opened." };
 inline constexpr Info feedbackClose { "", "Close",
     "Closes the form. What you typed is kept until the window closes." };
+inline constexpr Info feedbackFormTab { "", "Feedback Form",
+    "The form: what kind of feedback, what you listen on, and what happened." };
+inline constexpr Info feedbackListTab { "", "Tester Checklist",
+    "The checkpoints for this beta, to mark Works, Problem or Skipped as you try each. The marks are kept on this computer and go with every email." };
 inline constexpr Info crashReports { "", "Show Crash Reports",
     "Opens the folder where Parallux writes a report if it ever crashes. Nothing is sent anywhere: attach a report to your feedback if you like." };
 inline constexpr Info presetPrev  { "", "Previous Preset",

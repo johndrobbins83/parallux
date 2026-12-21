@@ -3349,3 +3349,15 @@ up / down / both switch.
   from the random numbers, so the cloud is as it was to the bit. The two-in-three is a first guess: John's ear says.
 - Grains page: the cloud picture is 30 px shorter; OCTAVE sits where SCALE was, and SCALE has a row of its own under
   PITCH, eight buttons.
+
+**D-187 · The testers' checklist, a tab of the feedback form (2026-12-21).** John: "a to do checklist for the crucial
+beta tester checkpoints ... an ongoing form with their test points". Built as drafted for him, 14 for every beta and 5
+new in beta 2; "build the checklist first, then package beta 2".
+- FORM and CHECKLIST tabs at the top right of Send Feedback (the title moved left for them). Each checkpoint: a title,
+  one line on what to do, and WORKS, PROBLEM, SKIP; pressed again, cleared. PROBLEM goes to the form with the
+  checkpoint named in What Happened and A bug or crash chosen, if nothing was.
+- Kept by id in %APPDATA%\Parallux\Checklist.txt (Application Support on a Mac), not in a project: across projects
+  and builds. A checkpoint is its id: a later beta replaces the "new in" ones with new ids, and every mark is kept.
+- Every email says "Checklist: n of 19 tried" and lists each mark by name. With marks and no words it can be sent alone.
+- The tests mark a file of their own, never the tester's.
+- Fixed on the way: the "Sent with it" line ran past the card's edge with a crash report waiting; it is fitted now.

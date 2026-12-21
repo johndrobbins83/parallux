@@ -34,6 +34,7 @@
 #include <map>
 #include <random>
 #include <set>
+#include <cstring>
 #include <array>
 #include <memory>
 #include <string>
@@ -3063,8 +3064,64 @@ void feedbackForm (const char* picture)
                 && f->getLocalBounds().contains (k->getBounds());
     }
     check (named, "every control in it has its title, description and handler, and lies inside it");
+
+    // The testers' checklist (D-187), on a file of the test's own.
+    {
+        using M = px::checklist::Mark;
+        auto& l = f->checklist();
+        check (! f->listing() && ! l.isVisible() && f->checklistTab().getButtonText().endsWith ("/" + juce::String (px::checklist::kCount)), "the form first; the checklist a tab, with how far");
+        std::set<std::string> ids;
+        bool worded = true, both = false, every = false;
+        for (const auto& it : px::checklist::kItems)
+        {
+            ids.insert (it.id);
+            worded = worded && std::strlen (it.title) <= 24 && std::strlen (it.how) >= 20 && std::strlen (it.how) <= 140;
+            every = every || it.everyBeta; both = both || ! it.everyBeta;
+        }
+        check (int (ids.size()) == px::checklist::kCount && worded && every && both, "each checkpoint its own id, a short title and a line on what to do; every beta's and this one's");
+        f->showList (true);
+        check (f->listing() && l.isVisible() && ! f->words().isVisible() && ! f->kindBox().isVisible(), "the Checklist tab shows it in place of the form");
+        bool named = true;
+        for (int i = 0; i < px::checklist::kCount; ++i)
+            for (M m : { M::works, M::problem, M::skipped })
+            {
+                auto& b = l.button (i, m);
+                named = named && b.getTitle().startsWith (px::checklist::kItems[i].title) && b.getDescription().isNotEmpty() && static_cast<juce::Component&> (b).createAccessibilityHandler() != nullptr;
+            }
+        for (juce::Component* k : std::initializer_list<juce::Component*> { &l, &f->formTab(), &f->checklistTab() })
+            named = named && k->getTitle().isNotEmpty() && k->getDescription().isNotEmpty() && k->createAccessibilityHandler() != nullptr;
+        check (named && f->getLocalBounds().contains (l.getBounds()), "each mark a button named for its checkpoint, described; the list inside the form");
+        if (picture != nullptr)
+        {
+            auto shot = e->createComponentSnapshot (e->getLocalBounds(), true, 2.0f);
+            juce::FileOutputStream out (juce::File::getCurrentWorkingDirectory().getChildFile ("checklist.png"));
+            out.setPosition (0); out.truncate();
+            juce::PNGImageFormat().writeImageToStream (shot, out);
+        }
+        l.button (0, M::works).onClick();
+        l.button (4, M::skipped).onClick();
+        check (l.mark (0) == M::works && l.mark (4) == M::skipped && l.tried() == 2 && f->checklistTab().getButtonText().contains ("2/"), "a mark is set, and counted");
+        l.button (4, M::skipped).onClick();
+        check (l.mark (4) == M::none && l.tried() == 1, "pressed again, cleared");
+        f->words().setText ("");
+        f->kindBox().setSelectedId (0);
+        l.button (2, M::problem).onClick();
+        const juce::String head = juce::String ("Checklist, ") + px::checklist::kItems[2].title + ": ";
+        check (! f->listing() && f->words().isVisible() && f->words().getText() == head && f->kindBox().getSelectedId() == 1,
+               "Problem takes the tester to the form, the checkpoint named, a bug chosen");
+        {
+            ::Checklist again;
+            check (again.mark (0) == M::works && again.mark (2) == M::problem && again.tried() == 2, "the marks are kept on the computer");
+        }
+        const auto m = f->message();
+        check (m.contains ("Checklist: 2 of " + juce::String (px::checklist::kCount) + " tried") && m.contains (juce::String ("Problem: ") + px::checklist::kItems[2].title)
+                   && m.contains (juce::String ("Works: ") + px::checklist::kItems[0].title) && m.contains ("Not yet: "), "the email says how far, and each mark");
+        l.setMark (0, M::none); l.setMark (2, M::none);
+        f->kindBox().setSelectedId (0);
+    }
     f->kindBox().setSelectedId (1);
     f->setupBox().setSelectedId (2);
+    check (f->message().contains ("Checklist: 0 of "), "with nothing marked, the email says so");
     f->words().setText ("The Axis jumped at -70 & the sound clicked.\nTwice, 50% of the time.");
     const auto m = f->message();
     check (m.contains ("Kind: A bug or crash") && m.contains ("Listening on: Headphones") && m.contains ("The Axis jumped at -70"), "the email says what the tester chose and wrote");
@@ -5687,6 +5744,12 @@ void everyVersion()
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
+    // The tests mark a checklist of their own, never the tester's (D-187).
+    {
+        const auto mine = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Parallux test checklist.txt");
+        mine.deleteFile();
+        Checklist::useFile (mine);
+    }
    #if JUCE_MAC
     juce::initialiseNSApplication();
    #endif

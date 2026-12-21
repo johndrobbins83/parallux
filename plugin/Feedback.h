@@ -4,6 +4,7 @@
 // their email program, or Gmail where email links go to a browser (D-173), with all of it, and the build, host and settings that matter, addressed to
 // Buff Terrier Audio, for them to read and send. Nothing is sent by the plugin.
 
+#include "Checklist.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
 class ParalluxProcessor;
@@ -46,6 +47,12 @@ public:
     juce::Button& copyButton() noexcept { return copy; }
     juce::Button& reportsButton() noexcept { return reports; }
     juce::Button& closeButton() noexcept { return close; }
+    juce::Button& formTab() noexcept { return formButton; }
+    juce::Button& checklistTab() noexcept { return listButton; }
+    ::Checklist& checklist() noexcept { return list; }
+    bool listing() const noexcept { return showingList; }
+    // The form or the testers' checklist (D-187).
+    void showList (bool);
     // Where a copy of each email written is kept: %APPDATA%\Parallux\Feedback.
     static juce::File keptFolder();
 
@@ -57,6 +64,9 @@ private:
     ParalluxProcessor& proc;
     juce::ComboBox kind, setup;
     juce::TextEditor what;
-    juce::TextButton email, gmail, copy, reports, close;
+    juce::TextButton email, gmail, copy, reports, close, formButton, listButton;
+    ::Checklist list;
+    bool showingList = false;
+    void tabs();
     juce::String said;      // the two lines over the buttons once something is done
 };
