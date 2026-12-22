@@ -3367,3 +3367,16 @@ new in beta 2; "build the checklist first, then package beta 2".
 naming beta 1. Both Read Me files have NEW IN BETA 2 (Readable Text only in the Windows one: it reads Windows' own
 text size) and the checklist, in WHAT TO TRY and HOW TO SEND FEEDBACK. Both zips are made from the commit that adds
 this entry: Windows by scripts\package-beta.ps1, the Mac by CI on [mac].
+
+**D-189 · The Axis on the website, playing the real sound: web-panel/ (2026-12-22).** John: "build a single axis with 5
+different loops and the user can move the axis to hear the effect ... like a dumbed down version of the real plugin", then
+"it really just needs the default axis and the animation, no extra parameters, maybe a land button and a random button".
+Built as Easter Eggs' egg panel is: dsp/chain.h as WebAssembly in the browser, made by GitHub (web-panel.yml). No plugin
+code changed. Claude's calls:
+- Earth or Water is there too: without it half of the places under Land could not be reached.
+- Random moves only the Axis (and the ground, from above Land), not Rand's many settings: nothing else is on the panel.
+- Drums, Vocal, Piano, Guitar and Synth, John's dry loops; not Bass, which small speakers barely play.
+- The world is web-proto/studio.html's drawing; with a browser set to reduce motion nothing moves by itself.
+- Too slow a device gets the website's recordings instead.
+Measured: against the plugin itself at its defaults, on the same input, the difference is 48 dB under the sound at Heaven
+(the grains) and 79 or more under it everywhere else, and Land is exact. The WebAssembly is 91 dB or more from native. It takes at most 10% of real time on GitHub's machine.

@@ -31,11 +31,11 @@ const css = `
   font:400 16px/1.45 var(--axis-font, system-ui, sans-serif); }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-.panel { display:grid; grid-template:"axis screen" auto "axis says" auto "axis bar" 1fr / 176px minmax(0,1fr); gap:14px 22px;
+.panel { display:grid; grid-template:"axis screen" auto "axis says" auto "axis bar" auto / 176px minmax(0,1fr); gap:14px 22px;
   background:linear-gradient(#333338,#1e1e21); border:1px solid #47474e; border-radius:20px; padding:22px; }
 .screen { grid-area:screen; position:relative; border:4px solid #e9e8f2; border-radius:12px; background:#000; overflow:hidden; aspect-ratio:160/104; }
 canvas { display:block; width:100%; height:100%; image-rendering:pixelated; }
-button { font:600 15px/1 inherit; font-family:inherit; color:var(--ink); background:#17171b; border:1px solid var(--line); border-radius:999px; min-height:44px; padding:0 18px; cursor:pointer; }
+button { font-family:inherit; font-size:15px; font-weight:600; line-height:1; color:var(--ink); background:#17171b; border:1px solid var(--line); border-radius:999px; min-height:44px; padding:0 18px; cursor:pointer; }
 button:hover { border-color:var(--gold); }
 button[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#0b0b0b; }
 button:disabled { opacity:.5; cursor:default; }
@@ -49,8 +49,9 @@ button:disabled { opacity:.5; cursor:default; }
 .bar { grid-area:bar; display:flex; flex-wrap:wrap; gap:10px; align-items:center; align-content:flex-start; }
 .loops, .ground { display:flex; flex-wrap:wrap; gap:8px; }
 .play { min-width:96px; }
-.land, .random { background:radial-gradient(circle at 40% 25%,#ffb25c,#e07a12 70%); color:#0b0b0b; border-color:#0b0b0b; }
-.axis { grid-area:axis; display:flex; flex-direction:column; align-items:stretch; gap:14px; min-height:430px; }
+.go { display:flex; gap:8px; }
+.go button { border-color:var(--gold); color:var(--lift); }
+.axis { grid-area:axis; display:flex; flex-direction:column; align-items:stretch; gap:14px; }
 .axis h3 { margin:0; text-align:right; font-size:16px; letter-spacing:.08em; text-transform:uppercase; padding-right:4px; }
 .rail { position:relative; flex:1; margin:16px 0; }
 .track { position:absolute; right:0; top:-16px; bottom:-16px; width:56px; touch-action:none; cursor:ns-resize; border-radius:14px; }
@@ -67,9 +68,15 @@ button:disabled { opacity:.5; cursor:default; }
 .problem { grid-column:1/-1; margin:0; color:#ffb4a8; font-weight:600; }
 @media (max-width:760px) {
   .panel { grid-template:"screen screen" auto "says says" auto "axis bar" auto / 166px minmax(0,1fr); padding:14px; gap:12px 14px; border-radius:16px; }
-  .bar, .loops, .ground { flex-direction:column; align-items:stretch; flex-wrap:nowrap; }
-  button { padding:0 10px; }
+  .bar { flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:8px; }
+  .loops, .ground, .go { display:grid; grid-template-columns:1fr 1fr; }
+  .bar button { padding:0 4px; font-size:14px; min-width:0; }
+  .go { grid-template-columns:2fr 3fr; }
+  .go button { padding:0; }
   .axis { min-height:0; }
+}
+@media (max-width:380px) {
+  .bar button { font-size:12px; padding:0; }
 }
 `;
 
@@ -100,7 +107,7 @@ class AxisPanel extends HTMLElement {
       <div class="says"><div><span class="name"></span><span class="value"></span></div><p></p></div>
       <div class="axis"><h3>Axis</h3><div class="rail"><div class="names" role="group" aria-label="Go to a place"></div>
         <div class="track" role="slider" tabindex="0" aria-label="Axis" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100"><div class="fill"></div><div class="cap"></div></div></div></div>
-      <div class="bar"><button class="play" type="button" disabled>Play</button><button class="land" type="button">Land</button><button class="random" type="button">Random</button>
+      <div class="bar"><button class="play" type="button" disabled>Play</button><div class="go"><button class="land" type="button">Land</button><button class="random" type="button">Random</button></div>
         <div class="ground" role="group" aria-label="What is under Land"><button type="button" aria-pressed="true">Earth</button><button type="button" aria-pressed="false">Water</button></div>
         <div class="loops" role="group" aria-label="Loop"></div></div>
       <p class="problem" role="alert" hidden></p></section>`;
@@ -144,7 +151,7 @@ class AxisPanel extends HTMLElement {
 
   // ---- the picture: 60 steps a second however fast the screen is, and none while it's out of sight
   run() {
-    this.sight = new IntersectionObserver((seen) => { this.seen = seen.at(-1).isIntersecting; });
+    this.sight = new IntersectionObserver((seen) => { this.seen = seen.at(-1).isIntersecting; if (!this.seen) this.stop(); });      // nothing plays off screen
     this.sight.observe(this);
     let last = performance.now(), owed = 0;
     this.world.to(this.axis, this.water);
@@ -307,7 +314,7 @@ class AxisPanel extends HTMLElement {
     const node = new AudioWorkletNode(this.context, 'axis-panel', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { bytes } });
     node.connect(this.context.destination);
     const tell = (m) => node.port.postMessage(m);
-    node.port.onmessage = ({ data }) => { this.load1 = data.load; if (data.slow) this.fallBack(tell, node); };
+    node.port.onmessage = ({ data }) => { this.took = data.load; if (data.slow) this.fallBack(tell, node); };
     node.onprocessorerror = () => this.fallBack(tell, node);
     return {
       loop: async (k) => { const sound = await this.loopSound(k); if (this.loop === k) tell({ loop: sound }); },

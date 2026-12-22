@@ -162,6 +162,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   page has beta 2, John uploads dist\parallux-version.txt. Website packet brought up to date for beta 2 (2026-12-21,
   website\Parallux Beta 2 Website Packet.zip); John to retake the three FL screenshots. DEMO_VIDEOS.md
   brought up to date for beta 2 (2026-12-22): the studio, its breaks and the rotting, timed from World.cpp.
+  The website plays the Axis itself (D-189, 2026-12-22): web-panel/, the chain as WebAssembly with the world. John to try it
+  before it goes live. A change to the sound or the art means building it again (web-panel/README.md).
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.
