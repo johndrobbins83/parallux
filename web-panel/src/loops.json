@@ -1,0 +1,7 @@
+[
+  { "id": "drum-loop", "name": "Drums", "src": "loops/drum-loop.mp3", "seconds": 9.6, "beats": 16, "gainDb": -3 },
+  { "id": "vocal", "name": "Vocal", "src": "loops/vocal.mp3", "seconds": 9.63125, "beats": 16, "gainDb": 0 },
+  { "id": "piano", "name": "Piano", "src": "loops/piano.mp3", "seconds": 9.6, "beats": 16, "gainDb": 10 },
+  { "id": "guitar", "name": "Guitar", "src": "loops/guitar.mp3", "seconds": 9.63125, "beats": 16, "gainDb": 11 },
+  { "id": "synth", "name": "Synth", "src": "loops/synth.mp3", "seconds": 9.6, "beats": 16, "gainDb": 10 }
+]

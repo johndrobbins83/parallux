@@ -1,0 +1,38 @@
+# The website's Axis panel: its engine built as WebAssembly, checked in Node against the native build (web-panel/README.md).
+# The result is the run's "axis-engine" artifact. Run by hand (gh workflow run web-panel.yml), or when web-panel/ or dsp/ changes.
+name: Web Axis panel
+
+on:
+  push:
+    branches: ['**']
+    paths: ['web-panel/engine/**', 'web-panel/tests/**', 'web-panel/build.sh', 'web-panel/src/axis-engine.js', 'dsp/**', '!dsp/tests/**', '.github/workflows/web-panel.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compilers (Ubuntu's own packages)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32
+      - name: Build the WebAssembly engine and the native one
+        run: |
+          bash web-panel/build.sh & web=$!
+          mkdir -p native
+          clang++-18 -std=c++17 -O3 -ffast-math -Idsp web-panel/engine/AxisPanel.cpp web-panel/tests/AxisPanelTest.cpp -o native/test
+          wait $web
+      - name: Compare them
+        run: |
+          native/test native
+          node web-panel/tests/engine.test.mjs web-panel/dist/axis-engine.wasm native
+      - uses: actions/upload-artifact@v6
+        with:
+          name: axis-engine
+          path: web-panel/dist/axis-engine.wasm
+          retention-days: 30
