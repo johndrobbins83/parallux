@@ -27,57 +27,101 @@ const loadArt = () => art ??= (async () => {
 })().catch((e) => { art = undefined; throw e; });
 
 const css = `
-:host { --gold:#f59020; --lift:#ffb25c; --ink:#f2f0ea; --soft:#aaa89f; --line:#3b3b42; display:block; color:var(--ink);
+:host { --gold:#f59020; --lift:#ffb25c; --ink:#f2f0ea; --soft:#aaa89f; display:block; color:var(--ink);
   font:400 16px/1.45 var(--axis-font, system-ui, sans-serif); }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-.panel { display:grid; grid-template:"axis screen" auto "axis says" auto "axis bar" auto / 176px minmax(0,1fr); gap:14px 22px;
-  background:linear-gradient(#333338,#1e1e21); border:1px solid #47474e; border-radius:20px; padding:22px; }
+/* Laid out as the plugin is: the Axis on the left, the world, the buttons on the right; the loops along the bottom */
+.panel { display:grid; grid-template:"axis screen pad" auto "axis says pad" auto "loops loops loops" auto / 172px minmax(0,1fr) 164px; gap:14px 20px;
+  background:linear-gradient(#3a3a3f,#29292d 45%,#1e1e21); border:1px solid #4b4b52; border-radius:26px; padding:22px; box-shadow:inset 0 1px 0 #ffffff1f, 0 18px 40px #0008; }
 .screen { grid-area:screen; position:relative; border:4px solid #e9e8f2; border-radius:12px; background:#000; overflow:hidden; aspect-ratio:160/104; }
 canvas { display:block; width:100%; height:100%; image-rendering:pixelated; }
-button { font-family:inherit; font-size:15px; font-weight:600; line-height:1; color:var(--ink); background:#17171b; border:1px solid var(--line); border-radius:999px; min-height:44px; padding:0 18px; cursor:pointer; }
-button:hover { border-color:var(--gold); }
-button[aria-pressed=true] { background:var(--gold); border-color:var(--gold); color:#0b0b0b; }
+button { font-family:inherit; font-size:14px; font-weight:700; line-height:1; color:var(--ink); background:none; border:0; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
 button:disabled { opacity:.5; cursor:default; }
-:focus-visible { outline:3px solid #fff; outline-offset:2px; }
-.start { position:absolute; inset:0; margin:auto; width:92px; height:92px; padding:0; display:grid; place-items:center; background:var(--gold); border:4px solid #0b0b0b; color:#0b0b0b; }
-.start:hover { background:var(--lift); border-color:#0b0b0b; }
+:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+h3, .label { margin:0; font-size:13px; line-height:1.2; font-weight:700; letter-spacing:.08em; text-transform:uppercase; text-shadow:0 1px 2px #000; }
+.start { position:absolute; inset:0; margin:auto; width:92px; height:92px; border-radius:50%; display:grid; place-items:center; background:var(--gold); border:4px solid #0b0b0b; color:#0b0b0b; }
+.start:hover { background:var(--lift); }
 .says { grid-area:says; background:#000; border:3px solid #e9e8f2; border-radius:12px; padding:10px 16px; min-height:74px; }
 .says div { display:flex; justify-content:space-between; gap:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
-.says .value { color:var(--lift); font-variant-numeric:tabular-nums; }
+.says .value { color:var(--lift); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .says p { margin:2px 0 0; color:#c3c6de; font-size:15px; }
-.bar { grid-area:bar; display:flex; flex-wrap:wrap; gap:10px; align-items:center; align-content:flex-start; }
-.loops, .ground { display:flex; flex-wrap:wrap; gap:8px; }
-.play { min-width:96px; }
-.go { display:flex; gap:8px; }
-.go button { border-color:var(--gold); color:var(--lift); }
-.axis { grid-area:axis; display:flex; flex-direction:column; align-items:stretch; gap:14px; }
-.axis h3 { margin:0; text-align:right; font-size:16px; letter-spacing:.08em; text-transform:uppercase; padding-right:4px; }
+
+.pad { grid-area:pad; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:18px; padding:4px 0; }
+.play { width:100%; max-width:164px; min-height:48px; border-radius:24px; font-size:15px; letter-spacing:.1em; text-transform:uppercase;
+  background:linear-gradient(#66666f,#4a4a52 48%,#38383f 52%,#2c2c32); box-shadow:0 0 0 3px #17171a, 0 5px 8px #000a, inset 0 1px 0 #ffffff40; }
+.play:hover { filter:brightness(1.15); }
+.play:active { transform:translateY(2px); }
+.under { width:100%; max-width:164px; display:block; text-align:center; border-radius:10px; }
+.slot { display:block; position:relative; height:30px; margin:9px 0 8px; border-radius:15px; background:#101013; box-shadow:inset 0 2px 4px #000, 0 1px 0 #ffffff1a; }
+.knob { position:absolute; top:-3px; left:0; width:50%; height:36px; border-radius:8px; background:linear-gradient(#92929b,#5b5b63 45%,#404047 55%,#606069); border:1px solid #0b0b0b; box-shadow:0 4px 7px #000a; transition:left .16s ease-out; }
+.knob::before { content:""; position:absolute; inset:9px 0; margin:auto; width:26px; background:repeating-linear-gradient(90deg,#1d1d21 0 2px,#8b8b93 2px 3px,#0000 3px 6px); }
+.under[aria-checked=true] .knob { left:50%; }
+.sides { display:flex; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); }
+.sides span { flex:1; }
+.under[aria-checked=false] .sides :first-child, .under[aria-checked=true] .sides :last-child { color:var(--lift); }
+.domes { display:flex; justify-content:space-between; gap:14px; width:100%; max-width:164px; }
+.dome { flex:1; display:flex; flex-direction:column; align-items:center; gap:10px; border-radius:14px; }
+.land { padding-top:20px; }
+.random { padding-bottom:20px; }
+.dome i { display:block; width:64px; height:64px; border-radius:50%; background:radial-gradient(circle at 36% 28%,#fff5e2 0 3%,#ffb25c 13%,#f59020 42%,#c0610a 78%,#9a4a04); box-shadow:0 0 0 5px #17171a, 0 0 0 6px #ffffff14, 0 7px 9px 3px #000a; }
+.dome:hover i { filter:brightness(1.1); }
+.dome:active i { transform:translateY(3px); box-shadow:0 0 0 5px #17171a, 0 0 0 6px #ffffff14, 0 2px 4px 3px #000a; }
+
+.loops { grid-area:loops; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:5px; border-radius:16px; background:#101013; box-shadow:inset 0 2px 5px #000, 0 1px 0 #ffffff1a; }
+.loops button { min-height:46px; border-radius:11px; font-size:15px; color:#d6d4cc; }
+.loops button:hover { background:#2b2b30; color:#fff; }
+.loops button[aria-pressed=true] { background:linear-gradient(#ffa943,#ea8011); color:#0b0b0b; box-shadow:0 2px 4px #000a, inset 0 1px 0 #ffffff66; }
+
+.axis { grid-area:axis; display:flex; flex-direction:column; gap:14px; }
+.axis h3 { width:56px; margin-left:auto; text-align:center; font-size:15px; padding-top:4px; }
 .rail { position:relative; flex:1; margin:16px 0; }
 .track { position:absolute; right:0; top:-16px; bottom:-16px; width:56px; touch-action:none; cursor:ns-resize; border-radius:14px; }
-.track::before { content:""; position:absolute; inset:8px 21px; background:#0c0c0e; border:1px solid #55555c; border-radius:8px; }
+.track::before { content:""; position:absolute; inset:6px 18px; background:#101013; border:1px solid #55555c; border-radius:10px; box-shadow:inset 0 2px 5px #000; }
 .fill { position:absolute; left:25px; width:6px; background:var(--gold); }
-.cap { position:absolute; left:4px; width:48px; height:32px; margin-top:-16px; border-radius:7px; border:1px solid #0b0b0b;
-  background:linear-gradient(#8b8b94,#55555d 45%,#3c3c43 55%,#5d5d66); box-shadow:0 4px 8px #0009; }
-.cap::before { content:""; position:absolute; inset:8px 9px; background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px); }
-.cap::after { content:""; position:absolute; left:0; right:0; top:14px; height:2px; background:var(--gold); }
-.place { position:absolute; right:60px; transform:translateY(-50%); min-height:40px; padding:0 14px 0 6px; background:none; border:0; border-radius:8px; color:var(--soft); font-size:14px; white-space:nowrap; }
-.place::after { content:""; position:absolute; right:0; top:50%; width:9px; height:2px; background:#77777f; }
+.cap { position:absolute; left:2px; width:52px; height:34px; margin-top:-17px; border-radius:7px; border:1px solid #0b0b0b;
+  background:linear-gradient(#92929b,#5b5b63 45%,#404047 55%,#606069); box-shadow:0 5px 9px #000b; }
+.cap::before { content:""; position:absolute; inset:6px 9px; background:repeating-linear-gradient(#1d1d21 0 2px,#8b8b93 2px 3px,#0000 3px 5px); }
+.cap::after { content:""; position:absolute; left:2px; right:2px; top:15px; height:2px; background:linear-gradient(90deg,var(--gold) 6px,#0000 6px calc(100% - 6px),var(--gold) calc(100% - 6px)); }
+.place { position:absolute; right:58px; transform:translateY(-50%); min-height:40px; padding:0 17px 0 4px; border-radius:8px; color:var(--soft); font-size:12px; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
+.place::after { content:""; position:absolute; right:0; top:50%; width:12px; height:2px; margin-top:-1px; background:#8a8a92; }
 .place:hover { color:#fff; }
-.place[aria-current=true] { color:var(--lift); font-weight:700; }
+.place[aria-current=true] { color:var(--lift); }
+.place[aria-current=true]::after { background:var(--lift); }
 .problem { grid-column:1/-1; margin:0; color:#ffb4a8; font-weight:600; }
 @media (max-width:760px) {
-  .panel { grid-template:"screen screen" auto "says says" auto "axis bar" auto / 166px minmax(0,1fr); padding:14px; gap:12px 14px; border-radius:16px; }
-  .bar { flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:8px; }
-  .loops, .ground, .go { display:grid; grid-template-columns:1fr 1fr; }
-  .bar button { padding:0 4px; font-size:14px; min-width:0; }
-  .go { grid-template-columns:2fr 3fr; }
-  .go button { padding:0; }
-  .axis { min-height:0; }
+  .panel { grid-template:"screen screen" auto "says says" auto "axis pad" 300px "loops loops" auto / minmax(0,1fr) minmax(0,1fr); padding:14px; gap:12px; border-radius:22px; }
+  .says { padding:8px 14px; min-height:68px; }
+  .says p { font-size:14px; }
+  .axis { width:100%; max-width:190px; gap:8px; }
+  .pad { padding:4px 4px 6px; }
+  .place { min-height:36px; font-size:11px; letter-spacing:.02em; }
+  .loops { gap:2px; padding:4px; }
+  .loops button { font-size:13px; }
 }
+@media (min-width:761px) and (max-width:960px) { .says { min-height:98px; } }      /* room for two lines, so nothing moves with the Axis */
 @media (max-width:380px) {
-  .bar button { font-size:12px; padding:0; }
+  .panel { padding:12px; gap:12px 8px; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); }
+  .says p { font-size:13px; letter-spacing:-.01em; }
+  .loops button { font-size:12px; }
+  .place { font-size:10.5px; letter-spacing:0; padding-left:0; }
+  .label, .sides { font-size:12px; letter-spacing:.04em; }
+  .domes { gap:10px; }
+  .dome i { width:56px; height:56px; }
 }
+@media (max-width:345px) {
+  .panel { padding:10px; gap:10px 6px; }
+  .says { padding:8px 10px; }
+  .says p { font-size:12px; }
+  .loops button { font-size:11px; }
+  .place { font-size:10px; right:54px; padding-right:12px; }
+  .place::after { width:8px; }
+  .label, .sides { font-size:11px; letter-spacing:0; }
+  .pad { padding:4px 2px 6px; }
+  .domes { gap:8px; }
+  .dome i { width:48px; height:48px; }
+}
+@media (prefers-reduced-motion:reduce) { .knob { transition:none; } }
 `;
 
 let playing = null; // one panel at a time
@@ -107,18 +151,17 @@ class AxisPanel extends HTMLElement {
       <div class="says"><div><span class="name"></span><span class="value"></span></div><p></p></div>
       <div class="axis"><h3>Axis</h3><div class="rail"><div class="names" role="group" aria-label="Go to a place"></div>
         <div class="track" role="slider" tabindex="0" aria-label="Axis" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100"><div class="fill"></div><div class="cap"></div></div></div></div>
-      <div class="bar"><button class="play" type="button" disabled>Play</button><div class="go"><button class="land" type="button">Land</button><button class="random" type="button">Random</button></div>
-        <div class="ground" role="group" aria-label="What is under Land"><button type="button" aria-pressed="true">Earth</button><button type="button" aria-pressed="false">Water</button></div>
-        <div class="loops" role="group" aria-label="Loop"></div></div>
+      <div class="pad"><button class="play" type="button" disabled>Play</button>
+        <button class="under" type="button" role="switch" aria-checked="false" aria-label="Subterranean: Water instead of Earth"><span class="label">Subterranean</span><span class="slot"><span class="knob"></span></span><span class="sides"><span>Earth</span><span>Water</span></span></button>
+        <div class="domes"><button class="dome land" type="button"><i></i><span class="label">Land</span></button><button class="dome random" type="button"><i></i><span class="label">Random</span></button></div></div>
+      <div class="loops" role="group" aria-label="Loop"></div>
       <p class="problem" role="alert" hidden></p></section>`;
     this.axis = 0; this.water = false; this.loop = 0; this.buffers = new Map();
     this.$('.play').onclick = () => this.isPlaying ? this.stop() : this.play();
     this.$('.start').onclick = () => { this.play(); this.$('.play').focus({ preventScroll: true }); };
     this.$('.land').onclick = () => this.glide(0);
     this.$('.random').onclick = () => this.random();
-    const [earth, water] = this.$('.ground').children;
-    earth.onclick = () => this.setWater(false);
-    water.onclick = () => this.setWater(true);
+    this.$('.under').onclick = () => this.setWater(!this.water);
     this.listenToTrack();
     this.names();
     this.show();
@@ -199,8 +242,7 @@ class AxisPanel extends HTMLElement {
   }
   setWater(on) {
     this.water = on;
-    const [earth, water] = this.$('.ground').children;
-    earth.setAttribute('aria-pressed', !on); water.setAttribute('aria-pressed', on);
+    this.$('.under').setAttribute('aria-checked', on);
     this.names();
     this.set(this.axis);
   }
