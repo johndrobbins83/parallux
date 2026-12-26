@@ -339,6 +339,8 @@ These two are what make the top of the travel somewhere rather than just wide. N
 | `grain.shape` | Grain window (D-88) | Smooth / Clear | Smooth |
 | `grain.timing` | Even to random grain timing (D-88) | 0–100% | 50% |
 | `grain.room` | The cloud sent into the room (D-94) | 0–100% | 0% |
+| `grain.delay` | The cloud sent to the delay, by itself (D-190) | 0–100% | 0% |
+| `grain.shimmer` | The cloud sent to the shimmer, by itself (D-190) | 0–100% | 0% |
 | `grain.octave` | Two grains in three an octave away (D-186) | off / up / down / both | off |
 | `grain.soften` | No ticks: longer grains, clicks held down, a softer top (D-184) | 0–100% | 40% |
 

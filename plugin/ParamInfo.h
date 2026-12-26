@@ -302,6 +302,11 @@ inline constexpr Info grainSoften   { "grain.soften", "Grain Soften",
     "Stops the grains ticking: short ones are stretched until they run together, clicks are held down and the top is eased. 0 leaves them as they are." };
 inline constexpr Info grainOctave   { "grain.octave", "Grain Octave",
     "Throws two grains in three an octave away, whatever the scatter: up, down, or both ways. Off leaves them where the scatter puts them." };
+// The grains' own sends (D-190), beside Grain Room in the L C R page's GRAINS column.
+inline constexpr Info grainDelay    { "grain.delay", "Grain Delay",
+    "How much of the cloud is sent to the delay, by itself: the grains echo and the rest of the sound does not, unless its own Delay is up." };
+inline constexpr Info grainShimmer  { "grain.shimmer", "Grain Shimmer",
+    "How much of the cloud is sent to the shimmer, by itself: the grains climb and the rest of the sound does not, unless its own Shimmer is up." };
 
 // The field envelopes (D-95): an envelope for each of four fields, started by each hit of the sound
 // or each MIDI note.

@@ -3380,3 +3380,19 @@ code changed. Claude's calls:
 - Too slow a device gets the website's recordings instead.
 Measured: against the plugin itself at its defaults, on the same input, the difference is 48 dB under the sound at Heaven
 (the grains) and 79 or more under it everywhere else, and Land is exact. The WebAssembly is 91 dB or more from native. It takes at most 10% of real time on GitHub's machine.
+
+**D-190 · The grains' own sends: a GRAINS column on the L C R page (2026-12-26).** John: "we need to add a send for the
+grains that goes to the l r c and we need to be able to apply reverb to it". Asked, he chose the column over a row of
+left, centre and right, and over Grain Room shown on the page as it was.
+- Beside LEFT, CENTRE, RIGHT and SEND: the grains to the reverb, the delay and the shimmer. The reverb's is grain.room,
+  the Grains page's ROOM, as it was. New IDs, last in the host's list: grain.delay ("Grain Delay") and grain.shimmer
+  ("Grain Shimmer"), 0-100%, default 0, state version 22. The Axis and Rand do not move them.
+- The new two take the cloud alone, whatever the rows send. Tested: with the grains held on silence and the sound
+  playing, nothing of it is in either, to the bit. As loud as the row would make the cloud. All at 0, it is as it was.
+- Grain Room still goes by the rows (D-94), so saved work is as it was: with the Delay or Shimmer row up, grains sent to
+  the room reach those too, and the Reverb row at 0 silences it.
+- Turned by hand with no grains, any of the three brings Grain Mix to 30% (as D-182), not below Land, where set grains
+  are gone (D-111). Grain Room brings the Reverb row to 30% if it is all at 0.
+- Fixed on the way: a tail of the grains' room was not told to the host, so an export could cut it off.
+- Tests: test-core.ps1 runs eight at a time; scripts/test-plugin.ps1 runs every section of the plugin's tests in eight
+  processes and counts them. 39 core tests and 42 sections pass.

@@ -357,12 +357,19 @@ void Drawer::buildLcr()
     put (Lcr, *lcrViews[0], {}, { 392, 84, 248, 96 }, {});
     put (Lcr, *lcrViews[1], {}, { 392, 188, 248, 104 }, {});
     const P::Info* sends[3][3] { { &P::reverbL, &P::reverbC, &P::reverbR }, { &P::echoL, &P::echoC, &P::echoR }, { &P::haloL, &P::haloC, &P::haloR } };
-    const int cols[] { 142, 206, 270 }, rows[] { 140, 203, 266 };
+    const int cols[] { 130, 184, 238 }, rows[] { 140, 203, 266 };
     for (int rI = 0; rI < 3; ++rI)
         for (int cI = 0; cI < 3; ++cI)
-            addDial (Lcr, *sends[rI][cI], {}, { cols[cI] - 30, rows[rI] - 28, 60, 58 }, {}, true);
+            addDial (Lcr, *sends[rI][cI], {}, { cols[cI] - 27, rows[rI] - 28, 54, 58 }, {}, true);
     // How much there is of the reverb, beside its left, centre and right (D-182).
-    addDial (Lcr, P::send, {}, { 316, rows[0] - 28, 60, 58 }, {}, true).setTogether (P::sendAll, P::sendLow, P::sendHigh);
+    addDial (Lcr, P::send, {}, { 269, rows[0] - 28, 54, 58 }, {}, true).setTogether (P::sendAll, P::sendLow, P::sendHigh);
+    // The grains by themselves, to each (D-190). To the reverb it is the Grains page's ROOM.
+    const P::Info* cloud[] { &P::grainRoom, &P::grainDelay, &P::grainShimmer };
+    for (int rI = 0; rI < 3; ++rI)
+    {
+        addDial (Lcr, *cloud[rI], {}, { 329, rows[rI] - 28, 54, 58 }, {}, true);
+        placed[Lcr].back().idle = [this] { return proc.settings().onAxis().grain.mix <= 0.0f; };
+    }
     auto dial = [this] (int cx, int y, const P::Info& info, const char* label, int only = 0)
     {
         const Rectangle<int> r (cx - 30, y, 60, 58);
@@ -592,7 +599,7 @@ std::pair<juce::String, juce::String> Drawer::help() const
                                         "purple ones play backwards. The strip marks where in the last second each was taken from.")) };
     if (shown == Lcr)
         return { kTabInfo[shown]->name, "Turn up Delay or Shimmer to hear them, on the left, the centre and the right; Send is how much reverb there is. "
-                                        "The pictures light up with what is heard." };
+                                        "Grains sends the grains alone to each. The pictures light up with what is heard." };
     if (shown == Envelopes)
         return { kTabInfo[shown]->name, "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
                                         "The white dot runs the shape after each hit." };
@@ -734,8 +741,11 @@ void Drawer::paint (Graphics& g)
         auto head = [&] (const char* t, float x, float y) { text (g, t, x, y, 10, Colour (0xffffd27a), juce::Justification::centredLeft, 700, 2); };
         head ("WHAT EACH SIDE SENDS", 42, 88);
         const char* cols[] { "LEFT", "CENTRE", "RIGHT" };
-        for (int i = 0; i < 3; ++i) text (g, cols[i], 142.0f + 64.0f * float (i), 104, 9, px::ui::colour::label, juce::Justification::centred, 700, 1.5f);
-        text (g, "SEND", 346, 104, 9, Colour (0xffffd27a), juce::Justification::centred, 700, 1.5f);
+        for (int i = 0; i < 3; ++i) text (g, cols[i], 130.0f + 54.0f * float (i), 104, 9, px::ui::colour::label, juce::Justification::centred, 700, 1.5f);
+        text (g, "SEND", 296, 104, 9, Colour (0xffffd27a), juce::Justification::centred, 700, 1.5f);
+        text (g, "GRAINS", 356, 104, 9, Colour (0xffffd27a), juce::Justification::centred, 700, 1.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.12f));
+        g.fillRect (325, 98, 1, 196);
         const char* rows[] { "REVERB", "DELAY", "SHIMMER" };
         for (int i = 0; i < 3; ++i) text (g, rows[i], 42, 140.0f + 63.0f * float (i), 10, px::ui::colour::pale, juce::Justification::centredLeft, 700, 1.5f);
         g.setColour (juce::Colours::white.withAlpha (0.12f));

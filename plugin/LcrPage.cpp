@@ -53,6 +53,7 @@ juce::String LcrView::silence() const
     const auto p = proc.settings().onAxis();
     const auto& a = kind == echoes ? p.echo : p.halo;
     const String name = kind == echoes ? "DELAY" : "SHIMMER";
+    if (kind == echoes ? p.echoOfGrains() : p.haloOfGrains()) return {};     // the grains' own send (D-190)
     if (! px::Params::any (a)) return "SILENT: TURN UP " + name;
     if (kind == echoes ? ! p.echoHeard() : ! p.haloHeard()) return "SILENT: TURN UP SEND";
     const auto s = proc.signal();

@@ -36,10 +36,12 @@ namespace {
 //  18  The front panel's own Shimmer/Texture (D-107), adding nothing in older projects
 //  19  Brightness (D-110), untouched in older projects
 //  20  Scoop and the grains' Soften (D-184), both at 0 in older projects, which sound as they did
-constexpr int kStateVersion = 21;
+//  21  The grains' Octave (D-186), off in older projects
+//  22  The grains' own sends to the delay and the shimmer (D-190), at 0 in older projects
+constexpr int kStateVersion = 22;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21, kGrainSends = 22;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -173,6 +175,10 @@ void migrate (juce::ValueTree& tree)
 
     // Before Octave: off (D-186).
     add (P::grainOctave, 0.0f);
+
+    // Before the grains' own sends: none (D-190).
+    add (P::grainDelay, 0.0f);
+    add (P::grainShimmer, 0.0f);
 }
 }
 
@@ -419,6 +425,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     fl (P::belowScoop, steps (0.0f, 100.0f, 10), 97.0f, orOff, kSoften);
     fl (P::grainSoften, steps (0.0f, 100.0f, 10), 40.0f, orOff, kSoften);
     choice (P::grainOctave, { "Off", "Up", "Down", "Both" }, 0, kOctave);
+
+    // The grains' own sends (D-190); to the reverb it is Grain Room.
+    fl (P::grainDelay, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainSends);
+    fl (P::grainShimmer, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainSends);
     return l;
 }
 
@@ -481,7 +491,7 @@ ParalluxProcessor::ParalluxProcessor()
     for (std::size_t k = 0; k < kEnvs; ++k) pEnv[k] = raw (*env[k]);
     const P::Info* grain[kGrains] { &P::grainMix, &P::grainSize, &P::grainDensity, &P::grainPitch, &P::grainSpread, &P::grainScale,
                                     &P::grainPosition, &P::grainPan, &P::grainReverse, &P::grainFreeze, &P::grainShape, &P::grainTiming,
-                                    &P::grainRoom, &P::grainSoften, &P::grainOctave };
+                                    &P::grainRoom, &P::grainSoften, &P::grainOctave, &P::grainDelay, &P::grainShimmer };
     for (std::size_t k = 0; k < kGrains; ++k) pGrain[k] = raw (*grain[k]);
     const P::Info* below[kBelows] { &P::belowAmount, &P::belowMode, &P::belowCutoff, &P::belowSlope, &P::belowReso, &P::belowWeight, &P::belowWeightAt, &P::belowNarrow, &P::belowRing, &P::belowRingAt, &P::belowWarble, &P::belowWarbleRate, &P::belowSmear, &P::belowRoom, &P::belowDrive, &P::belowEdge, &P::belowTone,
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
@@ -651,6 +661,8 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     p.grain.room      = grain (12) / 100.0f;
     p.grain.soften    = grain (13) / 100.0f;
     p.grain.octave    = px::GrainOctave (juce::jlimit (0, 3, juce::roundToInt (grain (14))));
+    p.grain.echo      = grain (15) / 100.0f;
+    p.grain.halo      = grain (16) / 100.0f;
 
     auto env = [this] (std::size_t k) { return pEnv[k]->load(); };
     p.env.trigger = px::EnvTrigger (juce::jlimit (0, 2, juce::roundToInt (env (0))));
@@ -770,13 +782,13 @@ double ParalluxProcessor::getTailLengthSeconds() const
     // The ring, on its lowest pitch, takes 3 s; the large reverb, two of its lengths down to -120 dB.
     const auto place = p.below.settings();
     const double under = p.below.amount > 0.0f ? 3.0 + (place.water.vast > 0.0f ? 2.0 * double (juce::jlimit (0.5f, 8.0f, place.water.vastSeconds)) : 0.0) : 0.0;
-    if (! p.usesRoom() && ! p.echoHeard() && ! p.haloHeard()) return under;
+    if (! p.sends() && ! p.echoHeard() && ! p.haloHeard()) return under;
     const auto rooms = p.placed();
     const auto& a = rooms.a;
     const auto& b = rooms.link >= 1.0f ? a : rooms.b;
     const double longer = double (juce::jmax (a.decay, b.decay)), first = 0.001 * double (juce::jmax (a.preMs, b.preMs)) + 0.2;
     double tail = 0.0;
-    if (p.usesRoom() && px::Params::any (p.reverb)) tail = 2.0 * longer + first;
+    if (p.sends() && px::Params::any (p.reverb)) tail = 2.0 * longer + first;
     // What climbs goes round again and lasts longer.
     if (p.haloHeard()) tail = juce::jmax (tail, 4.0 * longer + first + 1.0);
     if (p.echoHeard())
@@ -1092,7 +1104,8 @@ void ParalluxProcessor::wake (const juce::String& id)
     const bool echoKnob = ! echoRow && id.startsWith ("delay."), haloKnob = ! haloRow && id.startsWith ("shimmer.");
     const bool reverbRow = id.startsWith ("reverb.");
     const bool roomKnob = id == P::horizon.id || (id.startsWith ("space.") && ! id.startsWith ("space.send."));
-    if (! (echoRow || haloRow || echoKnob || haloKnob || reverbRow || roomKnob)) return;
+    const bool grainSend = id == P::grainRoom.id || id == P::grainDelay.id || id == P::grainShimmer.id;
+    if (! (echoRow || haloRow || echoKnob || haloKnob || reverbRow || roomKnob || grainSend)) return;
 
     auto raise = [this] (std::initializer_list<const P::Info*> all)
     {
@@ -1105,6 +1118,14 @@ void ParalluxProcessor::wake (const juce::String& id)
             }
     };
     const auto p = readParams().onAxis();
+    if (grainSend)
+    {
+        // Grains to send, and for the reverb a way into it (D-190). Below Land the set grains are gone
+        // whatever the Mix is (D-111), so it is left alone there.
+        if (! (p.grain.mix > 0.0f) && pAxis->load() >= 0.0f) raise ({ &P::grainMix });
+        if (id == P::grainRoom.id && ! px::Params::any (p.reverb)) raise ({ &P::reverbL, &P::reverbC, &P::reverbR });
+        return;
+    }
     if (reverbRow || roomKnob)
     {
         if (! p.usesRoom()) raise ({ &P::sendLow, &P::send, &P::sendHigh });
@@ -1114,10 +1135,10 @@ void ParalluxProcessor::wake (const juce::String& id)
     // On their own from here, if neither is heard now (nothing reaches them), or neither is set: so
     // nothing already playing jumps.
     const auto set = readParams (false);
-    if (! effectsFree() && ! p.echoHeard() && ! p.haloHeard()) setEffectsFree (true);
+    if (! effectsFree() && ! p.echoOfRow() && ! p.haloOfRow()) setEffectsFree (true);
     else if (! effectsFree() && ! px::Params::any (set.echo) && pSends[2][0]->load() + pSends[2][1]->load() + pSends[2][2]->load() <= 0.0f) setEffectsFree (true);
-    if (echoKnob && ! px::Params::any (p.echo)) raise ({ &P::echoL, &P::echoC, &P::echoR });
-    if (haloKnob && ! px::Params::any (p.halo)) raise ({ &P::haloL, &P::haloC, &P::haloR });
+    if (echoKnob && ! px::Params::any (p.echo) && ! p.echoOfGrains()) raise ({ &P::echoL, &P::echoC, &P::echoR });
+    if (haloKnob && ! px::Params::any (p.halo) && ! p.haloOfGrains()) raise ({ &P::haloL, &P::haloC, &P::haloR });
 }
 
 void ParalluxProcessor::randomise (juce::Random& random)

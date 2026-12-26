@@ -164,6 +164,8 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   brought up to date for beta 2 (2026-12-22): the studio, its breaks and the rotting, timed from World.cpp.
   The website plays the Axis itself (D-189, 2026-12-22): web-panel/, the chain as WebAssembly with the world. Live since
   2026-12-22; not yet tried on a real phone. A change to the sound or the art means building it again (web-panel/README.md).
+  For beta 3: the grains' own sends, a GRAINS column on the L C R page (D-190, 2026-12-26); John to hear it. Beta 2 is
+  live (parallux-version.txt says so, 2026-12-26). Next: the envelopes' test page, then the EQ. Plan export read: docs/plan, unchanged.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

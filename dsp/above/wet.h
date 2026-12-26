@@ -71,6 +71,8 @@ struct WetParams
     // What goes to the delay and the shimmer from the sound itself, whatever is sent (D-182). The three
     // above are of what is sent, by the bands' Send and Distance.
     Amounts echoStraight, haloStraight;
+    // The cloud of grains to the delay and to the shimmer, by itself (D-190).
+    float echoGrains = 0.0f, haloGrains = 0.0f;
     float haloWidth = 1.0f;     // the shimmer's return, as wide as the room's times this, up to 2 (D-107)
 };
 
@@ -88,12 +90,14 @@ public:
         quietLen_ = std::max (1, int (0.6 * sampleRate));
         sides_.prepare (sampleRate);
         straightSides_.prepare (sampleRate);
+        cloudSides_.prepare (sampleRate);
         reverb_.setDrift (kDrift);
         reverb_.prepare (sampleRate);
         halo_.prepare (sampleRate);
         delay_.prepare (sampleRate);
         for (auto& part : gain_) for (auto& g : part) g.prepare (sampleRate, 20.0f);
         for (auto& part : straight_) for (auto& g : part) g.prepare (sampleRate, 20.0f);
+        for (auto& g : grains_) g.prepare (sampleRate, 20.0f);
         reset();
     }
 
@@ -101,7 +105,8 @@ public:
     {
         sides_.reset();
         straightSides_.reset();
-        hearing_ = false;
+        cloudSides_.reset();
+        hearing_ = clouded_ = false;
         reverb_.reset();
         halo_.reset();
         delay_.restart();
@@ -117,6 +122,7 @@ public:
         delay_.snap();
         for (auto& part : gain_) for (auto& g : part) g.snap (g.target());
         for (auto& part : straight_) for (auto& g : part) g.snap (g.target());
+        for (auto& g : grains_) g.snap (g.target());
     }
 
     // A bad number leaves that setting as it was (D-29).
@@ -145,6 +151,8 @@ public:
             take (straight[k]->centre, straight_[k][1]);
             take (straight[k]->right,  straight_[k][2]);
         }
+        take (p.echoGrains, grains_[0]);
+        take (p.haloGrains, grains_[1]);
     }
 
     // Whether any of them is still on its way to nothing.
@@ -153,10 +161,18 @@ public:
     // Whether the sound itself is wanted by the delay or the shimmer, now or while it fades.
     bool straight() const noexcept { return up (straight_[0]) || up (straight_[1]); }
 
+    // Whether the cloud is, the same.
+    bool grains() const noexcept { return up (grains_[0]) || up (grains_[1]); }
+
     // sending: whether anything is sent at all, quiet or not. sound: the sound itself, which only
-    // what is straight() hears.
-    StereoFrame process (const StereoFrame& sent, bool sending, const StereoFrame& sound = {}) noexcept PX_NONBLOCKING
+    // what is straight() hears. cloud: the grains, while there are any (clouded), for grains().
+    StereoFrame process (const StereoFrame& sent, bool sending, const StereoFrame& sound = {},
+                         const StereoFrame& cloud = {}, bool clouded = false) noexcept PX_NONBLOCKING
     {
+        clouded = clouded && grains();
+        if (clouded && ! clouded_) cloudSides_.reset();
+        clouded_ = clouded;
+        cloud_ = clouded ? cloudSides_.process (cloud) : Sides::Three {};
         const bool direct = straight();
         if (direct && ! hearing_) straightSides_.reset();
         hearing_ = direct;
@@ -201,15 +217,16 @@ private:
         to.right += x.right;
     }
 
+    static bool up (const Smooth& g) noexcept { return g.target() != 0.0f || g.current() != 0.0f; }
     static bool up (const Smooth (&part)[3]) noexcept
     {
-        for (const auto& g : part) if (g.target() != 0.0f || g.current() != 0.0f) return true;
+        for (const auto& g : part) if (up (g)) return true;
         return false;
     }
 
     bool wanted (int k, bool sending) const noexcept
     {
-        return (sending && up (gain_[k])) || (k != kReverb && up (straight_[k - 1]));
+        return (sending && up (gain_[k])) || (k != kReverb && (up (straight_[k - 1]) || (clouded_ && up (grains_[k - 1]))));
     }
 
     // What feeds this one, if it is running or should be.
@@ -223,6 +240,13 @@ private:
             a += straight_[k - 1][0].next() * direct_.left;
             c += straight_[k - 1][1].next() * direct_.centre;
             b += straight_[k - 1][2].next() * direct_.right;
+        }
+        if (k != kReverb && up (grains_[k - 1]))
+        {
+            const float g = grains_[k - 1].next();
+            a += g * cloud_.left;
+            c += g * cloud_.centre;
+            b += g * cloud_.right;
         }
         if (! on_[k])
         {
@@ -242,13 +266,15 @@ private:
         if (quiet_[k] >= quietLen_) on_[k] = false;
     }
 
-    Sides sides_, straightSides_;
-    Sides::Three direct_;
+    Sides sides_, straightSides_, cloudSides_;
+    Sides::Three direct_, cloud_;
+    bool clouded_ = false;          // whether cloudSides_ heard the sample before
     bool hearing_ = false;          // whether straightSides_ heard the sample before
     Space reverb_, halo_;
     PingPong delay_;
     Smooth gain_[kParts][3];
     Smooth straight_[2][3];         // the delay's and the shimmer's
+    Smooth grains_[2];              // and the cloud's to each
     bool on_[kParts] {};
     int quiet_[kParts] {}, quietLen_ = 1;
 };

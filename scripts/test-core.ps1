@@ -12,10 +12,10 @@ Set-Location $root
 cmake -B build-core -DPX_BUILD_TESTS=ON
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
 
-cmake --build build-core --config Release
+cmake --build build-core --config Release --parallel 8
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-ctest --test-dir build-core -C Release --output-on-failure
+ctest --test-dir build-core -C Release --output-on-failure --parallel 8
 if ($LASTEXITCODE -ne 0) { throw "tests failed" }
 
 Write-Host "`nCore tests passed.`n" -ForegroundColor Green

@@ -52,6 +52,8 @@ struct GrainParams
                                             // the chain does the sending
     float soften = 0.0f;                    // grain.soften, 0-1: no ticks (John, D-184)
     GrainOctave octave = GrainOctave::off;  // grain.octave (John, D-186)
+    float echo = 0.0f, halo = 0.0f;         // grain.delay, grain.shimmer, 0-1: the cloud sent to the delay and
+                                            // to the shimmer, whatever the rest sends (D-190); the chain does it
 };
 
 class Granular

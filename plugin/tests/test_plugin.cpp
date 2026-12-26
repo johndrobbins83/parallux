@@ -98,7 +98,7 @@ const std::vector<const char*> kIds {
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
-    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave" };
+    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave", "grain.delay", "grain.shimmer" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -263,7 +263,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : 21), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : where < 156 ? 21 : 22), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -288,7 +288,7 @@ void parameters()
                             { "env.pan.amount", 0.0f }, { "env.pan.a", 20.0f }, { "env.pan.d", 200.0f }, { "env.pan.s", 100.0f }, { "env.pan.r", 400.0f },
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
-                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f }, { "grain.octave", 0.0f },
+                            { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f }, { "grain.octave", 0.0f }, { "grain.delay", 0.0f }, { "grain.shimmer", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -402,7 +402,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 21, "projects are saved as version 21");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 22, "projects are saved as version 22");
     }
 
     // Things that are not a project, or only part of one.
@@ -3303,6 +3303,29 @@ void knobsHeard (const char* picture)
         check (get (p, "delay.left") == 30.0f && get (p, "delay.centre") == 30.0f && get (p, "space.send.mid") == 5.0f, "a delay knob brings the Delay to 30%, and no more reverb");
     }
     {
+        // The grains' own sends (D-190).
+        ParalluxProcessor p;
+        prepare (p, 2, 2, 512);
+        set (p, "grain.delay", 60.0f);
+        check (quiet (p) && get (p, "grain.mix") == 0.0f && p.getTailLengthSeconds() == 0.0, "the grains sent to the delay with no grains: the sound itself");
+        p.wake ("grain.delay");
+        check (get (p, "grain.mix") == 30.0f && get (p, "delay.centre") == 0.0f && p.settings().echoOfGrains() && ! p.settings().echoOfRow() && ! quiet (p), "turned by hand, it brings the grains to 30%, and not the Delay row");
+        p.wake ("delay.time");
+        check (get (p, "delay.centre") == 0.0f, "with the grains echoing, a delay knob is heard already and brings up nothing");
+        p.wake ("shimmer.tone");
+        check (get (p, "shimmer.centre") == 30.0f, "and a shimmer knob, not heard yet, brings the Shimmer up");
+        set (p, { { "reverb.left", 0.0f }, { "reverb.centre", 0.0f }, { "reverb.right", 0.0f }, { "grain.mix", 45.0f }, { "grain.room", 50.0f } });
+        p.wake ("grain.room");
+        check (get (p, "reverb.centre") == 30.0f && get (p, "grain.mix") == 45.0f, "Grain Room brings the reverb up where there is none, and leaves the grains as they are");
+        ParalluxProcessor r;
+        prepare (r, 2, 2, 512);
+        set (r, { { "grain.mix", 50.0f }, { "grain.room", 50.0f } });
+        check (r.getTailLengthSeconds() > 1.0, "grains in the room have a tail for the host");
+        set (r, { { "grain.mix", 0.0f }, { "macro.axis", -50.0f } });
+        r.wake ("grain.delay");
+        check (get (r, "grain.mix") == 0.0f, "below Land, where the set grains are gone, the Mix is left alone");
+    }
+    {
         // Saved before: no word of it, so as it was, to the bit.
         ParalluxProcessor p;
         prepare (p, 2, 2, 512);
@@ -3387,6 +3410,15 @@ void knobsHeard (const char* picture)
         auto* climb = dynamic_cast<px::ui::LcrView*> (view (2, "Shimmer Passes"));
         auto* room = dynamic_cast<px::ui::RoomView*> (view (1, "The Room"));
         check (echoes->silence() == "SILENT: TURN UP DELAY" && climb->silence() == "SILENT: TURN UP SHIMMER" && room->silence() == "SILENT: TURN UP SEND", "silent, each picture says what to turn");
+        {
+            // The GRAINS column (D-190).
+            auto alpha = [&] (const char* id) { for (auto* c : d->controls (2)) if (c->getComponentID() == id) return c->getAlpha(); return -1.0f; };
+            d->show (px::ui::Drawer::Lcr); d->refresh();
+            check (alpha ("grain.room") > 0.0f && alpha ("grain.room") < 0.5f && alpha ("grain.delay") < 0.5f && alpha ("grain.shimmer") < 0.5f, "no grains: the GRAINS column is there, dimmed");
+            set (p, { { "grain.mix", 50.0f }, { "grain.delay", 40.0f } }); d->refresh();
+            check (alpha ("grain.room") == 1.0f && alpha ("grain.delay") == 1.0f && echoes->sent() && ! climb->sent(), "with grains it lights, and the echoes with what they send");
+            set (p, { { "grain.mix", 0.0f }, { "grain.delay", 0.0f } }); d->refresh();
+        }
         auto shot = [&] (const char* name)
         {
             if (picture == nullptr) return;
@@ -3411,7 +3443,9 @@ void knobsHeard (const char* picture)
         p.stopMetering();
         set (p, { { "delay.centre", 50.0f }, { "space.send.mid", 20.0f }, { "shimmer.centre", 30.0f } });
         check (echoes->sent() && climb->sent() && room->silence().isEmpty(), "and with each up, all are lit");
+        set (p, { { "grain.mix", 50.0f }, { "grain.room", 40.0f }, { "grain.delay", 60.0f }, { "grain.shimmer", 100.0f } });
         d->show (px::ui::Drawer::Lcr); d->refresh(); shot ("heard-lcr.png");
+        set (p, { { "grain.mix", 0.0f }, { "grain.room", 0.0f }, { "grain.delay", 0.0f }, { "grain.shimmer", 0.0f } });
         d->show (px::ui::Drawer::Room); d->refresh(); shot ("heard-room.png");
         set (p, { { "delay.left", 0.0f }, { "delay.centre", 0.0f }, { "space.send.mid", 0.0f }, { "shimmer.centre", 0.0f }, { "macro.axis", 80.0f } });
         check (echoes->sent() && room->silence().isEmpty(), "and with the Axis up, which brings its own");
@@ -5461,7 +5495,9 @@ void grain()
                            { "grain.timing", 0.0f, [] (const px::GrainParams& g) { return g.timing == 0.0f; } },
                            { "grain.room", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.room - 0.7f) < 1e-6f; } },
                            { "grain.soften", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.soften - 0.7f) < 1e-6f; } },
-                           { "grain.octave", 3.0f, [] (const px::GrainParams& g) { return g.octave == px::GrainOctave::both; } } })
+                           { "grain.octave", 3.0f, [] (const px::GrainParams& g) { return g.octave == px::GrainOctave::both; } },
+                           { "grain.delay", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.echo - 0.7f) < 1e-6f && g.halo == 0.0f; } },
+                           { "grain.shimmer", 70.0f, [] (const px::GrainParams& g) { return std::fabs (g.halo - 0.7f) < 1e-6f && g.echo == 0.0f; } } })
     {
         ParalluxProcessor p; set (p, m.id, m.to);
         check (m.ok (p.settings().grain), std::string (m.id) + " reaches the chain");
@@ -5642,7 +5678,7 @@ void everyVersion()
             { "below.amount", 0.0f }, { "tex.level", -61.0f }, { "axis.level", 1.0f }, { "grain.mix", 0.0f }, { "grain.room", 0.0f },
             { "env.width.amount", 0.0f }, { "env.pan.amount", 0.0f }, { "env.dist.amount", 0.0f }, { "env.tex.amount", 0.0f },
             { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f },
-            { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 0.0f }, { "grain.soften", 0.0f }, { "grain.octave", 0.0f } };
+            { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 0.0f }, { "grain.soften", 0.0f }, { "grain.octave", 0.0f }, { "grain.delay", 0.0f }, { "grain.shimmer", 0.0f } };
         for (auto& [id, v] : sameAs)
             if (! saved.count (id)) want[id] = held (id, v);
         if (has < 6) want["dist.air"] = 100.0f;      // a frequency then, and dropped (D-58)
@@ -5686,7 +5722,7 @@ void everyVersion()
         // Saved again, it is a current project, and reopens the same anywhere.
         const auto again = save (fresh);
         const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
-        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 21, at + "saved again as version 21");
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 22, at + "saved again as version 22");
         ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
         agrees (reopened, "saved again and reopened into one in use");
 
@@ -5768,6 +5804,15 @@ int main (int argc, char** argv)
     if (argc > 2 && std::string (argv[1]) == "--shots") return shots (argv[2]);
     if (argc > 1 && std::string (argv[1]) == "--look") return lookAt (argc > 2 ? argv[2] : px::ui::UpdateCheck::file);
     if (argc > 2 && std::string (argv[1]) == "--presets") return presetAudit (argc - 2, argv + 2);
+    // --part 2 8: the second of eight parts, each a process of its own, all together every section
+    // (scripts/test-plugin.ps1). Without it, the lot in turn. Each needs its own temp folder.
+    int part = 1, partsOf = 1;
+    if (argc > 3 && std::string (argv[1]) == "--part")
+    {
+        part = std::atoi (argv[2]); partsOf = std::atoi (argv[3]);
+        if (partsOf < 1 || part < 1 || part > partsOf) { std::printf ("\nstopped: --part needs which, and of how many\n"); return 2; }
+        argc -= 3; argv += 3;
+    }
     // A picture is written only to a name ending .png, never over anything else: an older build
     // given --presets once wrote its picture over a test WAV (D-137).
     for (int i = 1; i < argc; ++i)
@@ -5776,7 +5821,7 @@ int main (int argc, char** argv)
             std::printf ("\nstopped: %s is not a picture's name (.png); nothing was run or written\n", argv[i]);
             return 2;
         }
-    parameters();
+    if (part == 1) parameters();
     {
         // Everything after this looks parameters up by these IDs.
         ParalluxProcessor p;
@@ -5787,48 +5832,60 @@ int main (int argc, char** argv)
                 return 1;
             }
     }
-    mapping();
-    savedProjects();
-    reachTheChain();
-    typing();
-    panner();
-    layouts();
-    playback();
-    bandEditor();
-    solo();
-    meters();
-    hints();
-    room();
-    sides();
-    below();
-    presets();
-    calmed (argc > 8 ? argv[8] : nullptr);             // ... calm-below.png, calm-grains.png
-    knobsHeard (argc > 8 ? argv[8] : nullptr);         // ... update.png heard.png (and others named heard-)
-    updateNotice (argc > 7 ? argv[7] : nullptr);      // ... readable.png update.png
-    readable (argc > 6 ? argv[6] : nullptr);      // ... contrast.png readable.png
-    contrast (argc > 5 ? argv[5] : nullptr);      // ... keys.png contrast.png
-    keyboard (argc > 4 ? argv[4] : nullptr);      // test_plugin a.png b.png welcome.png keys.png
-    welcome (argc > 3 ? argv[3] : nullptr);    // test_plugin a.png b.png welcome.png
-    landButton();
-    userPresets();
-    takesOver();
-    shaper();
-    texture();
-    keep();
-    grain();
-    envelopes();
-    routing();
-    randomSettings();
-    robustness();
-    axisSlam();
-    everyVersion();
-    crashLog();
-    feedbackForm (std::getenv ("PX_FEEDBACK_SHOT"));
-    macros();
-    heardFromInit();
-    metersPage();
-    frontPanel (argc > 2 ? argv[2] : nullptr);
-    editor (argc > 1 ? argv[1] : nullptr);
+    struct Section { const char* name; std::function<void()> run; };
+    const Section sections[] {
+        { "mapping", [&] { mapping(); } },
+        { "savedProjects", [&] { savedProjects(); } },
+        { "reachTheChain", [&] { reachTheChain(); } },
+        { "typing", [&] { typing(); } },
+        { "panner", [&] { panner(); } },
+        { "layouts", [&] { layouts(); } },
+        { "playback", [&] { playback(); } },
+        { "bandEditor", [&] { bandEditor(); } },
+        { "solo", [&] { solo(); } },
+        { "meters", [&] { meters(); } },
+        { "hints", [&] { hints(); } },
+        { "room", [&] { room(); } },
+        { "sides", [&] { sides(); } },
+        { "below", [&] { below(); } },
+        { "presets", [&] { presets(); } },
+        { "calmed", [&] { calmed (argc > 8 ? argv[8] : nullptr); } },             // ... calm-below.png, calm-grains.png
+        { "knobsHeard", [&] { knobsHeard (argc > 8 ? argv[8] : nullptr); } },         // ... update.png heard.png (and others named heard-)
+        { "updateNotice", [&] { updateNotice (argc > 7 ? argv[7] : nullptr); } },      // ... readable.png update.png
+        { "readable", [&] { readable (argc > 6 ? argv[6] : nullptr); } },      // ... contrast.png readable.png
+        { "contrast", [&] { contrast (argc > 5 ? argv[5] : nullptr); } },      // ... keys.png contrast.png
+        { "keyboard", [&] { keyboard (argc > 4 ? argv[4] : nullptr); } },      // test_plugin a.png b.png welcome.png keys.png
+        { "welcome", [&] { welcome (argc > 3 ? argv[3] : nullptr); } },    // test_plugin a.png b.png welcome.png
+        { "landButton", [&] { landButton(); } },
+        { "userPresets", [&] { userPresets(); } },
+        { "takesOver", [&] { takesOver(); } },
+        { "shaper", [&] { shaper(); } },
+        { "texture", [&] { texture(); } },
+        { "keep", [&] { keep(); } },
+        { "grain", [&] { grain(); } },
+        { "envelopes", [&] { envelopes(); } },
+        { "routing", [&] { routing(); } },
+        { "randomSettings", [&] { randomSettings(); } },
+        { "robustness", [&] { robustness(); } },
+        { "axisSlam", [&] { axisSlam(); } },
+        { "everyVersion", [&] { everyVersion(); } },
+        { "crashLog", [&] { crashLog(); } },
+        { "feedbackForm", [&] { feedbackForm (std::getenv ("PX_FEEDBACK_SHOT")); } },
+        { "macros", [&] { macros(); } },
+        { "heardFromInit", [&] { heardFromInit(); } },
+        { "metersPage", [&] { metersPage(); } },
+        { "frontPanel", [&] { frontPanel (argc > 2 ? argv[2] : nullptr); } },
+        { "editor", [&] { editor (argc > 1 ? argv[1] : nullptr); } },
+    };
+    int at = 0;
+    for (const auto& one : sections)
+    {
+        if (at++ % partsOf != part - 1) continue;
+        const double from = juce::Time::getMillisecondCounterHiRes();
+        one.run();
+        std::printf ("section %s: %.1f s\n", one.name, (juce::Time::getMillisecondCounterHiRes() - from) / 1000.0);
+        std::fflush (stdout);
+    }
     if (fails > 0) std::printf ("\n%d failed\n", fails);
     else std::printf ("\nall good\n");
     return fails ? 1 : 0;

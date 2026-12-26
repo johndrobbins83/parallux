@@ -157,6 +157,53 @@ int main()
         for (float v : y.l) { most = std::max (most, std::fabs (v)); fine = fine && px::isFinite (v); }
         check (fine && most <= 1.0f, "everything up on a loud sound: finite, and under full scale (" + std::to_string (most) + ")");
     }
+    // The grains' own sends (D-190).
+    {
+        px::Params g; g.effectsFree = true; g.grain.mix = 1.0f; g.grain.density = 20.0f; g.delay.seconds = 0.2f;
+        px::Params none = g; none.grain.mix = 0.0f; none.grain.echo = none.grain.halo = 1.0f;
+        check (none.isLand() && ! none.echoHeard() && same (run (none, in), in), "with no grains, their sends up: the sound to the bit");
+        // The same grains sent through the row, with the sound's own echoes taken off: only the cloud echoes.
+        const Sound cloud = run (g, in);
+        auto less = [] (Sound a, const Sound& b) { for (std::size_t i = 0; i < a.l.size(); ++i) { a.l[i] -= b.l[i]; a.r[i] -= b.r[i]; } return a; };
+        auto rms = [] (const Sound& a) { double e = 0; for (std::size_t i = 0; i < a.l.size(); ++i) e += double (a.l[i]) * a.l[i] + double (a.r[i]) * a.r[i]; return 10 * std::log10 (e / double (a.l.size()) + 1e-30); };
+        const Sound grains = less (cloud, in);
+        for (bool shimmer : { false, true })
+        {
+            px::Params s = g; (shimmer ? s.grain.halo : s.grain.echo) = 1.0f;
+            const std::string name = shimmer ? "shimmer" : "delay";
+            const Sound wet = less (run (s, in), cloud);
+            check ((shimmer ? s.haloOfGrains() && ! s.echoHeard() : s.echoOfGrains() && ! s.haloHeard()) && rms (wet) > rms (grains) - 15.0,
+                   "the grains alone in the " + name + ": " + std::to_string (rms (wet) - rms (grains)) + " dB beside the cloud");
+            // The cloud played as the sound into the row is the same echoes, near enough. Both start on the
+            // first sample, by a millionth of the row: a shimmer begun later is never the same one.
+            const px::Amounts hair { 1e-6f, 1e-6f, 1e-6f };
+            px::Params sTogether = s, gTogether = g; (shimmer ? sTogether.halo : sTogether.echo) = hair; (shimmer ? gTogether.halo : gTogether.echo) = hair;
+            const Sound wetTogether = less (run (sTogether, in), run (gTogether, in));
+            px::Params row; row.effectsFree = true; row.delay.seconds = 0.2f; (shimmer ? row.halo : row.echo) = { 1.0f, 1.0f, 1.0f };
+            const Sound asSound = less (run (row, grains), grains);
+            // The shimmer's shifter picks its splices by the sound: its input moved by a millionth comes out
+            // 16 dB apart, so it is held to its level.
+            if (! shimmer) check (apart (wetTogether, asSound) < -60.0, "the same as the cloud put through it alone (" + std::to_string (apart (wetTogether, asSound)) + " dB apart)");
+            else check (std::fabs (rms (wetTogether) - rms (asSound)) < 0.5, "as loud as the cloud put through it alone (" + std::to_string (rms (wetTogether) - rms (asSound)) + " dB)");
+            // Grains held on silence while the sound plays: whatever came out would be the sound's own.
+            px::Params held = s; held.grain.freeze = true;
+            px::Params heldDry = held; heldDry.grain.echo = heldDry.grain.halo = 0.0f;
+            check (same (run (held, in), run (heldDry, in)) && held.grain.mix > 0.0f, "and none of the sound gets into the " + name + ", to the bit");
+            // Grains turned off: it rings out, and then there is nothing at all.
+            const Sound x = bursts (30.0, 0.2f, 1.0);
+            px::Params off = s; off.grain.mix = 0.0f;
+            const Sound y = run (s, x, [&] (px::Chain& c, int i) { c.setParams (i < kRate ? s : off); });
+            bool still = true;
+            for (std::size_t i = y.l.size() - kRate / 2; i + 256 < y.l.size(); ++i) still = still && y.l[i] == 0.0f && y.r[i] == 0.0f;
+            check (still, "with the grains turned off the " + name + " dies away to nothing");
+        }
+        // Everything up, on a loud sound.
+        px::Params p = g; p.grain.echo = p.grain.halo = p.grain.room = 1.0f; p.grain.density = 40.0f; p.delay.feedback = 0.95f; p.shimmer.amount = 1.0f; p.shimmer.feedback = 0.9f;
+        const Sound y = run (p, bursts (10.0, 0.9f));
+        float most = 0.0f; bool fine = true;
+        for (float v : y.l) { most = std::max (most, std::fabs (v)); fine = fine && px::isFinite (v); }
+        check (fine && most <= 1.0f, "all three up on a loud sound: finite, and under full scale (" + std::to_string (most) + ")");
+    }
     std::printf (fails ? "\n%d failed\n" : "\nall good\n", fails);
     return fails ? 1 : 0;
 }

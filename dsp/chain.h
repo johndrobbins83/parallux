@@ -92,8 +92,13 @@ struct Params
     Amounts haloStraight() const noexcept { return effectsFree ? straight (halo, haloSent) : Amounts {}; }
     // Whether anything reaches each, as these settings stand (after onAxis()), for the window.
     bool sends() const noexcept { return usesRoom() || (grain.mix > 0.0f && grain.room > 0.0f); }
-    bool echoHeard() const noexcept { return any (echoStraight()) || (sends() && any (echo)); }
-    bool haloHeard() const noexcept { return any (haloStraight()) || (sends() && any (halo)); }
+    // From the L C R page's rows, and from the grains by themselves (D-190).
+    bool echoOfRow() const noexcept { return any (echoStraight()) || (sends() && any (echo)); }
+    bool haloOfRow() const noexcept { return any (haloStraight()) || (sends() && any (halo)); }
+    bool echoOfGrains() const noexcept { return grain.mix > 0.0f && grain.echo > 0.0f; }
+    bool haloOfGrains() const noexcept { return grain.mix > 0.0f && grain.halo > 0.0f; }
+    bool echoHeard() const noexcept { return echoOfRow() || echoOfGrains(); }
+    bool haloHeard() const noexcept { return haloOfRow() || haloOfGrains(); }
     float shimmerWidth = 1.0f;  // the shimmer's return, times the room's width (D-107); 1 as the room
     float brightness = 0.0f;    // tone.bright, -1 to +1: the top, up to 8 dB either way (D-110)
 
@@ -490,7 +495,7 @@ public:
             d->setAir (p.air);
         }
         const Amounts echoOwn = p.echoStraight(), haloOwn = p.haloStraight();
-        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, Params::straight (p.echo, echoOwn), Params::straight (p.halo, haloOwn), echoOwn, haloOwn, p.shimmerWidth };
+        wetSet_ = { p.placed(), p.shimmer, p.delay, p.reverb, Params::straight (p.echo, echoOwn), Params::straight (p.halo, haloOwn), echoOwn, haloOwn, p.grain.echo, p.grain.halo, p.shimmerWidth };
         if (roomAt_[0] < 0.0f) snapRooms();
         sendWet();
         distBase_[0] = ownOrMid (p.distLow, p.dist); distBase_[1] = p.dist; distBase_[2] = ownOrMid (p.distHigh, p.dist);
@@ -674,6 +679,8 @@ public:
         const bool moved = envelopes_.armed();
         // The cloud sent to the room (D-94): the room runs for it too, while there is a cloud to send.
         const bool cloudToRoom = granular_.active() && (sGrainRoom_.target() != 0.0f || sGrainRoom_.current() != 0.0f);
+        // And to the delay and the shimmer by itself (D-190).
+        const bool cloudToWet = granular_.active() && wet_.grains();
         if (! far)
         {
             dist_.reset();
@@ -801,9 +808,9 @@ public:
                 sound.left  += cloud.left * toRoom;
                 sound.right += cloud.right * toRoom;
             }
-            if (far || cloudToRoom || straight || wet_.running())
+            if (far || cloudToRoom || cloudToWet || straight || wet_.running())
             {
-                const StereoFrame wet = wet_.process (sent, far || cloudToRoom, sound);
+                const StereoFrame wet = wet_.process (sent, far || cloudToRoom, sound, { cloud.left, cloud.right }, cloudToWet);
                 l += wet.left * shaped.wet;
                 r += wet.right * shaped.wet;
             }
