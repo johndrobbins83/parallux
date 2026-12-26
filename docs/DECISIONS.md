@@ -3414,3 +3414,17 @@ for his ears:
   more above 3 kHz than it has standing still, but where that is under -60 dBFS (the Axis's most, -80). Four at once: 6% of a core.
 John, 2026-12-26, on the page: "this is perfect". Taken as it stands: the 50 knobs, seven dots after the start, played once
 by default, Amount 100% the whole travel. Next, the plugin.
+
+**D-192 · The four envelopes in the engine (step 1 of 3, 2026-12-26).** John: "yes" to starting it. dsp/engine/shape.h is
+the test page's, moved; the 50 knobs, by the names they will be saved under, are Params::Knob in dsp/chain.h, new ones only
+ever on its end. Nothing in the plugin sets them yet.
+- They start and are held with the field envelopes, off one detector and one trigger; those four stay as they are, for old projects.
+- With one assigned the chain works in steps of 32 samples, counted from its own start and not the block's, so the host's
+  block size changes nothing. With none assigned the settings are taken as before and the sound is the same to the bit.
+- The song position now goes on inside a block. It was set once a block, so a block cut in two, as a MIDI note
+  cuts it, put a synced auto-pan back to the block's start; the 20 ms glide hid it.
+- Width and Depth are worked into the bands by the plugin before the chain sees them, so Params::front carries what they
+  were made from; the plugin has to fill it (step 2), or an envelope on Width moves the bands from 100% instead.
+- Measured (test_assign): every knob over its whole travel in 5 ms, on a low steady chord: none clicks (the test page's
+  measure). Beside the page's engine on 13 knobs: -78 dB apart at most (the Axis), the rest under -128.
+Next: 2, the plugin's assignments, shapes, saving, presets and A/B; 3, the page.

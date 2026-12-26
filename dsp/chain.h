@@ -33,6 +33,7 @@
 #include "above/shaper.h"
 #include "above/granular.h"
 #include "engine/envelopes.h"
+#include "engine/shape.h"
 #include "above/texture.h"
 #include "above/wet.h"
 #include "below/scoop.h"
@@ -46,6 +47,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <cmath>
 
 namespace px {
@@ -333,6 +335,154 @@ struct Params
         if (grain.shape == d.shape) p.grain.shape = c.g.shape;
     }
 
+    // The knobs an envelope can move (D-191), by the names they are saved under. New ones go on the end.
+    // lo, hi and centre (the value at the middle of the knob) are the plugin's own, in these fields' units.
+    enum class Knob : int
+    {
+        none = -1,
+        axis, widthLow, widthMid, widthHigh, width, distLow, distMid, distHigh, depth, bright, mix, pan, autoPan,
+        send, decay, damp, roomWidth, roomPan, delay, delayFeedback, delayTone, delayWidth,
+        shimmer, shimmerFeedback, shimmerTone, duck, attack, sustain, texture, textureWidth, texturePan,
+        grains, grainSize, grainDensity, grainPitch, grainSpread, grainPosition, grainPan, grainRoom, grainDelay, grainShimmer,
+        below, belowCutoff, belowReso, belowWeight, belowNarrow, belowWarble, belowSmear, belowRoom, belowDrive,
+        count
+    };
+    static constexpr int kKnobCount = int (Knob::count);
+    struct Travel { const char* id; float lo, hi, centre; };
+    static const Travel& travel (Knob k) noexcept
+    {
+        static constexpr Travel all[kKnobCount] {
+            { "axis", -1, 1, 0 }, { "width.low", 0, 2, 1 }, { "width.mid", 0, 2, 1 }, { "width.high", 0, 2, 1 }, { "width", 0, 2, 1 },
+            { "dist.low", 0, 1, 0.5f }, { "dist.mid", 0, 1, 0.5f }, { "dist.high", 0, 1, 0.5f }, { "depth", 0, 1, 0.5f },
+            { "bright", -1, 1, 0 }, { "mix", 0, 1, 0.5f }, { "pan", -1, 1, 0 }, { "autopan", 0, 1, 0.5f },
+            { "send", 0, 1, 0.5f }, { "decay", 0.2f, 12, 1.8f }, { "damp", 1000, 20000, 6000 }, { "room.width", 0, 2, 1 }, { "room.pan", -1, 1, 0 },
+            { "delay", 0, 1, 0.5f }, { "delay.feedback", 0, 0.95f, 0.475f }, { "delay.tone", 1000, 20000, 6000 }, { "delay.width", 0, 2, 1 },
+            { "shimmer", 0, 1, 0.5f }, { "shimmer.feedback", 0, 0.9f, 0.45f }, { "shimmer.tone", 1000, 16000, 5000 },
+            { "duck", 0, 1, 0.5f }, { "attack", -1, 1, 0 }, { "sustain", -1, 1, 0 },
+            { "texture", -61, 0, -30.5f }, { "texture.width", 0, 2, 1 }, { "texture.pan", -1, 1, 0 },
+            { "grains", 0, 1, 0.5f }, { "grain.size", 20, 500, 120 }, { "grain.density", 1, 40, 20.5f }, { "grain.pitch", -24, 24, 0 },
+            { "grain.spread", 0, 1, 0.5f }, { "grain.position", 0, 1, 0.5f }, { "grain.pan", 0, 1, 0.5f }, { "grain.room", 0, 1, 0.5f },
+            { "grain.delay", 0, 1, 0.5f }, { "grain.shimmer", 0, 1, 0.5f },
+            { "below", 0, 1, 0.5f }, { "below.cutoff", -1, 6, 0 }, { "below.reso", -1, 1, 0 }, { "below.weight", -12, 12, 0 },
+            { "below.narrow", -1, 1, 0 }, { "below.warble", -1, 1, 0 }, { "below.smear", -1, 1, 0 }, { "below.room", -1, 1, 0 }, { "below.drive", -1, 1, 0 } };
+        return all[std::clamp (int (k), 0, kKnobCount - 1)];
+    }
+    static Knob knobOf (const char* id) noexcept
+    {
+        for (int k = 0; k < kKnobCount; ++k)
+        {
+            const char *a = travel (Knob (k)).id, *b = id;
+            while (*a != 0 && *a == *b) { ++a; ++b; }
+            if (*a == *b) return Knob (k);
+        }
+        return Knob::none;
+    }
+    // A knob's value moved by so much of its travel, 0 to 1, as the plugin's dials turn (JUCE's skew).
+    static float moved (const Travel& t, float v, float by) noexcept
+    {
+        const float at = std::clamp ((v - t.lo) / (t.hi - t.lo), 0.0f, 1.0f);
+        if (2.0f * t.centre == t.lo + t.hi) return t.lo + (t.hi - t.lo) * std::clamp (at + by, 0.0f, 1.0f);
+        const float skew = std::log (0.5f) / std::log ((t.centre - t.lo) / (t.hi - t.lo));
+        return t.lo + (t.hi - t.lo) * std::pow (std::clamp (std::pow (at, skew) + by, 0.0f, 1.0f), 1.0f / skew);
+    }
+
+    // The front panel's Width and Depth are already in the bands above (the plugin puts them there). So that an
+    // envelope can move them, or a band under them, it says here what they were made from; on by `has`.
+    struct Front { bool has = false; float width = 1.0f, depth = 0.0f, widths[3] { 1, 1, 1 }, dists[3] {}; } front;
+
+    // The four envelopes for any knob (John, D-191). amount: -1 to +1, the knob's whole travel, from where it is set.
+    static constexpr int kAssigned = 4;
+    struct Assigned { Knob knob = Knob::none; float amount = 0.0f; Shape shape; } assigned[kAssigned];
+    bool assigns() const noexcept
+    {
+        for (const auto& a : assigned) if (int (a.knob) >= 0 && int (a.knob) < kKnobCount && a.amount != 0.0f && isFinite (a.amount)) return true;
+        return false;
+    }
+
+    // These settings with the envelopes at these heights. Two on one knob add up; one over several bands moves each
+    // from where it is, so they stay as far apart. At 0 nothing is touched, to the bit.
+    Params withEnvelopes (const float (&heights)[kAssigned]) const noexcept
+    {
+        float by[kKnobCount] {};
+        bool any = false;
+        for (int n = 0; n < kAssigned; ++n)
+        {
+            const auto& a = assigned[n];
+            const float d = std::clamp (finiteOrZero (a.amount), -1.0f, 1.0f) * heights[n];
+            if (int (a.knob) < 0 || int (a.knob) >= kKnobCount || d == 0.0f) continue;
+            by[int (a.knob)] += d;
+            any = true;
+        }
+        Params p = *this;
+        if (! any) return p;
+        auto move = [&by] (Knob k, std::initializer_list<float*> fields)
+        {
+            const float d = by[int (k)];
+            if (d != 0.0f) for (float* f : fields) *f = moved (travel (k), *f, d);
+        };
+        auto on = [&by] (Knob k) { return by[int (k)] != 0.0f; };
+
+        if (on (Knob::widthLow) || on (Knob::widthMid) || on (Knob::widthHigh) || on (Knob::width))
+        {
+            float w[3] { widthLow, width, widthHigh }, all = 1.0f;
+            if (front.has) { for (int i = 0; i < 3; ++i) w[i] = front.widths[i]; all = front.width; }
+            move (Knob::widthLow, { &w[0] }); move (Knob::widthMid, { &w[1] }); move (Knob::widthHigh, { &w[2] }); move (Knob::width, { &all });
+            p.widthLow = std::clamp (w[0] * all, 0.0f, 2.0f); p.width = std::clamp (w[1] * all, 0.0f, 2.0f); p.widthHigh = std::clamp (w[2] * all, 0.0f, 2.0f);
+        }
+        if (on (Knob::distLow) || on (Knob::distMid) || on (Knob::distHigh) || on (Knob::depth))
+        {
+            float s[3] { distLow, dist, distHigh }, all = 0.0f;
+            if (front.has) { for (int i = 0; i < 3; ++i) s[i] = front.dists[i]; all = front.depth; }
+            move (Knob::distLow, { &s[0] }); move (Knob::distMid, { &s[1] }); move (Knob::distHigh, { &s[2] }); move (Knob::depth, { &all });
+            for (float& v : s) v = std::clamp (v + all * (1.0f - v), 0.0f, 1.0f);
+            p.distLow = s[0]; p.dist = s[1]; p.distHigh = s[2];
+        }
+        move (Knob::axis, { &p.axis });
+        move (Knob::bright, { &p.brightness });
+        move (Knob::mix, { &p.mix });
+        move (Knob::pan, { &p.panLow, &p.pan, &p.panHigh });
+        move (Knob::autoPan, { &p.depthLow, &p.depth, &p.depthHigh });
+        move (Knob::send, { &p.sendLow, &p.send, &p.sendHigh });
+        move (Knob::decay, { &p.space.a.decay, &p.space.b.decay });
+        move (Knob::damp, { &p.space.a.damp, &p.space.b.damp });
+        move (Knob::roomWidth, { &p.space.width });
+        move (Knob::roomPan, { &p.space.pan });
+        move (Knob::delay, { &p.echo.left, &p.echo.centre, &p.echo.right });
+        move (Knob::delayFeedback, { &p.delay.feedback });
+        move (Knob::delayTone, { &p.delay.tone });
+        move (Knob::delayWidth, { &p.delay.width });
+        move (Knob::shimmer, { &p.halo.left, &p.halo.centre, &p.halo.right });
+        move (Knob::shimmerFeedback, { &p.shimmer.feedback });
+        move (Knob::shimmerTone, { &p.shimmer.tone });
+        move (Knob::duck, { &p.shaper.duck });
+        move (Knob::attack, { &p.shaper.attack });
+        move (Knob::sustain, { &p.shaper.sustain });
+        move (Knob::texture, { &p.texture.levelDb });
+        move (Knob::textureWidth, { &p.texture.width });
+        move (Knob::texturePan, { &p.texture.pan });
+        move (Knob::grains, { &p.grain.mix });
+        move (Knob::grainSize, { &p.grain.sizeMs });
+        move (Knob::grainDensity, { &p.grain.density });
+        move (Knob::grainPitch, { &p.grain.pitch });
+        if (on (Knob::grainPitch)) p.grain.pitch = std::round (p.grain.pitch);      // semitones, as the knob
+        move (Knob::grainSpread, { &p.grain.spread });
+        move (Knob::grainPosition, { &p.grain.position });
+        move (Knob::grainPan, { &p.grain.panSpread });
+        move (Knob::grainRoom, { &p.grain.room });
+        move (Knob::grainDelay, { &p.grain.echo });
+        move (Knob::grainShimmer, { &p.grain.halo });
+        move (Knob::below, { &p.below.amount });
+        move (Knob::belowCutoff, { &p.below.cutoff });
+        move (Knob::belowReso, { &p.below.reso });
+        move (Knob::belowWeight, { &p.below.weight });
+        move (Knob::belowNarrow, { &p.below.narrow });
+        move (Knob::belowWarble, { &p.below.warble });
+        move (Knob::belowSmear, { &p.below.smear });
+        move (Knob::belowRoom, { &p.below.room });
+        move (Knob::belowDrive, { &p.below.drive });
+        return p;
+    }
+
     // Only a difference that can be heard counts: decorr acts in Ultra alone.
     bool bandsDiffer() const
     {
@@ -412,6 +562,7 @@ public:
         texture_.prepare (sampleRate);
         granular_.prepare (sampleRate);
         envelopes_.prepare (sampleRate);
+        for (auto& r : shapes_) r.prepare (sampleRate);
         below_.prepare (sampleRate);
         scoop_.prepare (sampleRate);
         // Run the filters this long before they are heard, then fade.
@@ -439,6 +590,8 @@ public:
         texture_.reset();
         granular_.reset();
         envelopes_.reset();
+        for (auto& r : shapes_) r.reset();
+        started_ = 0; sinceMoved_ = 0; wasOpen_ = false;
         below_.reset();
         scoop_.reset();
         lfo_.reset();
@@ -449,6 +602,23 @@ public:
     }
 
     void setParams (const Params& asSet)
+    {
+        assigns_ = asSet.assigns();
+        for (int n = 0; n < Params::kAssigned; ++n) shapes_[n].set (asSet.assigned[n].shape);
+        if (! assigns_) { apply (asSet); return; }
+        asSet_ = asSet;
+        applyMoved();
+    }
+
+    // The settings as the envelopes have them now (D-191).
+    void applyMoved()
+    {
+        float at[Params::kAssigned];
+        for (int n = 0; n < Params::kAssigned; ++n) at[n] = shapes_[n].value();
+        apply (asSet_.withEnvelopes (at));
+    }
+
+    void apply (const Params& asSet)
     {
         const Params p = asSet.onAxis();
         params_ = p;
@@ -541,6 +711,9 @@ public:
     void noteOn() noexcept  { envelopes_.noteOn(); }
     void noteOff() noexcept { envelopes_.noteOff(); }
 
+    // Where one of the four envelopes is: its height, which line it is on (0 at rest) and how far along it.
+    const ShapeRunner& shape (int n) const noexcept { return shapes_[std::clamp (n, 0, Params::kAssigned - 1)]; }
+
     // For the tests.
     const FieldEnvelopes& envelopes() const noexcept { return envelopes_; }
     const Texture& texture() const noexcept { return texture_; }
@@ -623,7 +796,37 @@ public:
         sKeep_.snap (1.0f);
     }
 
+    // With an envelope on a knob, in steps: the knobs are moved every 32 samples, wherever the host cuts its
+    // blocks, and each then glides over its own 20 ms. With none, whole, as it always was.
     void process (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
+    {
+        for (std::size_t at = 0; at < numSamples;)
+        {
+            if (assigns_ && sinceMoved_ >= kMoveEvery) { applyMoved(); sinceMoved_ = 0; }
+            const std::size_t n = assigns_ ? std::min (numSamples - at, std::size_t (kMoveEvery - sinceMoved_)) : numSamples - at;
+            run (left + at, right + at, n);
+            at += n;
+            if (assigns_) sinceMoved_ += int (n);
+            // The song goes on with it, or the auto-pan would be put back to the block's start by each step (and by each
+            // MIDI note, which cuts the block too).
+            if (playing_) song_ += double (n) * bpm_ / (60.0 * sampleRate_);
+        }
+    }
+
+private:
+    // One sample of the envelopes on the sound as it comes in: the fields', and the four for any knob, which start and
+    // are held with them.
+    FieldEnvelopes::Out envelopesNext (float l, float r) noexcept
+    {
+        const auto out = envelopes_.process (l, r);
+        if (envelopes_.hits() != started_) { started_ = envelopes_.hits(); for (auto& s : shapes_) s.start(); }
+        if (wasOpen_ && ! envelopes_.open()) for (auto& s : shapes_) s.letGo();
+        wasOpen_ = envelopes_.open();
+        for (auto& s : shapes_) (void) s.next();
+        return out;
+    }
+
+    void run (float* left, float* right, std::size_t numSamples) PX_NONBLOCKING
     {
         glideRooms (numSamples);
         const bool land = params_.isLand()
@@ -665,7 +868,7 @@ public:
                 (void) decorr_.process (encode (px::finiteOrZero (left[i]), px::finiteOrZero (right[i])).mid);
                 // The cloud's buffer too, so that turned up it plays the sound of now, not of before.
                 (void) granular_.process (left[i], right[i]);
-                (void) envelopes_.process (left[i], right[i]);     // its light still blinks
+                (void) envelopesNext (left[i], right[i]);     // its light still blinks
             }
             return;
         }
@@ -698,7 +901,7 @@ public:
             // The field envelopes, from the sound as it comes in (D-95).
             // With every Amount at 0 each is exactly 0, and nothing is moved; it still listens, so
             // its light blinks while the sensitivity is set.
-            const FieldEnvelopes::Out mod = envelopes_.process (inL, inR);
+            const FieldEnvelopes::Out mod = envelopesNext (inL, inR);
             // Distance is far work to work out: every 32 samples, under its own 20 ms glide.
             if (moved && (i & 31) == 0 && envelopes_.armed (2))
             {
@@ -883,6 +1086,7 @@ public:
         }
     }
 
+public:
     // What the host is told. Everything so far is zero-latency; the binaural
     // renderer (Phase 4) will change this, and the standard set checks it.
     static constexpr int latencySamples() noexcept { return 0; }
@@ -998,6 +1202,11 @@ private:
     Texture texture_;
     Granular granular_;
     FieldEnvelopes envelopes_;
+    static constexpr int kMoveEvery = 32;
+    Params asSet_;                              // before the envelopes, while any moves a knob
+    ShapeRunner shapes_[Params::kAssigned];
+    int started_ = 0, sinceMoved_ = 0;
+    bool assigns_ = false, wasOpen_ = false;
     float distBase_[3] {};
     bool texLifted_ = false;
     static constexpr float kTexReach = 36.0f * 0.11512925f;     // 36 dB, as ln 10 / 20 a dB

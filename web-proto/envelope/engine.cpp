@@ -1,7 +1,7 @@
 // The envelope test page's engine: the plugin's whole chain from dsp/, any of whose knobs an envelope can move.
 // Built for WebAssembly by build.sh on GitHub, and natively by test.cpp. A plain C interface, as web-panel's is.
 #include "chain.h"
-#include "shape.h"
+#include "engine/shape.h"
 
 #include <algorithm>
 #include <cmath>

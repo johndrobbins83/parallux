@@ -1,6 +1,8 @@
 // One envelope with any shape (John, beta 3): up to eight points, a line between each pair that can be bent,
-// and one point it waits at while the sound or the note lasts. A test page's, and written to go into dsp/ as it is.
+// and one point it waits at while the sound or the note lasts. As on its test page (D-191).
 #pragma once
+#include "engine/finite.h"
+#include "engine/realtime.h"
 #include <algorithm>
 #include <cmath>
 
@@ -9,12 +11,12 @@ namespace px {
 struct Shape
 {
     static constexpr int kMost = 8;
-    int points = 4;                 // with the first, which is always at the start and at nothing
-    int hold = 2;                   // the point it waits at while held
-    bool held = true;               // off: played once through, waiting nowhere
-    float ms[kMost]    { 0, 20, 200, 400 };     // how long the line to each point takes
-    float level[kMost] { 0, 1, 0.6f, 0 };       // 0 to 1; the last is always nothing
-    float bend[kMost]  { 0, 0, 0.46f, 0.46f };  // -1 to 1: above 0 most of the way at first, below 0 at the end
+    int points = 3;                 // with the first, which is always at the start and at nothing
+    int hold = 1;                   // the point it waits at while held
+    bool held = false;              // off: played once through, waiting nowhere (John's, D-191)
+    float ms[kMost]    { 0, 5, 450 };       // how long the line to each point takes
+    float level[kMost] { 0, 1, 0 };         // 0 to 1; the last is always nothing
+    float bend[kMost]  { 0, 0, 0.46f };     // -1 to 1: above 0 most of the way at first, below 0 at the end
 };
 
 class ShapeRunner
@@ -31,18 +33,19 @@ public:
     void prepare (double sampleRate) noexcept { rate_ = sampleRate; reset(); }
     void reset() noexcept { seg_ = 0; t_ = 0.0; v_ = from_ = 0.0f; }
 
+    // A bad number leaves that one as it was (D-29).
     void set (const Shape& s) noexcept
     {
-        s_ = s;
-        s_.points = std::clamp (s_.points, 3, Shape::kMost);
-        s_.hold = std::clamp (s_.hold, 1, s_.points - 2);
-        s_.level[0] = s_.level[s_.points - 1] = 0.0f;
+        s_.points = std::clamp (s.points, 3, Shape::kMost);
+        s_.hold = std::clamp (s.hold, 1, s_.points - 2);
+        s_.held = s.held;
         for (int i = 1; i < s_.points; ++i)
         {
-            s_.ms[i] = std::clamp (s_.ms[i], 1.0f, 8000.0f);
-            s_.level[i] = std::clamp (s_.level[i], 0.0f, 1.0f);
-            s_.bend[i] = std::clamp (s_.bend[i], -1.0f, 1.0f);
+            if (isFinite (s.ms[i]))    s_.ms[i] = std::clamp (s.ms[i], 1.0f, 8000.0f);
+            if (isFinite (s.level[i])) s_.level[i] = std::clamp (s.level[i], 0.0f, 1.0f);
+            if (isFinite (s.bend[i]))  s_.bend[i] = std::clamp (s.bend[i], -1.0f, 1.0f);
         }
+        s_.level[0] = s_.level[s_.points - 1] = 0.0f;
         if (seg_ >= s_.points) go (s_.points - 1);
     }
 
@@ -50,7 +53,7 @@ public:
     void start() noexcept { go (1); }
     void letGo() noexcept { if (s_.held && seg_ > 0 && seg_ <= s_.hold) go (s_.hold + 1); }
 
-    float next() noexcept
+    float next() noexcept PX_NONBLOCKING
     {
         if (seg_ == 0) return v_ = 0.0f;
         if (t_ < 1.0) t_ += 1.0 / std::max (1.0, double (s_.ms[seg_]) * 0.001 * rate_);
