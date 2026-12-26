@@ -161,11 +161,20 @@ int main()
         check (apart (run (with (a, K::belowDrive, 1, once (5, 30, 60)), hits), run (a, hits)) < -90, "and in the air it changes nothing until it starts");
         // After it has played it is the sound itself again.
         px::Params b; b.env.trigger = px::EnvTrigger::midi;
-        const Sound back = run (with (b, K::bright, 1, once (5, 30, 60)), tone (3.0), 256, [] (px::Chain& c, int i) { if (i == 256 * 100) { c.noteOn(); c.noteOff(); } });
+        // The very sound that went in: made again, a compiler may round it otherwise.
         const Sound x = tone (3.0);
-        bool still = true, moved = false;
-        for (std::size_t i = 0; i < x.l.size(); ++i) { if (i > std::size_t (2 * kRate)) still = still && back.l[i] == x.l[i] && back.r[i] == x.r[i]; else moved = moved || back.l[i] != x.l[i]; }
-        check (moved && still, "once played, Land is the sound itself again, to the bit");
+        const Sound back = run (with (b, K::bright, 1, once (5, 30, 60)), x, 256, [] (px::Chain& c, int i) { if (i == 256 * 100) { c.noteOn(); c.noteOff(); } });
+        std::size_t first = 0, last = 0;
+        float most = 0;
+        for (std::size_t i = 0; i < x.l.size(); ++i)
+            if (back.l[i] != x.l[i] || back.r[i] != x.r[i])
+            {
+                if (first == 0) first = i;
+                last = i;
+                if (i > std::size_t (2 * kRate)) most = std::max (most, std::max (std::fabs (back.l[i] - x.l[i]), std::fabs (back.r[i] - x.r[i])));
+            }
+        check (first >= 256 * 100 && last > first && last <= std::size_t (2 * kRate), "once played, Land is the sound itself again, to the bit (other from "
+               + std::to_string (double (first) / kRate) + " to " + std::to_string (double (last) / kRate) + " s, after 2 s by " + std::to_string (most * 1e6f) + " millionths)");
     }
 
     // What starts and holds them.
