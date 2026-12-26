@@ -173,14 +173,22 @@ private:
     int program = 0;
     std::array<std::atomic<std::uint64_t>, 2> ownBits {};
     std::atomic<bool> freeOn { true };
-    // An envelope as the audio thread takes it: whole, by a count that is odd while it is being written.
+    // An envelope as the audio thread takes it, without a lock: each change is written to the next of four copies
+    // and only then pointed to, so there is always a whole one, however long the writer is held up. A copy's count is
+    // odd while it is written, which tells a reader if four changes went by while it read.
     struct Drawn
     {
-        std::atomic<unsigned> count { 0 };
-        std::atomic<int> knob { -1 }, points { 3 }, hold { 1 };
-        std::atomic<bool> held { false };
-        std::array<std::atomic<float>, std::size_t (px::Shape::kMost)> ms {}, level {}, bend {};
+        struct Copy
+        {
+            std::atomic<unsigned> count { 0 };
+            std::atomic<int> knob { -1 }, points { 3 }, hold { 1 };
+            std::atomic<bool> held { false };
+            std::array<std::atomic<float>, std::size_t (px::Shape::kMost)> ms {}, level {}, bend {};
+        };
+        std::array<Copy, 4> copies;
+        std::atomic<unsigned> latest { 0 };
     };
+    juce::CriticalSection drawing;                   // between writers: the window and a host opening a project
     std::array<Drawn, std::size_t (kEnvelopes)> drawn;
     void draw (int n, Envelope) noexcept;            // made safe, rounded to what is saved, and put there
     juce::String envelopesText() const;

@@ -3435,6 +3435,8 @@ Next: 2, the plugin's assignments, shapes, saving, presets and A/B; 3, the page.
   preset files and A and B, beside "owned". A knob is saved by its name, so the list can grow.
 - A factory preset, Land and Rand have none. Older projects open with none and keep their field envelopes.
 - Times are kept to 0.01 ms, levels and bends to 0.0001, rounded when set, so a project opens exactly as it was saved.
+- The audio thread reads them without a lock: a change is written to the next of four copies and then pointed to. With one
+  copy and a count, the test on Linux found one read in 300,000 half old and half new.
 - A damaged line, or a knob from a later version, puts that one envelope on nothing and leaves the others.
 - The tail told to the host is the longest any of them, at its top or not at all, could make: one on Send with the Send at
   0 had no tail, and a host could have cut the room off.

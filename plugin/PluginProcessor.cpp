@@ -1258,13 +1258,13 @@ void ParalluxProcessor::ownNone() noexcept
 
 ParalluxProcessor::Envelope ParalluxProcessor::envelope (int n) const noexcept
 {
-    const auto& d = drawn[std::size_t (juce::jlimit (0, kEnvelopes - 1, n))];
+    const auto& all = drawn[std::size_t (juce::jlimit (0, kEnvelopes - 1, n))];
     const auto relaxed = std::memory_order_relaxed;
     Envelope e;
-    // Whole, unless it is being written the whole time; never waited for. Half of one and half of the next is
-    // still an envelope, for one block.
+    // Again only if four changes went by meanwhile; never waited for.
     for (int again = 0; again < 8; ++again)
     {
+        const auto& d = all.copies[all.latest.load (std::memory_order_acquire)];
         const unsigned before = d.count.load (std::memory_order_acquire);
         e.knob = px::Params::Knob (d.knob.load (relaxed));
         e.shape.points = d.points.load (relaxed); e.shape.hold = d.hold.load (relaxed); e.shape.held = d.held.load (relaxed);
@@ -1282,7 +1282,10 @@ void ParalluxProcessor::draw (int n, Envelope e) noexcept
 {
     if (n < 0 || n >= kEnvelopes) return;
     const px::Shape usual;
-    auto& d = drawn[std::size_t (n)];
+    const juce::ScopedLock lock (drawing);
+    auto& all = drawn[std::size_t (n)];
+    const unsigned to = (all.latest.load (std::memory_order_relaxed) + 1) % unsigned (all.copies.size());
+    auto& d = all.copies[to];
     const auto relaxed = std::memory_order_relaxed;
     // Rounded to what the text holds, so that it opens as it was saved.
     auto fit = [] (float v, float otherwise, float lo, float hi, double perUnit)
@@ -1304,6 +1307,7 @@ void ParalluxProcessor::draw (int n, Envelope e) noexcept
         d.bend[k].store (line ? fit (e.shape.bend[i], usual.bend[u], -1.0f, 1.0f, 10000.0) : 0.0f, relaxed);
     }
     d.count.fetch_add (1, std::memory_order_release);
+    all.latest.store (to, std::memory_order_release);
 }
 
 void ParalluxProcessor::setEnvelope (int n, const Envelope& e)
