@@ -3447,3 +3447,18 @@ Next: 2, the plugin's assignments, shapes, saving, presets and A/B; 3, the page.
   rounded to where it was, just short of settled, each time. The same target now changes nothing. Shown on Windows by forcing
   that order, which gave the Linux figure to the digit. It could reach Brightness turned back to 0 by hand too, on Linux and
   perhaps the Mac, before this; test_bright now checks that.
+
+**D-194 · The Envelopes page (step 3 of 3, 2026-12-26).** John: "yes" to starting it. The approved test page (D-191) in the
+plugin: plugin/EnvPanel, and plugin/Knobs.h for the 50 knobs' names, controls and what each needs to be heard.
+- One graph for four envelopes: what each moves, where that knob sits, its Amount, five starting shapes, held or once, and
+  the chosen dot's time, level and bend typed. Every dot and ring takes Tab, the arrow keys and a screen reader.
+- Picking a knob gives an Amount of 60% if there is none, turned round if the knob is at that end already. That counts what
+  the place below brings: Earth is fully narrow, so Below narrow goes down. What it needs is turned up, and the page says so.
+- Sits At is the knob itself. One with three bands, or two rooms, moves them together, staying as far apart.
+- The four older field envelopes stay, behind FIELD SHAPES at the top right, which is lit while one is at work. Older
+  projects and Rand use them; without their page, sound would move with nothing to turn it off.
+- Left out of the plugin: the test page's "Start from" scenes and its Hit button (LATER).
+- CPU: ui_cpu has a new case, all four playing. It began at 5.6% against 4.1%. The drawing is cheap; each separate area of
+  each frame is not. So the page runs off the window's own clock, its bars and figure change ten times a second, and the
+  front panel's guard lamp, grille and correlation meter are drawn fifteen times a second, not thirty, and without their
+  words. Now 4.1 to 4.2% against 4.3 to 4.4%.

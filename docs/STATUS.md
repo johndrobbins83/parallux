@@ -168,7 +168,10 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   live (parallux-version.txt says so, 2026-12-26). The envelopes' test page is made
   (web-proto/envelope.html, D-191); John, 2026-12-26: "this is perfect". Into the plugin in three
   steps: 1, the engine, done 2026-12-26 (D-192, test_assign; no plugin control yet); 2, saving, presets, A/B,
-  done 2026-12-26 (D-193, state version 23, test section anyKnob); 3, the page. Then the EQ. Plan export read: docs/plan, unchanged.
+  done 2026-12-26 (D-193, state version 23, test section anyKnob); 3, the page, done
+  2026-12-26 (D-194, test section envPage); John to hear and see it. Next, the EQ.
+  OPEN: over the CPU budget by 1.5 to 3.5 points on 2026-12-26, and as much so in the commit before (measured by turns): the front with the
+  Axis sweeping, the Below page with it sweeping, and the Meters page. Plan export read: docs/plan, unchanged.
 Stage: B - workshop and repo setup: DONE 2026-11-28
   Blank plugin loads in FL (John); CI green on every job, run 46153312924.
 Phase 1 - Above, core: SIGNED OFF by John 2026-11-28, tag phase-1.

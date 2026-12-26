@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "Drawer.h"
+#include "EnvPanel.h"
 #include "UserSettings.h"
 
 #include <windows.h>
@@ -104,7 +105,28 @@ public:
         list.push_back ({ "front, sweeping, world hidden", [&front] { front.openDrawer (false); front.screen().setVisible (false); }, true });
         list.push_back ({ "front, Axis sweeping", [&front] { front.openDrawer (false); front.screen().setVisible (true); }, true });
         for (int pg = 0; pg < 8; ++pg) list.push_back ({ pages[pg], drawerPage (pg) });
-        list.push_back ({ "drawer: Below, Axis sweeping", drawerPage (6), true });
+        // All four on a knob and started again and again, so the white dot, the bars and the value never rest.
+        list.push_back ({ "drawer: Envelopes, four playing", [this, drawerPage]
+        {
+            using K = px::Params::Knob;
+            const K on[] { K::pan, K::width, K::send, K::bright };
+            for (int n = 0; n < 4; ++n)
+            {
+                px::Shape s; s.ms[1] = 400.0f; s.ms[2] = 600.0f;
+                proc.setEnvelope (n, { on[n], s });
+                proc.state().getParameter ("env." + juce::String (n + 1) + ".amount")->setValueNotifyingHost (0.8f);
+            }
+            auto* t = proc.state().getParameter ("env.trigger");
+            t->setValueNotifyingHost (t->convertTo0to1 (2.0f));
+            notes = true;
+            drawerPage (5)();
+        } });
+        list.push_back ({ "drawer: Below, Axis sweeping", [this, drawerPage]
+        {
+            notes = false;
+            for (int n = 0; n < 4; ++n) proc.setEnvelope (n, {});
+            drawerPage (6)();
+        }, true });
         list.push_back ({ "drawer: Room, no sound", drawerPage (1), false, true });
         list.push_back ({ "window minimised", [this, &front] { front.openDrawer (false); if (auto* peer = editor.getPeer()) peer->setMinimised (true); }, false, false, true });
         list.push_back ({ "window minimised, Axis sweeping", [] {}, true, false, true });
@@ -175,6 +197,7 @@ private:
         auto* axis = proc.state().getParameter ("macro.axis");
         auto next = std::chrono::steady_clock::now();
         double phase = 0.0;
+        int blocks = 0;
         while (running)
         {
             for (int c = 0; c < 2; ++c) for (int i = 0; i < 480; ++i) b.setSample (c, i, silent ? 0.0f : u (rng));
@@ -183,6 +206,12 @@ private:
                 phase += 0.01 / 8.0;                    // end to end and back in 16 s
                 const double t = std::fmod (phase, 2.0);
                 axis->setValueNotifyingHost (float (t < 1.0 ? t : 2.0 - t));
+            }
+            midi.clear();
+            if (notes && ++blocks % 90 == 0)
+            {
+                midi.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0);
+                midi.addEvent (juce::MidiMessage::noteOff (1, 60), 1);
             }
             proc.processBlock (b, midi);
             audioSeconds.store (cpuSeconds (self));
@@ -201,7 +230,7 @@ private:
     double started = 0.0, ui0 = 0.0, all0 = 0.0;
     HANDLE mainThread = nullptr;
     std::thread audio;
-    std::atomic<bool> running { true }, sweeping { false }, silent { false };
+    std::atomic<bool> running { true }, sweeping { false }, silent { false }, notes { false };
     std::atomic<double> audioSeconds { 0.0 };
 };
 
@@ -359,6 +388,19 @@ int main (int argc, char** argv)
             const double t1 = juce::Time::getMillisecondCounterHiRes();
             for (int i = 0; i < 100; ++i) front.tick();
             const double t2 = juce::Time::getMillisecondCounterHiRes();
+            d.show (5);
+            for (auto* c : d.controls (5))
+                if (auto* e = dynamic_cast<px::ui::EnvPanel*> (c))
+                {
+                    proc.setEnvelope (0, { px::Params::Knob::pan, {} });
+                    const double t3 = juce::Time::getMillisecondCounterHiRes();
+                    for (int i = 0; i < 300; ++i) e->refresh();
+                    const double t4 = juce::Time::getMillisecondCounterHiRes();
+                    for (int i = 0; i < 300; ++i) e->graph().tick();
+                    std::printf ("%-28s %7.3f ms\n%-28s %7.3f ms\n", "envelopes refresh", (t4 - t3) / 300.0, "envelope graph tick", (juce::Time::getMillisecondCounterHiRes() - t4) / 300.0);
+                    time ("envelopes: bars", *e, { 0, 33, e->getWidth(), 4 });
+                    time ("envelopes: dot", *e, { 300, 200, 20, 20 });
+                }
             std::printf ("%-28s %7.3f ms\n%-28s %7.3f ms\n", "drawer refresh", (t1 - t0) / 100.0, "panel tick", (t2 - t1) / 100.0);
         }
         return 0;

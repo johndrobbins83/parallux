@@ -96,7 +96,15 @@ public:
     static constexpr int kEnvelopes = px::Params::kAssigned;
     struct Envelope { px::Params::Knob knob = px::Params::Knob::none; px::Shape shape; };
     Envelope envelope (int n) const noexcept;
-    void setEnvelope (int n, const Envelope&);       // by hand: the host is told the project has changed
+    // By hand. done: the host is told the project has changed; not while a dot is still being dragged.
+    void setEnvelope (int n, const Envelope&, bool done = true);
+    // For the page: how high one is now, which line of its shape it is on (0 at rest) and how far along it.
+    struct Run { float height = 0.0f; int line = 0; float along = 0.0f; };
+    Run envelopeRun (int n) const noexcept
+    {
+        const auto& r = shownRun[std::size_t (n)];
+        return { r.height.load (std::memory_order_relaxed), r.line.load (std::memory_order_relaxed), r.along.load (std::memory_order_relaxed) };
+    }
     // The delay and the shimmer heard on their own, whatever Send is at (D-182). On in a new instance,
     // Land and the presets that set neither; off in a project, preset file or A/B slot from before,
     // which then sounds as it did until one of their dials is turned by hand while both are silent.
@@ -266,6 +274,18 @@ private:
     std::atomic<float> shownTexSound { 0.0f }, shownTexOpen { 0.0f };
     std::array<std::atomic<float>, 4> shownEnv {};
     std::array<std::atomic<int>, 4> shownStage {};
+    struct ShownRun { std::atomic<float> height { 0.0f }, along { 0.0f }; std::atomic<int> line { 0 }; };
+    std::array<ShownRun, std::size_t (kEnvelopes)> shownRun;
+    void showRuns() noexcept
+    {
+        for (int n = 0; n < kEnvelopes; ++n)
+        {
+            auto& r = shownRun[std::size_t (n)];
+            r.height.store (chain.shape (n).value(), std::memory_order_relaxed);
+            r.along.store (chain.shape (n).at(), std::memory_order_relaxed);
+            r.line.store (chain.shape (n).line(), std::memory_order_relaxed);
+        }
+    }
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParalluxProcessor)
 };

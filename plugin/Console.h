@@ -207,6 +207,9 @@ public:
 private:
     ParalluxProcessor& proc;
     float corr = 1.0f;
+    float drawn = 1.0f;                             // as last drawn, and whether the needle was blinked off then
+    bool blinked = false;
+    bool blinkOff() const noexcept { return (ticks / 15) % 2 == 0; }
     bool isPlaying = false, held = false;
     unsigned lastBlocks = 0;
     int still = 0, ticks = 0;
@@ -226,7 +229,7 @@ public:
 private:
     juce::String setting() const;
     ParalluxProcessor& proc;
-    int pulled = 0, ticks = 0, mode = -1;
+    int pulled = 0, written = 0, ticks = 0, mode = -1;
 };
 
 // The speaker grille: lights up with the level going out.
@@ -242,6 +245,8 @@ public:
 private:
     ParalluxProcessor& proc;
     float level = 0.0f;
+    int ticks = 0;
+    bool stale = false;
 };
 
 class Drawer;

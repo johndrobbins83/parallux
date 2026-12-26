@@ -617,7 +617,18 @@ void CorrelationLcd::refresh()
     else if (++still > 15) isPlaying = false;
     const float next = isPlaying ? juce::jlimit (-1.0f, 1.0f, proc.metered().correlation) : 1.0f;
     ++ticks;
-    if (std::abs (next - corr) > 0.004f || (next < 0.0f && ticks % 15 == 0)) { corr = next; repaint(); }
+    // A pixel is 0.012 of it: less than that is not drawn again. In step with the lamp and the grille, fifteen a second.
+    corr = next;
+    if (ticks % 2 != 0) return;
+    auto word = [] (float c) { return c < 0.0f ? 0 : c < 0.3f ? 1 : 2; };
+    const bool same = word (corr) == word (drawn);
+    if (! same || std::abs (corr - drawn) > 0.01f || (corr < 0.0f && blinkOff() != blinked))
+    {
+        drawn = corr;
+        blinked = blinkOff();
+        // The glass alone, while the word under it stays the same.
+        if (same) repaint (0, 12, getWidth(), 26); else repaint();
+    }
 }
 
 void CorrelationLcd::paint (Graphics& g)
@@ -625,8 +636,11 @@ void CorrelationLcd::paint (Graphics& g)
     // Held, the glass turns amber and the needle stands at +1: what is heard is mono.
     const float cw = float (getWidth());
     const bool hot = isMouseOver() || held;
-    text (g, "CORRELATION", 0, 4, 10, hot ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700, 1);
-    text (g, held ? "MONO" : "HOLD: MONO", cw, 4, 9, held ? C::accent : C::inkSoft, juce::Justification::centredRight, 700, 1);
+    if (g.clipRegionIntersects ({ 0, 0, getWidth(), 12 }))
+    {
+        text (g, "CORRELATION", 0, 4, 10, hot ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700, 1);
+        text (g, held ? "MONO" : "HOLD: MONO", cw, 4, 9, held ? C::accent : C::inkSoft, juce::Justification::centredRight, 700, 1);
+    }
     g.setColour (held ? Colour (0xff2a1a0c) : C::glass);
     g.fillRoundedRectangle (0, 12, cw, 26, 5);
     if (hot) { g.setColour (held ? C::accent : juce::Colours::white.withAlpha (0.4f)); g.drawRoundedRectangle (1, 13, cw - 2, 24, 5, 2); }
@@ -642,7 +656,8 @@ void CorrelationLcd::paint (Graphics& g)
     // Below 0 the needle blinks: a warning, not an alarm.
     const float c = held ? 1.0f : corr;
     const bool bad = c < 0.0f;
-    if (! bad || reducedMotion() || (ticks / 15) % 2) { g.setColour (C::lcdInk); g.fillRect (zx (c) - 3, 16.0f, 6.0f, 18.0f); }
+    if (! bad || reducedMotion() || ! blinkOff()) { g.setColour (C::lcdInk); g.fillRect (zx (c) - 3, 16.0f, 6.0f, 18.0f); }
+    if (! g.clipRegionIntersects ({ 0, 39, getWidth(), getHeight() })) return;
     text (g, "-1", 2, 46, 9, C::inkSoft, juce::Justification::centredLeft, 700);
     text (g, "+1", cw - 2, 46, 9, C::inkSoft, juce::Justification::centredRight, 700);
     if (bad) { g.setColour (C::cancelTag); g.fillRoundedRectangle (cw / 2 - 32, 39, 64, 14, 7); }
@@ -690,7 +705,10 @@ void GuardLight::refresh()
     const int now = side < 0.995f ? juce::jlimit (1, 100, juce::roundToInt ((1.0f - side) * 100.0f)) : 0;
     const int m = juce::roundToInt (proc.state().getRawParameterValue (P::corrGuard.id)->load());
     ++ticks;
-    if (now != pulled || m != mode || (now > 0 && ! reducedMotion())) { pulled = now; mode = m; repaint(); }
+    // Holding, its lamp breathes every other frame (the grille has the ones between), and its figure changes ten times a second: words are the dear part (D-123).
+    if ((now > 0) != (pulled > 0) || m != mode || (now != written && ticks % 3 == 0)) { written = now; repaint(); }
+    else if (now > 0 && ticks % 2 == 0 && ! reducedMotion()) repaint (0, 0, 30, getHeight());
+    pulled = now; mode = m;
 }
 
 void GuardLight::paint (Graphics& g)
@@ -708,6 +726,7 @@ void GuardLight::paint (Graphics& g)
     g.fillEllipse (cx - 6, cy - 6, 12, 12);
     g.setColour (juce::Colours::white.withAlpha (0.5f));
     g.fillEllipse (cx - 4, cy - 4, 4, 4);
+    if (! g.clipRegionIntersects ({ 30, 0, getWidth(), getHeight() })) return;
     text (g, "GUARD", cx + 14, cy, 11, isMouseOver() ? C::ink : C::inkSoft, juce::Justification::centredLeft, 700);
     text (g, on ? "HOLDING " + String (pulled) + "%" : setting(), float (getWidth()), cy, 9, on ? C::warn : C::inkSoft, juce::Justification::centredRight, 700, 1);
 }
@@ -745,7 +764,9 @@ void Grille::refresh()
     const float db = juce::Decibels::gainToDecibels (proc.signal().level, -100.0f);
     const float to = juce::jlimit (0.0f, 1.0f, (db + 48.0f) / 48.0f);
     const float next = to > level ? to : level + (to - level) * 0.25f;
-    if (std::abs (next - level) > 0.01f) { level = next; repaint(); }
+    // Followed every frame, drawn every other: each area drawn in a frame costs more than its size (D-123).
+    if (std::abs (next - level) > 0.01f) { level = next; stale = true; }
+    if (++ticks % 2 == 1 && stale) { stale = false; repaint(); }
 }
 
 void Grille::paint (Graphics& g)
@@ -1556,6 +1577,7 @@ void Console::tick()
     // Covered by the drawer, the box is not drawn again: that would draw the page over it again.
     const bool boxSeen = ! drawerOpen();
     corr.refresh();
+    if (drawerOpen()) drawer->tick();
     guardLight.refresh();
     grille.refresh();
     const Seen now { value (P::axis), value (P::macroWidth), distance(), value (P::belowMode), value (P::keepLevel),

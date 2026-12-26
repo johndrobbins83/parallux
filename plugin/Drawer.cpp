@@ -6,6 +6,7 @@
 #include "RoomPage.h"
 #include "TexturePage.h"
 #include "EnvelopePage.h"
+#include "EnvPanel.h"
 #include "LcrPage.h"
 #include "GrainsPage.h"
 
@@ -388,7 +389,8 @@ void Drawer::buildLcr()
     dial (548, y2, P::transAttack, "ATTACK"); dial (610, y2, P::transSustain, "SUSTAIN");
 }
 
-// Wireframe 6, Envelopes: what starts them, how readily, a light for each hit; then a card for
+// Envelopes: what starts them, how readily, a light for each hit; then the four envelopes for any knob on one
+// graph (D-194). In their place, from the button at the right, the four fields' own (wireframe 6): a card for
 // each field's shape, its points dragged, with its Amount beside it.
 void Drawer::buildEnvelopes()
 {
@@ -397,6 +399,28 @@ void Drawer::buildEnvelopes()
     { auto r = row (82, 262, 72); addDial (Envelopes, P::envSens, "SENSITIVITY", r.first, r.second, true);
       placed[Envelopes].back().idle = [this] { return juce::roundToInt (value (P::envTrigger.id)) != 1; }; }
     put (Envelopes, hitLight, "HIT", { 344, 98, 40, 40 }, { 364.0f, 86.0f });
+    auto pick = std::make_unique<PanelButton> (P::envFields, [this] (Graphics& g, Rectangle<float> r, bool over, bool, bool)
+    {
+        g.setColour (fieldShapes ? C::paper : over ? Colour (0xff2e2e34) : Colour (0xff18181c));
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.18f));
+        g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+        g.setColour (fieldsLit ? C::accent : Colour (0xff3a3a42));
+        g.fillEllipse (r.getX() + 8, r.getCentreY() - 3, 6, 6);
+        text (g, "FIELD SHAPES", r.getCentreX() + 7, r.getCentreY() + 1, 10, fieldShapes ? juce::Colours::black : C::bright, juce::Justification::centred, 700, 0.5f);
+    });
+    pick->onClick = [this]
+    {
+        fieldShapes = ! fieldShapes;
+        fieldsButton->setToggleState (fieldShapes, juce::dontSendNotification);
+        refresh();
+        repaint();
+    };
+    fieldsButton = pick.get();
+    put (Envelopes, *pick, {}, { 520, 100, 120, 24 }, {});
+    owned.push_back (std::move (pick));
+    envPanel = std::make_unique<EnvPanel> (proc);
+    put (Envelopes, *envPanel, {}, { 30, 146, 612, 362 }, {}, -1, 6);
     const P::Info* const ids[4][5] { { &P::envWidthAmt, &P::envWidthA, &P::envWidthD, &P::envWidthS, &P::envWidthR },
                                      { &P::envPanAmt,   &P::envPanA,   &P::envPanD,   &P::envPanS,   &P::envPanR },
                                      { &P::envDistAmt,  &P::envDistA,  &P::envDistD,  &P::envDistS,  &P::envDistR },
@@ -406,9 +430,9 @@ void Drawer::buildEnvelopes()
     {
         const auto card = envCardAt (i);
         envCards.push_back (std::make_unique<EnvCard> (proc, i, names[i], ids[i]));
-        put (Envelopes, *envCards.back(), {}, card.withWidth (card.getWidth() - 80), {});
+        put (Envelopes, *envCards.back(), {}, card.withWidth (card.getWidth() - 80), {}, -1, 7);
         const Rectangle<int> amt (card.getRight() - 76, card.getY() + 54, 72, 58);
-        addDial (Envelopes, *ids[i][0], "AMOUNT", amt, { float (amt.getCentreX()), float (amt.getY()) + 4 }, true);
+        addDial (Envelopes, *ids[i][0], "AMOUNT", amt, { float (amt.getCentreX()), float (amt.getY()) + 4 }, true, -1, 7);
     }
 }
 
@@ -601,8 +625,10 @@ std::pair<juce::String, juce::String> Drawer::help() const
         return { kTabInfo[shown]->name, "Turn up Delay or Shimmer to hear them, on the left, the centre and the right; Send is how much reverb there is. "
                                         "Grains sends the grains alone to each. The pictures light up with what is heard." };
     if (shown == Envelopes)
-        return { kTabInfo[shown]->name, "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
-                                        "The white dot runs the shape after each hit." };
+        return { kTabInfo[shown]->name, fieldShapes ? "Drag the points on a shape: the first is the attack, the middle the decay and sustain, the last the release. "
+                                                      "The white dot runs the shape after each hit."
+                                                    : "Pick what an envelope moves, then draw it: drag a dot to move it, a ring to bend its line; double-click to add or remove a dot. "
+                                                      "Each hit plays all four." };
     if (shown == Texture)
         return { kTabInfo[shown]->name, "Top: the noise across the frequencies. Under it, the last six seconds: grey is the sound, orange the bed, "
                                         "which ducks under the sound and stops when the gaps get long." };
@@ -638,7 +664,7 @@ void Drawer::refresh()
     for (int pg = 0; pg < pages; ++pg)
         for (auto& c : placed[pg])
         {
-            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || c.only == 3 || (c.only <= 2 ? (c.only == 1) == lfoSynced : (c.only == 4) == delaySynced))
+            const bool wanted = pg == shown && (c.band < 0 || c.band == focus) && (c.only == 0 || c.only == 3 || (c.only >= 6 ? (c.only == 7) == fieldShapes : c.only <= 2 ? (c.only == 1) == lfoSynced : (c.only == 4) == delaySynced))
                                 && (c.only != 3 || ! linked);
             if (c.control->isVisible() != wanted) { c.control->setVisible (wanted); repaint (c.bounds.expanded (2, 14)); }
             const String id = c.control->getComponentID();
@@ -653,9 +679,14 @@ void Drawer::refresh()
             // control was set and its place repainted ten times a second for nothing (D-123).
             if (juce::roundToInt (c.control->getAlpha() * 255.0f) != juce::roundToInt (a * 255.0f)) { c.control->setAlpha (a); repaint (c.bounds.expanded (2, 14)); }
         }
+    bool atWork = false;
+    for (const auto* i : { &P::envWidthAmt, &P::envPanAmt, &P::envDistAmt, &P::envTexAmt }) atWork = atWork || value (i->id) != 0.0f;
+    if (atWork != fieldsLit) { fieldsLit = atWork; if (fieldsButton != nullptr) fieldsButton->repaint(); }
     const int soloNow = juce::roundToInt (value (P::solo.id));
     if (soloNow != soloShown && soloButton != nullptr) { soloShown = soloNow; soloButton->repaint(); }
 }
+
+void Drawer::tick() { if (shown == Envelopes && envPanel != nullptr) envPanel->tick(); }
 
 void Drawer::timerCallback()
 {
@@ -705,7 +736,7 @@ void Drawer::paint (Graphics& g)
     g.setColour (C::paper);
     g.drawRoundedRectangle (inner, 10, 3);
 
-    if (shown == Envelopes)                       // the cards, under their Amount's name
+    if (shown == Envelopes && fieldShapes)        // the cards, under their Amount's name
         for (int k = 0; k < 4; ++k)
         {
             g.setColour (Colour (0xff0b0b0e));
@@ -759,8 +790,8 @@ void Drawer::paint (Graphics& g)
     {
         g.setFont (plex (9.5f, 600));
         g.setColour (px::ui::colour::muted);
-        g.drawFittedText ("Each hit plays all four shapes. Turn an AMOUNT up to let its shape move that part of the field.",
-                          { 412, 96, 228, 40 }, juce::Justification::topLeft, 3, 1.0f);
+        g.drawFittedText (fieldShapes ? "Turn an AMOUNT up to let its shape move that part of the field." : "Each hit plays all four.",
+                          { 396, 96, 116, 40 }, juce::Justification::topLeft, 3, 1.0f);
     }
     if (shown == Texture)
     {

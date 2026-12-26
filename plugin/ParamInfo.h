@@ -477,7 +477,7 @@ inline constexpr Info tabTexture   { "", "Texture Page",
 inline constexpr Info tabGrains    { "", "Grains Page",
     "The grain cloud: how much, how big and how many, their pitch and scale, where they are taken from, pan, backwards, freeze and room." };
 inline constexpr Info tabEnvelopes { "", "Envelopes Page",
-    "Four envelopes, started by hits or MIDI notes, that move the width, the position, the distance and the texture." };
+    "Four envelopes, started by hits or MIDI notes, each drawn dot by dot and put on almost any knob." };
 inline constexpr Info tabBelow     { "", "Below Page",
     "Everything the Axis does below Land, one control at a time: the place, the filter, its shape, grit and motion, and the water." };
 inline constexpr Info tabMeters    { "", "Meters Page",
@@ -521,7 +521,55 @@ inline constexpr Info lcrEchoes    { "", "Echoes",
     "Where the echoes land, left or right, as the line runs across three seconds; smaller as they fade with the feedback, darker as the tone takes their treble." };
 inline constexpr Info lcrShimmer   { "", "Shimmer Passes",
     "How the shimmer climbs: each pass pitched by the interval, fainter by the feedback." };
-// The Envelopes page (step 4f, wireframe 6).
+// The Envelopes page (D-194); and, behind its FIELD SHAPES button, the four older ones (step 4f, wireframe 6).
+inline constexpr Info envPanel     { "", "Envelopes",
+    "Four envelopes, one drawn at a time: what each moves, how far, and its shape." };
+inline constexpr Info envTab1      { "", "Envelope 1",
+    "Shows envelope 1 in the graph. Under its name is the knob it moves; the bar is how high it is now." };
+inline constexpr Info envTab2      { "", "Envelope 2",
+    "Shows envelope 2 in the graph. Under its name is the knob it moves; the bar is how high it is now." };
+inline constexpr Info envTab3      { "", "Envelope 3",
+    "Shows envelope 3 in the graph. Under its name is the knob it moves; the bar is how high it is now." };
+inline constexpr Info envTab4      { "", "Envelope 4",
+    "Shows envelope 4 in the graph. Under its name is the knob it moves; the bar is how high it is now." };
+inline constexpr Info envKnob      { "", "Envelope Moves",
+    "What this envelope moves: any of 50 knobs, by the page they are on. One that needs something else turned up to be heard gets it." };
+inline constexpr Info envSits      { "", "Envelope Sits At",
+    "Where that knob is while the envelope rests: the knob itself, turned here or on its own page." };
+inline constexpr Info envGraph     { "", "Envelope Shape",
+    "Drag a dot to move it, and a ring up or down to bend its line. Double-click a line for a new dot. The white dot runs the shape after each hit." };
+inline constexpr Info envDot       { "", "Envelope Dot",
+    "Drag it: sideways for how long its line takes, up and down for its level. Double-click removes it. Arrow keys move it, Delete removes it." };
+inline constexpr Info envRing      { "", "Envelope Bend",
+    "Drag it up or down to bend the line. Double-click makes it straight. Arrow keys bend it." };
+inline constexpr Info envPluck     { "", "Shape: Pluck",
+    "Straight up at the hit, and away over half a second." };
+inline constexpr Info envSwell     { "", "Shape: Swell",
+    "Rises slowly after the hit, and falls slowly." };
+inline constexpr Info envHold      { "", "Shape: Hold",
+    "Up at the hit, down to a level it holds while the sound or the note lasts, then away." };
+inline constexpr Info envBackwards { "", "Shape: Backwards",
+    "Creeps up over half a second and stops short, like a tape played backwards." };
+inline constexpr Info envBounce    { "", "Shape: Bounce",
+    "Three hits in one, each smaller than the last." };
+inline constexpr Info envHeld      { "", "Hold While It Lasts",
+    "Waits at one dot for as long as the sound or the note lasts, then plays the rest." };
+inline constexpr Info envOnce      { "", "Play Once",
+    "Plays from start to end after each hit, however long the sound lasts." };
+inline constexpr Info envHoldHere  { "", "Hold Here",
+    "Makes the chosen dot the one it waits at." };
+inline constexpr Info envAdd       { "", "Add Dot",
+    "Puts a dot half way along the line after the chosen one. Seven at most." };
+inline constexpr Info envRemove    { "", "Remove Dot",
+    "Takes the chosen dot away. The last one stays, and at least one before it." };
+inline constexpr Info envMs        { "", "Dot Time",
+    "How long the line to the chosen dot takes, 1 to 8000 ms. Click to type; 1.5 s works too." };
+inline constexpr Info envLevel     { "", "Dot Level",
+    "How high the chosen dot is, 0 to 100%. The last is always 0. Click to type." };
+inline constexpr Info envBend      { "", "Dot Bend",
+    "How the line to the chosen dot bends, -100 to 100%; 0 is straight. Click to type." };
+inline constexpr Info envFields    { "", "Field Shapes",
+    "The four older envelopes, for the width, the position, the distance and the texture. Older projects and Rand use them. Lit while one is moving something." };
 inline constexpr Info envShape     { "", "Envelope",
     "The shape each hit plays: up in the attack, down to the sustain in the decay, away in the release. Drag its points; the white dot runs the shape after each hit." };
 // The Texture page (step 4e, wireframe 5).

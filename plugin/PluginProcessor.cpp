@@ -532,7 +532,7 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     metering = false;
     publish ({});
     publishSignal();
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
     setLatencySamples (px::Chain::latencySamples());
@@ -1047,7 +1047,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             float* r = buffer.getWritePointer (1);
             for (int i = 0; i < n; ++i) l[i] = r[i] = 0.5f * (l[i] + r[i]);
         }
-        shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
+        shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
         shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
         shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1087,7 +1087,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         publish (meter.read());
         publishSignal();
     }
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop();
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
     shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
     shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
     shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1310,10 +1310,10 @@ void ParalluxProcessor::draw (int n, Envelope e) noexcept
     all.latest.store (to, std::memory_order_release);
 }
 
-void ParalluxProcessor::setEnvelope (int n, const Envelope& e)
+void ParalluxProcessor::setEnvelope (int n, const Envelope& e, bool done)
 {
     draw (n, e);
-    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+    if (done) updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
 }
 
 // "pan once 1|30 1 0|600 0 0.4;- ...": what it is on, or -; held or once; the dot it is held at; then each dot's

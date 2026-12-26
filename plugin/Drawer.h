@@ -10,7 +10,7 @@
 #include "HitLight.h"
 
 class BandEditor;
-namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class LcrView; class GrainCloud; class Goniometer; class WidthBars; }
+namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class EnvPanel; class LcrView; class GrainCloud; class Goniometer; class WidthBars; }
 
 namespace px::ui {
 
@@ -39,6 +39,7 @@ public:
     std::pair<juce::String, juce::String> help() const;
     // Dims what does nothing as things are set (its timer calls it; so can a test).
     void refresh();
+    void tick();                                    // thirty times a second, from the window
 
     juce::String belowReadout() const;      // the line under the Below curve: what is heard there (D-171)
 
@@ -50,7 +51,7 @@ private:
         juce::Rectangle<int> bounds;
         juce::Point<float> labelAt;
         int band = -1;                                // shown only while this band is chosen
-        int only = 0;                                 // 1: only while the auto-pan is synced, 2: free; 3: room B, once Link comes down; 4: only while the delay is synced, 5: free
+        int only = 0;                                 // 1: only while the auto-pan is synced, 2: free; 3: room B, once Link comes down; 4: only while the delay is synced, 5: free; 6: the four envelopes for any knob, 7: the four fields' own
         std::function<bool()> idle;                   // dimmed while this says so
     };
 
@@ -85,6 +86,9 @@ private:
     std::unique_ptr<RoomView> roomView;
     std::vector<std::unique_ptr<TextureView>> texViews;
     std::vector<std::unique_ptr<EnvCard>> envCards;
+    std::unique_ptr<EnvPanel> envPanel;
+    juce::Button* fieldsButton = nullptr;
+    bool fieldShapes = false, fieldsLit = false;    // the older four in place of the graph; one of them at work
     std::vector<std::unique_ptr<LcrView>> lcrViews;
     std::vector<std::unique_ptr<GrainCloud>> grainViews;
     std::unique_ptr<Goniometer> gonio;

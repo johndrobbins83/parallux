@@ -139,3 +139,4 @@ settles, and only with a real MPC to test on (to ask John: which model he or a t
 Not on the page (D-191); for after John has picked.
 - Starting on every beat or bar of the host, for pads that have no hits.
 - An envelope that goes round again by itself, as an LFO of any shape.
+- From the test page but not in the plugin (D-194): "Start from" scenes, and a button that plays a hit by hand.

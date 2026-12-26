@@ -10,6 +10,8 @@
 #include "RoomPage.h"
 #include "TexturePage.h"
 #include "EnvelopePage.h"
+#include "EnvPanel.h"
+#include "Knobs.h"
 #include "LcrPage.h"
 #include "GrainsPage.h"
 #include "MetersPage.h"
@@ -4840,6 +4842,12 @@ void frontPanel (const char* picture)
         check (h->isVisible() && d.getLocalBounds().reduced (14).contains (h->getBounds()), "drawer: seen, inside: " + name);
         for (auto* o : heads) check (o == h || ! o->getBounds().intersects (h->getBounds()), "drawer: not overlapping: " + name + " and " + o->getTitle().toStdString());
     }
+    auto fields = [&]
+    {
+        for (auto* k : d.controls (px::ui::Drawer::Envelopes))
+            if (auto* b = dynamic_cast<juce::Button*> (k); b != nullptr && b->getTitle() == "Field Shapes") { b->onClick(); return; }
+        check (false, "there is a button Field Shapes");
+    };
     std::set<juce::String> reached;
     const juce::Rectangle<int> page (30, 74, 612, 444);
     for (int pg = 0; pg < int (tabs.size()); ++pg)
@@ -4855,8 +4863,10 @@ void frontPanel (const char* picture)
         check (seen == int (cs.size()) + int (tabs.size()) + 1, tab + ": only its own controls are there for the keyboard (" + std::to_string (seen) + " seen)");
         // Every page's controls are counted, whichever band is chosen: the Field page shows one band's six at a time.
         if (pg == 1) { set (p, "space.link", 50.0f); d.refresh(); }      // room B's controls, shown once Link comes down
-        for (int band = 0; band < (pg == 0 ? 3 : 1); ++band)
+        // And the Envelopes page both ways round: the graph, and the four fields' own shapes (D-194).
+        for (int band = 0; band < (pg == 0 ? 3 : pg == 5 ? 2 : 1); ++band)
         {
+            if (pg == 5 && band == 1) fields();
             if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == std::array<const char*, 3> { "Low Band", "Mid Band", "High Band" }[size_t (band)])
                 if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
             // Shown for that band, or swapped in by its switch (Rate and Speed, as Sync has it).
@@ -4876,6 +4886,7 @@ void frontPanel (const char* picture)
                     }
                 }
         }
+        if (pg == 5) fields();
         if (pg == 1) { set (p, "space.link", 100.0f); d.refresh(); }
         if (pg == 0) for (auto* c : d.controls (pg)) if (c->getTitle() == "Mid Band") if (auto* b = dynamic_cast<juce::Button*> (c); b != nullptr && b->onClick) b->onClick();
         for (auto* c : cs)
@@ -4906,12 +4917,6 @@ void frontPanel (const char* picture)
         if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (q))
         {
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
-            // Saved and heard since D-193, and on the Envelopes page from step 3 (D-192), when this goes: it fails then.
-            if (w->paramID.startsWith ("env.") && w->paramID.endsWith (".amount") && juce::CharacterFunctions::isDigit (w->paramID[4]))
-            {
-                check (reached.count (w->paramID) == 0, "waiting for its page: " + w->paramID.toStdString());
-                continue;
-            }
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
 
@@ -5009,8 +5014,9 @@ void frontPanel (const char* picture)
         }
     }
 
-    // The Envelopes page (step 4f, wireframe 6).
+    // The four fields' own envelopes (step 4f, wireframe 6), behind the Envelopes page's button.
     if (tabs[5]->onClick) tabs[5]->onClick();
+    fields();
     {
         auto title = [&] (const char* t) -> juce::Component* { for (auto* c : d.controls (5)) if (c->getTitle() == t) return c; return nullptr; };
         auto alphaOf = [&] (const char* id) { for (auto* c : d.controls (5)) if (c->getComponentID() == id) return c->getAlpha(); return -1.0f; };
@@ -5045,6 +5051,13 @@ void frontPanel (const char* picture)
             set (p, { { "env.width.a", 20.0f }, { "env.width.s", 100.0f } });
         }
         else check (false, "Envelopes: the width card");
+        std::vector<juce::Component*> cs;
+        for (auto* c : d.controls (5)) if (c->isVisible()) cs.push_back (c);
+        bool apart = true;
+        for (auto* c : cs) for (auto* o : cs) apart = apart && page.contains (c->getBounds()) && (o == c || ! o->getBounds().intersects (c->getBounds()));
+        check (apart, "Envelopes: the four fields' cards inside the page, apart");
+        fields();
+        check (! title ("Width Envelope")->isVisible() && title ("Envelopes")->isVisible(), "and pressed again, the graph is back");
     }
     {
         // The white dot runs the shape as the envelope really does.
@@ -5791,6 +5804,181 @@ void anyKnob()
     }
 }
 
+// The Envelopes page (D-194), used as a person would: the menu, the graph's dots and rings, its buttons and fields.
+void envPage (const char* folder)
+{
+    using K = px::Params::Knob;
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+    if (c == nullptr) { check (false, "envelope page: a front panel"); return; }
+    auto shot = [&] (const char* name)
+    {
+        if (folder == nullptr) return;
+        const auto out = juce::File (juce::String (folder)).getChildFile (name);
+        out.deleteFile();
+        juce::FileOutputStream s (out);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f), s);
+    };
+    for (auto* k : c->getChildren()) if (k->getTitle() == "Advanced") if (auto* b = dynamic_cast<juce::Button*> (k)) b->onClick();
+    auto& d = c->advancedDrawer();
+    d.show (px::ui::Drawer::Envelopes);
+    px::ui::EnvPanel* panel = nullptr;
+    for (auto* k : d.controls (px::ui::Drawer::Envelopes)) if (auto* q = dynamic_cast<px::ui::EnvPanel*> (k)) panel = q;
+    if (panel == nullptr) { check (false, "envelope page: its panel"); return; }
+    auto& g = panel->graph();
+    auto find = [&] (const char* t) -> juce::Component* { for (auto* k : panel->getChildren()) if (k->getTitle() == t) return k; return nullptr; };
+    auto click = [&] (const char* t) { auto* b = dynamic_cast<juce::Button*> (find (t)); if (b == nullptr) { check (false, std::string ("envelope page: ") + t); return; } if (b->isEnabled() && b->onClick) b->onClick(); };
+    auto type = [&] (const char* t, const char* v) { if (auto* l = dynamic_cast<juce::Label*> (find (t))) l->setText (v, juce::sendNotificationSync); };
+    auto amount = [&] (int n) { return get (p, ("env." + std::to_string (n) + ".amount").c_str()); };
+    shot ("env-empty.png");
+    // Below 0 the correlation needle blinks: it is drawn both with it and without.
+    {
+        ParalluxProcessor q; prepare (q, 2, 2, 480);
+        px::ui::CorrelationLcd lcd (q); lcd.setSize (180, 52);
+        std::set<int> dark;
+        for (int k = 0; k < 90; ++k)
+        {
+            Audio b = noise (2, 480); b.copyFrom (1, 0, b, 0, 0, 480); b.applyGain (1, 0, 480, -1.0f);
+            juce::MidiBuffer m; q.processBlock (b, m); lcd.refresh();
+            const auto pic = lcd.createComponentSnapshot (lcd.getLocalBounds());
+            int n = 0; for (int x = 4; x < 90; ++x) if (pic.getPixelAt (x, 26).getBrightness() < 0.3f) ++n;
+            if (k > 45) dark.insert (n > 3 ? 1 : 0);
+        }
+        check (lcd.shown() < -0.5f && (dark.size() == 2 || px::ui::reducedMotion()), "out of phase, the correlation needle blinks");
+    }
+
+    // Everything on it is seen, says what it is and is on its own.
+    {
+        std::vector<juce::Component*> cs;
+        for (auto* k : panel->getChildren()) if (k->isVisible()) cs.push_back (k);
+        std::string wrong;
+        for (auto* k : cs)
+        {
+            if (k->getTitle().isEmpty() || k->getDescription().isEmpty() || k->createAccessibilityHandler() == nullptr || ! panel->getLocalBounds().contains (k->getBounds())) wrong += " " + k->getTitle().toStdString();
+            for (auto* o : cs) if (o != k && o->getBounds().intersects (k->getBounds())) wrong += " " + k->getTitle().toStdString() + "/" + o->getTitle().toStdString();
+        }
+        check (cs.size() == 21 && wrong.empty(), "each of its controls has a title, a description and a handler, inside and apart (" + std::to_string (cs.size()) + ")" + wrong);
+    }
+    // The menu has every knob, and each names controls that are there.
+    {
+        int items = 0; std::set<int> knobs; bool there = true;
+        for (juce::PopupMenu::MenuItemIterator i (*panel->menu().getRootMenu(), true); i.next();) if (i.getItem().itemID > 1) { ++items; knobs.insert (i.getItem().itemID - 2); }
+        for (const auto& k : px::knobs::all()) for (const auto* i : k.controls) there = there && p.state().getParameter (i->id) != nullptr;
+        check (items == px::Params::kKnobCount && int (knobs.size()) == items && *knobs.rbegin() == items - 1 && there, "the menu has all " + std::to_string (items) + " knobs, by page");
+    }
+    auto pick = [&] (K k) { panel->menu().setSelectedId (int (k) + 2, juce::sendNotificationSync); };
+    pick (K::pan);
+    check (p.envelope (0).knob == K::pan && amount (1) == 60.0f && panel->hint().contains ("Centre") && panel->hint().contains ("100.0 R"), "picked, it is on that knob with an Amount: " + panel->hint().toStdString());
+    // What it needs is turned up, and said.
+    click ("Envelope 2"); pick (K::delayFeedback);
+    check (p.envelope (1).knob == K::delayFeedback && p.envelope (0).knob == K::pan && get (p, "delay.left") == 50.0f && get (p, "delay.right") == 50.0f && panel->hint().contains ("Delay was turned up"), "one that needs the Delay turns it up: " + panel->hint().toStdString());
+    click ("Envelope 3"); pick (K::mix);
+    check (amount (3) == -60.0f, "one at its top already goes the other way");
+    // Every knob, picked in turn: the sound is changed by it, or it is at an end.
+    {
+        int silent = 0;
+        for (const auto& k : px::knobs::all())
+        {
+            ParalluxProcessor q; px::ui::EnvPanel t (q); t.menu().setSelectedId (int (k.knob) + 2, juce::sendNotificationSync);
+            set (q, "env.trigger", 2.0f);
+            if (k.knob == K::mix) set (q, "space.send.mid", 40.0f);        // something wet for it to turn down
+            ParalluxProcessor r; load (r, save (q)); set (r, "env.1.amount", 0.0f);
+            Audio a = noise (2, 72000);       // knocks of it, with gaps to be heard in
+            for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 72000; ++i) a.setSample (ch, i, a.getSample (ch, i) * std::exp (-float (i % 12000) / 2500.0f));
+            Audio b (a);
+            for (auto* w : { &q, &r })
+            {
+                prepare (*w, 2, 2, 480);
+                Audio& x = w == &q ? a : b;
+                for (int at = 0; at < 72000; at += 480)
+                {
+                    Audio block (2, 480); for (int ch = 0; ch < 2; ++ch) block.copyFrom (ch, 0, x, ch, at, 480);
+                    juce::MidiBuffer m; if (at == 9600) { m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); m.addEvent (juce::MidiMessage::noteOff (1, 60), 1); }
+                    w->processBlock (block, m); for (int ch = 0; ch < 2; ++ch) x.copyFrom (ch, at, block, ch, 0, 480);
+                }
+            }
+            if (std::max (largest (a, 0, b, 0), largest (a, 1, b, 1)) < 1e-4) { ++silent; std::printf ("      %s is not heard\n", k.name); }
+        }
+        check (silent == 0, "each of the 50, just picked, is heard at the next note");
+    }
+
+    // The graph.
+    click ("Envelope 1");
+    auto s = [&] { return p.envelope (0).shape; };
+    const auto was = s();
+    auto at = [&] (bool ring, int i) { return g.handle (ring, i).getBounds().toFloat().getCentre(); };
+    auto drag = [&] (bool ring, int i, float dx, float dy) { auto& h = g.handle (ring, i); const auto a = at (ring, i); h.press (a); for (int k = 1; k <= 5; ++k) h.moveTo (a + juce::Point<float> (dx, dy) * (float (k) / 5.0f)); h.letGo(); };
+    drag (false, 1, 40, 30);
+    check (s().ms[1] > was.ms[1] + 20 && s().level[1] < 0.9f && s().level[1] > 0.6f && s().ms[2] == was.ms[2], "a dot dragged: " + std::to_string (s().ms[1]) + " ms, " + std::to_string (s().level[1]));
+    drag (false, 2, 60, -50);
+    check (s().ms[2] > was.ms[2] && s().level[2] == 0.0f, "the last goes sideways only");
+    { const float b = s().bend[2]; drag (true, 2, 0, -40); check (s().bend[2] < b - 0.1f, "a ring bends its line"); }
+    {
+        const auto o = g.layout(); const auto before = s();
+        auto level = [&] (const px::Shape& q, float ms) { for (int i = 1; i < q.points; ++i) { if (ms <= q.ms[i]) return q.level[i - 1] + (q.level[i] - q.level[i - 1]) * px::ShapeRunner::along (ms / q.ms[i], q.bend[i]); ms -= q.ms[i]; } return 0.0f; };
+        g.addAt (0.5f * (o.at[1].out + o.at[2].x));
+        float off = 0, total = 0; for (int i = 1; i < before.points; ++i) total += before.ms[i];
+        for (int k = 0; k <= 100; ++k) off = std::max (off, std::fabs (level (before, total * float (k) / 100) - level (s(), total * float (k) / 100)));
+        check (s().points == 4 && off < 0.005f, "a new dot leaves the line as it was (" + std::to_string (off) + ")");
+        g.handle (false, 2).keyPressed (juce::KeyPress (juce::KeyPress::upKey)); const float l = s().level[2];
+        g.handle (false, 2).keyPressed (juce::KeyPress (juce::KeyPress::upKey));
+        check (std::fabs (s().level[2] - l - 0.02f) < 1e-3f, "the arrow keys move it");
+        g.handle (false, 2).keyPressed (juce::KeyPress (juce::KeyPress::deleteKey));
+        check (s().points == 3, "and Delete removes it");
+        for (int k = 0; k < 9; ++k) click ("Add Dot");
+        const int most = s().points; for (int k = 0; k < 9; ++k) { g.choose (1); click ("Remove Dot"); }
+        check (most == 8 && s().points == 3, "seven dots at most, two at least");
+    }
+    // The buttons and the fields.
+    for (const char* t : { "Shape: Swell", "Shape: Backwards", "Shape: Bounce", "Shape: Pluck", "Shape: Hold" }) click (t);
+    check (s().held && s().hold == 2 && s().points == 4, "Hold is a shape that holds");
+    g.choose (1); click ("Hold Here"); const bool here = s().hold == 1; click ("Play Once"); const bool one = ! s().held; click ("Hold While It Lasts");
+    check (here && one && s().held, "held at the chosen dot, once, and held again");
+    g.choose (2); type ("Dot Time", "1.5 s"); type ("Dot Level", "35"); type ("Dot Bend", "-20");
+    check (s().ms[2] == 1500.0f && std::fabs (s().level[2] - 0.35f) < 1e-6f && std::fabs (s().bend[2] + 0.2f) < 1e-6f, "typed: 1.5 s, 35 and -20");
+    type ("Dot Time", "nonsense"); type ("Dot Level", "900");
+    check (s().ms[2] == 1500.0f && s().level[2] == 1.0f, "nonsense is not taken, and too much is the most there is");
+    // Where the knob sits is the knob, all three bands of it.
+    set (p, { { "pan.low", -20.0f }, { "pan.mid", 0.0f }, { "pan.high", 20.0f } }); panel->refresh();
+    panel->sits().setValue (0.6, juce::sendNotificationSync);
+    check (std::fabs (get (p, "pan.low")) < 0.11f && std::fabs (get (p, "pan.mid") - 20.0f) < 0.11f && std::fabs (get (p, "pan.high") - 40.0f) < 0.11f, "Sits At turns the knob, its bands staying as far apart");
+    // From elsewhere: another state shows.
+    {
+        ParalluxProcessor q; q.setEnvelope (0, { K::axis, {} }); q.setEnvelope (3, { K::duck, {} });
+        load (p, save (q)); panel->refresh();
+        check (panel->menu().getSelectedId() == int (K::axis) + 2 && g.envelope().shape.points == 3 && ! g.envelope().shape.held, "a project opened shows on the page");
+        pick (K::none); check (p.envelope (0).knob == K::none && panel->hint().startsWith ("Pick"), "and Nothing takes it off");
+    }
+    // The white dot is on the line, where the envelope is.
+    {
+        set (p, "env.trigger", 2.0f); pick (K::pan); click ("Shape: Swell");
+        prepare (p, 2, 2, 480);
+        check (! g.runner().has_value(), "no white dot before a note");
+        int on = 0, seen = 0;
+        for (int k = 0; k < 120; ++k)
+        {
+            Audio b = noise (2, 480); juce::MidiBuffer m; if (k == 2) { m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 0); m.addEvent (juce::MidiMessage::noteOff (1, 60), 1); }
+            p.processBlock (b, m);
+            if (const auto r = g.runner())
+            {
+                ++seen;
+                const auto run = p.envelopeRun (0); const auto o = g.layout(); const auto q = s();
+                const float v = q.level[run.line - 1] + (q.level[run.line] - q.level[run.line - 1]) * px::ShapeRunner::along (run.along, q.bend[run.line]);
+                if (std::fabs (r->y - (g.foot() - v * (g.foot() - g.top()))) < 1.0f && r->x >= o.at[size_t (run.line - 1)].out - 0.5f && r->x <= o.at[size_t (run.line)].x + 0.5f) ++on;
+            }
+            if (k == 60) { panel->refresh(); shot ("env-playing.png"); }
+        }
+        check (seen > 90 && on == seen && ! g.runner().has_value(), "the white dot runs along the line and is gone at its end (" + std::to_string (on) + " of " + std::to_string (seen) + ")");
+    }
+    click ("Envelope 2"); pick (K::width); click ("Shape: Hold");
+    click ("Envelope 3"); pick (K::grainRoom); click ("Shape: Bounce"); shot ("env-bounce.png");
+    click ("Envelope 2"); shot ("env-hold.png");
+    set (p, "env.width.amount", 40.0f); d.refresh();
+    for (auto* k : d.controls (px::ui::Drawer::Envelopes)) if (k->getTitle() == "Field Shapes") dynamic_cast<juce::Button*> (k)->onClick();
+    shot ("env-fields.png");
+}
+
 void everyVersion()
 {
     // One value at a time first: what is not a number a float holds is the default; a number too
@@ -6055,6 +6243,7 @@ int main (int argc, char** argv)
         { "grain", [&] { grain(); } },
         { "envelopes", [&] { envelopes(); } },
         { "anyKnob", [&] { anyKnob(); } },
+        { "envPage", [&] { envPage (std::getenv ("PX_ENV_SHOT")); } },
         { "routing", [&] { routing(); } },
         { "randomSettings", [&] { randomSettings(); } },
         { "robustness", [&] { robustness(); } },
