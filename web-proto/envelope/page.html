@@ -14,6 +14,7 @@
   section { border:1px solid #33333c; border-radius:10px; padding:16px 18px; margin:16px 0; background:#17171b; }
   .row { display:grid; grid-template-columns:150px 1fr 92px; gap:14px; align-items:center; margin:9px 0; }
   input[type=range] { width:100%; accent-color:var(--on); }
+  .row select { width:100%; min-width:0; }
   .val { text-align:right; font-variant-numeric:tabular-nums; }
   button, select, input[type=number], input[type=file]::file-selector-button { background:#26262d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; padding:8px 14px; font:inherit; }
   button, select, input[type=file]::file-selector-button { cursor:pointer; }
@@ -265,7 +266,12 @@ function addAt (px) {
   }
 }
 function removeDot (i) { const e = state.env[tab]; if (i >= e.pts.length || e.pts.length <= 2) return; e.pts[i][0] = Math.min (8000, e.pts[i][0] + e.pts[i - 1][0]); e.pts.splice (i - 1, 1); if (e.hold >= i) e.hold = Math.max (1, e.hold - 1); e.hold = Math.min (e.hold, e.pts.length - 1); sel = Math.min (i, e.pts.length); }
+// Counted here and not by the browser: a dot is drawn again on each press, and it would lose the second.
+let pressedLast = { t: -1e9, x: 0, y: 0 };
 $('graph').addEventListener ('pointerdown', ev => {
+  const s = spot (ev), twice = ev.timeStamp - pressedLast.t < 400 && Math.hypot (s.x - pressedLast.x, s.y - pressedLast.y) < 12;
+  pressedLast = twice ? { t: -1e9, x: 0, y: 0 } : { t: ev.timeStamp, ...s };
+  if (twice) { double (s); changed(); return; }
   const key = ev.target.dataset?.key; if (! key) return;
   const i = +key.slice (1), { e, scale } = layout();
   dragging = { kind: key[0], i, scale, from: spot (ev), was: [...e.pts[i - 1]] };
@@ -281,12 +287,7 @@ $('graph').addEventListener ('pointermove', ev => {
 });
 const drop = () => { if (dragging) { dragging = null; changed(); } };
 $('graph').addEventListener ('pointerup', drop); $('graph').addEventListener ('pointercancel', drop);
-$('graph').addEventListener ('dblclick', ev => {
-  // The dot under the pointer may have just been drawn again, so it is found by where it is.
-  const s = spot (ev), { pos } = layout(), hit = pos.findIndex ((p, i) => i > 0 && Math.hypot (p.x - s.x, p.y - s.y) < 16);
-  if (hit > 0) removeDot (hit); else addAt (s.x);
-  changed();
-});
+function double (s) { const { pos } = layout(), hit = pos.findIndex ((p, i) => i > 0 && Math.hypot (p.x - s.x, p.y - s.y) < 16); if (hit > 0) removeDot (hit); else addAt (s.x); }
 $('graph').addEventListener ('keydown', ev => {
   const key = document.activeElement.dataset?.key; if (! key) return;
   const i = +key.slice (1), e = state.env[tab], p = e.pts[i - 1], big = ev.shiftKey ? 5 : 1, up = { ArrowUp: 1, ArrowDown: -1 }[ev.key], side = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
@@ -422,7 +423,7 @@ async function setPlaying (on) {
 function tick () {
   requestAnimationFrame (tick);
   const on = playing && last;
-  [...$('tabs').children].forEach ((b, i) => { b.querySelector ('i').style.transform = `scaleX(${on ? last.env[i][0] : 0})`; });
+  [...$('tabs').children].forEach ((b, i) => { b.querySelector ('i').style.transform = `scaleX(${on && state.env[i].knob >= 0 ? last.env[i][0] : 0})`; });
   $('light').classList.toggle ('on', !! (on && last.lit));
   const k = state.env[tab].knob;
   $('now').textContent = on && k >= 0 ? show (k, last.env[tab][3]) : '';

@@ -3396,3 +3396,20 @@ left, centre and right, and over Grain Room shown on the page as it was.
 - Fixed on the way: a tail of the grains' room was not told to the host, so an export could cut it off.
 - Tests: test-core.ps1 runs eight at a time; scripts/test-plugin.ps1 runs every section of the plugin's tests in eight
   processes and counts them. 39 core tests and 42 sections pass.
+
+**D-191 · The big envelope's test page (web-proto/envelope.html, 2026-12-26).** John, 2026-12-20: "Make the envelpes
+section a single in depth envelope graphic, with curves, that is assigned to whatever parameter is selected for it ... let
+the user decide which ones need one"; 2026-12-26: "start the envelope test page". Nothing in the plugin changed. Proposed,
+for his ears:
+- Four envelopes, one large graph. Up to eight points counting the start, dragged; each line bent by a ring at its
+  middle. Held at a chosen dot while the sound lasts, or played once through. A new hit carries on from where it is (D-95).
+- Each moves any of 50 knobs. Amount 100% is the knob's whole travel, from where it sits; two on one knob add up. Knobs
+  are moved every 32 samples and glide over their own 20 ms, so nothing on these moves faster than that.
+- Left out: switches and lists, room Size, Pre-Delay and delay Time (they jump in pitch), trims, ceiling and guard,
+  and for now the front panel's Shimmer/Texture and the rates.
+- Picking a knob that needs another to be heard turns that one up and says so (as D-182).
+- The sound is dsp/chain.h itself as WebAssembly (web-proto/envelope, built by hand on GitHub: web-proto.yml), on the
+  website's five loops or a file. shape.h is written to go into dsp/ as it is.
+- Measured, every knob thrown over its whole travel in 5 ms four times a second on a low steady tone: none leaves over 6 dB
+  more above 3 kHz than it has standing still, but where that is under -60 dBFS (the Axis's most, -80). Four at once: 6% of a core.
+To settle with John: how many points, held or once by default, which knobs matter, whether Amount feels right.

@@ -134,3 +134,8 @@ settles, and only with a real MPC to test on (to ask John: which model he or a t
   if it fits.
 - First step, one or two sessions: the engine and the Axis alone, CPU measured on a real MPC. Go on
   or stop on that number.
+
+## Envelopes, from the test page 2026-12-26
+Not on the page (D-191); for after John has picked.
+- Starting on every beat or bar of the host, for pads that have no hits.
+- An envelope that goes round again by itself, as an LFO of any shape.
