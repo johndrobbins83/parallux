@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - envelope test page</title>
+<style>
+  :root { color-scheme: dark; --on:#f08a2c; }
+  * { box-sizing:border-box; }
+  body { background:#101013; color:#e9e9ee; font:15px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:1000px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:16px; color:#ffcf7a; margin:0 0 6px; }
+  p { margin:0 0 10px; } .note { color:#aaaab6; }
+  section { border:1px solid #33333c; border-radius:10px; padding:16px 18px; margin:16px 0; background:#17171b; }
+  .row { display:grid; grid-template-columns:150px 1fr 92px; gap:14px; align-items:center; margin:9px 0; }
+  input[type=range] { width:100%; accent-color:var(--on); }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, select, input[type=number], input[type=file]::file-selector-button { background:#26262d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; padding:8px 14px; font:inherit; }
+  button, select, input[type=file]::file-selector-button { cursor:pointer; }
+  input[type=number] { width:92px; padding:8px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button[aria-pressed=true] { background:#9a4f10; border-color:#f08a2c; }
+  :focus-visible { outline:2px solid #ffcf7a; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .tabs button { text-align:left; border-width:2px; min-width:0; }
+  .tabs b { display:block; color:var(--c); } .tabs span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+  .tabs i { display:block; height:4px; margin-top:6px; background:var(--c); transform-origin:left; transform:scaleX(0); border-radius:2px; }
+  .tabs button[aria-pressed=true] { background:#22222a; border-color:var(--c); }
+  svg { width:100%; display:block; background:#0b0b0d; border-radius:8px; touch-action:none; user-select:none; }
+  svg text { fill:#aaaab6; font:13px system-ui,sans-serif; }
+  .pt { fill:var(--on); stroke:#0b0b0d; stroke-width:3; cursor:grab; } .pt.sel { stroke:#fff; }
+  .bend { fill:#0b0b0d; stroke:var(--on); stroke-width:2.5; cursor:ns-resize; }
+  svg :focus { outline:none; stroke:#ffcf7a; }
+  .light { display:inline-block; width:16px; height:16px; border-radius:50%; background:#33333c; vertical-align:middle; margin-left:8px; } .light.on { background:#ffcf7a; }
+  textarea { width:100%; height:150px; background:#0b0b0d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; font:12px monospace; }
+  @media (max-width:600px) { body { padding:12px; } section { padding:12px; } .row { grid-template-columns:92px 1fr 72px; gap:8px; } .tabs { grid-template-columns:repeat(2,1fr); } }
+</style>
+<main>
+  <h1>ENVELOPES</h1>
+  <p class="note">A test page: nothing here is in the plugin yet. The sound is the plugin itself, so each knob does what it does there.</p>
+
+  <section>
+    <h2>Sound</h2>
+    <div class="controls"><button id="play">Play</button><span id="loops" class="controls" style="margin:0"></span><label>Yours: <input type="file" id="file" accept="audio/*"></label></div>
+    <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="70"><span class="val" id="volV"></span></div>
+    <div class="controls"><button id="dry" aria-pressed="false">Untouched sound</button><button id="mono" aria-pressed="false">Mono</button><span class="note" id="say" role="status"></span></div>
+  </section>
+
+  <section>
+    <h2>Start from</h2>
+    <div class="controls" id="scenes"></div>
+  </section>
+
+  <section id="env">
+    <div class="tabs" id="tabs"></div>
+    <div class="row"><label for="knob">Moves</label><select id="knob"></select><span class="val" id="now"></span></div>
+    <div class="row" id="sitsRow"><label for="sits">Sits at</label><input type="range" id="sits" min="0" max="1000"><span class="val" id="sitsV"></span></div>
+    <div class="row"><label for="amount">Amount</label><input type="range" id="amount" min="-100" max="100"><span class="val" id="amountV"></span></div>
+    <p class="note" id="hint" role="status"></p>
+    <svg id="graph" viewBox="0 0 1000 340" role="group" aria-label="The envelope's shape"></svg>
+    <p class="note" style="margin-top:8px">Drag a dot to move it. Drag a ring up or down to bend its line. Double-click a line to add a dot, or a dot to remove it.</p>
+    <div class="controls"><span>Shape:</span><span id="shapes" class="controls" style="margin:0"></span></div>
+    <div class="controls">
+      <button id="held" aria-pressed="false">Hold while the sound lasts</button><button id="once" aria-pressed="false">Play once through</button>
+      <button id="holdHere">Hold at this dot</button><button id="add">Add a dot</button><button id="remove">Remove this dot</button>
+    </div>
+    <div class="controls"><span id="which"></span>
+      <label>Time <input type="number" id="ms" min="1" max="8000" step="1"> ms</label><label>Level <input type="number" id="level" min="0" max="100"> %</label><label>Bend <input type="number" id="bend" min="-100" max="100"></label></div>
+  </section>
+
+  <section>
+    <h2>What starts them</h2>
+    <div class="controls"><button id="listen" aria-pressed="true">Each hit of the sound</button><button id="byHand" aria-pressed="false">Only by hand</button><button id="hit">Hit: press and hold (space)</button><span>Hit<span class="light" id="light" aria-hidden="true"></span></span></div>
+    <div class="row"><label for="sens">Sensitivity</label><input type="range" id="sens" min="0" max="100"><span class="val" id="sensV"></span></div>
+  </section>
+
+  <section>
+    <h2>The rest of the sound</h2>
+    <div class="controls"><button id="earth" aria-pressed="true">Earth</button><button id="water" aria-pressed="false">Water</button></div>
+    <div id="rest"></div>
+    <div class="row"><label for="more">Turn up another</label><select id="more"></select><span></span></div>
+  </section>
+
+  <section>
+    <h2>Tell me what you picked</h2>
+    <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+    <div class="controls"><button id="copy">Copy settings</button><button id="reset">Start again</button></div>
+  </section>
+</main>
+<script>
+const WASM = '@@WASM@@';
+const LOOPS = @@LOOPS@@;
+// Used here for the list of knobs, and in the audio thread for the sound.
+const ENGINE = `
+function engine (bytes, rate) {
+  const module = new WebAssembly.Module (bytes), imports = {};
+  for (const i of WebAssembly.Module.imports (module)) (imports[i.module] ??= {})[i.name] = () => 52;
+  const x = new WebAssembly.Instance (module, imports).exports;
+  x._initialize?.(); x.ev_init (rate);
+  return x;
+}
+`;
+const WORKLET = ENGINE + `
+registerProcessor ('page', class extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.x = engine (o.processorOptions.bytes, sampleRate);
+    this.frame = 0; this.gain = 0; this.playing = false; this.later = []; this.dryNow = 0; this.monoNow = 0; this.volNow = 0; this.tell = 0; this.hits = 0; this.lit = 0; this.spent = 0; this.ran = 0; this.load = 0;
+    this.s = o.processorOptions.state; this.apply();
+    this.port.onmessage = ({ data: m }) => {
+      if (m.state) { this.s = m.state; this.apply(); }
+      if (m.hand !== undefined) this.x.ev_hand (m.hand ? 1 : 0);
+      if (m.loop) this.later.push (() => { this.loop = m.loop; this.frame = 0; this.x.ev_clear(); });
+      if (m.play !== undefined) this.later.push (() => { if (m.play) { this.frame = 0; this.x.ev_clear(); } this.playing = m.play; });
+    };
+  }
+  apply () {
+    const x = this.x, s = this.s;
+    s.base.forEach ((v, k) => x.ev_base (k, v)); x.ev_water (s.water ? 1 : 0); x.ev_listen (s.listen ? 1 : 0, s.sens / 100);
+    s.env.forEach ((e, n) => {
+      x.ev_env (n, e.knob, e.amount / 100, e.pts.length + 1, e.hold, e.held ? 1 : 0);
+      e.pts.forEach ((p, i) => x.ev_point (n, i + 1, p[0], p[1], p[2])); x.ev_done (n);
+    });
+  }
+  process (_, [out]) {
+    const x = this.x, n = out[0].length, s = this.s, t0 = Date.now();
+    if (this.later.length && this.gain <= 0) for (const f of this.later.splice (0)) f();
+    if (! this.loop || ! this.playing) { this.gain = 0; return true; }
+    const { left, right, beats } = this.loop, len = left.length, L = new Float32Array (x.memory.buffer, x.ev_left(), n), R = new Float32Array (x.memory.buffer, x.ev_right(), n);
+    for (let i = 0; i < n; ++i) { const k = (this.frame + i) % len; L[i] = left[k]; R[i] = right[k]; }
+    x.ev_song (beats * 60 * sampleRate / len, this.frame * beats / len);
+    x.ev_process (n);
+    const step = 1 / (0.006 * sampleRate), to = this.later.length ? 0 : 1, g = 1 - Math.exp (-1 / (0.01 * sampleRate));
+    for (let i = 0; i < n; ++i) {
+      this.gain = to > this.gain ? Math.min (to, this.gain + step) : Math.max (to, this.gain - step);
+      this.dryNow += ((s.dry ? 1 : 0) - this.dryNow) * g; this.monoNow += ((s.mono ? 1 : 0) - this.monoNow) * g; this.volNow += (Math.pow (s.vol / 100, 2) - this.volNow) * g;
+      const k = (this.frame + i) % len;
+      let l = L[i] + (left[k] - L[i]) * this.dryNow, r = R[i] + (right[k] - R[i]) * this.dryNow; const m = 0.5 * (l + r);
+      l += (m - l) * this.monoNow; r += (m - r) * this.monoNow;
+      out[0][i] = l * this.gain * this.volNow; out[1][i] = r * this.gain * this.volNow;
+    }
+    this.frame += n; this.spent += Date.now() - t0; this.ran += n;
+    if (this.ran >= sampleRate) { this.load = this.spent / this.ran * sampleRate / 1000; this.spent = this.ran = 0; }
+    if (x.ev_hits() !== this.hits) { this.hits = x.ev_hits(); this.lit = 0.08 * sampleRate; }
+    this.lit -= n;
+    if ((this.tell += n) > sampleRate / 40) { this.tell = 0; this.port.postMessage ({ load: this.load, lit: this.lit > 0, hits: this.hits, env: s.env.map ((e, i) => [x.ev_value (i), x.ev_line (i), x.ev_at (i), x.ev_now (e.knob)]) }); }
+    return true;
+  }
+});
+`;
+const $ = id => document.getElementById (id), SVG = 'http://www.w3.org/2000/svg', COLOURS = ['#f08a2c', '#6cc7ff', '#b79bff', '#7fdc8f'];
+const bytes = Uint8Array.from (atob (WASM), c => c.charCodeAt (0));
+const SHAPES = {      // [ms, level, bend] for each dot after the first; the one it holds at; whether it holds
+  'Pluck':    { pts: [[5, 1, 0], [450, 0, 0.46]], hold: 1, held: false },
+  'Swell':    { pts: [[400, 1, -0.4], [600, 0, 0.3]], hold: 1, held: false },
+  'Hold':     { pts: [[20, 1, 0], [200, 0.6, 0.46], [400, 0, 0.46]], hold: 2, held: true },
+  'Backwards': { pts: [[500, 1, -0.6], [30, 0, 0]], hold: 1, held: false },
+  'Bounce':   { pts: [[10, 1, 0], [180, 0.1, 0.3], [40, 0.7, 0.2], [180, 0.05, 0.3], [40, 0.4, 0.2], [250, 0, 0.3]], hold: 1, held: false },
+};
+const copyShape = n => structuredClone (SHAPES[n]);
+let x, KNOBS = [], state, tab = 0, sel = 1, raised = '', dragging = null, last = null;
+let ctx, node, opening, current = 'drum-loop', playing = false, own = null;
+
+const at = id => KNOBS.findIndex (k => k.id === id);
+const round = v => Math.abs (v) < 10 ? Math.round (v * 100) / 100 : Math.round (v * 10) / 10;
+function show (k, v) {
+  const u = KNOBS[k].unit, r = Math.round (v), plus = v > 0 ? '+' : '';
+  if (u === 'pan') return r === 0 ? 'Centre' : Math.abs (r) + (r < 0 ? ' L' : ' R');
+  if (u === 'bed') return v <= -60.5 ? 'Off' : r + ' dB';
+  if (u === '%') return r + '%';
+  if (u === '+%') return plus + r + '%';
+  if (u === 'oct') return plus + v.toFixed (2) + ' oct';
+  if (u === 's') return v.toFixed (2) + ' s';
+  if (u === 'st' || u === 'dB') return plus + r + ' ' + u;
+  if (u === '/s') return r + ' a second';
+  return KNOBS[k].id === 'axis' ? plus + r : r + (u ? ' ' + u : '');
+}
+function fresh () {
+  return { base: KNOBS.map (k => k.def), water: false, listen: true, sens: 50, vol: 70, dry: false, mono: false,
+           env: COLOURS.map (() => ({ knob: -1, amount: 60, ...copyShape ('Pluck') })) };
+}
+// What a knob needs turned up to be heard (as the plugin does when one is turned by hand).
+function wake (k) {
+  const [id, to] = KNOBS[k].needs.split (':');
+  raised = '';
+  if (! id) return;
+  const n = at (id);
+  if (state.base[n] < +to) { state.base[n] = +to; raised = KNOBS[n].name + ' was turned up to ' + show (n, +to) + ' so that you can hear it.'; }
+}
+function assign (n, k) {
+  state.env[n].knob = k; raised = '';
+  if (k < 0) return;
+  wake (k);
+  if (reachOf (state.env[n]) < 0.05) state.env[n].amount *= -1;
+}
+function reachOf (e) { const t = x.ev_to_travel (e.knob, state.base[e.knob]); return Math.abs (Math.min (1, Math.max (0, t + e.amount / 100)) - t); }
+
+const SCENES = {
+  'Heaven on every hit': () => { put (0, 'axis', 100, 'Pluck'); state.env[0].pts = [[30, 1, 0], [600, 0, 0.4]]; },
+  'Drop underground':    () => { put (0, 'axis', -80, 'Swell'); state.env[0].pts = [[60, 1, 0.3], [250, 1, 0], [300, 0, 0.2]]; },
+  'Muffled, then open':  () => { put (0, 'below.cutoff', 60, 'Pluck'); },
+  'Grains bloom after':  () => { put (0, 'grains', 90, 'Swell'); state.base[at ('grain.room')] = 50; state.base[at ('grain.density')] = 20; },
+  'Echo throw':          () => { put (0, 'delay', 80, 'Pluck'); put (1, 'delay.feedback', 50, 'Swell'); state.base[at ('delay')] = 0; raised = ''; },
+  'Four at once':        () => { put (0, 'width', 50, 'Pluck'); put (1, 'pan', 50, 'Bounce'); put (2, 'depth', 60, 'Swell'); put (3, 'bright', -70, 'Pluck'); },
+};
+function put (n, id, amount, shape) { Object.assign (state.env[n], copyShape (shape), { amount }); assign (n, at (id)); }
+
+// ---- the graph ---------------------------------------------------------------
+const W = 1000, H = 340, TOP = 30, BOTTOM = 296, LEFT = 24, BAND = 90;
+function layout () {
+  const e = state.env[tab], total = e.pts.reduce ((a, p) => a + p[0], 0);
+  const scale = dragging?.scale ?? (W - 2 * LEFT - (e.held ? BAND : 0) - 60) / total, pos = [{ x: LEFT, y: BOTTOM, out: LEFT }];
+  let px = LEFT;
+  e.pts.forEach ((p, i) => { px += p[0] * scale; const o = { x: px, y: yOf (p[1]) }; if (e.held && i + 1 === e.hold) px += BAND; o.out = px; pos.push (o); });
+  return { e, scale, pos };
+}
+const yOf = v => BOTTOM - v * (BOTTOM - TOP);
+const along = (t, b) => { const k = 10 * b; return Math.abs (k) < 1e-3 ? t : (1 - Math.exp (-k * t)) / (1 - Math.exp (-k)); };      // ev_along
+const make = (tag, a, parent) => { const n = document.createElementNS (SVG, tag); for (const k in a) n.setAttribute (k, a[k]); parent.append (n); return n; };
+let head;
+function draw () {
+  const g = $('graph'), focus = document.activeElement?.dataset?.key; g.replaceChildren();
+  const { e, scale, pos } = layout(), c = COLOURS[tab];
+  $('env').style.setProperty ('--on', c);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) make ('line', { x1: 0, x2: W, y1: yOf (v), y2: yOf (v), stroke: v === 0 ? '#4a4a56' : '#22222a' }, g);
+  if (e.held) { const p = pos[e.hold]; make ('rect', { x: p.x, width: BAND, y: TOP, height: BOTTOM - TOP, fill: c, opacity: 0.12 }, g); make ('text', { x: p.x + BAND / 2, y: TOP - 10, 'text-anchor': 'middle' }, g).textContent = 'holds'; }
+  let d = `M${LEFT} ${BOTTOM}`;
+  for (let i = 1; i < pos.length; ++i) {
+    const a = pos[i - 1], b = pos[i];
+    for (let k = 1; k <= 40; ++k) d += `L${(a.out + (b.x - a.out) * k / 40).toFixed (1)} ${(a.y + (b.y - a.y) * along (k / 40, e.pts[i - 1][2])).toFixed (1)}`;
+    if (b.out !== b.x) d += `L${b.out} ${b.y}`;
+  }
+  make ('path', { d: d + `L${pos.at (-1).x} ${BOTTOM}Z`, fill: c, opacity: 0.18 }, g);
+  make ('path', { d, fill: 'none', stroke: c, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+  head = make ('g', { visibility: 'hidden' }, g); make ('circle', { r: 7, fill: '#fff' }, head);
+  // A mark each tidy length of time.
+  const total = e.pts.reduce ((a, p) => a + p[0], 0), tidy = [10, 25, 50, 100, 250, 500, 1000, 2500].find (s => total / s <= 8) ?? 5000;
+  if (! e.held) for (let t = 0; LEFT + t * scale < W - 40; t += tidy) make ('text', { x: LEFT + t * scale, y: H - 14, 'text-anchor': 'middle' }, g).textContent = t < 1000 ? t + (t ? '' : ' ms') : t / 1000 + ' s';
+  else e.pts.forEach ((p, i) => { const w = pos[i + 1].x - pos[i].out; if (w > 44) make ('text', { x: pos[i].out + w / 2, y: H - 14, 'text-anchor': 'middle' }, g).textContent = Math.round (p[0]) + ' ms'; });
+  e.pts.forEach ((p, i) => {
+    const a = pos[i], b = pos[i + 1];
+    if (Math.abs (a.y - b.y) > 8 && b.x - a.out > 14) {
+      const h = make ('circle', { class: 'bend', r: 7, cx: (a.out + b.x) / 2, cy: a.y + (b.y - a.y) * along (0.5, p[2]), tabindex: 0, role: 'slider', 'aria-label': 'Bend of line ' + (i + 1), 'aria-valuemin': -100, 'aria-valuemax': 100, 'aria-valuenow': Math.round (p[2] * 100) }, g);
+      h.dataset.key = 'b' + (i + 1);
+    }
+  });
+  e.pts.forEach ((p, i) => {
+    const b = pos[i + 1], h = make ('circle', { class: 'pt' + (sel === i + 1 ? ' sel' : ''), r: 10, cx: b.x, cy: b.y, tabindex: 0, role: 'slider', 'aria-label': 'Dot ' + (i + 1), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round (p[1] * 100), 'aria-valuetext': Math.round (p[0]) + ' milliseconds, level ' + Math.round (p[1] * 100) + '%' }, g);
+    h.dataset.key = 'p' + (i + 1);
+  });
+  if (focus) g.querySelector (`[data-key="${focus}"]`)?.focus();
+}
+const spot = ev => { const r = $('graph').getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; };
+const clamp = (v, a, b) => Math.min (b, Math.max (a, v));
+function setBend (i, y) { const { e, pos } = layout(), a = pos[i - 1].y, b = pos[i].y, m = clamp ((y - a) / (b - a), 0.007, 0.993); e.pts[i - 1][2] = clamp (-0.2 * Math.log (1 / m - 1), -1, 1); }
+function addAt (px) {
+  const { e, pos } = layout();
+  if (e.pts.length >= 7) return;
+  for (let i = 1; i < pos.length; ++i) if (px < pos[i].x || i === pos.length - 1) {
+    const a = pos[i - 1], p = e.pts[i - 1], t = clamp ((px - a.out) / (pos[i].x - a.out), 0.05, 0.95), from = i > 1 ? e.pts[i - 2][1] : 0, v = from + (p[1] - from) * along (t, p[2]);
+    e.pts.splice (i - 1, 1, [Math.max (1, p[0] * t), v, p[2] * t], [Math.max (1, p[0] * (1 - t)), p[1], p[2] * (1 - t)]);     // the same line in two halves
+    if (e.hold >= i) ++e.hold;
+    sel = i; return;
+  }
+}
+function removeDot (i) { const e = state.env[tab]; if (i >= e.pts.length || e.pts.length <= 2) return; e.pts[i][0] = Math.min (8000, e.pts[i][0] + e.pts[i - 1][0]); e.pts.splice (i - 1, 1); if (e.hold >= i) e.hold = Math.max (1, e.hold - 1); e.hold = Math.min (e.hold, e.pts.length - 1); sel = Math.min (i, e.pts.length); }
+$('graph').addEventListener ('pointerdown', ev => {
+  const key = ev.target.dataset?.key; if (! key) return;
+  const i = +key.slice (1), { e, scale } = layout();
+  dragging = { kind: key[0], i, scale, from: spot (ev), was: [...e.pts[i - 1]] };
+  if (key[0] === 'p') sel = i;
+  $('graph').setPointerCapture (ev.pointerId); changed();
+});
+$('graph').addEventListener ('pointermove', ev => {
+  if (! dragging) return;
+  const s = spot (ev), p = state.env[tab].pts[dragging.i - 1], end = dragging.i === state.env[tab].pts.length;
+  if (dragging.kind === 'b') setBend (dragging.i, s.y);
+  else { p[0] = clamp (dragging.was[0] + (s.x - dragging.from.x) / dragging.scale, 1, 8000); if (! end) p[1] = clamp (dragging.was[1] - (s.y - dragging.from.y) / (BOTTOM - TOP), 0, 1); }
+  changed();
+});
+const drop = () => { if (dragging) { dragging = null; changed(); } };
+$('graph').addEventListener ('pointerup', drop); $('graph').addEventListener ('pointercancel', drop);
+$('graph').addEventListener ('dblclick', ev => {
+  // The dot under the pointer may have just been drawn again, so it is found by where it is.
+  const s = spot (ev), { pos } = layout(), hit = pos.findIndex ((p, i) => i > 0 && Math.hypot (p.x - s.x, p.y - s.y) < 16);
+  if (hit > 0) removeDot (hit); else addAt (s.x);
+  changed();
+});
+$('graph').addEventListener ('keydown', ev => {
+  const key = document.activeElement.dataset?.key; if (! key) return;
+  const i = +key.slice (1), e = state.env[tab], p = e.pts[i - 1], big = ev.shiftKey ? 5 : 1, up = { ArrowUp: 1, ArrowDown: -1 }[ev.key], side = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+  if (up === undefined && side === undefined && ev.key !== 'Delete') return;
+  ev.preventDefault();
+  if (key[0] === 'b') { if (up || side) p[2] = clamp (p[2] + (up ?? side) * 0.05 * big, -1, 1); }
+  else { sel = i; if (ev.key === 'Delete') removeDot (i); if (up && i < e.pts.length) p[1] = clamp (p[1] + up * 0.02 * big, 0, 1); if (side) p[0] = clamp (p[0] + side * Math.max (1, p[0] * 0.05) * big, 1, 8000); }
+  changed();
+});
+
+// ---- the controls ------------------------------------------------------------
+function changed () { refresh(); node?.port.postMessage ({ state }); }
+function pressed (id, on) { $(id).setAttribute ('aria-pressed', !! on); }
+function refresh () {
+  const e = state.env[tab], n = e.pts.length;
+  sel = clamp (sel, 1, n);
+  [...$('tabs').children].forEach ((b, i) => { b.setAttribute ('aria-pressed', i === tab); b.querySelector ('span').textContent = state.env[i].knob < 0 ? 'Nothing yet' : KNOBS[state.env[i].knob].name; });
+  $('knob').value = e.knob;
+  $('sitsRow').style.visibility = e.knob < 0 ? 'hidden' : '';
+  if (e.knob >= 0) { $('sits').value = Math.round (1000 * x.ev_to_travel (e.knob, state.base[e.knob])); $('sitsV').textContent = show (e.knob, state.base[e.knob]); $('sits').setAttribute ('aria-valuetext', $('sitsV').textContent); }
+  $('amount').value = e.amount; $('amountV').textContent = (e.amount > 0 ? '+' : '') + e.amount + '%';
+  const t = e.knob < 0 ? 0 : x.ev_to_travel (e.knob, state.base[e.knob]);
+  $('hint').textContent = e.knob < 0 ? 'Pick what this envelope moves.' : e.amount === 0 ? 'Amount is 0, so it moves nothing.'
+    : reachOf (e) < 0.02 ? KNOBS[e.knob].name + ' is already at its end that way: turn Amount the other way, or move where it sits.'
+    : 'At its top it takes ' + KNOBS[e.knob].name + ' from ' + show (e.knob, state.base[e.knob]) + ' to ' + show (e.knob, x.ev_from_travel (e.knob, t + e.amount / 100)) + '. ' + raised;
+  pressed ('held', e.held); pressed ('once', ! e.held);
+  $('holdHere').disabled = ! e.held || sel === n || e.hold === sel; $('remove').disabled = sel === n || n <= 2; $('add').disabled = n >= 7;
+  $('which').textContent = 'Dot ' + sel + ':';
+  const p = e.pts[sel - 1];
+  if (document.activeElement !== $('ms')) $('ms').value = Math.round (p[0]);
+  if (document.activeElement !== $('level')) $('level').value = Math.round (100 * p[1]);
+  if (document.activeElement !== $('bend')) $('bend').value = Math.round (100 * p[2]);
+  $('level').disabled = sel === n;
+  pressed ('listen', state.listen); pressed ('byHand', ! state.listen); $('sens').value = state.sens; $('sens').disabled = ! state.listen; $('sensV').textContent = state.sens + '%';
+  pressed ('earth', ! state.water); pressed ('water', state.water); pressed ('dry', state.dry); pressed ('mono', state.mono);
+  $('vol').value = state.vol; $('volV').textContent = state.vol + '%';
+  // The Axis always, and whatever else has been turned from where it starts and is not on an envelope.
+  const mine = new Set (state.env.map (v => v.knob)), list = KNOBS.map ((k, i) => i).filter (i => ! mine.has (i) && (i === 0 || state.base[i] !== KNOBS[i].def || i === shownMore));
+  const key = list.join(); if ($('rest').dataset.key !== key) {
+    $('rest').dataset.key = key; $('rest').replaceChildren();
+    for (const i of list) {
+      const d = document.createElement ('div'); d.className = 'row';
+      d.innerHTML = `<label for="r${i}">${KNOBS[i].name}</label><input type="range" id="r${i}" min="0" max="1000"><span class="val" id="r${i}V"></span>`;
+      $('rest').append (d);
+      $('r' + i).oninput = v => { shownMore = i; state.base[i] = snap (i, v.target.value / 1000); changed(); };
+      $('r' + i).ondblclick = () => { state.base[i] = KNOBS[i].def; changed(); };
+    }
+  }
+  for (const i of list) { $('r' + i).value = Math.round (1000 * x.ev_to_travel (i, state.base[i])); $('r' + i + 'V').textContent = show (i, state.base[i]); $('r' + i).setAttribute ('aria-valuetext', show (i, state.base[i])); }
+  $('settings').value = summary();
+  for (const b of document.querySelectorAll ('[data-loop]')) b.setAttribute ('aria-pressed', b.dataset.loop === current);
+  draw();
+}
+let shownMore = -1;
+// A slider lands on the knob's own default when it is near it.
+function snap (k, t) { const d = x.ev_to_travel (k, KNOBS[k].def); return Math.abs (t - d) < 0.012 ? KNOBS[k].def : x.ev_from_travel (k, t); }
+function summary () {
+  const lines = ['Envelopes. Started by ' + (state.listen ? 'each hit, sensitivity ' + state.sens + '%' : 'hand') + '. ' + (state.water ? 'Water' : 'Earth') + '. Sound: ' + (current === 'own' ? 'my own' : current)];
+  state.env.forEach ((e, i) => { if (e.knob >= 0) lines.push (`${i + 1}: ${KNOBS[e.knob].id}, sits at ${show (e.knob, state.base[e.knob])}, amount ${e.amount}%, ${e.held ? 'held at dot ' + e.hold : 'once'}: ` + e.pts.map (p => `${Math.round (p[0])} ms to ${Math.round (100 * p[1])}% bend ${Math.round (100 * p[2])}`).join (', ')); });
+  const mine = new Set (state.env.map (e => e.knob)), rest = KNOBS.map ((k, i) => i).filter (i => ! mine.has (i) && state.base[i] !== KNOBS[i].def);
+  if (rest.length) lines.push ('Also: ' + rest.map (i => KNOBS[i].id + ' ' + show (i, state.base[i])).join (', '));
+  return lines.join ('\n');
+}
+function buttons (into, names, act) { for (const n of names) { const b = document.createElement ('button'); b.textContent = n; b.onclick = () => act (n); $(into).append (b); } }
+
+function wire () {
+  COLOURS.forEach ((c, i) => { const b = document.createElement ('button'); b.style.setProperty ('--c', c); b.innerHTML = `<b>Envelope ${i + 1}</b><span></span><i></i>`; b.onclick = () => { tab = i; sel = 1; raised = ''; refresh(); }; $('tabs').append (b); });
+  const none = new Option ('Nothing', -1); $('knob').append (none); $('more').append (new Option ('Choose a knob', -1));
+  for (const g of [...new Set (KNOBS.map (k => k.group))]) for (const s of ['knob', 'more']) {
+    const o = document.createElement ('optgroup'); o.label = g;
+    KNOBS.forEach ((k, i) => { if (k.group === g) o.append (new Option (k.name, i)); }); $(s).append (o);
+  }
+  $('knob').onchange = e => { assign (tab, +e.target.value); changed(); };
+  $('more').onchange = e => { shownMore = +e.target.value; e.target.value = -1; refresh(); };
+  $('sits').oninput = e => { const k = state.env[tab].knob; state.base[k] = snap (k, e.target.value / 1000); changed(); };
+  $('amount').oninput = e => { state.env[tab].amount = +e.target.value; changed(); };
+  buttons ('shapes', Object.keys (SHAPES), n => { Object.assign (state.env[tab], copyShape (n)); sel = 1; changed(); });
+  buttons ('scenes', Object.keys (SCENES), n => { const { vol, dry, mono, sens } = state; state = Object.assign (fresh(), { vol, mono, sens, dry: false }); shownMore = -1; SCENES[n](); tab = 0; sel = 1; changed(); });
+  $('held').onclick = () => { state.env[tab].held = true; changed(); }; $('once').onclick = () => { state.env[tab].held = false; changed(); };
+  $('holdHere').onclick = () => { state.env[tab].hold = sel; changed(); };
+  $('add').onclick = () => { const { pos } = layout(), i = sel < pos.length - 1 ? sel : sel - 1; addAt ((pos[i].out + pos[i + 1].x) / 2); changed(); };
+  $('remove').onclick = () => { removeDot (sel); changed(); };
+  for (const [id, i, lo, hi, by] of [['ms', 0, 1, 8000, 1], ['level', 1, 0, 100, 100], ['bend', 2, -100, 100, 100]]) $(id).oninput = e => { if (e.target.value !== '' && Number.isFinite (+e.target.value)) { state.env[tab].pts[sel - 1][i] = clamp (+e.target.value, lo, hi) / by; changed(); } };
+  $('listen').onclick = () => { state.listen = true; changed(); }; $('byHand').onclick = () => { state.listen = false; changed(); };
+  $('sens').oninput = e => { state.sens = +e.target.value; changed(); }; $('vol').oninput = e => { state.vol = +e.target.value; changed(); };
+  $('earth').onclick = () => { state.water = false; changed(); }; $('water').onclick = () => { state.water = true; changed(); };
+  $('dry').onclick = () => { state.dry = ! state.dry; changed(); }; $('mono').onclick = () => { state.mono = ! state.mono; changed(); };
+  let down = false; const hand = on => { if (on !== down) { down = on; node?.port.postMessage ({ hand: on }); } };
+  $('hit').onpointerdown = () => hand (true); addEventListener ('pointerup', () => hand (false)); addEventListener ('blur', () => hand (false));
+  const free = () => document.activeElement === $('hit') || ! /INPUT|SELECT|TEXTAREA|BUTTON/.test (document.activeElement.tagName);
+  addEventListener ('keydown', e => { if (e.code === 'Space' && free()) { e.preventDefault(); if (! e.repeat) hand (true); } });
+  addEventListener ('keyup', e => { if (e.code === 'Space') { if (down) e.preventDefault(); hand (false); } });
+  for (const l of LOOPS) { const b = document.createElement ('button'); b.textContent = l.name; b.dataset.loop = l.id; b.onclick = () => choose (l.id); $('loops').append (b); }
+  $('play').onclick = () => setPlaying (! playing);
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (! f) return;
+    try { await open(); const b = await ctx.decodeAudioData (await f.arrayBuffer()); own = { left: b.getChannelData (0).slice(), right: b.getChannelData (b.numberOfChannels > 1 ? 1 : 0).slice(), beats: b.duration * 2 }; say ('Playing ' + f.name + '. It stays on this computer.'); await choose ('own'); }
+    catch { say ('That file could not be read as audio.'); }
+  };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText ($('settings').value); say ('Copied.'); } catch { $('settings').select(); say ('Selected. Press Ctrl+C to copy.'); } };
+  $('reset').onclick = () => { state = fresh(); shownMore = -1; SCENES['Heaven on every hit'](); tab = 0; sel = 1; changed(); };
+}
+const say = t => { $('say').textContent = t; };
+
+// ---- the sound ---------------------------------------------------------------
+function open () {
+  return opening ??= (async () => {
+    ctx = new AudioContext(); await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+    node = new AudioWorkletNode (ctx, 'page', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { bytes, state } });
+    node.port.onmessage = e => { last = e.data; };
+    node.onprocessorerror = () => say ('The sound stopped working here. Reload the page.');
+    node.connect (ctx.destination);
+  })().catch (e => { opening = null; say ('The sound could not start here: ' + e.message); throw e; });
+}
+const decoded = {};
+async function sound (id) {
+  if (id === 'own') return own;
+  const l = LOOPS.find (q => q.id === id);
+  return decoded[id] ??= await (async () => {
+    // The MP3 holds the loop with a little of itself at each end, so it repeats without a gap (web-panel).
+    const b = await ctx.decodeAudioData (Uint8Array.from (atob (l.data), c => c.charCodeAt (0)).buffer), n = Math.round (l.seconds * b.sampleRate), from = Math.round (0.2 * b.sampleRate), g = 10 ** (l.gainDb / 20);
+    const side = c => b.getChannelData (Math.min (c, b.numberOfChannels - 1)).slice (from, from + n).map (v => v * g);
+    return { left: side (0), right: side (1), beats: l.beats };
+  })();
+}
+async function choose (id) { current = id; refresh(); await open(); node.port.postMessage ({ loop: await sound (id) }); await setPlaying (true); }
+async function setPlaying (on) {
+  await open(); ctx.resume();
+  if (on && ! node.loaded) { node.port.postMessage ({ loop: await sound (current) }); } node.loaded = true;
+  if (on !== playing) node.port.postMessage ({ play: on });
+  playing = on; $('play').textContent = on ? 'Stop' : 'Play';
+}
+function tick () {
+  requestAnimationFrame (tick);
+  const on = playing && last;
+  [...$('tabs').children].forEach ((b, i) => { b.querySelector ('i').style.transform = `scaleX(${on ? last.env[i][0] : 0})`; });
+  $('light').classList.toggle ('on', !! (on && last.lit));
+  const k = state.env[tab].knob;
+  $('now').textContent = on && k >= 0 ? show (k, last.env[tab][3]) : '';
+  if (! head) return;
+  const [v, line, t] = on ? last.env[tab] : [0, 0, 0], { pos } = layout();
+  if (line > 0 && line < pos.length) { const a = pos[line - 1], b = pos[line]; head.setAttribute ('transform', `translate(${a.out + (b.x - a.out) * Math.min (1, t)} ${yOf (v)})`); head.setAttribute ('visibility', 'visible'); }
+  else head.setAttribute ('visibility', 'hidden');
+}
+(async () => {
+  try {
+    const module = await WebAssembly.compile (bytes), imports = {};
+    for (const i of WebAssembly.Module.imports (module)) (imports[i.module] ??= {})[i.name] = () => 52;
+    x = (await WebAssembly.instantiate (module, imports)).exports; x._initialize?.(); x.ev_init (48000);
+  } catch (e) { say ('This browser cannot run the plugin\'s engine: ' + e.message); return; }
+  const text = p => { const m = new Uint8Array (x.memory.buffer); let e = p; while (m[e]) ++e; return new TextDecoder().decode (m.slice (p, e)); };
+  for (let k = 0; k < x.ev_knobs(); ++k) KNOBS.push ({ id: text (x.ev_knob_text (k, 0)), group: text (x.ev_knob_text (k, 1)), name: text (x.ev_knob_text (k, 2)), unit: text (x.ev_knob_text (k, 3)), needs: text (x.ev_knob_text (k, 4)), lo: x.ev_knob_number (k, 0), hi: x.ev_knob_number (k, 1), def: x.ev_knob_number (k, 2) });
+  state = fresh(); wire(); SCENES['Heaven on every hit'](); refresh(); tick();
+})();
+</script>
+</html>
