@@ -98,7 +98,8 @@ const std::vector<const char*> kIds {
     "env.dist.amount", "env.dist.a", "env.dist.d", "env.dist.s", "env.dist.r",
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
-    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave", "grain.delay", "grain.shimmer" };
+    "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave", "grain.delay", "grain.shimmer",
+    "env.1.amount", "env.2.amount", "env.3.amount", "env.4.amount" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -263,7 +264,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : where < 156 ? 21 : 22), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : where < 156 ? 21 : where < 158 ? 22 : 23), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -289,6 +290,7 @@ void parameters()
                             { "env.dist.amount", 0.0f }, { "env.dist.a", 20.0f }, { "env.dist.d", 200.0f }, { "env.dist.s", 100.0f }, { "env.dist.r", 400.0f },
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
                             { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f }, { "grain.octave", 0.0f }, { "grain.delay", 0.0f }, { "grain.shimmer", 0.0f },
+                            { "env.1.amount", 0.0f }, { "env.2.amount", 0.0f }, { "env.3.amount", 0.0f }, { "env.4.amount", 0.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -402,7 +404,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 22, "projects are saved as version 22");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 23, "projects are saved as version 23");
     }
 
     // Things that are not a project, or only part of one.
@@ -4904,6 +4906,12 @@ void frontPanel (const char* picture)
         if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (q))
         {
             const bool front = std::find (onFront.begin(), onFront.end(), w->paramID) != onFront.end();
+            // Saved and heard since D-193, and on the Envelopes page from step 3 (D-192), when this goes: it fails then.
+            if (w->paramID.startsWith ("env.") && w->paramID.endsWith (".amount") && juce::CharacterFunctions::isDigit (w->paramID[4]))
+            {
+                check (reached.count (w->paramID) == 0, "waiting for its page: " + w->paramID.toStdString());
+                continue;
+            }
             check (front || reached.count (w->paramID) == 1, "reachable: " + w->paramID.toStdString());
         }
 
@@ -5601,6 +5609,188 @@ void crashLog()
     dir.deleteRecursively();
    #endif
 }
+// The four envelopes for any knob, on the host (D-193): the knobs' travel is the controls' own; what they are on and
+// their shapes are kept with a project, a preset file and A and B, exactly; older projects have none; the tail.
+void anyKnob()
+{
+    using K = px::Params::Knob;
+    using E = ParalluxProcessor::Envelope;
+    auto shape = [] (std::initializer_list<std::array<float, 3>> dots, int hold, bool held)
+    {
+        px::Shape q; q.points = int (dots.size()) + 1; q.hold = hold; q.held = held;
+        int i = 1; for (const auto& d : dots) { q.ms[i] = d[0]; q.level[i] = d[1]; q.bend[i] = d[2]; ++i; }
+        return q;
+    };
+    auto same = [] (const E& a, const E& b)
+    {
+        bool is = a.knob == b.knob && a.shape.points == b.shape.points && a.shape.hold == b.shape.hold && a.shape.held == b.shape.held;
+        for (int i = 0; i < px::Shape::kMost; ++i) is = is && a.shape.ms[i] == b.shape.ms[i] && a.shape.level[i] == b.shape.level[i] && a.shape.bend[i] == b.shape.bend[i];
+        return is;
+    };
+    auto all = [&] (const ParalluxProcessor& a, const ParalluxProcessor& b) { bool is = true; for (int n = 0; n < 4; ++n) is = is && same (a.envelope (n), b.envelope (n)); return is; };
+    auto none = [&] (const ParalluxProcessor& a) { bool is = true; for (int n = 0; n < 4; ++n) is = is && a.envelope (n).knob == K::none; return is; };
+    auto fill = [&] (ParalluxProcessor& p)
+    {
+        p.setEnvelope (0, { K::pan, shape ({ { 30.05f, 1, 0 }, { 600.33f, 0, 0.4f } }, 1, false) });
+        p.setEnvelope (1, { K::width, shape ({ { 5, 0.8f, -1 }, { 120.7f, 0.3333f, 0.46f }, { 2000, 0, 1 } }, 2, true) });
+        p.setEnvelope (2, { K::belowCutoff, shape ({ { 1, 0.1f, 0 }, { 2, 0.2f, 0.1f }, { 3, 0.3f, 0.2f }, { 4, 0.4f, 0.3f }, { 5, 0.5f, 0.4f }, { 6, 0.6f, 0.5f }, { 8000, 0, -0.123f } }, 6, true) });
+        p.setEnvelope (3, { K::none, shape ({ { 77, 0.5f, 0 }, { 88, 0, 0 } }, 1, false) });     // drawn, and on nothing
+        set (p, { { "env.1.amount", 50.0f }, { "env.2.amount", -30.0f }, { "env.3.amount", 100.0f }, { "env.4.amount", 80.0f } });
+    };
+
+    // Each knob's travel in dsp/chain.h is its control's.
+    {
+        struct M { K k; const char* id; float unit; };
+        ParalluxProcessor p;
+        int wrong = 0, seen = 0;
+        for (const M& m : { M { K::axis, "macro.axis", 100 }, { K::widthLow, "width.low", 100 }, { K::widthMid, "width.mid", 100 }, { K::widthHigh, "width.high", 100 }, { K::width, "macro.width", 100 },
+                            { K::distLow, "dist.low", 100 }, { K::distMid, "dist.mid", 100 }, { K::distHigh, "dist.high", 100 }, { K::depth, "macro.depth", 100 }, { K::bright, "tone.bright", 100 },
+                            { K::mix, "out.mix", 100 }, { K::pan, "pan.mid", 100 }, { K::autoPan, "pan.lfoDepth.mid", 100 }, { K::send, "space.send.mid", 100 }, { K::decay, "space.decay.a", 1 }, { K::damp, "space.damp.a", 1 },
+                            { K::roomWidth, "space.width", 100 }, { K::roomPan, "space.pan", 100 }, { K::delay, "delay.centre", 100 }, { K::delayFeedback, "delay.feedback", 100 }, { K::delayTone, "delay.tone", 1 }, { K::delayWidth, "delay.width", 100 },
+                            { K::shimmer, "shimmer.centre", 100 }, { K::shimmerFeedback, "shimmer.feedback", 100 }, { K::shimmerTone, "shimmer.tone", 1 }, { K::duck, "duck.amount", 100 }, { K::attack, "trans.attack", 100 }, { K::sustain, "trans.sustain", 100 },
+                            { K::texture, "tex.level", 1 }, { K::textureWidth, "tex.width", 100 }, { K::texturePan, "tex.pan", 100 }, { K::grains, "grain.mix", 100 }, { K::grainSize, "grain.size", 1 }, { K::grainDensity, "grain.density", 1 }, { K::grainPitch, "grain.pitch", 1 },
+                            { K::grainSpread, "grain.spread", 100 }, { K::grainPosition, "grain.position", 100 }, { K::grainPan, "grain.panSpread", 100 }, { K::grainRoom, "grain.room", 100 }, { K::grainDelay, "grain.delay", 100 }, { K::grainShimmer, "grain.shimmer", 100 },
+                            { K::below, "below.amount", 100 }, { K::belowCutoff, "below.cutoff", 1 }, { K::belowReso, "below.reso", 100 }, { K::belowWeight, "below.weight", 1 }, { K::belowNarrow, "below.narrow", 100 }, { K::belowWarble, "below.warble", 100 },
+                            { K::belowSmear, "below.diffuse", 100 }, { K::belowRoom, "below.room", 100 }, { K::belowDrive, "below.drive", 100 } })
+        {
+            ++seen;
+            auto* q = p.state().getParameter (m.id);
+            const auto& t = px::Params::travel (m.k);
+            if (q == nullptr) { ++wrong; std::printf ("      %s is not a control\n", m.id); continue; }
+            const float lo = q->convertFrom0to1 (0) / m.unit, hi = q->convertFrom0to1 (1) / m.unit, mid = q->convertFrom0to1 (0.5f) / m.unit;
+            const float far = 0.51f * q->getNormalisableRange().interval / m.unit + 1e-4f * (hi - lo);       // it lands on whole steps
+            if (std::fabs (lo - t.lo) > 1e-4f * (hi - lo) || std::fabs (hi - t.hi) > 1e-4f * (hi - lo) || std::fabs (mid - t.centre) > far)
+            { ++wrong; std::printf ("      %s goes %g, %g, %g and the table says %g, %g, %g\n", m.id, double (lo), double (mid), double (hi), double (t.lo), double (t.centre), double (t.hi)); }
+        }
+        check (wrong == 0 && seen == px::Params::kKnobCount, "every knob an envelope can move has its own control's travel (" + std::to_string (seen) + ")");
+    }
+    // They reach the chain, with their Amounts, and the front panel's Width as its dial would move it.
+    {
+        ParalluxProcessor p; fill (p);
+        const auto s = p.settings();
+        check (s.assigned[0].knob == K::pan && s.assigned[0].amount == 0.5f && s.assigned[0].shape.points == 3 && s.assigned[0].shape.ms[2] == 600.33f
+               && std::fabs (s.assigned[1].amount + 0.3f) < 1e-6f && s.assigned[1].shape.held && s.assigned[2].shape.points == 8 && s.assigned[3].knob == K::none, "the envelopes reach the chain");
+        ParalluxProcessor a, b;
+        for (auto* q : { &a, &b }) set (*q, { { "width.low", 60.0f }, { "width.mid", 120.0f }, { "width.high", 90.0f }, { "macro.width", 50.0f }, { "dist.mid", 20.0f }, { "macro.depth", 10.0f } });
+        a.setEnvelope (0, { K::width, {} }); a.setEnvelope (1, { K::depth, {} }); set (a, { { "env.1.amount", 25.0f }, { "env.2.amount", 40.0f } });
+        set (b, { { "macro.width", 100.0f }, { "macro.depth", 50.0f } });
+        const float top[4] { 1, 1, 1, 1 };
+        const auto x = a.settings().withEnvelopes (top), y = b.settings();
+        check (std::fabs (x.widthLow - y.widthLow) + std::fabs (x.width - y.width) + std::fabs (x.widthHigh - y.widthHigh) + std::fabs (x.distLow - y.distLow) + std::fabs (x.dist - y.dist) + std::fabs (x.distHigh - y.distHigh) < 1e-5f,
+               "on the front panel's Width and Distance it moves the bands as they do");
+    }
+    const Audio in = noise (2, 48000);
+    {
+        ParalluxProcessor p; set (p, { { "env.1.amount", 100.0f }, { "env.4.amount", -100.0f } }); p.setEnvelope (1, { K::axis, {} });
+        prepare (p, 2, 2, 256);
+        const Audio a = play (p, in, 2, 256);
+        check (largest (a, 0, in, 0) == 0.0 && largest (a, 1, in, 1) == 0.0, "an Amount on no knob, or a knob with no Amount, nulls");
+    }
+    // Kept exactly, and heard the same.
+    {
+        ParalluxProcessor p; fill (p); set (p, "env.sens", 90.0f);
+        const auto project = save (p);
+        ParalluxProcessor fresh; load (fresh, project);
+        ParalluxProcessor used; used.setEnvelope (3, { K::axis, {} }); set (used, "env.4.amount", 100.0f); load (used, project);
+        check (all (p, fresh) && all (p, used) && get (fresh, "env.2.amount") == -30.0f, "a project keeps them exactly, into a fresh plugin or one in use");
+        Audio beats (2, 48000); beats.clear();
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 48000; ++i) beats.setSample (c, i, in.getSample (c, i) * std::exp (-float (i % 12000) / 1500.0f));
+        ParalluxProcessor off; load (off, project); set (off, { { "env.1.amount", 0.0f }, { "env.2.amount", 0.0f }, { "env.3.amount", 0.0f } });
+        for (auto* q : { &p, &fresh, &off }) prepare (*q, 2, 2, 256);
+        const Audio a = play (p, beats, 2, 256), b = play (fresh, beats, 2, 256), c = play (off, beats, 2, 256);
+        check (largest (a, 0, b, 0) == 0.0 && largest (a, 1, b, 1) == 0.0 && largest (a, 0, c, 0) > 0.01, "and it plays as it did, to the bit, with them heard");
+    }
+    // A and B each their own, and inside a project; a preset file.
+    {
+        ParalluxProcessor p; fill (p); p.storeSlot (0);
+        p.setEnvelope (0, { K::grains, shape ({ { 9, 1, 0 }, { 10, 0, 0 } }, 1, false) }); p.storeSlot (1);
+        ParalluxProcessor a, q; fill (a);
+        load (q, save (p));
+        q.recallSlot (0); const bool first = all (q, a) && get (q, "env.1.amount") == 50.0f;
+        q.recallSlot (1);
+        check (first && all (q, p) && q.envelope (0).knob == K::grains, "A and B keep their own, in the project too");
+        const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("parallux-test-envelopes");
+        const auto file = a.savePreset ("Four", folder);
+        ParalluxProcessor r; r.setEnvelope (3, { K::axis, {} });
+        check (r.loadPreset (file) && all (r, a), "a preset file keeps them");
+        folder.deleteRecursively();
+    }
+    // What has none.
+    {
+        ParalluxProcessor p; fill (p); p.setCurrentProgram (3); const bool preset = none (p) && get (p, "env.1.amount") == 0.0f;
+        fill (p); p.land(); const bool land = none (p) && get (p, "env.1.amount") == 0.0f;
+        fill (p); juce::Random random (4); p.randomise (random); const bool rand = none (p) && get (p, "env.1.amount") == 0.0f;
+        check (preset && land && rand, "a factory preset, Land and Rand have none");
+        fill (p); load (p, blob ("<PARALLUX stateVersion=\"22\"><PARAM id=\"width.mid\" value=\"130.0\"/><PARAM id=\"env.pan.amount\" value=\"40.0\"/></PARALLUX>"));
+        check (none (p) && get (p, "env.1.amount") == 0.0f && get (p, "width.mid") == 130.0f && get (p, "env.pan.amount") == 40.0f && ! p.settings().assigns(), "a version 22 project opens with none, and keeps its field envelopes");
+    }
+    // Damaged text: safe, and each by itself.
+    {
+        ParalluxProcessor p;
+        auto open = [&] (const juce::String& t) { load (p, blob ("<PARALLUX stateVersion=\"23\" envelopes=\"" + t + "\"/>")); };
+        open ("nothing.known once 1|30 1 0|600 0 0;pan once 1|30 1 0|600 0 0.4;pan once 1|nan 1 0|600 0 0;pan");
+        check (p.envelope (0).knob == K::none && p.envelope (0).shape.ms[1] == 30.0f && p.envelope (1).knob == K::pan && p.envelope (2).knob == K::none && p.envelope (3).knob == K::none, "a knob it has not got, or a line that is damaged, is on none; the rest open");
+        std::mt19937 rng (193);
+        const juce::String good = "pan held 2|30 1 0|60 0.5 0|600 0 0.4;axis once 1|5 1 0|400 0 0.4;grain.size once 1|5 1 0|400 0 0.4;decay held 9|5 1 0|1e9 0 4", with = "0123456789.-| ;aeonx";
+        bool safe = true;
+        set (p, { { "env.1.amount", 100.0f } });
+        for (int k = 0; k < 3000; ++k)
+        {
+            juce::String t = good;
+            for (int m = 1 + int (rng() % 5); --m >= 0;) { const int at = int (rng() % unsigned (t.length())); t = t.substring (0, at) + (rng() % 3 ? juce::String::charToString (with[int (rng() % unsigned (with.length()))]) : juce::String()) + t.substring (at + 1); }
+            open (t);
+            for (int n = 0; n < 4; ++n)
+            {
+                const auto e = p.envelope (n);
+                safe = safe && e.shape.points >= 3 && e.shape.points <= 8 && e.shape.hold >= 1 && e.shape.hold <= e.shape.points - 2 && int (e.knob) >= -1 && int (e.knob) < px::Params::kKnobCount;
+                for (int i = 1; i < e.shape.points; ++i) safe = safe && e.shape.ms[i] >= 1 && e.shape.ms[i] <= 8000 && e.shape.level[i] >= 0 && e.shape.level[i] <= 1 && std::fabs (e.shape.bend[i]) <= 1;
+            }
+        }
+        check (safe, "3000 damaged lines, every one opened within its limits");
+    }
+    // The tail counts what one could open.
+    {
+        ParalluxProcessor p;
+        p.setEnvelope (0, { K::send, {} }); const double before = p.getTailLengthSeconds();
+        set (p, "env.1.amount", 60.0f); const double room = p.getTailLengthSeconds();
+        ParalluxProcessor q; q.setEnvelope (2, { K::axis, {} }); set (q, "env.3.amount", -100.0f);
+        check (before == 0.0 && room > 3.0 && q.getTailLengthSeconds() >= 3.0, "the tail is as long as an envelope can make it (" + std::to_string (room) + " s, under " + std::to_string (q.getTailLengthSeconds()) + " s)");
+    }
+    // Changed while it is being read: always one of the two, never half of each.
+    {
+        ParalluxProcessor p;
+        const E a { K::pan, shape ({ { 10, 1, 0 }, { 10, 0, 0 } }, 1, false) }, b { K::axis, shape ({ { 20, 0.5f, 1 }, { 20, 0.5f, 1 }, { 20, 0.5f, 1 }, { 20, 0, 1 } }, 2, true) };
+        p.setEnvelope (0, a);
+        std::atomic<bool> stop { false };
+        std::thread writer ([&] { for (int k = 0; ! stop; ++k) { p.setEnvelope (0, k % 2 ? a : b); std::this_thread::sleep_for (std::chrono::microseconds (20)); } });
+        int torn = 0;
+        for (int k = 0; k < 300000; ++k) { const auto e = p.envelope (0); if (! same (e, a) && ! same (e, b)) ++torn; }
+        stop = true; writer.join();
+        check (torn == 0, "read while it is changed, it is whole (" + std::to_string (torn) + " torn of 300000)");
+    }
+    // Moved at random while playing: finite, and under full scale.
+    {
+        ParalluxProcessor p; prepare (p, 2, 2, 256);
+        std::mt19937 rng (7); auto unit = [&] { return float (rng() % 10001) / 10000.0f; };
+        set (p, { { "env.sens", 90.0f }, { "space.send.mid", 30.0f }, { "delay.centre", 30.0f }, { "grain.mix", 30.0f } });
+        bool fine = true;
+        for (int k = 0; k < 600; ++k)
+        {
+            if (k % 4 == 0)
+            {
+                px::Shape q; q.points = 3 + int (rng() % 6); q.hold = 1 + int (rng() % 6); q.held = rng() % 2 == 0;
+                for (int i = 1; i < 8; ++i) { q.ms[i] = 1 + 300 * unit() * unit(); q.level[i] = unit(); q.bend[i] = 2 * unit() - 1; }
+                const int n = int (rng() % 4);
+                p.setEnvelope (n, { K (int (rng() % 51) - 1), q }); set (p, ("env." + std::to_string (n + 1) + ".amount").c_str(), 200 * unit() - 100);
+            }
+            Audio x = noise (2, 256); x.applyGain (k % 16 < 3 ? 1.0f : 0.05f);
+            juce::MidiBuffer midi; p.processBlock (x, midi);
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < 256; ++i) fine = fine && px::isFinite (x.getSample (c, i)) && std::fabs (x.getSample (c, i)) <= 1.0f;
+        }
+        check (fine, "assigned and drawn at random while it plays, it stays finite and under full scale");
+    }
+}
+
 void everyVersion()
 {
     // One value at a time first: what is not a number a float holds is the default; a number too
@@ -5722,7 +5912,7 @@ void everyVersion()
         // Saved again, it is a current project, and reopens the same anywhere.
         const auto again = save (fresh);
         const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
-        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 22, at + "saved again as version 22");
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 23, at + "saved again as version 23");
         ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
         agrees (reopened, "saved again and reopened into one in use");
 
@@ -5864,6 +6054,7 @@ int main (int argc, char** argv)
         { "keep", [&] { keep(); } },
         { "grain", [&] { grain(); } },
         { "envelopes", [&] { envelopes(); } },
+        { "anyKnob", [&] { anyKnob(); } },
         { "routing", [&] { routing(); } },
         { "randomSettings", [&] { randomSettings(); } },
         { "robustness", [&] { robustness(); } },

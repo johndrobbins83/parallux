@@ -17,7 +17,14 @@ public:
     // What is kept is the distance left to go, not the value. Kept as a value,
     // a step towards 1 rounds to nothing while still 3e-5 away, so it never
     // arrives and the plugin never gets back to its null (D-34).
-    void setTarget (float v) noexcept { left_ += target_ - v; target_ = v; }
+    // The same target again changes nothing, and is not worked out: a fast-math compiler may add left and target
+    // first, and what is left then rounds to where it was each time, just short of settled for ever (D-193).
+    void setTarget (float v) noexcept
+    {
+        if (v == target_) return;
+        left_ += target_ - v;
+        target_ = v;
+    }
     void snap (float v) noexcept      { target_ = v; left_ = 0.0f; }
 
     float next() noexcept

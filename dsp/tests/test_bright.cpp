@@ -76,6 +76,27 @@ int main()
         double diff = 0; for (int i = 24000; i < 48000; ++i) diff = std::max (diff, double (std::fabs (l[i] - l0[i])));
         check (diff > 0.05, "and at +100% it is heard");
     }
+    {
+        // Turned back to 0 by hand, the settings sent again with every block as a host does: the sound itself within
+        // a second, whatever it was at and however short the blocks (D-193: on Linux it never quite was).
+        int off = 0;
+        for (int block : { 16, 32, 64, 256 })
+            for (float amount : { -1.0f, -0.6f, 0.3f, 0.7f, 1.0f })
+            {
+                px::Chain c; c.prepare (48000.0, 256); px::Params p; p.brightness = amount; c.setParams (p); c.snapSmoothers();
+                p.brightness = 0.0f;
+                bool same = true;
+                for (int i = 0; i < 72000; i += block)
+                {
+                    float l[256], r[256], l0[256], r0[256];
+                    for (int k = 0; k < block; ++k) { l[k] = l0[k] = float (0.3 * std::sin ((i + k) * 0.05) + 0.1 * std::sin ((i + k) * 1.7)); r[k] = r0[k] = float (0.3 * std::sin ((i + k) * 0.05) - 0.1 * std::sin ((i + k) * 1.9)); }
+                    c.setParams (p); c.process (l, r, std::size_t (block));
+                    if (i >= 48000) for (int k = 0; k < block; ++k) same = same && l[k] == l0[k] && r[k] == r0[k];
+                }
+                if (! same) { ++off; std::printf ("      from %+.1f, blocks of %d\n", double (amount), block); }
+            }
+        check (off == 0, "turned back to 0, the plugin nulls again");
+    }
     std::printf (fails ? "BRIGHT: FAILED\n" : "BRIGHT: all good\n");
     return fails ? 1 : 0;
 }

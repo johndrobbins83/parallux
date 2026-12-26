@@ -3428,3 +3428,20 @@ ever on its end. Nothing in the plugin sets them yet.
 - Measured (test_assign): every knob over its whole travel in 5 ms, on a low steady chord: none clicks (the test page's
   measure). Beside the page's engine on 13 knobs: -78 dB apart at most (the Axis), the rest under -128.
 Next: 2, the plugin's assignments, shapes, saving, presets and A/B; 3, the page.
+
+**D-193 · The four envelopes saved (step 2 of 3, 2026-12-26).** John: "yes" to starting it. State version 23.
+- env.1.amount to env.4.amount, -100 to +100%, 0 by default: parameters, so a host can automate them. What each is on and
+  its dots are not (about 90 entries in the host's list otherwise); they are one line of text, "envelopes", in projects,
+  preset files and A and B, beside "owned". A knob is saved by its name, so the list can grow.
+- A factory preset, Land and Rand have none. Older projects open with none and keep their field envelopes.
+- Times are kept to 0.01 ms, levels and bends to 0.0001, rounded when set, so a project opens exactly as it was saved.
+- A damaged line, or a knob from a later version, puts that one envelope on nothing and leaves the others.
+- The tail told to the host is the longest any of them, at its top or not at all, could make: one on Send with the Send at
+  0 had no tail, and a host could have cut the room off.
+- Until step 3 nothing in the window sets them; the plugin's "reachable" test names those four as waiting and fails once they
+  have a page, so that the exception goes with it.
+- Found on the way: on Linux an envelope on Brightness left the plugin 1.7 millionths off its null for good. Smooth::setTarget
+  was given the same target again every 32 samples, and a fast-math compiler may add what is left to the target first, so it
+  rounded to where it was, just short of settled, each time. The same target now changes nothing. Shown on Windows by forcing
+  that order, which gave the Linux figure to the digit. It could reach Brightness turned back to 0 by hand too, on Linux and
+  perhaps the Mac, before this; test_bright now checks that.

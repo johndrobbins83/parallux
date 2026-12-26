@@ -38,10 +38,11 @@ namespace {
 //  20  Scoop and the grains' Soften (D-184), both at 0 in older projects, which sound as they did
 //  21  The grains' Octave (D-186), off in older projects
 //  22  The grains' own sends to the delay and the shimmer (D-190), at 0 in older projects
-constexpr int kStateVersion = 22;
+//  23  The four envelopes for any knob (D-193): their Amounts, 0 in older projects, and "envelopes", what they are on
+constexpr int kStateVersion = 23;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21, kGrainSends = 22;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21, kGrainSends = 22, kAnyKnob = 23;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -179,6 +180,10 @@ void migrate (juce::ValueTree& tree)
     // Before the grains' own sends: none (D-190).
     add (P::grainDelay, 0.0f);
     add (P::grainShimmer, 0.0f);
+
+    // Before the four envelopes for any knob: they do nothing (D-193).
+    for (const auto* i : { &P::env1Amt, &P::env2Amt, &P::env3Amt, &P::env4Amt })
+        add (*i, 0.0f);
 }
 }
 
@@ -429,6 +434,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     // The grains' own sends (D-190); to the reverb it is Grain Room.
     fl (P::grainDelay, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainSends);
     fl (P::grainShimmer, steps (0.0f, 100.0f, 10), 0.0f, pct, kGrainSends);
+
+    // The four envelopes for any knob (D-193).
+    for (const auto* i : { &P::env1Amt, &P::env2Amt, &P::env3Amt, &P::env4Amt })
+        fl (*i, steps (-100.0f, 100.0f, 10), 0.0f, signedPct, kAnyKnob);
     return l;
 }
 
@@ -497,6 +506,8 @@ ParalluxProcessor::ParalluxProcessor()
                                       &P::belowPress, &P::belowWide, &P::belowChorus, &P::belowChorusRate, &P::belowVast, &P::belowVastTime, &P::belowDrift, &P::belowDriftRate,
                                       &P::belowSoft, &P::belowLeak, &P::belowBreathe, &P::belowBreatheRate, &P::belowScoop };
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
+    const P::Info* assigned[kEnvelopes] { &P::env1Amt, &P::env2Amt, &P::env3Amt, &P::env4Amt };
+    for (int n = 0; n < kEnvelopes; ++n) { pAssigned[std::size_t (n)] = raw (*assigned[n]); draw (n, {}); }
 }
 
 ParalluxProcessor::~ParalluxProcessor() { px::crashlog::detach(); }
@@ -678,6 +689,12 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
         shapes[f]->releaseMs = env (k + 4);
     }
 
+    for (int n = 0; n < kEnvelopes; ++n)
+    {
+        const auto e = envelope (n);
+        p.assigned[n] = { e.knob, pAssigned[std::size_t (n)]->load() / 100.0f, e.shape };
+    }
+
     auto below = [this] (std::size_t k) { return pBelow[k]->load(); };
     p.below.amount     = below (0) / 100.0f;
     p.below.place      = px::Place (juce::jlimit (0, 1, juce::roundToInt (below (1))));
@@ -716,6 +733,8 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
     if (macros)
     {
         const float w = pMacroWidth->load() / 100.0f, d = pMacroDepth->load() / 100.0f, st = pMacroShimTex->load() / 100.0f;
+        // What the bands are made from, for an envelope on one of these or on a band (D-192).
+        p.front = { true, w, d, { p.widthLow, p.width, p.widthHigh }, { p.distLow, p.dist, p.distHigh } };
         if (w != 1.0f)
             for (float* b : { &p.widthLow, &p.width, &p.widthHigh })
                 *b = juce::jlimit (0.0f, 2.0f, *b * w);
@@ -778,7 +797,22 @@ px::Params ParalluxProcessor::readParams (bool macros) const noexcept
 // between lies between them.
 double ParalluxProcessor::getTailLengthSeconds() const
 {
-    const auto p = readParams().onAxis();
+    const auto p = readParams();
+    double tail = tailOf (p.onAxis());
+    // And with each envelope at its top or not at all, whichever lasts longest: one can open the room, or take
+    // the Axis under (D-193).
+    if (p.assigns())
+        for (int which = 1; which < (1 << kEnvelopes); ++which)
+        {
+            float at[kEnvelopes];
+            for (int n = 0; n < kEnvelopes; ++n) at[n] = (which >> n) & 1 ? 1.0f : 0.0f;
+            tail = juce::jmax (tail, tailOf (p.withEnvelopes (at).onAxis()));
+        }
+    return tail;
+}
+
+double ParalluxProcessor::tailOf (const px::Params& p) noexcept
+{
     // The ring, on its lowest pitch, takes 3 s; the large reverb, two of its lengths down to -120 dB.
     const auto place = p.below.settings();
     const double under = p.below.amount > 0.0f ? 3.0 + (place.water.vast > 0.0f ? 2.0 * double (juce::jlimit (0.5f, 8.0f, place.water.vastSeconds)) : 0.0) : 0.0;
@@ -1219,6 +1253,121 @@ void ParalluxProcessor::ownNone() noexcept
 {
     for (auto& b : ownBits) b.store (0, std::memory_order_relaxed);
     setEffectsFree (true);
+    for (int n = 0; n < kEnvelopes; ++n) draw (n, {});
+}
+
+ParalluxProcessor::Envelope ParalluxProcessor::envelope (int n) const noexcept
+{
+    const auto& d = drawn[std::size_t (juce::jlimit (0, kEnvelopes - 1, n))];
+    const auto relaxed = std::memory_order_relaxed;
+    Envelope e;
+    // Whole, unless it is being written the whole time; never waited for. Half of one and half of the next is
+    // still an envelope, for one block.
+    for (int again = 0; again < 8; ++again)
+    {
+        const unsigned before = d.count.load (std::memory_order_acquire);
+        e.knob = px::Params::Knob (d.knob.load (relaxed));
+        e.shape.points = d.points.load (relaxed); e.shape.hold = d.hold.load (relaxed); e.shape.held = d.held.load (relaxed);
+        for (std::size_t i = 0; i < d.ms.size(); ++i)
+        {
+            e.shape.ms[i] = d.ms[i].load (relaxed); e.shape.level[i] = d.level[i].load (relaxed); e.shape.bend[i] = d.bend[i].load (relaxed);
+        }
+        std::atomic_thread_fence (std::memory_order_acquire);
+        if ((before & 1u) == 0 && d.count.load (relaxed) == before) break;
+    }
+    return e;
+}
+
+void ParalluxProcessor::draw (int n, Envelope e) noexcept
+{
+    if (n < 0 || n >= kEnvelopes) return;
+    const px::Shape usual;
+    auto& d = drawn[std::size_t (n)];
+    const auto relaxed = std::memory_order_relaxed;
+    // Rounded to what the text holds, so that it opens as it was saved.
+    auto fit = [] (float v, float otherwise, float lo, float hi, double perUnit)
+    {
+        return float (std::round (double (juce::jlimit (lo, hi, px::isFinite (v) ? v : otherwise)) * perUnit) / perUnit);
+    };
+    const int points = juce::jlimit (3, px::Shape::kMost, e.shape.points);
+    d.count.fetch_add (1, relaxed);
+    std::atomic_thread_fence (std::memory_order_release);
+    d.knob.store (int (e.knob) >= 0 && int (e.knob) < px::Params::kKnobCount ? int (e.knob) : -1, relaxed);
+    d.points.store (points, relaxed); d.hold.store (juce::jlimit (1, points - 2, e.shape.hold), relaxed); d.held.store (e.shape.held, relaxed);
+    for (int i = 0; i < px::Shape::kMost; ++i)
+    {
+        const std::size_t k = std::size_t (i);
+        const bool line = i > 0 && i < points;
+        const int u = juce::jmin (i, usual.points - 1);
+        d.ms[k].store (line ? fit (e.shape.ms[i], usual.ms[u], 1.0f, 8000.0f, 100.0) : 0.0f, relaxed);
+        d.level[k].store (line && i < points - 1 ? fit (e.shape.level[i], usual.level[u], 0.0f, 1.0f, 10000.0) : 0.0f, relaxed);
+        d.bend[k].store (line ? fit (e.shape.bend[i], usual.bend[u], -1.0f, 1.0f, 10000.0) : 0.0f, relaxed);
+    }
+    d.count.fetch_add (1, std::memory_order_release);
+}
+
+void ParalluxProcessor::setEnvelope (int n, const Envelope& e)
+{
+    draw (n, e);
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
+// "pan once 1|30 1 0|600 0 0.4;- ...": what it is on, or -; held or once; the dot it is held at; then each dot's
+// time in ms, level and bend. Four of them, in order.
+juce::String ParalluxProcessor::envelopesText() const
+{
+    juce::StringArray all;
+    for (int n = 0; n < kEnvelopes; ++n)
+    {
+        const auto e = envelope (n);
+        juce::String t = e.knob == px::Params::Knob::none ? "-" : px::Params::travel (e.knob).id;
+        t << (e.shape.held ? " held " : " once ") << e.shape.hold;
+        for (int i = 1; i < e.shape.points; ++i)
+            t << "|" << juce::String (double (e.shape.ms[i]), 2) << " " << juce::String (double (e.shape.level[i]), 4) << " " << juce::String (double (e.shape.bend[i]), 4);
+        all.add (t);
+    }
+    return all.joinIntoString (";");
+}
+
+// And back. One that is damaged, or on a knob this version has not got, is on none.
+void ParalluxProcessor::envelopesFrom (const juce::String& text) noexcept
+{
+    const auto all = juce::StringArray::fromTokens (text, ";", {});
+    for (int n = 0; n < kEnvelopes; ++n)
+    {
+        Envelope e;
+        const auto parts = juce::StringArray::fromTokens (all[n], "|", {});
+        const auto head = juce::StringArray::fromTokens (parts[0], " ", {});
+        const int points = parts.size();                // the start is not written, and the first part is the head
+        bool good = head.size() == 3 && points >= 3 && points <= px::Shape::kMost;
+        if (good)
+        {
+            e.knob = px::Params::knobOf (head[0].toRawUTF8());
+            e.shape.held = head[1] == "held";
+            e.shape.hold = head[2].getIntValue();
+            e.shape.points = points;
+            for (int i = 1; i < points; ++i)
+            {
+                const auto dot = juce::StringArray::fromTokens (parts[i], " ", {});
+                float v[3] {};
+                for (int k = 0; k < 3; ++k)
+                {
+                    good = good && dot.size() == 3 && dot[k].isNotEmpty() && dot[k].containsOnly ("-.0123456789");
+                    v[k] = good ? dot[k].getFloatValue() : 0.0f;
+                }
+                e.shape.ms[i] = v[0]; e.shape.level[i] = v[1]; e.shape.bend[i] = v[2];
+            }
+        }
+        draw (n, good ? e : Envelope {});
+    }
+}
+
+void ParalluxProcessor::mark (juce::ValueTree& tree) const
+{
+    tree.setProperty ("stateVersion", kStateVersion, nullptr);
+    tree.setProperty ("owned", ownedText(), nullptr);
+    tree.setProperty ("effectsFree", effectsFree(), nullptr);
+    tree.setProperty ("envelopes", envelopesText(), nullptr);
 }
 
 juce::String ParalluxProcessor::ownedText() const
@@ -1235,6 +1384,7 @@ void ParalluxProcessor::ownFrom (const juce::ValueTree& tree) noexcept
     for (const auto& id : juce::StringArray::fromTokens (tree.getProperty ("owned").toString(), ",", {}))
         if (const auto* e = px::owned::find (id.trim().toRawUTF8())) setOwned (e->own, true);
     setEffectsFree (bool (tree.getProperty ("effectsFree", false)));      // not named: from before D-182
+    envelopesFrom (tree.getProperty ("envelopes").toString());              // not named: from before D-193, on no knob
 }
 
 juce::File ParalluxProcessor::presetFolder()
@@ -1255,10 +1405,8 @@ juce::File ParalluxProcessor::savePreset (const juce::String& name, const juce::
     const auto clean = juce::File::createLegalFileName (name.trim());
     if (clean.isEmpty() || ! folder.createDirectory()) return {};
     auto tree = params.copyState();
-    tree.setProperty ("stateVersion", kStateVersion, nullptr);
+    mark (tree);
     tree.setProperty ("presetName", name.trim(), nullptr);
-    tree.setProperty ("owned", ownedText(), nullptr);
-    tree.setProperty ("effectsFree", effectsFree(), nullptr);
     const auto file = folder.getChildFile (clean + ".pxpreset");
     auto xml = tree.createXml();
     if (xml == nullptr || ! xml->writeTo (file)) return {};
@@ -1354,9 +1502,7 @@ void ParalluxProcessor::storeSlot (int k)
 {
     if (k < 0 || k > 1) return;
     slots[k] = params.copyState();
-    slots[k].setProperty ("stateVersion", kStateVersion, nullptr);
-    slots[k].setProperty ("owned", ownedText(), nullptr);
-    slots[k].setProperty ("effectsFree", effectsFree(), nullptr);
+    mark (slots[k]);
     lastSlot = k;
 }
 
@@ -1374,15 +1520,13 @@ bool ParalluxProcessor::recallSlot (int k)
 void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto tree = params.copyState();
-    tree.setProperty ("stateVersion", kStateVersion, nullptr);
+    mark (tree);
     tree.setProperty ("slot", lastSlot, nullptr);
     tree.setProperty ("tips", tipsShown(), nullptr);
     tree.setProperty ("userPreset", userPreset, nullptr);
     // The factory preset's number, so the host's program and the preset field come back with
     // the project (D-160; pluginval's state restoration found it missing).
     tree.setProperty ("program", program, nullptr);
-    tree.setProperty ("owned", ownedText(), nullptr);
-    tree.setProperty ("effectsFree", effectsFree(), nullptr);
     // A and B travel inside, each as the same kind of tree under its own name.
     for (int k = 0; k < 2; ++k)
         if (slots[k].isValid())
@@ -1390,6 +1534,7 @@ void ParalluxProcessor::getStateInformation (juce::MemoryBlock& dest)
             juce::ValueTree s { k == 0 ? "SLOT_A" : "SLOT_B" };
             s.setProperty ("owned", slots[k].getProperty ("owned"), nullptr);
             s.setProperty ("effectsFree", slots[k].getProperty ("effectsFree", false), nullptr);
+            s.setProperty ("envelopes", slots[k].getProperty ("envelopes"), nullptr);
             for (const auto& v : slots[k]) s.appendChild (v.createCopy(), nullptr);
             tree.appendChild (s, nullptr);
         }
@@ -1415,6 +1560,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
                 t.setProperty ("stateVersion", tree.getProperty ("stateVersion"), nullptr);
                 t.setProperty ("owned", child.getProperty ("owned"), nullptr);
                 t.setProperty ("effectsFree", child.getProperty ("effectsFree", false), nullptr);
+                t.setProperty ("envelopes", child.getProperty ("envelopes"), nullptr);
                 complete (t);
                 return t;
             };
@@ -1453,6 +1599,7 @@ void ParalluxProcessor::setStateInformation (const void* data, int size)
             ownFrom (tree);
             tree.removeProperty ("owned", nullptr);
             tree.removeProperty ("effectsFree", nullptr);
+            tree.removeProperty ("envelopes", nullptr);
             complete (tree);
             params.replaceState (tree);
         }

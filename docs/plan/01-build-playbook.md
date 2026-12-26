@@ -153,6 +153,7 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `env.<field>.d` | Decay | 1 ms to 4 s | 200 ms |
 | `env.<field>.s` | Sustain | 0–100% | 100% |
 | `env.<field>.r` | Release | 1 ms to 8 s | 400 ms |
+| `env.1.amount` to `env.4.amount` | How far each of the four envelopes moves its knob (D-193) | −100 to +100% | 0% |
 | `env.trigger` | Envelope trigger | off / transient / MIDI | transient |
 | `env.sens` | Transient sensitivity | 0–100% | 50% |
 | `bin.mode` | Render mode | Stereo / Binaural | Stereo |

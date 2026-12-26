@@ -354,6 +354,15 @@ inline constexpr Info envTexS       { "env.tex.s", "Env Texture Sustain",
     "Where the texture envelope stays while the sound or the note lasts, as a share of its top." };
 inline constexpr Info envTexR       { "env.tex.r", "Env Texture Release",
     "How long the texture envelope takes to fall away once the sound or the note ends." };
+// The four envelopes for any knob (D-191, D-193). What each moves, and its shape, are saved beside these.
+inline constexpr Info env1Amt       { "env.1.amount", "Envelope 1 Amount",
+    "How far envelope 1 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
+inline constexpr Info env2Amt       { "env.2.amount", "Envelope 2 Amount",
+    "How far envelope 2 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
+inline constexpr Info env3Amt       { "env.3.amount", "Envelope 3 Amount",
+    "How far envelope 3 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
+inline constexpr Info env4Amt       { "env.4.amount", "Envelope 4 Amount",
+    "How far envelope 4 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
 inline constexpr Info envLight      { "", "Env Hit Light",
     "Blinks on each hit or note that starts the envelopes." };
 

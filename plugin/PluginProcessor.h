@@ -88,7 +88,15 @@ public:
     // Rand own none. For the window's thread, read on the audio thread with each block's settings.
     bool owns (px::Params::Own c) const noexcept;
     void setOwned (px::Params::Own c, bool on) noexcept;
-    void ownNone() noexcept;
+    void ownNone() noexcept;                         // and the four envelopes on no knob
+    // The four envelopes for any knob (D-193): what each is on, and its shape. Saved with the state, A and
+    // B and user presets, as a line of text; a factory preset, Land and Rand have none. Their Amounts are
+    // parameters (env.1.amount to env.4.amount); these are not, so a host cannot automate them.
+    // Set on the message thread; the audio thread reads them with each block's settings.
+    static constexpr int kEnvelopes = px::Params::kAssigned;
+    struct Envelope { px::Params::Knob knob = px::Params::Knob::none; px::Shape shape; };
+    Envelope envelope (int n) const noexcept;
+    void setEnvelope (int n, const Envelope&);       // by hand: the host is told the project has changed
     // The delay and the shimmer heard on their own, whatever Send is at (D-182). On in a new instance,
     // Land and the presets that set neither; off in a project, preset file or A/B slot from before,
     // which then sounds as it did until one of their dials is turned by hand while both are silent.
@@ -165,6 +173,21 @@ private:
     int program = 0;
     std::array<std::atomic<std::uint64_t>, 2> ownBits {};
     std::atomic<bool> freeOn { true };
+    // An envelope as the audio thread takes it: whole, by a count that is odd while it is being written.
+    struct Drawn
+    {
+        std::atomic<unsigned> count { 0 };
+        std::atomic<int> knob { -1 }, points { 3 }, hold { 1 };
+        std::atomic<bool> held { false };
+        std::array<std::atomic<float>, std::size_t (px::Shape::kMost)> ms {}, level {}, bend {};
+    };
+    std::array<Drawn, std::size_t (kEnvelopes)> drawn;
+    void draw (int n, Envelope) noexcept;            // made safe, rounded to what is saved, and put there
+    juce::String envelopesText() const;
+    void envelopesFrom (const juce::String&) noexcept;
+    void mark (juce::ValueTree&) const;              // what a saved tree has beside the parameters
+    std::array<std::atomic<float>*, std::size_t (kEnvelopes)> pAssigned {};
+    static double tailOf (const px::Params&) noexcept;
     juce::String ownedText() const;                 // the owned controls' IDs, for a saved tree
     void ownFrom (const juce::ValueTree&) noexcept;  // and back: none, if the tree names none
     px::Chain chain;
