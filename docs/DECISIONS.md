@@ -3412,4 +3412,5 @@ for his ears:
   website's five loops or a file. shape.h is written to go into dsp/ as it is.
 - Measured, every knob thrown over its whole travel in 5 ms four times a second on a low steady tone: none leaves over 6 dB
   more above 3 kHz than it has standing still, but where that is under -60 dBFS (the Axis's most, -80). Four at once: 6% of a core.
-To settle with John: how many points, held or once by default, which knobs matter, whether Amount feels right.
+John, 2026-12-26, on the page: "this is perfect". Taken as it stands: the 50 knobs, seven dots after the start, played once
+by default, Amount 100% the whole travel. Next, the plugin.
