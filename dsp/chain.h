@@ -41,6 +41,8 @@
 #include "below/place.h"
 #include "output/ease.h"
 #include "output/bright.h"
+#include "output/eq.h"
+#include "output/eqtap.h"
 #include "output/guard.h"
 
 #include <algorithm>
@@ -103,6 +105,7 @@ struct Params
     bool haloHeard() const noexcept { return haloOfRow() || haloOfGrains(); }
     float shimmerWidth = 1.0f;  // the shimmer's return, times the room's width (D-107); 1 as the room
     float brightness = 0.0f;    // tone.bright, -1 to +1: the top, up to 8 dB either way (D-110)
+    EqSettings eq;              // eq.*: the six bands on the finished sound, dry and all (D-197)
 
     Below below;                // below.*
     TextureParams texture;      // tex.* (D-83, D-84): the crossovers are the plugin's own
@@ -535,6 +538,7 @@ struct Params
             && ! (grain.mix > 0.0f)
             && ! any (echoStraight()) && ! any (haloStraight())
             && brightness == 0.0f
+            && eq.flat()
             && ! env.any();
     }
 };
@@ -553,6 +557,9 @@ public:
         guard_.snapBassMono();
         ease_.prepare (sampleRate);
         bright_.prepare (sampleRate);
+        eq_.prepare (sampleRate);
+        eqEase_.prepare (sampleRate);
+        heldBack_ = float (1.0 - std::exp (-1.0 / (0.3 * sampleRate)));
         for (auto* s : { &splitL_, &splitR_, &splitD_ })
             s->prepare (sampleRate);
         for (auto* d : { &dist_, &distLow_, &distMid_, &distHigh_ })
@@ -599,6 +606,9 @@ public:
         guard_.reset();
         ease_.reset();
         bright_.reset();
+        eq_.reset();
+        eqEase_.reset();
+        eqHeld_ = 1.0f;
     }
 
     void setParams (const Params& asSet)
@@ -647,6 +657,7 @@ public:
         sTrimOut_.setTarget (p.trimOut);
         sMix_.setTarget (p.mix);
         bright_.setAmount (p.brightness);
+        eq_.set (p.eq);
         sPlace_.setTarget (p.placeGain);
         sKeep_.setTarget (p.keepGain);
         if (isFinite (p.grain.room)) sGrainRoom_.setTarget (std::clamp (p.grain.room, 0.0f, 1.0f));
@@ -737,6 +748,8 @@ public:
         below_.snap();
         ease_.snap (below_.heard());
         bright_.snap();
+        eq_.reset();
+        eqEase_.reset();
         lfo_.snap();
         snapGains();
         sKeep_.snap (params_.keepGain);
@@ -841,7 +854,9 @@ private:
                         && ! texture_.active()
                         && ! granular_.active()
                         && ! envelopes_.armed()
-                        && ! bright_.active();
+                        && ! bright_.active()
+                        && ! eq_.active() && eqEase_.settled();
+        EqTap* const tap = tap_ != nullptr && tap_->wanted (int (numSamples)) ? tap_ : nullptr;
 
         // A sound over the ceiling passes at Land and may not below. So that the one does not step
         // to the other, it is eased down before what is below begins, and up again after it.
@@ -860,6 +875,7 @@ private:
             {
                 if (!px::isFinite (left[i]))  left[i]  = 0.0f;
                 if (!px::isFinite (right[i])) right[i] = 0.0f;
+                if (tap != nullptr) tap->put (left[i], right[i], left[i], right[i]);
 
                 // Kept fed, so switching on never replays what was in its
                 // memory when it was switched off. The result is not used.
@@ -870,6 +886,7 @@ private:
                 (void) granular_.process (left[i], right[i]);
                 (void) envelopesNext (left[i], right[i]);     // its light still blinks
             }
+            eqHeld_ = 1.0f;
             return;
         }
 
@@ -1080,7 +1097,16 @@ private:
             const float tout = sTrimOut_.next(), mix = sMix_.next();
             l = dryL + (l * tout - dryL) * mix;
             r = dryR + (r * tout - dryR) * mix;
+            // The EQ, last of all but the ceiling (D-197). What it turns up is eased under that, not cut off at it.
+            const float toEqL = l, toEqR = r;
+            eq_.process (l, r);
+            const bool eqOn = eq_.active();
+            const float made = eqOn ? std::max (std::fabs (l), std::fabs (r)) : 0.0f;
+            if (eqOn || ! eqEase_.settled()) eqEase_.process (l, r, params_.ceiling, eqOn);
             guard_.limit (l, r);        // the trim and the mix come after the guard
+            const float share = made > 0.1f ? std::max (std::fabs (l), std::fabs (r)) / made : 1.0f;
+            eqHeld_ = share < eqHeld_ ? share : eqHeld_ + (1.0f - eqHeld_) * heldBack_;
+            if (tap != nullptr) tap->put (toEqL, toEqR, l, r);
 
             left[i] = l; right[i] = r;
         }
@@ -1092,6 +1118,11 @@ public:
     static constexpr int latencySamples() noexcept { return 0; }
 
     const Guard& guard() const noexcept { return guard_; }
+
+    // For the window: how far the ceiling is turning down what the EQ makes, 1 not at all; and where the sound before
+    // and after the EQ is kept to be drawn (null: nowhere). Set before playing.
+    float eqHeld() const noexcept { return eqHeld_; }
+    void setEqTap (EqTap* t) noexcept { tap_ = t; }
 
     // What Scoop turns down now, for a display.
     const Scoop& scoop() const noexcept { return scoop_; }
@@ -1193,6 +1224,10 @@ private:
     Guard guard_;
     Ease ease_;
     Bright bright_;
+    Eq eq_;
+    Ease eqEase_;
+    EqTap* tap_ = nullptr;
+    float eqHeld_ = 1.0f, heldBack_ = 1.0f;
     BandSplitter splitL_, splitR_, splitD_;
     int warm_ = 1, warmLen_ = 1;
     float split_ = 0.0f, fadeStep_ = 1.0f;

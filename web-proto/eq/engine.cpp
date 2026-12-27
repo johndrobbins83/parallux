@@ -2,7 +2,7 @@
 // have in the plugin. Built for WebAssembly by build.sh on GitHub, and natively by test.cpp.
 #include "chain.h"
 #include "output/ease.h"
-#include "eq.h"
+#include "output/eq.h"
 
 #include <algorithm>
 #include <cmath>

@@ -53,6 +53,7 @@ target_sources(Parallux PRIVATE
     TexturePage.cpp
     EnvelopePage.cpp
     EnvPanel.cpp
+    EqPanel.cpp
     LcrPage.cpp
     GrainsPage.cpp
     MetersPage.cpp

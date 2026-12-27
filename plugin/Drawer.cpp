@@ -7,6 +7,7 @@
 #include "TexturePage.h"
 #include "EnvelopePage.h"
 #include "EnvPanel.h"
+#include "EqPanel.h"
 #include "LcrPage.h"
 #include "GrainsPage.h"
 
@@ -70,8 +71,8 @@ PanelButton::Face tabFace (String name)
     };
 }
 
-const char* const kTabNames[] { "FIELD", "ROOM", "L C R", "TEXTURE", "GRAINS", "ENVELOPES", "BELOW", "METERS" };
-const P::Info* const kTabInfo[] { &P::tabField, &P::tabRoom, &P::tabLcr, &P::tabTexture, &P::tabGrains, &P::tabEnvelopes, &P::tabBelow, &P::tabMeters };
+const char* const kTabNames[] { "FIELD", "ROOM", "L C R", "TEXTURE", "GRAINS", "ENVELOPES", "BELOW", "EQ", "METERS" };
+const P::Info* const kTabInfo[] { &P::tabField, &P::tabRoom, &P::tabLcr, &P::tabTexture, &P::tabGrains, &P::tabEnvelopes, &P::tabBelow, &P::tabEq, &P::tabMeters };
 const char* const kBandNames[] { "LOW", "MID", "HIGH" };
 const Colour kSoloOn { 0xffffd23c };
 
@@ -112,6 +113,7 @@ Drawer::Drawer (ParalluxProcessor& p) : proc (p), hitLight (p)
     buildTexture();
     buildEnvelopes();
     buildBelow();
+    buildEq();
     buildMeters();
 
     addMouseListener (this, true);
@@ -334,6 +336,13 @@ void Drawer::buildGrains()
     addSegments (Grains, P::grainOctave, "OCTAVE", { "OFF", "+1", "-1", "BOTH" }, { 190, r2 - 12, 160, 24 }, { 270.0f, float (r2) - 24 });
     addSegments (Grains, P::grainScale, "SCALE", { "OFF", "8VA", "5TH", "MAJ", "MIN", "DOM7", "MAJ7", "MIN7" }, { 32, r2 + 56, 320, 24 }, { 192.0f, float (r2) + 45 });
     dial (396, r2, P::grainPosition, "REACH"); dial (464, r2, P::grainPan, "PAN"); dial (532, r2, P::grainReverse, "BACKWARDS"); dial (604, r2, P::grainRoom, "ROOM");
+}
+
+// The EQ page (D-197): the curve, a dot for each of the six bands, and the chosen one's controls.
+void Drawer::buildEq()
+{
+    eqPanel = std::make_unique<EqPanel> (proc);
+    put (Eq, *eqPanel, {}, { 30, 76, 612, 440 }, {});
 }
 
 // The Meters page (Stage F-2, D-131): the goniometer and each band's measured width, with the
@@ -638,6 +647,9 @@ std::pair<juce::String, juce::String> Drawer::help() const
     if (shown == Below)
         return { kTabInfo[shown]->name, "Pick the place on the left. Drag the dots on the curve; the dashed line is the bottom of the Axis; white bites are notes Scoop calms. "
                                         "Each dial shows what the place does, with a white dot at its own; dimmed ones this place barely uses." };
+    if (shown == Eq)
+        return { kTabInfo[shown]->name, "The last thing the sound goes through but the ceiling. Drag a dot sideways for frequency, up or down for gain; scroll over it for width "
+                                        "or slope; double-click to put it back. Filled: the sound coming out." };
     if (shown == Meters)
         return { kTabInfo[shown]->name, "Left, the stereo picture as dots: up is mono, out to the sides is wide, flat across cancels. Right, each band's width "
                                         "as Parallux leaves it. Under them, the correlation and what folding to mono loses." };
@@ -686,7 +698,7 @@ void Drawer::refresh()
     if (soloNow != soloShown && soloButton != nullptr) { soloShown = soloNow; soloButton->repaint(); }
 }
 
-void Drawer::tick() { if (shown == Envelopes && envPanel != nullptr) envPanel->tick(); }
+void Drawer::tick() { if (shown == Envelopes && envPanel != nullptr) envPanel->tick(); if (shown == Eq && eqPanel != nullptr) eqPanel->tick(); }
 
 void Drawer::timerCallback()
 {

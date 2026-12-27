@@ -15,6 +15,7 @@
 #include "LcrPage.h"
 #include "GrainsPage.h"
 #include "MetersPage.h"
+#include "EqPanel.h"
 #include "BandEditor.h"
 #include "HitLight.h"
 #include "PluginProcessor.h"
@@ -101,7 +102,8 @@ const std::vector<const char*> kIds {
     "env.tex.amount", "env.tex.a", "env.tex.d", "env.tex.s", "env.tex.r",
     "out.parallel",
     "macro.width", "macro.depth", "macro.shimtex", "macro.shine", "tone.bright", "below.scoop", "grain.soften", "grain.octave", "grain.delay", "grain.shimmer",
-    "env.1.amount", "env.2.amount", "env.3.amount", "env.4.amount" };
+    "env.1.amount", "env.2.amount", "env.3.amount", "env.4.amount",
+    "eq.on", "eq.lowCut.on", "eq.lowCut.freq", "eq.lowCut.slope", "eq.lowShelf.on", "eq.lowShelf.freq", "eq.lowShelf.gain", "eq.bell1.on", "eq.bell1.freq", "eq.bell1.gain", "eq.bell1.width", "eq.bell2.on", "eq.bell2.freq", "eq.bell2.gain", "eq.bell2.width", "eq.highShelf.on", "eq.highShelf.freq", "eq.highShelf.gain", "eq.highCut.on", "eq.highCut.freq", "eq.highCut.slope" };
 
 void set (ParalluxProcessor& p, const char* id, float v)
 {
@@ -266,7 +268,7 @@ void parameters()
         if (auto* r = p.state().getParameter (id))
         {
             const auto where = std::find_if (kIds.begin(), kIds.end(), [&] (auto* k) { return std::string (k) == id; }) - kIds.begin();
-            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : where < 156 ? 21 : where < 158 ? 22 : 23), std::string ("version hint of ") + id);
+            check (r->getVersionHint() == (where < 11 ? 1 : where < 17 ? 2 : where < 27 ? 3 : where < 28 ? 4 : where < 48 ? 5 : where < 49 ? 6 : where < 70 ? 7 : where < 95 ? 8 : where < 99 ? 9 : where < 103 ? 10 : where < 111 ? 11 : where < 112 ? 12 : where < 124 ? 13 : where < 125 ? 14 : where < 147 ? 15 : where < 148 ? 16 : where < 151 ? 17 : where < 152 ? 18 : where < 153 ? 19 : where < 155 ? 20 : where < 156 ? 21 : where < 158 ? 22 : where < 162 ? 23 : 24), std::string ("version hint of ") + id);
         }
     check (get (p, "split.lowMid") == 160.0f && get (p, "split.midHigh") == 3200.0f && get (p, "width.low") == 100.0f
            && get (p, "width.high") == 100.0f && get (p, "decorr.low") == 0.0f && get (p, "decorr.high") == 0.0f,
@@ -293,6 +295,7 @@ void parameters()
                             { "env.tex.amount", 0.0f }, { "env.tex.a", 20.0f }, { "env.tex.d", 200.0f }, { "env.tex.s", 100.0f }, { "env.tex.r", 400.0f },
                             { "out.parallel", 0.0f }, { "macro.width", 100.0f }, { "macro.depth", 0.0f }, { "macro.shimtex", 100.0f }, { "macro.shine", 0.0f }, { "tone.bright", 0.0f }, { "below.scoop", 97.0f }, { "grain.soften", 40.0f }, { "grain.octave", 0.0f }, { "grain.delay", 0.0f }, { "grain.shimmer", 0.0f },
                             { "env.1.amount", 0.0f }, { "env.2.amount", 0.0f }, { "env.3.amount", 0.0f }, { "env.4.amount", 0.0f },
+                            { "eq.on", 1.0f }, { "eq.lowCut.on", 0.0f }, { "eq.lowCut.freq", 30.0f }, { "eq.lowCut.slope", 1.0f }, { "eq.lowShelf.on", 1.0f }, { "eq.lowShelf.freq", 100.0f }, { "eq.lowShelf.gain", 0.0f }, { "eq.bell1.on", 1.0f }, { "eq.bell1.freq", 400.0f }, { "eq.bell1.gain", 0.0f }, { "eq.bell1.width", 1.0f }, { "eq.bell2.on", 1.0f }, { "eq.bell2.freq", 2500.0f }, { "eq.bell2.gain", 0.0f }, { "eq.bell2.width", 1.0f }, { "eq.highShelf.on", 1.0f }, { "eq.highShelf.freq", 8000.0f }, { "eq.highShelf.gain", 0.0f }, { "eq.highCut.on", 0.0f }, { "eq.highCut.freq", 18000.0f }, { "eq.highCut.slope", 1.0f },
                             { "space.send.low", 0.0f }, { "space.send.mid", 0.0f }, { "space.send.high", 0.0f },
                             { "space.size.a", 40.0f }, { "space.size.b", 40.0f }, { "space.decay.a", 1.8f }, { "space.decay.b", 1.8f },
                             { "space.damp.a", 6000.0f }, { "space.damp.b", 6000.0f }, { "space.predelay.a", 18.0f }, { "space.predelay.b", 18.0f },
@@ -406,7 +409,7 @@ void savedProjects()
         load (q, save (p));
         for (const char* id : kIds) check (get (p, id) == get (q, id), std::string ("saved and reopened: ") + id);
         const auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
-        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 23, "projects are saved as version 23");
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == 24, "projects are saved as version 24");
     }
 
     // Things that are not a project, or only part of one.
@@ -1582,7 +1585,7 @@ void room()
         xml->setAttribute ("stateVersion", 4);
         for (int i = xml->getNumChildElements(); --i >= 0;)
             if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("dist.") || id.startsWith ("space.")
-                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
+                || id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id.startsWith ("eq.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 28, "a version 4 project has its 28 parameters");
         {
@@ -1875,7 +1878,7 @@ void sides()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 6);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("reverb.") || id.startsWith ("delay.") || id.startsWith ("shimmer.") || id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id.startsWith ("eq.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 49, "a version 6 project has its 49 parameters");
         juce::MemoryBlock m;
@@ -2110,7 +2113,7 @@ void below()
         auto xml = juce::AudioProcessor::getXmlFromBinary (save (p).getData(), int (save (p).getSize()));
         xml->setAttribute ("stateVersion", 7);
         for (int i = xml->getNumChildElements(); --i >= 0;)
-            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
+            if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("below.") || id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id.startsWith ("eq.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright")
                 xml->removeChildElement (xml->getChildElement (i), true);
         check (xml->getNumChildElements() == 70, "a version 7 project has its 70 parameters");
         juce::MemoryBlock m;
@@ -2217,9 +2220,9 @@ int shots (const char* folder)
     live (2.5);
     shot ("front-zombie");
     // The drawer's pages, each with a preset that sets it working.
-    const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "meters" };
+    const char* tabs[] { "field", "room", "lcr", "texture", "grains", "envelopes", "below", "eq", "meters" };
     const char* with[] { "Studio: Mono to Stereo", "Studio: Small Room", "Above: Ping-Pong Echoes", "Above: Distant Soundscape",
-                         "Above: Grain Halo", "Above: Circling Pan", "Below: Deep Sea", "Above: Space" };
+                         "Above: Grain Halo", "Above: Circling Pan", "Below: Deep Sea", "Above: Sky", "Above: Space" };
     for (int pg = 0; pg < px::ui::Drawer::pages; ++pg)
     {
         preset (with[pg]);
@@ -3980,7 +3983,7 @@ void shaper()
     ParalluxProcessor v; set (v, "width.mid", 130.0f);
     auto xml = juce::AudioProcessor::getXmlFromBinary (save (v).getData(), int (save (v).getSize()));
     xml->setAttribute ("stateVersion", 9);
-    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright") xml->removeChildElement (xml->getChildElement (i), true);
+    for (int i = xml->getNumChildElements(); --i >= 0;) if (const auto id = xml->getChildElement (i)->getStringAttribute ("id"); id.startsWith ("duck.") || id.startsWith ("trans.") || id.startsWith ("tex.") || id.startsWith ("axis.") || id.startsWith ("grain.") || id.startsWith ("env.") || id.startsWith ("eq.") || id == "out.parallel" || id == "macro.width" || id == "macro.depth" || id == "macro.shimtex" || id == "macro.shine" || id == "tone.bright") xml->removeChildElement (xml->getChildElement (i), true);
     juce::MemoryBlock m; juce::AudioProcessor::copyXmlToBinary (*xml, m);
     ParalluxProcessor w; set (w, { { "duck.amount", 50.0f }, { "trans.attack", 40.0f } }); load (w, m);
     check (get (w, "duck.amount") == 0.0f && get (w, "trans.attack") == 0.0f && get (w, "width.mid") == 130.0f, "a version 9 project opens with neither, and keeps the rest");
@@ -4831,8 +4834,8 @@ void frontPanel (const char* picture)
     for (const char* t : { "The World", "Presets", "Previous Preset", "Next Preset", "Hide or Show" })
         check (find (t) != nullptr && ! find (t)->isVisible(), std::string ("what it covers is out of the keyboard's way: ") + t);
     const auto tabs = d.tabs();
-    check (tabs.size() == 8, "eight pages: the seven of the wireframes and Meters (D-131)");
-    check (tabs.back()->getRight() <= d.closeButton().getX() - 4, "the eight tabs fit beside the X");
+    check (tabs.size() == 9, "nine pages: the seven of the wireframes, Meters (D-131) and the EQ (D-197)");
+    check (tabs.back()->getRight() <= d.closeButton().getX() - 4, "the nine tabs fit beside the X");
     std::vector<juce::Component*> heads (tabs.begin(), tabs.end());
     heads.push_back (&d.closeButton());
     for (auto* h : heads)
@@ -5979,6 +5982,155 @@ void envPage (const char* folder)
     shot ("env-fields.png");
 }
 
+// The output EQ in the plugin (D-197): its controls reach the chain, flat it is not there, and it is kept.
+void outputEq()
+{
+    const Audio in = tone (1000.0, 48000), wide = noise (2, 48000);
+    auto level = [] (const Audio& a) { double e = 0; for (int i = 24000; i < 48000; ++i) e += double (a.getSample (0, i)) * a.getSample (0, i); return 10 * std::log10 (e); };
+    {
+        ParalluxProcessor p;
+        check (p.eqSettings().flat() && p.settings().isLand() && p.getTailLengthSeconds() == 0.0, "a new Parallux has it flat");
+        set (p, { { "eq.lowCut.on", 1.0f }, { "eq.lowCut.freq", 55.0f }, { "eq.lowCut.slope", 2.0f }, { "eq.lowShelf.freq", 140.0f }, { "eq.lowShelf.gain", 4.5f }, { "eq.bell1.on", 0.0f }, { "eq.bell1.freq", 320.0f }, { "eq.bell1.gain", -6.0f },
+                  { "eq.bell1.width", 0.35f }, { "eq.bell2.freq", 3100.0f }, { "eq.bell2.gain", 2.5f }, { "eq.bell2.width", 2.2f }, { "eq.highShelf.freq", 9000.0f }, { "eq.highShelf.gain", -3.5f }, { "eq.highCut.on", 1.0f }, { "eq.highCut.freq", 15000.0f }, { "eq.highCut.slope", 0.0f } });
+        const auto s = p.settings().eq;
+        auto is = [&] (int b, bool on, float hz, float db, float oct, int slope) { const auto& x = s.band[b]; return x.on == on && std::fabs (x.hz - hz) < 0.01f && std::fabs (x.db - db) < 1e-4f && std::fabs (x.octaves - oct) < 1e-4f && x.slope == slope; };
+        check (s.on && is (0, true, 55, 0, 1, 2) && is (1, true, 140, 4.5f, 1, 1) && is (2, false, 320, -6, 0.35f, 1) && is (3, true, 3100, 2.5f, 2.2f, 1) && is (4, true, 9000, -3.5f, 1, 1) && is (5, true, 15000, 0, 1, 0), "every control of it reaches the chain, on its own band");
+        // Kept in a project, in A and B and in a preset file; gone with a preset, Land and Rand; none in an older project.
+        const auto project = save (p);
+        auto alike = [&] (ParalluxProcessor& q) { for (const char* id : kIds) if (std::string (id).rfind ("eq.", 0) == 0 && get (q, id) != get (p, id)) return false; return true; };
+        ParalluxProcessor q; load (q, project); const bool kept = alike (q);
+        q.storeSlot (0); q.land(); const bool land = q.eqSettings().flat(); q.recallSlot (0);
+        check (kept && land && alike (q), "a project and A keep it; Land has it flat");
+        q.setCurrentProgram (3); const bool preset = q.eqSettings().flat(); load (q, project); juce::Random random (5); q.randomise (random);
+        check (preset && q.eqSettings().flat(), "a factory preset and Rand have it flat");
+        load (p, blob ("<PARALLUX stateVersion=\"23\"><PARAM id=\"width.mid\" value=\"100.0\"/></PARALLUX>"));
+        prepare (p, 2, 2, 256); const Audio got = play (p, wide, 2, 256);
+        check (p.eqSettings().flat() && p.eqSettings().on, "a version 23 project opens with it flat, whatever was set before");
+        ParalluxProcessor fresh; prepare (fresh, 2, 2, 256); const Audio null = play (fresh, wide, 2, 256);
+        check (largest (null, 0, wide, 0) == 0.0 && largest (null, 1, wide, 1) == 0.0 && largest (got, 0, wide, 0) == 0.0, "flat, the plugin nulls to the bit");
+    }
+    {
+        ParalluxProcessor p; set (p, { { "eq.bell1.freq", 1000.0f }, { "eq.bell1.gain", 6.0f }, { "out.mix", 0.0f } }); prepare (p, 2, 2, 256);
+        const double up = level (play (p, in, 2, 256)) - level (in);
+        check (std::fabs (up - 6.0) < 0.05, "a bell at 6 dB is 6 dB, with Dry/Wet at 0% too (" + std::to_string (up) + ")");
+        set (p, "eq.on", 0.0f); (void) play (p, wide, 2, 256); const Audio off = play (p, wide, 2, 256);
+        check (largest (off, 0, wide, 0) == 0.0 && largest (off, 1, wide, 1) == 0.0, "switched off, the plugin nulls to the bit again");
+        ParalluxProcessor narrow; set (narrow, { { "eq.bell2.freq", 20.0f }, { "eq.bell2.gain", 15.0f }, { "eq.bell2.width", 0.1f } });
+        check (narrow.getTailLengthSeconds() > 5.0 && narrow.getTailLengthSeconds() < 12.0, "the host is told how long a narrow low bell rings (" + std::to_string (narrow.getTailLengthSeconds()) + " s)");
+    }
+    {
+        ParalluxProcessor p; set (p, "eq.on", 0.0f); p.wake ("eq.lowCut.freq");
+        const bool woke = get (p, "eq.on") == 1.0f && get (p, "eq.lowCut.on") == 1.0f && get (p, "eq.highCut.on") == 0.0f;
+        set (p, { { "eq.on", 0.0f }, { "eq.bell1.on", 0.0f } }); p.wake ("eq.bell1.on"); p.wake ("eq.on");
+        check (woke && get (p, "eq.on") == 0.0f && get (p, "eq.bell1.on") == 0.0f, "a band turned by hand comes on with the EQ; a switch is only itself");
+        auto typed = [&] (const char* id, const char* text) { auto* q = p.state().getParameter (id); q->setValueNotifyingHost (q->getValueForText (text)); return get (p, id); };
+        check (typed ("eq.bell1.freq", "2.5k") == 2500.0f && typed ("eq.bell1.freq", "3 kHz") == 3000.0f && typed ("eq.bell1.freq", "440 Hz") == 440.0f, "2.5k, 3 kHz and 440 Hz can be typed");
+    }
+}
+
+// The EQ page (D-197), used as a person would: its dots by mouse, wheel and keys, its buttons and dials, and the sound behind it.
+void eqPage (const char* folder)
+{
+    ParalluxProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor());
+    auto* c = dynamic_cast<px::ui::Console*> (dynamic_cast<ParalluxEditor*> (e.get())->frontPanel());
+    if (c == nullptr) { check (false, "EQ page: a front panel"); return; }
+    auto shot = [&] (const char* name)
+    {
+        if (folder == nullptr) return;
+        const auto file = juce::File (juce::String (folder)).getChildFile (name);
+        file.deleteFile();
+        juce::FileOutputStream s (file);
+        juce::PNGImageFormat().writeImageToStream (e->createComponentSnapshot (e->getLocalBounds(), true, 1.5f), s);
+    };
+    c->openDrawer (true);
+    auto& d = c->advancedDrawer();
+    d.show (px::ui::Drawer::Eq);
+    px::ui::EqPanel* panel = nullptr;
+    for (auto* k : d.controls (px::ui::Drawer::Eq)) if (auto* q = dynamic_cast<px::ui::EqPanel*> (k)) panel = q;
+    if (panel == nullptr) { check (false, "EQ page: its panel"); return; }
+    auto& g = panel->graph();
+    auto find = [&] (const juce::String& t) -> juce::Component* { for (auto* k : panel->getChildren()) if (k->getTitle() == t) return k; return nullptr; };
+    auto click = [&] (const char* t) { auto* b = dynamic_cast<juce::Button*> (find (t)); if (b == nullptr) { check (false, std::string ("EQ page: ") + t); return; } b->onClick(); };
+    shot ("eq-flat.png");
+    // Everything on it, whichever band is shown.
+    {
+        std::string wrong; std::set<juce::String> said; int seen = 0;
+        for (int b = 0; b < px::Eq::kBands; ++b)
+        {
+            panel->show (b);
+            std::vector<juce::Component*> cs;
+            for (auto* k : panel->getChildren()) if (k->isVisible()) cs.push_back (k);
+            seen += int (cs.size());
+            for (auto* k : cs)
+            {
+                said.insert (k->getTitle());
+                if (k->getTitle().isEmpty() || k->getDescription().isEmpty() || k->createAccessibilityHandler() == nullptr || ! panel->getLocalBounds().contains (k->getBounds())) wrong += " " + k->getTitle().toStdString();
+                for (auto* o : cs) if (o != k && o->getBounds().intersects (k->getBounds())) wrong += " " + k->getTitle().toStdString() + "/" + o->getTitle().toStdString();
+            }
+        }
+        for (int b = 0; b < px::Eq::kBands; ++b) { auto& k = g.dot (b); said.insert (k.getTitle()); if (k.getDescription().isEmpty() || k.createAccessibilityHandler() == nullptr || ! k.getWantsKeyboardFocus() || ! g.getLocalBounds().contains (k.getBounds())) wrong += " " + k.getTitle().toStdString(); }
+        check (seen == 6 * 9 + 6 + 14 && wrong.empty() && said.size() == 9 + 20 + 6, "each control has a title of its own, a description and a handler, inside and apart (" + std::to_string (seen) + ", " + std::to_string (said.size()) + ")" + wrong);
+    }
+    auto at = [&] (int b) { return g.dot (b).getBounds().toFloat().getCentre(); };
+    auto drag = [&] (int b, float dx, float dy) { auto& k = g.dot (b); const auto a = at (b); k.press (a); for (int i = 1; i <= 5; ++i) k.moveTo (a + juce::Point<float> (dx, dy) * (float (i) / 5.0f)); k.letGo(); };
+    // By the mouse.
+    set (p, "eq.on", 0.0f); g.refresh();
+    { const auto was = at (2); drag (2, 60, -40);
+      check (g.chosen() == 2 && get (p, "eq.on") == 1.0f && std::fabs (get (p, "eq.bell1.freq") - g.hzAt (was.x + 60)) < 12.0f && std::fabs (get (p, "eq.bell1.gain") - g.dbAt (was.y - 40)) < 0.2f && at (2).getDistanceFrom (was + juce::Point<float> (60, -40)) < 1.5f,
+             "a dot dragged goes with the mouse, and turns the EQ on: " + g.words (2).toStdString()); }
+    { drag (0, 80, -50); check (get (p, "eq.lowCut.on") == 1.0f && get (p, "eq.lowCut.freq") > 40.0f && std::fabs (at (0).y - g.yOf (0)) < 1.0f, "a cut's goes sideways only, and comes on: " + g.words (0).toStdString()); }
+    drag (4, 0, -1000); check (get (p, "eq.highShelf.gain") == 15.0f && get (p, "eq.highShelf.freq") == 8000.0f, "15 dB is the most");
+    drag (4, 2000, 0); check (get (p, "eq.highShelf.freq") == 20000.0f && g.getLocalBounds().contains (g.dot (4).getBounds()), "and 20 kHz, still in the picture");
+    {
+        auto wheel = [&] (int b, float by) { juce::MouseWheelDetails w {}; w.deltaY = by; auto& k = g.dot (b); k.mouseWheelMove (juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 0, 0, 0, 0, 0, &k, &k, {}, {}, {}, 1, false), w); };
+        const float was = get (p, "eq.bell1.width"); wheel (2, 0.234f); const float more = get (p, "eq.bell1.width"); wheel (2, -0.234f); wheel (2, -0.234f);
+        wheel (0, 0.234f); const float steep = get (p, "eq.lowCut.slope"); wheel (0, -0.234f); wheel (0, -0.234f); wheel (0, -0.234f);
+        check (more > was * 1.1f && get (p, "eq.bell1.width") < was && steep == 2.0f && get (p, "eq.lowCut.slope") == 0.0f, "the wheel widens a bell and steepens a cut, a notch at a time");
+    }
+    shot ("eq-set.png");
+    // By the keys.
+    {
+        using K = juce::KeyPress;
+        auto key = [&] (int b, int code, bool shift = false) { g.dot (b).keyPressed (K (code, shift ? juce::ModifierKeys::shiftModifier : juce::ModifierKeys::noModifiers, 0)); };
+        set (p, { { "eq.bell2.freq", 1000.0f }, { "eq.bell2.gain", 0.0f }, { "eq.bell2.width", 1.0f }, { "eq.lowCut.freq", 20.0f } }); g.refresh();
+        key (3, K::upKey); key (3, K::upKey, true); key (3, K::rightKey); key (3, K::pageUpKey);
+        check (get (p, "eq.bell2.gain") == 3.0f && get (p, "eq.bell2.freq") == 1059.0f && std::fabs (get (p, "eq.bell2.width") - 1.12f) < 1e-4f, "the arrows and Page Up move it: " + g.words (3).toStdString());
+        key (0, K::upKey); check (get (p, "eq.lowCut.freq") == 21.0f, "a cut at the bottom still moves");
+        key (3, K::returnKey); const bool off = get (p, "eq.bell2.on") == 0.0f; key (3, K::upKey); const bool on = get (p, "eq.bell2.on") == 1.0f; key (3, K::deleteKey);
+        check (off && on && get (p, "eq.bell2.gain") == 0.0f && get (p, "eq.bell2.freq") == 2500.0f && get (p, "eq.bell2.width") == 1.0f, "Enter switches it, turning it brings it back on, Delete puts it back");
+        auto handler = g.dot (3).createAccessibilityHandler();
+        handler->getValueInterface()->setValue (-4.0);
+        check (get (p, "eq.bell2.gain") == -4.0f && handler->getValueInterface()->getCurrentValueAsString() == "2.50 kHz, -4.0 dB, 1.00 octaves wide", "and a screen reader reads and moves it: " + handler->getValueInterface()->getCurrentValueAsString().toStdString());
+    }
+    // Buttons and dials.
+    click ("Flat"); check (p.eqSettings().flat() && get (p, "eq.lowCut.freq") == 30.0f && get (p, "eq.highShelf.freq") == 8000.0f, "Flat puts all six back");
+    click ("Show EQ High Cut");
+    if (auto* dial = dynamic_cast<px::ui::Dial*> (find ("EQ High Cut Frequency")))
+    {
+        const bool dim = dial->isVisible() && dial->getAlpha() < 0.7f;
+        dial->keyPressed (juce::KeyPress (juce::KeyPress::pageDownKey)); g.refresh();
+        check (dim && get (p, "eq.highCut.on") == 1.0f && get (p, "eq.highCut.freq") < 15000.0f && dial->getAlpha() == 1.0f, "a cut's dial is dimmed while it is off, and turning it brings it on");
+    }
+    else check (false, "EQ page: the high cut's dial");
+    click ("EQ High Cut"); const bool one = get (p, "eq.highCut.on") == 0.0f; click ("EQ"); const bool none = get (p, "eq.on") == 0.0f; click ("EQ");
+    check (one && none && get (p, "eq.on") == 1.0f, "a band's switch, and the one for all");
+    // The curve is where the sound is: in and out, as drawn, are a band's gain apart.
+    {
+        click ("Flat"); set (p, { { "eq.bell1.freq", 1000.0f }, { "eq.bell1.gain", -12.0f } }); g.refresh();
+        prepare (p, 2, 2, 480); const Audio x = tone (1000.0, 4800);
+        for (int k = 0; k < 40; ++k) { g.look(); (void) play (p, x, 2, 480); }
+        const float before = g.level (false, 1000.0f), after = g.level (true, 1000.0f);
+        check (std::fabs (before - after - 12.0f) < 0.5f && std::fabs (before - 10.0f * std::log10 (0.05f)) < 1.0f, "behind the curve, the sound going in and coming out: " + std::to_string (before) + " and " + std::to_string (after) + " dB");
+        set (p, { { "eq.bell1.gain", 3.0f }, { "eq.bell1.freq", 220.0f }, { "eq.highShelf.gain", -6.0f }, { "eq.lowCut.on", 1.0f }, { "eq.lowCut.freq", 60.0f } }); g.refresh();
+        Audio pink = noise (2, 4800); for (int ch = 0; ch < 2; ++ch) { float z = 0; for (int i = 0; i < 4800; ++i) { z += 0.06f * (pink.getSample (ch, i) - z); pink.setSample (ch, i, 2.0f * z + 0.1f * pink.getSample (ch, i)); } }
+        for (int k = 0; k < 40; ++k) { g.look(); (void) play (p, pink, 2, 480); }
+        shot ("eq-playing.png");
+        for (int k = 0; k < 60; ++k) g.look();
+        check (g.level (true, 1000.0f) < -76.0f, "and it falls away once the host stops");
+    }
+}
+
 void everyVersion()
 {
     // One value at a time first: what is not a number a float holds is the default; a number too
@@ -6100,7 +6252,7 @@ void everyVersion()
         // Saved again, it is a current project, and reopens the same anywhere.
         const auto again = save (fresh);
         const auto x2 = juce::AudioProcessor::getXmlFromBinary (again.getData(), int (again.getSize()));
-        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 23, at + "saved again as version 23");
+        check (x2 != nullptr && x2->getIntAttribute ("stateVersion") == 24, at + "saved again as version 24");
         ParalluxProcessor reopened; messUp (reopened); load (reopened, again);
         agrees (reopened, "saved again and reopened into one in use");
 
@@ -6244,6 +6396,8 @@ int main (int argc, char** argv)
         { "envelopes", [&] { envelopes(); } },
         { "anyKnob", [&] { anyKnob(); } },
         { "envPage", [&] { envPage (std::getenv ("PX_ENV_SHOT")); } },
+        { "outputEq", [&] { outputEq(); } },
+        { "eqPage", [&] { eqPage (std::getenv ("PX_EQ_SHOT")); } },
         { "routing", [&] { routing(); } },
         { "randomSettings", [&] { randomSettings(); } },
         { "robustness", [&] { robustness(); } },

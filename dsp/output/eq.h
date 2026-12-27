@@ -1,4 +1,4 @@
-// The output EQ: six bands on the finished sound, after the trim and Dry/Wet and before the last ceiling. Low cut, low
+// The output EQ (D-196, D-197): six bands on the finished sound, after the trim and Dry/Wet and before the last ceiling. Low cut, low
 // shelf, two bells with bandwidth, high shelf, high cut. Both sides alike, so the mono fold is only EQed, never thinned.
 // A band that does nothing is not run at all: flat, it is the sound to the bit. No latency.
 //
@@ -27,6 +27,12 @@ struct EqSettings
 {
     enum { LowCut, LowShelf, BellA, BellB, HighShelf, HighCut, kBands };
     bool on = true;
+    // Nothing to do: off, or every band off or at 0 dB.
+    bool flat() const noexcept
+    {
+        if (on) for (int b = 0; b < kBands; ++b) if (band[b].on && (b == LowCut || b == HighCut || band[b].db != 0.0f)) return false;
+        return true;
+    }
     EqBand band[kBands] { { false, 30, 0, 1, 1 }, { true, 100, 0, 1, 1 }, { true, 400, 0, 1, 1 },
                           { true, 2500, 0, 1, 1 }, { true, 8000, 0, 1, 1 }, { false, 18000, 0, 1, 1 } };
 };
@@ -114,6 +120,26 @@ public:
         // A bad number must not stay inside for good.
         if (! isFinite (x[0]) || ! isFinite (x[1])) { for (auto& b : band_) b.clear(); x[0] = x[1] = 0.0f; }
         l = x[0]; r = x[1];
+    }
+
+    // How long it goes on ringing, down to -120 dB, after the sound stops: a narrow bell low down is the longest.
+    static double ringSeconds (const EqSettings& s) noexcept
+    {
+        double longest = 0.0;
+        for (int b = 0; s.on && b < kBands; ++b)
+        {
+            const EqBand& n = s.band[b];
+            if (! n.on || (! cut (b) && n.db == 0.0f)) continue;
+            for (int k = 0; k < (cut (b) ? stagesOf (n.slope) : 1); ++k)
+            {
+                float c[kNumbers];
+                numbers (b, std::log2 (std::clamp (n.hz, kLowest, kHighest)), std::clamp (n.db, -kMostDb, kMostDb), std::clamp (n.octaves, kNarrowest, kWidest), damping (cut (b) ? stagesOf (n.slope) : 1, k), 1.0f, 192000.0, c);
+                // The slower of the poles of 1 / (s^2 + k s + 1), at its corner; a little over ln 10^6, for a sum of two starts higher.
+                const double half = 0.5 * double (c[K]), slow = half > 1.0 ? half - std::sqrt (half * half - 1.0) : half;
+                longest = std::max (longest, 14.6 / (slow * std::atan (double (c[G])) * 2.0 * 192000.0));
+            }
+        }
+        return longest;
     }
 
     // What a band, or all of them, do to a steady tone, in dB: from the numbers the sound is made with, so a drawn curve

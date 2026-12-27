@@ -53,6 +53,10 @@ NEW IN BETA 3
   knob, pick a shape, then drag its dots and bend its lines.
 - The grains have their own sends: a GRAINS column on the L C R page puts them
   through the reverb, the delay and the shimmer.
+- An EQ on the finished sound (ADVANCED, EQ page): cuts at both ends, two
+  shelves and two bells. Drag a dot sideways for frequency, up or down for
+  gain, and scroll over it for width or slope. Choosing a preset, LAND and RAND
+  put it back to flat.
 
 Projects saved with beta 1 or 2 open as they sounded. The four small envelopes
 they may use are behind FIELD SHAPES, at the top right of the Envelopes page.

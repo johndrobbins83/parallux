@@ -3482,3 +3482,18 @@ for his ears:
 - Measured (web-proto/eq/test.cpp): flat, off, or put back, it is the sound to the bit. The drawn curve is what is heard
   within 0.02 dB, 44.1 to 192 kHz. Each setting thrown end to end eight times a second on a low chord: nothing over
   -92 dBFS above 3 kHz. The host's block size changes nothing. In mono it is the same EQ. No latency; 0.4% of a core.
+
+**D-197 · The EQ in the plugin, and beta 3 made again with it (2026-12-27).** John: "add eq to plugin and zips". Taken as yes
+to D-196 as it stands: 15 dB either way, no resonance on the cuts. Claude's calls:
+- web-proto/eq/eq.h is now dsp/output/eq.h, one engine for the page and the plugin. In the chain: Trim, Dry/Wet, EQ, its own
+  ease, the guard. Flat, it is not run, so the null at Land holds to the bit.
+- 21 parameters, version hint 24, at the end of the list; state version 24. Older projects open with it flat.
+- Factory presets, Land and Rand put it back to flat, as they do everything but the levels. Saved presets, A and B keep it.
+- A dot, dial or slope turned by hand turns on its band and the EQ; a switch is only itself (as D-182).
+- The host's tail includes how long it rings: a bell 0.1 octaves wide at 20 Hz takes 8 s.
+- The EQ page, ninth, between Below and Meters. A dot is a control of its own: Tab, arrows, Page Up and Down, Enter, Delete.
+  Behind the curve, the sound out (filled) and in (line), both sides' power, so that a wide sound does not vanish as in a mono
+  sum. The audio thread keeps those samples only while the page is open (dsp/output/eqtap.h).
+- Left out: the test page's "Start from" settings (LATER).
+- CPU of the window on this page, playing: 4.65% against its budget of 4.76%.
+- Still named beta 3: the first beta 3 zips (D-195) were never put on the site, whose version file says beta 2.

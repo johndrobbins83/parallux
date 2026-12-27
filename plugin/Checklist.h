@@ -35,6 +35,7 @@ inline const Item kItems[] {
     { "b3.four",     "Four at once",       "Envelopes page: put all four envelopes on different knobs. Anything that clicks, sticks or struggles?", false },
     { "b3.saved",    "Envelopes saved",    "Save a project with an envelope drawn, close your DAW and open it again. Is its shape the same?", false },
     { "b3.grains",   "Grains' own sends",  "L C R page: with Grains up, turn the three knobs under GRAINS. The grains should go to the reverb, the delay and the shimmer.", false },
+    { "b3.eq",       "The EQ",             "EQ page: drag its dots while your sound plays. Is what you hear what the curve shows, on speakers and headphones, without clicks?", false },
     { "b3.update",   "Update notice",      "If you had beta 2: did a button say that a newer Parallux was out, and take you to the download page?", false },
 };
 inline constexpr int kCount = int (sizeof (kItems) / sizeof (kItems[0]));

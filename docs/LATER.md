@@ -142,5 +142,6 @@ Not on the page (D-191); for after John has picked.
 - From the test page but not in the plugin (D-194): "Start from" scenes, and a button that plays a hit by hand.
 
 ## The EQ, from the test page 2026-12-27
-- Its bands on the envelopes' list of knobs, and moved by presets or the Axis.
+- Its bands on the envelopes' list of knobs, and moved by presets or the Axis. In the plugin (D-197) presets, Land and Rand put it back to flat.
 - Hearing one band alone while its dot is held.
+- The test page's "Start from" settings.

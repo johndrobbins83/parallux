@@ -83,6 +83,12 @@ public:
     bool splits() const noexcept { return readParams().splits(); }
     px::Params settings() const noexcept { return readParams(); }
 
+    // The output EQ (D-197): as set; how far the ceiling is turning down what it makes (1 not at all); and the sound
+    // before and after it, kept while the page asks.
+    px::EqSettings eqSettings() const noexcept;
+    float eqHeld() const noexcept { return shownEqHeld.load (std::memory_order_relaxed); }
+    px::EqTap& eqTap() noexcept { return *tap; }
+
     // A control taken over (D-165): owned, it is heard as set wherever the Axis is; free, it
     // follows the Axis. Saved with the state, A and B and user presets; a factory preset, Land and
     // Rand own none. For the window's thread, read on the audio thread with each block's settings.
@@ -207,6 +213,11 @@ private:
     juce::String ownedText() const;                 // the owned controls' IDs, for a saved tree
     void ownFrom (const juce::ValueTree&) noexcept;  // and back: none, if the tree names none
     px::Chain chain;
+    const std::unique_ptr<px::EqTap> tap = std::make_unique<px::EqTap>();       // large, so not inside
+    std::atomic<float> shownEqHeld { 1.0f };
+    std::atomic<float>* pEqOn {};
+    // on, freq, gain, width, slope; null where a band has none.
+    std::array<std::array<std::atomic<float>*, 5>, std::size_t (px::Eq::kBands)> pEq {};
     px::Meter meter;                    // the audio thread's, as is metering
     px::Presence inThere, outThere;
     bool metering = false;

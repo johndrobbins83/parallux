@@ -105,6 +105,7 @@ The guard stage is always last and always on. The space engine and the texture f
 | 17 | Guard stage | all | 1 | Bass mono below a settable cutoff, a correlation guard that pulls back side gain when the mono sum starts cancelling, a true-peak limiter, and a NaN and denormal guard. |
 | 18 | Meters | all | F | Goniometer, correlation read-out, per-band width bars, the axis read-out, and a mono-sum check button that plays the fold with its level difference in dB. |
 | 19 | Output routing | all | 6 | Main L/R, plus OUT 2 carrying the left half of the field and OUT 3 the right half, as separate VST3 buses. |
+| 20 | Output EQ | all | after H | Six bands on the finished sound, after Trim and Dry/Wet and before the guard: low cut, low shelf, two bells with bandwidth, high shelf, high cut. Flat by default, and then not run, so the null holds. What it turns up is eased under the ceiling. Added at John's request (D-196, D-197). |
 
 ### Parameter list
 
@@ -154,6 +155,10 @@ Every parameter gets a permanent ID, a range, a default and a one-line descripti
 | `env.<field>.s` | Sustain | 0–100% | 100% |
 | `env.<field>.r` | Release | 1 ms to 8 s | 400 ms |
 | `env.1.amount` to `env.4.amount` | How far each of the four envelopes moves its knob (D-193) | −100 to +100% | 0% |
+| `eq.on` | The output EQ, all six bands (D-197) | off / on | on |
+| `eq.lowCut`, `eq.highCut` `.on` `.freq` `.slope` | The two cuts | off / on; 20 to 2000 Hz, 500 to 20000 Hz; 12 / 24 / 48 dB an octave | off; 30 Hz, 18000 Hz; 24 dB |
+| `eq.lowShelf`, `eq.highShelf` `.on` `.freq` `.gain` | The two shelves | off / on; 20 to 2000 Hz, 500 to 20000 Hz; −15 to +15 dB | on; 100 Hz, 8000 Hz; 0 dB |
+| `eq.bell1`, `eq.bell2` `.on` `.freq` `.gain` `.width` | The two bells | off / on; 20 to 20000 Hz; −15 to +15 dB; 0.1 to 4 octaves | on; 400 Hz, 2500 Hz; 0 dB; 1 octave |
 | `env.trigger` | Envelope trigger | off / transient / MIDI | transient |
 | `env.sens` | Transient sensitivity | 0–100% | 50% |
 | `bin.mode` | Render mode | Stereo / Binaural | Stereo |

@@ -10,14 +10,14 @@
 #include "HitLight.h"
 
 class BandEditor;
-namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class EnvPanel; class LcrView; class GrainCloud; class Goniometer; class WidthBars; }
+namespace px::ui { class PanLanes; class BelowCurve; class RoomView; class TextureView; class EnvCard; class EnvPanel; class EqPanel; class LcrView; class GrainCloud; class Goniometer; class WidthBars; }
 
 namespace px::ui {
 
 class Drawer final : public juce::Component, private juce::Timer
 {
 public:
-    enum Page { Field, Room, Lcr, Texture, Grains, Envelopes, Below, Meters, pages };
+    enum Page { Field, Room, Lcr, Texture, Grains, Envelopes, Below, Eq, Meters, pages };
 
     explicit Drawer (ParalluxProcessor&);
     ~Drawer() override;
@@ -64,6 +64,7 @@ private:
     void buildEnvelopes();
     void buildLcr();
     void buildGrains();
+    void buildEq();
     void buildMeters();
     static juce::Rectangle<int> envCardAt (int);
     float placeOwn (const juce::String& id) const;
@@ -87,6 +88,7 @@ private:
     std::vector<std::unique_ptr<TextureView>> texViews;
     std::vector<std::unique_ptr<EnvCard>> envCards;
     std::unique_ptr<EnvPanel> envPanel;
+    std::unique_ptr<EqPanel> eqPanel;
     juce::Button* fieldsButton = nullptr;
     bool fieldShapes = false, fieldsLit = false;    // the older four in place of the graph; one of them at work
     std::vector<std::unique_ptr<LcrView>> lcrViews;

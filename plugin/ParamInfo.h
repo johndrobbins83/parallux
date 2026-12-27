@@ -363,6 +363,49 @@ inline constexpr Info env3Amt       { "env.3.amount", "Envelope 3 Amount",
     "How far envelope 3 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
 inline constexpr Info env4Amt       { "env.4.amount", "Envelope 4 Amount",
     "How far envelope 4 moves the knob it is on: 100% is the knob's whole travel, below 0 the other way. At 0, or on no knob, it does nothing." };
+// The output EQ (D-196, D-197): six bands on the finished sound, after Dry/Wet and the trim.
+inline constexpr Info eqOn { "eq.on", "EQ",
+    "All six bands on or off at once, to hear the sound with and without them." };
+inline constexpr Info eqLowCutOn { "eq.lowCut.on", "EQ Low Cut",
+    "Takes away everything under its frequency: rumble, or weight that muddies." };
+inline constexpr Info eqLowCutHz { "eq.lowCut.freq", "EQ Low Cut Frequency",
+    "Where the low cut starts, 20 to 2,000 Hz: 3 dB down there, and falling below it." };
+inline constexpr Info eqLowCutSlope { "eq.lowCut.slope", "EQ Low Cut Slope",
+    "How steeply the low cut falls below its frequency, in dB an octave." };
+inline constexpr Info eqLowShelfOn { "eq.lowShelf.on", "EQ Low Shelf",
+    "Turns everything under its frequency up or down together." };
+inline constexpr Info eqLowShelfHz { "eq.lowShelf.freq", "EQ Low Shelf Frequency",
+    "Where the low shelf is half way, 20 to 2,000 Hz." };
+inline constexpr Info eqLowShelfDb { "eq.lowShelf.gain", "EQ Low Shelf Gain",
+    "How far the low shelf turns the bottom up or down, up to 15 dB either way." };
+inline constexpr Info eqBell1On { "eq.bell1.on", "EQ Bell 1",
+    "Turns the sound up or down around one frequency: the first of two bells." };
+inline constexpr Info eqBell1Hz { "eq.bell1.freq", "EQ Bell 1 Frequency",
+    "The middle of the first bell, 20 Hz to 20 kHz." };
+inline constexpr Info eqBell1Db { "eq.bell1.gain", "EQ Bell 1 Gain",
+    "How far the first bell turns its frequency up or down, up to 15 dB either way." };
+inline constexpr Info eqBell1Oct { "eq.bell1.width", "EQ Bell 1 Width",
+    "How wide the first bell is, 0.1 to 4 octaves between the points at half its gain." };
+inline constexpr Info eqBell2On { "eq.bell2.on", "EQ Bell 2",
+    "Turns the sound up or down around one frequency: the second of two bells." };
+inline constexpr Info eqBell2Hz { "eq.bell2.freq", "EQ Bell 2 Frequency",
+    "The middle of the second bell, 20 Hz to 20 kHz." };
+inline constexpr Info eqBell2Db { "eq.bell2.gain", "EQ Bell 2 Gain",
+    "How far the second bell turns its frequency up or down, up to 15 dB either way." };
+inline constexpr Info eqBell2Oct { "eq.bell2.width", "EQ Bell 2 Width",
+    "How wide the second bell is, 0.1 to 4 octaves between the points at half its gain." };
+inline constexpr Info eqHighShelfOn { "eq.highShelf.on", "EQ High Shelf",
+    "Turns everything over its frequency up or down together." };
+inline constexpr Info eqHighShelfHz { "eq.highShelf.freq", "EQ High Shelf Frequency",
+    "Where the high shelf is half way, 500 Hz to 20 kHz." };
+inline constexpr Info eqHighShelfDb { "eq.highShelf.gain", "EQ High Shelf Gain",
+    "How far the high shelf turns the top up or down, up to 15 dB either way." };
+inline constexpr Info eqHighCutOn { "eq.highCut.on", "EQ High Cut",
+    "Takes away everything over its frequency: hiss, or an edge that is too bright." };
+inline constexpr Info eqHighCutHz { "eq.highCut.freq", "EQ High Cut Frequency",
+    "Where the high cut starts, 500 Hz to 20 kHz: 3 dB down there, and falling above it." };
+inline constexpr Info eqHighCutSlope { "eq.highCut.slope", "EQ High Cut Slope",
+    "How steeply the high cut falls above its frequency, in dB an octave." };
 inline constexpr Info envLight      { "", "Env Hit Light",
     "Blinks on each hit or note that starts the envelopes." };
 
@@ -482,6 +525,29 @@ inline constexpr Info tabBelow     { "", "Below Page",
     "Everything the Axis does below Land, one control at a time: the place, the filter, its shape, grit and motion, and the water." };
 inline constexpr Info tabMeters    { "", "Meters Page",
     "What Parallux does to the stereo picture, measured: the goniometer, each band's width, the correlation and what mono loses." };
+// The EQ page (D-197).
+inline constexpr Info tabEq        { "", "EQ Page",
+    "Six bands on the finished sound, last of all but the ceiling: cuts at both ends, two shelves and two bells." };
+inline constexpr Info eqPanel      { "", "Output EQ",
+    "The EQ's curve with a dot for each band, and the chosen band's controls under it." };
+inline constexpr Info eqGraph      { "", "EQ Curve",
+    "The white line is what the EQ does. Behind it, filled, the sound coming out; the thin line is the sound going in. Drag a dot." };
+inline constexpr Info eqDot        { "", "EQ Dot",
+    "Drag it: sideways for frequency, up and down for gain. Scroll for width or slope. Double-click puts it back. Arrow keys, Page Up and Down, Enter and Delete do the same." };
+inline constexpr Info eqFlat       { "", "Flat",
+    "Puts all six bands back where they start: both cuts off, everything else at 0 dB." };
+inline constexpr Info eqPick_lowCut { "", "Show EQ Low Cut",
+    "Shows the low cut's own controls under the curve." };
+inline constexpr Info eqPick_lowShelf { "", "Show EQ Low Shelf",
+    "Shows the low shelf's own controls under the curve." };
+inline constexpr Info eqPick_bell1 { "", "Show EQ Bell 1",
+    "Shows the bell 1's own controls under the curve." };
+inline constexpr Info eqPick_bell2 { "", "Show EQ Bell 2",
+    "Shows the bell 2's own controls under the curve." };
+inline constexpr Info eqPick_highShelf { "", "Show EQ High Shelf",
+    "Shows the high shelf's own controls under the curve." };
+inline constexpr Info eqPick_highCut { "", "Show EQ High Cut",
+    "Shows the high cut's own controls under the curve." };
 // The Meters page (Stage F-2, D-131).
 inline constexpr Info goniometer   { "", "Goniometer",
     "The output's last few milliseconds, left against right. Straight up is mono; a wide round cloud is wide; flat across is out of phase and cancels in mono." };

@@ -39,10 +39,11 @@ namespace {
 //  21  The grains' Octave (D-186), off in older projects
 //  22  The grains' own sends to the delay and the shimmer (D-190), at 0 in older projects
 //  23  The four envelopes for any knob (D-193): their Amounts, 0 in older projects, and "envelopes", what they are on
-constexpr int kStateVersion = 23;
+//  24  The output EQ (D-197), flat in older projects, as it is by default
+constexpr int kStateVersion = 24;
 
 // The version each parameter first appeared in. Never changes for an ID.
-constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21, kGrainSends = 22, kAnyKnob = 23;
+constexpr int kPhase1 = 1, kPhase2 = 2, kPanner = 3, kSolo = 4, kRoom = 5, kHorizon = 6, kSides = 7, kBelow = 8, kBreath = 9, kShaper = 10, kTexture = 11, kKeep = 12, kGrain = 13, kGrainRoom = 14, kEnv = 15, kRouting = 16, kMacros = 17, kShine = 18, kBright = 19, kSoften = 20, kOctave = 21, kGrainSends = 22, kAnyKnob = 23, kEq = 24;
 
 // delay.time's choices: quarter notes, or bars of the host's. Never reordered.
 struct DelayNote { const char* name; double quarters; double bars; };
@@ -438,6 +439,41 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParalluxProcessor::layout()
     // The four envelopes for any knob (D-193).
     for (const auto* i : { &P::env1Amt, &P::env2Amt, &P::env3Amt, &P::env4Amt })
         fl (*i, steps (-100.0f, 100.0f, 10), 0.0f, signedPct, kAnyKnob);
+
+    // The output EQ (D-197): frequencies by octaves, as they are heard. Its bands' own ranges are the page's.
+    auto byOctave = [] (float lo, float hi, int perUnit)
+    {
+        auto snap = [perUnit] (float a, float b, float v) { return juce::jlimit (a, b, float (std::round (double (v) * perUnit) / perUnit)); };
+        NormalisableRange<float> r { lo, hi,
+            [snap] (float a, float b, float p) { return snap (a, b, float (double (a) * std::pow (double (b) / double (a), double (p)))); },
+            [] (float a, float b, float v) { return float (std::log (double (v) / double (a)) / std::log (double (b) / double (a))); }, snap };
+        r.interval = 1.0f / float (perUnit);
+        return r;
+    };
+    auto gain = [] (float v, int) { return (v > 0.0f ? "+" : "") + String (v, 1) + " dB"; };
+    auto wide = [] (float v, int) { return String (v, 2) + " oct"; };
+    std::function<float (const String&)> fromHz = [] (const String& s) { return s.getFloatValue() * (s.containsIgnoreCase ("k") ? 1000.0f : 1.0f); };
+    choice (P::eqOn, { "Off", "On" }, 1, kEq);
+    choice (P::eqLowCutOn, { "Off", "On" }, 0, kEq);
+    fl (P::eqLowCutHz, byOctave (20.0f, 2000.0f, 1), 30.0f, hz, kEq, fromHz);
+    choice (P::eqLowCutSlope, { "12 dB", "24 dB", "48 dB" }, 1, kEq);
+    choice (P::eqLowShelfOn, { "Off", "On" }, 1, kEq);
+    fl (P::eqLowShelfHz, byOctave (20.0f, 2000.0f, 1), 100.0f, hz, kEq, fromHz);
+    fl (P::eqLowShelfDb, steps (-px::Eq::kMostDb, px::Eq::kMostDb, 10), 0.0f, gain, kEq);
+    choice (P::eqBell1On, { "Off", "On" }, 1, kEq);
+    fl (P::eqBell1Hz, byOctave (20.0f, 20000.0f, 1), 400.0f, hz, kEq, fromHz);
+    fl (P::eqBell1Db, steps (-px::Eq::kMostDb, px::Eq::kMostDb, 10), 0.0f, gain, kEq);
+    fl (P::eqBell1Oct, byOctave (px::Eq::kNarrowest, px::Eq::kWidest, 100), 1.0f, wide, kEq);
+    choice (P::eqBell2On, { "Off", "On" }, 1, kEq);
+    fl (P::eqBell2Hz, byOctave (20.0f, 20000.0f, 1), 2500.0f, hz, kEq, fromHz);
+    fl (P::eqBell2Db, steps (-px::Eq::kMostDb, px::Eq::kMostDb, 10), 0.0f, gain, kEq);
+    fl (P::eqBell2Oct, byOctave (px::Eq::kNarrowest, px::Eq::kWidest, 100), 1.0f, wide, kEq);
+    choice (P::eqHighShelfOn, { "Off", "On" }, 1, kEq);
+    fl (P::eqHighShelfHz, byOctave (500.0f, 20000.0f, 1), 8000.0f, hz, kEq, fromHz);
+    fl (P::eqHighShelfDb, steps (-px::Eq::kMostDb, px::Eq::kMostDb, 10), 0.0f, gain, kEq);
+    choice (P::eqHighCutOn, { "Off", "On" }, 0, kEq);
+    fl (P::eqHighCutHz, byOctave (500.0f, 20000.0f, 1), 18000.0f, hz, kEq, fromHz);
+    choice (P::eqHighCutSlope, { "12 dB", "24 dB", "48 dB" }, 1, kEq);
     return l;
 }
 
@@ -508,6 +544,12 @@ ParalluxProcessor::ParalluxProcessor()
     for (std::size_t k = 0; k < kBelows; ++k) pBelow[k] = raw (*below[k]);
     const P::Info* assigned[kEnvelopes] { &P::env1Amt, &P::env2Amt, &P::env3Amt, &P::env4Amt };
     for (int n = 0; n < kEnvelopes; ++n) { pAssigned[std::size_t (n)] = raw (*assigned[n]); draw (n, {}); }
+    pEqOn = raw (P::eqOn);
+    const P::Info* eq[px::Eq::kBands][5] { { &P::eqLowCutOn, &P::eqLowCutHz, nullptr, nullptr, &P::eqLowCutSlope }, { &P::eqLowShelfOn, &P::eqLowShelfHz, &P::eqLowShelfDb, nullptr, nullptr },
+                                           { &P::eqBell1On, &P::eqBell1Hz, &P::eqBell1Db, &P::eqBell1Oct, nullptr }, { &P::eqBell2On, &P::eqBell2Hz, &P::eqBell2Db, &P::eqBell2Oct, nullptr },
+                                           { &P::eqHighShelfOn, &P::eqHighShelfHz, &P::eqHighShelfDb, nullptr, nullptr }, { &P::eqHighCutOn, &P::eqHighCutHz, nullptr, nullptr, &P::eqHighCutSlope } };
+    for (std::size_t b = 0; b < pEq.size(); ++b) for (std::size_t k = 0; k < 5; ++k) pEq[b][k] = eq[b][k] != nullptr ? raw (*eq[b][k]) : nullptr;
+    chain.setEqTap (tap.get());
 }
 
 ParalluxProcessor::~ParalluxProcessor() { px::crashlog::detach(); }
@@ -532,7 +574,7 @@ void ParalluxProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     metering = false;
     publish ({});
     publishSignal();
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns(); shownEqHeld.store (chain.eqHeld(), std::memory_order_relaxed);
 
     monoRight.assign (std::size_t (juce::jmax (1, maxBlockSize)), 0.0f);
     setLatencySamples (px::Chain::latencySamples());
@@ -569,9 +611,27 @@ bool ParalluxProcessor::isBusesLayoutSupported (const BusesLayout& l) const
     return l.inputBuses.size() == 1;
 }
 
+px::EqSettings ParalluxProcessor::eqSettings() const noexcept
+{
+    px::EqSettings s;
+    s.on = pEqOn->load() > 0.5f;
+    for (std::size_t b = 0; b < pEq.size(); ++b)
+    {
+        const auto& from = pEq[b];
+        auto& to = s.band[b];
+        to.on = from[0]->load() > 0.5f;
+        to.hz = from[1]->load();
+        if (from[2] != nullptr) to.db = from[2]->load();
+        if (from[3] != nullptr) to.octaves = from[3]->load();
+        if (from[4] != nullptr) to.slope = juce::roundToInt (from[4]->load());
+    }
+    return s;
+}
+
 px::Params ParalluxProcessor::readParams (bool macros) const noexcept
 {
     px::Params p;
+    p.eq = eqSettings();
     p.own[0] = ownBits[0].load (std::memory_order_relaxed);
     p.own[1] = ownBits[1].load (std::memory_order_relaxed);
     p.axis    = pAxis->load() / 100.0f;
@@ -808,7 +868,7 @@ double ParalluxProcessor::getTailLengthSeconds() const
             for (int n = 0; n < kEnvelopes; ++n) at[n] = (which >> n) & 1 ? 1.0f : 0.0f;
             tail = juce::jmax (tail, tailOf (p.withEnvelopes (at).onAxis()));
         }
-    return tail;
+    return tail + px::Eq::ringSeconds (p.eq);
 }
 
 double ParalluxProcessor::tailOf (const px::Params& p) noexcept
@@ -1047,7 +1107,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             float* r = buffer.getWritePointer (1);
             for (int i = 0; i < n; ++i) l[i] = r[i] = 0.5f * (l[i] + r[i]);
         }
-        shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
+        shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns(); shownEqHeld.store (chain.eqHeld(), std::memory_order_relaxed);
         shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
         shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
         shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1087,7 +1147,7 @@ void ParalluxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         publish (meter.read());
         publishSignal();
     }
-    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns();
+    shownSweep.store (chain.sweep(), std::memory_order_relaxed); showScoop(); showRuns(); shownEqHeld.store (chain.eqHeld(), std::memory_order_relaxed);
     shownHits.store (chain.envelopes().hits(), std::memory_order_relaxed);
     shownTexSound.store (float (chain.texture().heard()), std::memory_order_relaxed);
     shownTexOpen.store (float (chain.texture().open()), std::memory_order_relaxed);
@@ -1134,6 +1194,20 @@ void ParalluxProcessor::setCurrentProgram (int index)
 void ParalluxProcessor::wake (const juce::String& id)
 {
     namespace P = px::param;
+    // A band of the EQ turned while it, or the whole EQ, is off: both on (D-197). Its own switch is only itself.
+    if (id.startsWith ("eq."))
+    {
+        const auto band = id.upToLastOccurrenceOf (".", false, false) + ".on";
+        if (id == band || id == P::eqOn.id) return;
+        for (const auto& i : { band, juce::String (P::eqOn.id) })
+            if (auto* q = params.getParameter (i); q != nullptr && q->getValue() < 0.5f)
+            {
+                q->beginChangeGesture();
+                q->setValueNotifyingHost (1.0f);
+                q->endChangeGesture();
+            }
+        return;
+    }
     const bool echoRow = isEffectSend (id) && id.startsWith ("delay."), haloRow = isEffectSend (id) && id.startsWith ("shimmer.");
     const bool echoKnob = ! echoRow && id.startsWith ("delay."), haloKnob = ! haloRow && id.startsWith ("shimmer.");
     const bool reverbRow = id.startsWith ("reverb.");
