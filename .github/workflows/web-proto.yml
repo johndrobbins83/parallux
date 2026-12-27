@@ -1,11 +1,19 @@
-# The envelope test page's engine (web-proto/envelope), built as WebAssembly and checked against the native build. By hand:
-#   gh workflow run web-proto.yml
-#   gh run download <the run's number> -n envelope-engine -D web-proto/envelope
-#   node web-proto/envelope/pack.mjs
+# A test page's engine (web-proto/envelope, web-proto/eq), built as WebAssembly and checked against the native build. By hand:
+#   gh workflow run web-proto.yml -f page=eq
+#   gh run download <the run's number> -n eq-engine -D web-proto/eq
+#   node web-proto/eq/pack.mjs
 name: Test page engine
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      page:
+        type: choice
+        options: [eq, envelope]
+        default: eq
 permissions:
   contents: read
+env:
+  PAGE: ${{ inputs.page }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -18,16 +26,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32
       - name: Build both
         run: |
-          bash web-proto/envelope/build.sh & web=$!
+          bash "web-proto/$PAGE/build.sh" & web=$!
           mkdir -p native
-          clang++-18 -std=c++17 -O3 -ffast-math -Idsp web-proto/envelope/test.cpp -o native/test
+          clang++-18 -std=c++17 -O3 -ffast-math -Idsp "web-proto/$PAGE/test.cpp" -o native/test
           wait $web
       - name: Check
         run: |
           native/test native
-          node web-proto/envelope/test.mjs web-proto/envelope/envelope.wasm native
+          node "web-proto/$PAGE/test.mjs" "web-proto/$PAGE/$PAGE.wasm" native
       - uses: actions/upload-artifact@v6
         with:
-          name: envelope-engine
-          path: web-proto/envelope/envelope.wasm
+          name: ${{ inputs.page }}-engine
+          path: web-proto/${{ inputs.page }}/${{ inputs.page }}.wasm
           retention-days: 30
