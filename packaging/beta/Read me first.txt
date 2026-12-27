@@ -36,24 +36,16 @@ the zip, Properties, tick Unblock, and unzip again.
 To remove it: "Uninstall Parallux.cmd".
 
 
-NEW IN BETA 2
+NEW IN BETA 3
 -------------
-- A CHECKLIST in Send Feedback: what we most need tried, to mark as you go.
-  See HOW TO SEND FEEDBACK below.
-- Scoop (ADVANCED, Below page) calms the booming notes the deep places add,
-  on pads and bells most of all. It is on by itself; turn it down to compare.
-- Soften (ADVANCED, Grains page) stops the grains ticking on long pads and bells.
-- Grains: Octave throws grains an octave up, down or both, and Scale has three
-  7th chords, DOM7, MAJ7 and MIN7.
-- The delay, reverb and shimmer knobs on the L C R page are heard as soon as
-  you turn them.
-- A notice when a newer Parallux is out (see PRIVACY).
-- At Land the game screen is a recording studio now, and the way down is grimmer.
+- Envelopes (ADVANCED, Envelopes page): four envelopes that you draw on one
+  large graph, each moving any of 50 knobs every time the sound hits. Pick a
+  knob, pick a shape, then drag its dots and bend its lines.
+- The grains have their own sends: a GRAINS column on the L C R page puts them
+  through the reverb, the delay and the shimmer.
 
-- Readable Text starts on if your Windows text size is set above 100%.
-
-Projects saved with beta 1 open as they sounded: Scoop and Soften stay off in
-them. A new Parallux and the presets have them on.
+Projects saved with beta 1 or 2 open as they sounded. The four small envelopes
+they may use are behind FIELD SHAPES, at the top right of the Envelopes page.
 
 
 WHAT TO TRY (about an hour, spread over a few days is better)

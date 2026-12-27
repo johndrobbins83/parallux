@@ -30,12 +30,12 @@ inline const Item kItems[] {
     { "setup",      "Change the setup",    "Change the sample rate or the buffer size with the project open.", true },
     { "many",       "Many at once",        "Put Parallux on 8 or more tracks. Does the CPU or the audio struggle?", true },
     { "drawer",     "The Advanced drawer", "Open each page and turn a few knobs. Does each do what its name says?", true },
-    // New in beta 2.
-    { "b2.scoop",   "Scoop",               "Below page: on a pad or bells in Deep Sea, turn Scoop from 0 to full. The booming note should calm without the sound going thin.", false },
-    { "b2.soften",  "Soften",              "Grains page: with Grains up on a long pad, take Soften from 0 to 40% and higher. Does the ticking go?", false },
-    { "b2.octave",  "Octave and 7ths",     "Grains page: try Octave +1, -1 and Both, and the DOM7, MAJ7 and MIN7 scales.", false },
-    { "b2.lcr",     "Delay and reverb",    "L C R page: each knob should be heard as soon as you turn it.", false },
-    { "b2.update",  "Update notice",       "If a notice ever says a newer Parallux is out, does its button take you to the download page?", false },
+    // New in beta 3.
+    { "b3.envelope", "Draw an envelope",   "Envelopes page: over drums, put one on the reverb send, pick Pluck and drag its dots. Each hit should throw reverb, without clicks.", false },
+    { "b3.four",     "Four at once",       "Envelopes page: put all four envelopes on different knobs. Anything that clicks, sticks or struggles?", false },
+    { "b3.saved",    "Envelopes saved",    "Save a project with an envelope drawn, close your DAW and open it again. Is its shape the same?", false },
+    { "b3.grains",   "Grains' own sends",  "L C R page: with Grains up, turn the three knobs under GRAINS. The grains should go to the reverb, the delay and the shimmer.", false },
+    { "b3.update",   "Update notice",      "If you had beta 2: did a button say that a newer Parallux was out, and take you to the download page?", false },
 };
 inline constexpr int kCount = int (sizeof (kItems) / sizeof (kItems[0]));
 

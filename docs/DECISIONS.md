@@ -3462,3 +3462,10 @@ plugin: plugin/EnvPanel, and plugin/Knobs.h for the 50 knobs' names, controls an
   each frame is not. So the page runs off the window's own clock, its bars and figure change ten times a second, and the
   front panel's guard lamp, grille and correlation meter are drawn fifteen times a second, not thirty, and without their
   words. Now 4.1 to 4.2% against 4.3 to 4.4%.
+
+**D-195 · Beta 3 packaged (2026-12-27).** John: "Can you update the zips please". Claude's calls:
+- Named beta 3, not beta 2 made again: beta 2 is out, so under the same name its testers would never see the update notice,
+  and a crash report could not be matched to its build.
+- What is in it: the grains' own sends (D-190) and the four envelopes (D-192 to D-194). The six-band EQ, meant for beta 3,
+  is not ready and goes in the next one.
+- Both Read Me files have NEW IN BETA 3 in place of beta 2's, and the checklist five new checkpoints, with new ids (D-187).
