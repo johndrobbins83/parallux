@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallux - EQ test page</title>
+<style>
+  :root { color-scheme: dark; --on:#f08a2c; }
+  * { box-sizing:border-box; }
+  body { background:#101013; color:#e9e9ee; font:15px/1.5 system-ui,sans-serif; margin:0; padding:24px; }
+  main { max-width:1000px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 2px; letter-spacing:.08em; }
+  h2 { font-size:16px; color:#ffcf7a; margin:0 0 6px; }
+  p { margin:0 0 10px; } .note { color:#aaaab6; }
+  section { border:1px solid #33333c; border-radius:10px; padding:16px 18px; margin:16px 0; background:#17171b; }
+  .row { display:grid; grid-template-columns:150px 1fr 100px; gap:14px; align-items:center; margin:9px 0; }
+  .row[hidden] { display:none; }
+  input[type=range] { width:100%; accent-color:var(--on); }
+  .val { text-align:right; font-variant-numeric:tabular-nums; }
+  button, input[type=file]::file-selector-button { background:#26262d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button[aria-pressed=true] { background:#9a4f10; border-color:#f08a2c; }
+  :focus-visible { outline:2px solid #ffcf7a; outline-offset:2px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .tabs { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:12px 0; }
+  .tabs button { text-align:left; border-width:2px; min-width:0; padding:8px 10px; }
+  .tabs b { display:block; color:var(--c); white-space:nowrap; } .tabs span { display:block; font-size:13px; color:#c9c9d2; }
+  .tabs button[aria-pressed=true] { background:#22222a; border-color:var(--c); }
+  svg { width:100%; display:block; background:#0b0b0d; border-radius:8px; touch-action:none; user-select:none; }
+  svg text { fill:#aaaab6; font:13px system-ui,sans-serif; }
+  .pt { cursor:grab; } .pt text { fill:#0b0b0d; font-weight:700; pointer-events:none; } .pt.off text { fill:#e9e9ee; }
+  svg .pt:focus { outline:none; } svg .pt:focus circle { stroke:#ffcf7a; stroke-width:4; }
+  textarea { width:100%; height:140px; background:#0b0b0d; color:#e9e9ee; border:1px solid #4a4a56; border-radius:7px; font:12px monospace; }
+  @media (max-width:600px) { body { padding:12px; } section { padding:12px; } .row { grid-template-columns:88px 1fr 78px; gap:8px; } .tabs { grid-template-columns:repeat(3,1fr); } svg text { font-size:22px; } }
+</style>
+<main>
+  <h1>EQ</h1>
+  <p class="note">A test page: nothing here is in the plugin yet. The sound goes through the plugin itself, then this EQ, last of all but the ceiling.</p>
+
+  <section>
+    <h2>Sound</h2>
+    <div class="controls"><button id="play">Play</button><span id="loops" class="controls" style="margin:0"></span><label>Yours: <input type="file" id="file" accept="audio/*"></label></div>
+    <div class="row"><label for="axis">Axis</label><input type="range" id="axis" min="-100" max="100"><span class="val" id="axisV"></span></div>
+    <div class="controls"><button id="earth" aria-pressed="true">Earth</button><button id="water" aria-pressed="false">Water</button><button id="mono" aria-pressed="false">Mono</button></div>
+    <div class="row"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100"><span class="val" id="volV"></span></div>
+    <p class="note" id="say" role="status"></p>
+  </section>
+
+  <section id="eq">
+    <div class="controls"><button id="on" aria-pressed="true">EQ on</button><span>Start from:</span><span id="scenes" class="controls" style="margin:0"></span></div>
+    <svg id="graph" viewBox="0 0 1000 400" role="group" aria-label="The EQ's curve, a dot for each band"></svg>
+    <p class="note" style="margin-top:8px">Drag a dot: sideways for frequency, up or down for gain. Scroll over it for bandwidth or slope. Double-click to put it back. The filled shape is the sound coming out, the thin line the sound going in.</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="row"><span id="bandName"></span><span><button id="bandOn"></button></span><span></span></div>
+    <div class="row"><label for="hz">Frequency</label><input type="range" id="hz" min="0" max="1000"><span class="val" id="hzV"></span></div>
+    <div class="row" id="dbRow"><label for="db">Gain</label><input type="range" id="db" min="-150" max="150"><span class="val" id="dbV"></span></div>
+    <div class="row" id="octRow"><label for="oct">Bandwidth</label><input type="range" id="oct" min="0" max="1000"><span class="val" id="octV"></span></div>
+    <div class="row" id="slopeRow"><span>Slope</span><span class="controls" style="margin:0" id="slopes"></span><span></span></div>
+    <p class="note" id="held" role="status">&nbsp;</p>
+  </section>
+
+  <section>
+    <h2>Tell me what you picked</h2>
+    <textarea id="settings" readonly aria-label="Your settings, to paste back"></textarea>
+    <div class="controls"><button id="copy">Copy settings</button><button id="reset">Start again</button></div>
+  </section>
+</main>
+<script>
+const WASM = '@@WASM@@';
+const LOOPS = @@LOOPS@@;
+const ENGINE = `
+function engine (bytes, rate) {
+  const module = new WebAssembly.Module (bytes), imports = {};
+  for (const i of WebAssembly.Module.imports (module)) (imports[i.module] ??= {})[i.name] = () => 52;
+  const x = new WebAssembly.Instance (module, imports).exports;
+  x._initialize?.(); x.eq_init (rate);
+  return x;
+}
+function settings (x, s) {
+  x.eq_place (s.axis / 100, s.water ? 1 : 0); x.eq_on (s.on ? 1 : 0);
+  s.band.forEach ((b, i) => x.eq_band (i, b.on ? 1 : 0, b.hz, b.db, b.oct, b.slope));
+}
+`;
+const WORKLET = ENGINE + `
+registerProcessor ('page', class extends AudioWorkletProcessor {
+  constructor (o) {
+    super();
+    this.x = engine (o.processorOptions.bytes, sampleRate);
+    this.frame = 0; this.gain = 0; this.playing = false; this.later = []; this.monoNow = 0; this.volNow = 0; this.tell = 0; this.held = 1;
+    this.s = o.processorOptions.state; settings (this.x, this.s);
+    this.port.onmessage = ({ data: m }) => {
+      if (m.state) { this.s = m.state; settings (this.x, this.s); }
+      if (m.loop) this.later.push (() => { this.loop = m.loop; this.frame = 0; this.x.eq_clear(); });
+      if (m.play !== undefined) this.later.push (() => { if (m.play) { this.frame = 0; this.x.eq_clear(); } this.playing = m.play; });
+    };
+  }
+  // Out: what is heard; then, for the picture, the sound as it goes into the EQ and as it comes out.
+  process (_, [out, before, after]) {
+    const x = this.x, n = out[0].length, s = this.s;
+    if (this.later.length && this.gain <= 0) for (const f of this.later.splice (0)) f();
+    if (! this.loop || ! this.playing) { this.gain = 0; return true; }
+    const { left, right, beats } = this.loop, len = left.length, m = x.memory.buffer, L = new Float32Array (m, x.eq_left(), n), R = new Float32Array (m, x.eq_right(), n), most = x.eq_max_block();
+    for (let i = 0; i < n; ++i) { const k = (this.frame + i) % len; L[i] = left[k]; R[i] = right[k]; }
+    x.eq_song (beats * 60 * sampleRate / len, this.frame * beats / len);
+    x.eq_process (n);
+    const B = new Float32Array (m, x.eq_before(), most * 2);
+    before[0].set (B.subarray (0, n)); before[1].set (B.subarray (most, most + n)); after[0].set (L); after[1].set (R);
+    const step = 1 / (0.006 * sampleRate), to = this.later.length ? 0 : 1, g = 1 - Math.exp (-1 / (0.01 * sampleRate));
+    for (let i = 0; i < n; ++i) {
+      this.gain = to > this.gain ? Math.min (to, this.gain + step) : Math.max (to, this.gain - step);
+      this.monoNow += ((s.mono ? 1 : 0) - this.monoNow) * g; this.volNow += (Math.pow (s.vol / 100, 2) - this.volNow) * g;
+      const mid = 0.5 * (L[i] + R[i]), v = this.gain * this.volNow;
+      out[0][i] = (L[i] + (mid - L[i]) * this.monoNow) * v; out[1][i] = (R[i] + (mid - R[i]) * this.monoNow) * v;
+    }
+    this.frame += n; this.held = Math.min (this.held, x.eq_held());
+    if ((this.tell += n) > sampleRate / 5) { this.tell = 0; this.port.postMessage ({ held: this.held }); this.held = 1; }
+    return true;
+  }
+});
+`;
+const $ = id => document.getElementById (id), SVG = 'http://www.w3.org/2000/svg';
+const bytes = Uint8Array.from (atob (WASM), c => c.charCodeAt (0));
+const clamp = (v, a, b) => Math.min (b, Math.max (a, v));
+// As eq.h: the lowest and highest each may go, and where each starts.
+const BANDS = [
+  { name: 'Low cut',    colour: '#ff8f7a', cut: true, lo: 20, hi: 2000,   def: { on: false, hz: 30, db: 0, oct: 1, slope: 1 } },
+  { name: 'Low shelf',  colour: '#f0b32c', lo: 20, hi: 2000,              def: { on: true, hz: 100, db: 0, oct: 1, slope: 1 } },
+  { name: 'Bell 1',     colour: '#7fdc8f', bell: true, lo: 20, hi: 20000, def: { on: true, hz: 400, db: 0, oct: 1, slope: 1 } },
+  { name: 'Bell 2',     colour: '#5fd3d3', bell: true, lo: 20, hi: 20000, def: { on: true, hz: 2500, db: 0, oct: 1, slope: 1 } },
+  { name: 'High shelf', colour: '#6cb2ff', lo: 500, hi: 20000,            def: { on: true, hz: 8000, db: 0, oct: 1, slope: 1 } },
+  { name: 'High cut',   colour: '#c3a3ff', cut: true, lo: 500, hi: 20000, def: { on: false, hz: 18000, db: 0, oct: 1, slope: 1 } },
+];
+const SLOPES = ['12 dB', '24 dB', '48 dB'], MOST = 15;
+let x, state, sel = 2, drag = null, held = 1, heldSince = 0;
+let ctx, node, opening, current = 'drum-loop', playing = false, own = null, looks = [];
+const flat = () => BANDS.map (b => ({ ...b.def }));
+const fresh = () => ({ on: true, axis: 0, water: false, mono: false, vol: 70, band: flat() });
+const SCENES = {
+  'Flat': [],
+  'Clear the mud': [[0, { on: true, hz: 40, slope: 1 }], [2, { hz: 280, db: -5, oct: 1.4 }], [4, { hz: 6000, db: 2 }]],
+  'Softer top': [[3, { hz: 3200, db: -3.5, oct: 1.2 }], [4, { hz: 9000, db: -5 }]],
+  'Warm and full': [[1, { hz: 140, db: 4 }], [3, { hz: 3500, db: -2, oct: 2 }], [5, { on: true, hz: 14000, slope: 0 }]],
+  'Telephone': [[0, { on: true, hz: 400, slope: 2 }], [3, { hz: 1500, db: 6, oct: 1 }], [5, { on: true, hz: 3200, slope: 2 }]],
+};
+
+// ---- the graph ---------------------------------------------------------------
+const W = 1000, H = 400, TOP = 14, BOTTOM = 372, MID = (TOP + BOTTOM) / 2, REACH = 18;       // REACH: dB from the middle to an edge
+const xOf = hz => W * Math.log (hz / 20) / Math.log (1000), hzOf = px => 20 * Math.pow (1000, px / W);
+const yOf = db => MID - db * (MID - TOP) / REACH, dbOf = y => (MID - y) * REACH / (MID - TOP);
+const make = (tag, a, parent) => { const n = document.createElementNS (SVG, tag); for (const k in a) n.setAttribute (k, a[k]); parent.append (n); return n; };
+const tidyHz = v => v < 1000 ? Math.round (v) + ' Hz' : (v / 1000).toFixed (v < 10000 ? 2 : 1) + ' kHz';
+const tidyDb = v => (v > 0 ? '+' : '') + v.toFixed (1) + ' dB';
+const G = {};
+function build () {
+  const g = $('graph');
+  for (const db of [-15, -10, -5, 0, 5, 10, 15]) { make ('line', { x1: 0, x2: W, y1: yOf (db), y2: yOf (db), stroke: db ? '#202027' : '#4a4a56' }, g); make ('text', { x: 6, y: yOf (db) - 4 }, g).textContent = (db > 0 ? '+' : '') + db; }
+  for (const hz of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { make ('line', { x1: xOf (hz), x2: xOf (hz), y1: 0, y2: BOTTOM, stroke: '#202027' }, g); make ('text', { x: xOf (hz), y: H - 8, 'text-anchor': 'middle' }, g).textContent = hz < 1000 ? hz : hz / 1000 + 'k'; }
+  G.after = make ('path', { fill: '#5c5c70', opacity: 0.45 }, g); G.before = make ('path', { fill: 'none', stroke: '#9a9ab0', 'stroke-width': 1.5, opacity: 0.8 }, g);
+  G.one = make ('path', { opacity: 0.28 }, g); G.all = make ('path', { fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+  G.pts = BANDS.map ((b, i) => {
+    const p = make ('g', { class: 'pt', tabindex: 0, role: 'slider', 'aria-label': b.name, 'aria-valuemin': b.cut ? b.lo : -MOST, 'aria-valuemax': b.cut ? b.hi : MOST }, g);
+    make ('circle', { r: 13, 'stroke-width': 3 }, p); make ('text', { 'text-anchor': 'middle', y: 5 }, p).textContent = i + 1; p.dataset.band = i;
+    p.addEventListener ('focus', () => { if (sel !== i) { sel = i; refresh(); } });
+    return p;
+  });
+}
+function curve (b) { let d = ''; for (let px = 0; px <= W; px += 4) d += (px ? 'L' : 'M') + px + ' ' + clamp (yOf (x.eq_curve (b, hzOf (px))), -20, H + 20).toFixed (1); return d; }
+function draw () {
+  G.all.setAttribute ('d', curve (-1)); G.all.setAttribute ('stroke', state.on ? '#fff' : '#77778a');
+  G.one.setAttribute ('d', curve (sel) + `L${W} ${MID}L0 ${MID}Z`); G.one.setAttribute ('fill', BANDS[sel].colour);
+  G.pts.forEach ((p, i) => {
+    const b = state.band[i], live = b.on && state.on, c = BANDS[i].colour;
+    p.setAttribute ('transform', `translate(${clamp (xOf (b.hz), 14, W - 14)} ${yOf (BANDS[i].cut ? 0 : b.db)})`); p.classList.toggle ('off', ! live);
+    p.firstChild.setAttribute ('fill', live ? c : '#17171b'); p.firstChild.setAttribute ('stroke', i === sel ? '#fff' : live ? '#0b0b0d' : c);
+    p.setAttribute ('aria-valuenow', BANDS[i].cut ? Math.round (b.hz) : b.db); p.setAttribute ('aria-valuetext', words (i));
+  });
+}
+function words (i) {
+  const b = state.band[i], k = BANDS[i];
+  return (b.on ? '' : 'off, ') + tidyHz (b.hz) + (k.cut ? ', ' + SLOPES[b.slope] + ' an octave' : ', ' + tidyDb (b.db)) + (k.bell ? ', ' + b.oct.toFixed (2) + ' octaves wide' : '');
+}
+const spot = ev => { const r = $('graph').getBoundingClientRect(); return { x: (ev.clientX - r.left) * W / r.width, y: (ev.clientY - r.top) * H / r.height }; };
+function under (s) {
+  // The chosen one first where two lie together.
+  const far = i => { const b = state.band[i]; return Math.hypot (clamp (xOf (b.hz), 14, W - 14) - s.x, yOf (BANDS[i].cut ? 0 : b.db) - s.y) - (i === sel ? 6 : 0); };
+  const best = BANDS.map ((_, i) => i).sort ((a, b) => far (a) - far (b))[0];
+  return far (best) < 26 ? best : -1;
+}
+const setHz = (i, v) => { state.band[i].hz = clamp (v, BANDS[i].lo, BANDS[i].hi); };
+const setDb = (i, v) => { v = clamp (v, -MOST, MOST); state.band[i].db = Math.abs (v) < 0.25 ? 0 : Math.round (v * 10) / 10; };
+const setOct = (i, v) => { state.band[i].oct = clamp (v, 0.1, 4); };
+const back = i => { state.band[i] = { ...BANDS[i].def }; };
+// Turning a band by hand turns it on, and the EQ with it: a knob turned is heard.
+const wake = i => { state.band[i].on = true; state.on = true; };
+function wider (i, by) { const k = BANDS[i], b = state.band[i]; if (k.bell) setOct (i, b.oct * Math.pow (1.12, by)); else if (k.cut) b.slope = clamp (b.slope + Math.sign (by), 0, 2); else return; wake (i); }
+let lastPress = { t: -1e9, i: -1 };
+function wireGraph () {
+  const g = $('graph');
+  g.addEventListener ('pointerdown', ev => {
+    const s = spot (ev), i = under (s); if (i < 0) return;
+    ev.preventDefault(); sel = i; G.pts[i].focus ({ preventScroll: true });
+    if (ev.timeStamp - lastPress.t < 400 && lastPress.i === i) { back (i); lastPress = { t: -1e9, i: -1 }; changed(); return; }
+    lastPress = { t: ev.timeStamp, i }; drag = { i, from: s, hz: state.band[i].hz, db: state.band[i].db, moved: false }; g.setPointerCapture (ev.pointerId); refresh();
+  });
+  g.addEventListener ('pointermove', ev => {
+    if (! drag) return;
+    const s = spot (ev), dx = s.x - drag.from.x, dy = s.y - drag.from.y;
+    if (! drag.moved && Math.hypot (dx, dy) < 3) return;
+    if (! drag.moved) { drag.moved = true; lastPress = { t: -1e9, i: -1 }; wake (drag.i); }
+    setHz (drag.i, hzOf (xOf (drag.hz) + dx)); if (! BANDS[drag.i].cut) setDb (drag.i, dbOf (yOf (drag.db) + dy)); changed();
+  });
+  for (const e of ['pointerup', 'pointercancel']) g.addEventListener (e, () => { drag = null; });
+  let turned = 0;
+  g.addEventListener ('wheel', ev => {
+    const i = under (spot (ev)); if (i < 0) return;
+    ev.preventDefault(); sel = i;
+    turned += ev.deltaMode ? ev.deltaY * 33 : ev.deltaY; const need = BANDS[i].cut ? 90 : 30, by = Math.trunc (turned / need); if (! by) return;
+    turned -= by * need; wider (i, BANDS[i].cut ? -Math.sign (by) : -clamp (by, -3, 3)); changed();
+  }, { passive: false });
+  g.addEventListener ('keydown', ev => {
+    const i = +(document.activeElement.dataset?.band ?? -1); if (i < 0) return;
+    const big = ev.shiftKey ? 5 : 1, b = state.band[i];
+    const act = { ArrowUp: () => BANDS[i].cut ? setHz (i, b.hz * Math.pow (2, big / 12)) : setDb (i, b.db + 0.5 * big), ArrowDown: () => BANDS[i].cut ? setHz (i, b.hz * Math.pow (2, -big / 12)) : setDb (i, b.db - 0.5 * big),
+      ArrowRight: () => setHz (i, b.hz * Math.pow (2, big / 12)), ArrowLeft: () => setHz (i, b.hz * Math.pow (2, -big / 12)), PageUp: () => wider (i, 1), PageDown: () => wider (i, -1) }[ev.key];
+    if (act) { act(); wake (i); } else if (ev.key === 'Delete' || ev.key === 'Backspace') back (i); else if (ev.key === ' ' || ev.key === 'Enter') b.on = ! b.on; else return;
+    ev.preventDefault(); changed();
+  });
+}
+function spectrum () {
+  if (! looks.length) return;
+  looks.forEach (({ look, bins }, n) => {
+    look.getFloatFrequencyData (bins);
+    const per = ctx.sampleRate / look.fftSize; let d = '', any = false;
+    for (let px = 0; px <= W; px += 8) {
+      // The loudest within the step, tilted 4.5 dB an octave so that music lies about level.
+      const a = Math.max (1, Math.floor (hzOf (px - 4) / per)), z = Math.min (bins.length - 1, Math.max (a, Math.ceil (hzOf (px + 4) / per)));
+      let v = -200; for (let k = a; k <= z; ++k) v = Math.max (v, bins[k]);
+      v += 4.5 * Math.log2 (hzOf (px) / 1000); any = any || v > -100;
+      d += (px ? 'L' : 'M') + px + ' ' + clamp (BOTTOM - (v + 90) * (BOTTOM - TOP) / 80, TOP, BOTTOM).toFixed (1);
+    }
+    G[n ? 'after' : 'before'].setAttribute ('d', any ? (n ? d + `L${W} ${BOTTOM}L0 ${BOTTOM}Z` : d) : '');
+  });
+}
+
+// ---- the controls ------------------------------------------------------------
+function changed () { settings (x, state); refresh(); node?.port.postMessage ({ state }); }
+const pressed = (id, on) => $(id).setAttribute ('aria-pressed', !! on);
+function refresh () {
+  const b = state.band[sel], k = BANDS[sel];
+  $('eq').style.setProperty ('--on', k.colour);
+  pressed ('on', state.on); $('on').textContent = state.on ? 'EQ on' : 'EQ off'; pressed ('earth', ! state.water); pressed ('water', state.water); pressed ('mono', state.mono);
+  $('axis').value = state.axis; $('axisV').textContent = state.axis === 0 ? 'Land' : (state.axis > 0 ? '+' : '') + state.axis;
+  $('vol').value = state.vol; $('volV').textContent = state.vol + '%';
+  [...$('tabs').children].forEach ((t, i) => { const q = state.band[i]; t.setAttribute ('aria-pressed', i === sel); t.lastChild.textContent = ! q.on ? 'Off' : BANDS[i].cut ? tidyHz (q.hz) : tidyDb (q.db); });
+  $('bandName').textContent = (sel + 1) + '  ' + k.name; $('bandOn').textContent = b.on ? 'On' : 'Off'; pressed ('bandOn', b.on); $('bandOn').setAttribute ('aria-label', k.name + ' on');
+  $('hz').value = Math.round (1000 * Math.log (b.hz / k.lo) / Math.log (k.hi / k.lo)); $('hzV').textContent = tidyHz (b.hz);
+  $('dbRow').hidden = !! k.cut; $('db').value = Math.round (b.db * 10); $('dbV').textContent = tidyDb (b.db);
+  $('octRow').hidden = ! k.bell; $('oct').value = Math.round (1000 * Math.log (b.oct / 0.1) / Math.log (40)); $('octV').textContent = b.oct.toFixed (2) + ' oct';
+  $('slopeRow').hidden = ! k.cut; [...$('slopes').children].forEach ((s, i) => s.setAttribute ('aria-pressed', i === b.slope));
+  for (const id of ['axis', 'vol', 'hz', 'db', 'oct']) $(id).setAttribute ('aria-valuetext', $(id + 'V').textContent);
+  for (const l of document.querySelectorAll ('[data-loop]')) l.setAttribute ('aria-pressed', l.dataset.loop === current);
+  $('settings').value = [`EQ ${state.on ? 'on' : 'off'}. Axis ${$('axisV').textContent}, ${state.water ? 'Water' : 'Earth'}. Sound: ${current === 'own' ? 'my own' : current}`, ...BANDS.map ((q, i) => `${i + 1} ${q.name}: ${words (i)}`)].join ('\n');
+  draw();
+}
+const say = t => { $('say').textContent = t; };
+function buttons (into, names, act) { names.forEach ((n, i) => { const b = document.createElement ('button'); b.textContent = n; b.onclick = () => act (n, i); $(into).append (b); }); }
+function wire () {
+  BANDS.forEach ((k, i) => { const t = document.createElement ('button'); t.style.setProperty ('--c', k.colour); t.innerHTML = `<b>${i + 1} ${k.name}</b><span></span>`; t.onclick = () => { sel = i; refresh(); }; $('tabs').append (t); });
+  buttons ('slopes', SLOPES, (_, i) => { state.band[sel].slope = i; wake (sel); changed(); });
+  buttons ('scenes', Object.keys (SCENES), n => { state.band = flat(); state.on = true; for (const [i, v] of SCENES[n]) Object.assign (state.band[i], v); if (SCENES[n].length) sel = SCENES[n][0][0]; changed(); });
+  for (const [id, set] of [['axis', v => { state.axis = Math.abs (v) < 3 ? 0 : v; }], ['vol', v => { state.vol = v; }]]) $(id).oninput = e => { set (+e.target.value); changed(); };
+  $('hz').oninput = e => { const k = BANDS[sel]; setHz (sel, k.lo * Math.pow (k.hi / k.lo, e.target.value / 1000)); wake (sel); changed(); };
+  $('db').oninput = e => { setDb (sel, e.target.value / 10); wake (sel); changed(); };
+  $('oct').oninput = e => { setOct (sel, 0.1 * Math.pow (40, e.target.value / 1000)); wake (sel); changed(); };
+  $('bandOn').onclick = () => { state.band[sel].on = ! state.band[sel].on; changed(); }; $('on').onclick = () => { state.on = ! state.on; changed(); };
+  $('earth').onclick = () => { state.water = false; changed(); }; $('water').onclick = () => { state.water = true; changed(); }; $('mono').onclick = () => { state.mono = ! state.mono; changed(); };
+  for (const l of LOOPS) { const b = document.createElement ('button'); b.textContent = l.name; b.dataset.loop = l.id; b.onclick = () => choose (l.id); $('loops').append (b); }
+  $('play').onclick = () => setPlaying (! playing);
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (! f) return;
+    try { await open(); const b = await ctx.decodeAudioData (await f.arrayBuffer()); own = { left: b.getChannelData (0).slice(), right: b.getChannelData (b.numberOfChannels > 1 ? 1 : 0).slice(), beats: b.duration * 2 }; say ('Playing ' + f.name + '. It stays on this computer.'); await choose ('own'); }
+    catch { say ('That file could not be read as audio.'); }
+  };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText ($('settings').value); say ('Copied.'); } catch { $('settings').select(); say ('Selected. Press Ctrl+C to copy.'); } };
+  $('reset').onclick = () => { state = fresh(); sel = 2; changed(); };
+  wireGraph();
+}
+
+// ---- the sound ---------------------------------------------------------------
+function open () {
+  return opening ??= (async () => {
+    ctx = new AudioContext(); await ctx.audioWorklet.addModule ('data:text/javascript;charset=utf-8,' + encodeURIComponent (WORKLET));
+    node = new AudioWorkletNode (ctx, 'page', { numberOfInputs: 0, numberOfOutputs: 3, outputChannelCount: [2, 2, 2], processorOptions: { bytes, state } });
+    node.port.onmessage = e => { held = e.data.held; };
+    node.onprocessorerror = () => say ('The sound stopped working here. Reload the page.');
+    node.connect (ctx.destination, 0);
+    x.eq_init (ctx.sampleRate); settings (x, state); draw();        // the curve as this sample rate has it
+    looks = [1, 2].map (n => { const look = new AnalyserNode (ctx, { fftSize: 8192, smoothingTimeConstant: 0.85 }); node.connect (look, n); return { look, bins: new Float32Array (look.frequencyBinCount) }; });
+  })().catch (e => { opening = null; say ('The sound could not start here: ' + e.message); throw e; });
+}
+const decoded = {};
+async function sound (id) {
+  if (id === 'own') return own;
+  const l = LOOPS.find (q => q.id === id);
+  return decoded[id] ??= await (async () => {
+    // The MP3 holds the loop with a little of itself at each end, so it repeats without a gap (web-panel).
+    const b = await ctx.decodeAudioData (Uint8Array.from (atob (l.data), c => c.charCodeAt (0)).buffer), n = Math.round (l.seconds * b.sampleRate), from = Math.round (0.2 * b.sampleRate), g = 10 ** (l.gainDb / 20);
+    const side = c => b.getChannelData (Math.min (c, b.numberOfChannels - 1)).slice (from, from + n).map (v => v * g);
+    return { left: side (0), right: side (1), beats: l.beats };
+  })();
+}
+async function choose (id) { current = id; refresh(); await open(); node.port.postMessage ({ loop: await sound (id) }); node.loaded = true; await setPlaying (true); }
+async function setPlaying (on) {
+  await open(); ctx.resume();
+  if (on && ! node.loaded) { node.port.postMessage ({ loop: await sound (current) }); node.loaded = true; }
+  if (on !== playing) node.port.postMessage ({ play: on });
+  playing = on; $('play').textContent = on ? 'Stop' : 'Play';
+}
+let frames = 0;
+function tick (now) {
+  requestAnimationFrame (tick);
+  if (++frames % 2) return;
+  if (playing) spectrum(); else { G.after.setAttribute ('d', ''); G.before.setAttribute ('d', ''); }
+  if (playing && held < 0.98) heldSince = now;
+  const text = playing && heldSince && now - heldSince < 1500 ? 'The ceiling is turning it down: too much gain for this sound.' : '\u00a0';
+  if ($('held').textContent !== text) $('held').textContent = text;
+}
+eval (ENGINE + '; globalThis.engine = engine; globalThis.settings = settings;');
+try { x = engine (bytes, 48000); } catch (e) { say ('This browser cannot run the plugin\'s engine: ' + e.message); }
+if (x) { state = fresh(); build(); wire(); changed(); requestAnimationFrame (tick); }
+</script>
+</html>

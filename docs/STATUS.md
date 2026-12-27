@@ -172,6 +172,7 @@ Stage G started 2026-12-11 at John's asking, beside F's last items (D-157). 1a d
   2026-12-26 (D-194, test section envPage); John to hear and see it. Next, the EQ.
   Beta 3 packaged (D-195, 2026-12-27), without the EQ: both zips made from the commit that added this line. Once the
   testers' page has beta 3, John uploads dist\parallux-version.txt. The website packet and DEMO_VIDEOS.md are still beta 2's.
+  The EQ's test page is made (web-proto/eq.html, D-196, 2026-12-27); John to try it and pick. Then the plugin.
   OPEN: over the CPU budget by 1.5 to 3.5 points on 2026-12-26, and as much so in the commit before (measured by turns): the front with the
   Axis sweeping, the Below page with it sweeping, and the Meters page. Plan export read: docs/plan, unchanged.
 Stage: B - workshop and repo setup: DONE 2026-11-28

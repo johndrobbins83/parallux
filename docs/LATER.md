@@ -140,3 +140,7 @@ Not on the page (D-191); for after John has picked.
 - Starting on every beat or bar of the host, for pads that have no hits.
 - An envelope that goes round again by itself, as an LFO of any shape.
 - From the test page but not in the plugin (D-194): "Start from" scenes, and a button that plays a hit by hand.
+
+## The EQ, from the test page 2026-12-27
+- Its bands on the envelopes' list of knobs, and moved by presets or the Axis.
+- Hearing one band alone while its dot is held.

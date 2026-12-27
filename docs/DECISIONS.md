@@ -3469,3 +3469,16 @@ plugin: plugin/EnvPanel, and plugin/Knobs.h for the 50 knobs' names, controls an
 - What is in it: the grains' own sends (D-190) and the four envelopes (D-192 to D-194). The six-band EQ, meant for beta 3,
   is not ready and goes in the next one.
 - Both Read Me files have NEW IN BETA 3 in place of beta 2's, and the checklist five new checkpoints, with new ids (D-187).
+
+**D-196 · The EQ's test page (web-proto/eq.html, 2026-12-27).** John, 2026-12-20: "should we add a paragraphic EQ with
+bandwidth, shelp, cutoff, so we can sculpt the final sound before it comes out". Nothing in the plugin changed. Proposed,
+for his ears:
+- Six bands: low cut, low shelf, two bells with bandwidth (0.1 to 4 octaves), high shelf, high cut. Gains 15 dB either way;
+  cuts of 12, 24 or 48 dB an octave, off to begin with. No resonance on the cuts.
+- Last of all but the ceiling: after Trim and Dry/Wet, so that it shapes the dry sound with the rest. What it turns up is
+  eased under the ceiling (output/ease.h), and the page says when that happens.
+- Each band has a switch, and the EQ one for all. A knob or dot turned by hand turns its band on (as D-182).
+- web-proto/eq/eq.h is written to go into dsp/output as it is. State-variable filters; settings glide over 20 ms.
+- Measured (web-proto/eq/test.cpp): flat, off, or put back, it is the sound to the bit. The drawn curve is what is heard
+  within 0.02 dB, 44.1 to 192 kHz. Each setting thrown end to end eight times a second on a low chord: nothing over
+  -92 dBFS above 3 kHz. The host's block size changes nothing. In mono it is the same EQ. No latency; 0.4% of a core.
