@@ -145,3 +145,14 @@ Not on the page (D-191); for after John has picked.
 - Its bands on the envelopes' list of knobs, and moved by presets or the Axis. In the plugin (D-197) presets, Land and Rand put it back to flat.
 - Hearing one band alone while its dot is held.
 - The test page's "Start from" settings.
+
+## Chords for the grains and the shimmer, John 2027-01-01
+"It would be great to be able to assign chords to the grains and shimmer, using a LCD screen dropdown
+menu. Also assign a root key or auto assign as it is now." After beta 3.
+- A chord menu drawn as an LCD, on the Grains page and for the shimmer on L C R, and a root beside it: Auto, or C to B.
+- Auto is what there is now: nothing finds a key. Grain steps and the shimmer's interval are counted from
+  whatever note is played. A set root has to know the played note first, so it needs pitch detection:
+  sound for single notes, to be tried by ear on chords and full mixes.
+- The grains have the 7ths (D-186); more chords there are more rows in a table. The shimmer has one interval,
+  so a chord is two to four shifters at once: measure the CPU first.
+- New parameter IDs (rule 4), and Auto by default, so saved projects sound as they did.

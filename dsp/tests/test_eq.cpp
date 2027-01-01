@@ -1,6 +1,7 @@
 // The output EQ (D-196, D-197): flat it is the sound to the bit, what is drawn is what is heard, nothing clicks or runs
 // away, and in the chain it comes last but for the ceiling. The first half is the test page's own (web-proto/eq).
 #include "chain.h"
+#include <cstring>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -166,10 +167,13 @@ int main()
         }
         check (fine && most < 1000, "thrown to anywhere 450 times a second for 30 s, finite and bounded (at most " + str (20 * std::log10 (most)) + " dB over full scale)");
         q.set (with (EqSettings::BellA, 100, 12)); q.reset();
-        float l = std::numeric_limits<float>::quiet_NaN(), r = 0.1f; q.process (l, r);
+        // Read as the program runs, as real sound is: written as constants, Clang's fast-math takes them for impossible and the check with them.
+        static volatile std::uint32_t nanBits = 0x7fc00000u, infBits = 0x7f800000u;
+        const auto put = [] (float& f, volatile std::uint32_t& from) { const std::uint32_t bits = from; std::memcpy (&f, &bits, sizeof f); };
+        float l = 0.0f, r = 0.1f; put (l, nanBits); q.process (l, r);
         fine = l == 0 && r == 0;
         for (int i = 0; i < 1000; ++i) { l = r = 0.1f; q.process (l, r); fine = fine && px::isFinite (l); }
-        EqSettings bad = with (EqSettings::BellA, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity()); q.set (bad);
+        EqSettings bad = with (EqSettings::BellA, 100, 12); put (bad.band[EqSettings::BellA].hz, nanBits); put (bad.band[EqSettings::BellA].db, infBits); q.set (bad);
         for (int i = 0; i < 1000; ++i) { l = r = 0.1f; q.process (l, r); fine = fine && px::isFinite (l) && std::fabs (l) < 10; }
         check (fine, "a bad number in the sound or the settings does not stay");
     }
